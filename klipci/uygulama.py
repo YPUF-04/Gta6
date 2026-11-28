@@ -43,7 +43,8 @@ YENI_KALITE = "720p,720p60,best"
 
 # kapatılıp açılabilen otomatik video türleri (yayın klipleri hariç)
 URETIM_TURLERI = {"merge": "MERGE (birleşen toplar)", "sekme": "SEKME / BOUNCE (top)", "sarkac": "SARKAÇ",
-                  "meme": "Meme videoları", "duello": "'1 mi 2 mi?' etkileşimli video"}
+                  "meme": "Meme videoları", "duello": "'1 mi 2 mi?' etkileşimli video",
+                  "derleme": "Haftanın en iyi 5 anı (pazar)"}
 
 
 @dataclass
@@ -1856,6 +1857,11 @@ class Uygulama:
             return "✅ Paylaşım botu kuruldu. Şimdi YENİ bota gidip /start yaz."
         if komut in ("/uretim", "/üretim", "/simulasyon", "/simülasyon"):
             return self._uretim_komutu(arg)
+        if komut in ("/haftalik", "/haftalık", "/derleme"):
+            g = asyncio.create_task(self.derleme_uret())
+            self._arka.add(g)
+            g.add_done_callback(self._arka.discard)
+            return "🏅 'Haftanın en iyi 5 anı' videosu hazırlanıyor (2-3 dk), bitince buraya gelecek."
         if komut in ("/duello", "/düello", "/hangisi"):
             g = asyncio.create_task(self.duello_uret())
             self._arka.add(g)
@@ -2411,6 +2417,16 @@ class Uygulama:
                         await self.duello_uret()
                     except Exception:  # noqa: BLE001
                         log.exception("düello hatası")
+                hafta = simdi.strftime("%G-%V")
+                if (simdi.weekday() == int(self.cfg.get("derleme_gunu", 6)) and simdi.hour >= int(self.cfg.get("derleme_saati", 16))
+                        and self._uretim_acik("derleme") and self._durum_oku().get("son_derleme") != hafta):
+                    d = self._durum_oku()
+                    d["son_derleme"] = hafta
+                    self._durum_yaz(d)
+                    try:
+                        await self.derleme_uret()
+                    except Exception:  # noqa: BLE001
+                        log.exception("derleme hatası")
                 if simdi.hour >= 10 and son_meme != simdi.date().isoformat():
                     son_meme = simdi.date().isoformat()
                     d = self._durum_oku()
@@ -2626,6 +2642,85 @@ class Uygulama:
             self._durum_yaz(d)
         return yapilan
 
+    async def derleme_uret(self) -> int:
+        """Haftalık geri sayım derlemesi: hesabın son 7 günde EN ÇOK İZLENEN 5 klibi (izlenme yoksa puan).
+        Uzun Reels (~50 sn) daha çok kişiye ulaşıyor; geri sayım sona kadar izletir."""
+        from .duello import derleme_video
+        kayit = self.performans._oku()
+        yapilan = 0
+        d = self._durum_oku()
+        bolum = int(d.get("derleme_bolum", 0)) + 1
+        for h in self._hesaplar():
+            adaylar = []
+            for k in (self.klasor / "paylasildi" / h["ad"]).glob("*"):
+                try:
+                    b = json.loads((k / "bilgi.json").read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    continue
+                mp4 = k / f"{k.name}.mp4"
+                if (not mp4.exists() or b.get("an_video") is None or b.get("tur") in ("duello", "derleme")
+                        or time.time() - k.stat().st_mtime > 8 * 86400):
+                    continue
+                izl = sum(int((v or {}).get("izlenme", 0)) for v in ((kayit.get(k.name) or {}).get("sayilar") or {}).values())
+                adaylar.append((izl, float(b.get("puan", 0)), mp4, b))
+            adaylar.sort(key=lambda x: (-x[0], -x[1]))
+            secim, gorulen = [], set()
+            for a in adaylar:                       # önce farklı yayıncılar
+                if str(a[3].get("yayinci")) not in gorulen:
+                    secim.append(a)
+                    gorulen.add(str(a[3].get("yayinci")))
+                if len(secim) == 5:
+                    break
+            for a in adaylar:                       # yetmezse aynı yayıncıdan da
+                if len(secim) >= 5:
+                    break
+                if a not in secim:
+                    secim.append(a)
+            if len(secim) < 3:
+                log.info("haftalık derleme (%s): yeterince paylaşılmış klip yok", h["ad"])
+                continue
+            secim.sort(key=lambda x: (-x[0], -x[1]))
+            hid = f"{zaman.now().strftime('%Y%m%d_%H%M%S')}_derleme_{h['ad']}"
+            klasor = self.klasor / "bekleyen" / hid
+            klasor.mkdir(parents=True, exist_ok=True)
+            mp4 = klasor / f"{hid}.mp4"
+            try:
+                await asyncio.to_thread(derleme_video, [(x[2], float(x[3]["an_video"]), str(x[3].get("yayinci") or ""))
+                                                        for x in secim], mp4, h["dil"])
+            except Exception as e:  # noqa: BLE001
+                log.warning("haftalık derleme yapılamadı: %r", e)
+                shutil.rmtree(klasor, ignore_errors=True)
+                continue
+            n = len(secim)
+            adlar = ", ".join(dict.fromkeys(str(x[3].get("yayinci") or "") for x in secim))
+            if h["dil"] == "tr":
+                kb = f"Haftanın en iyi {n} anı"
+                ac = (f"Haftanın en iyi {n} GTA 6 anı 🔥 Sence 1 numara hangisi olmalıydı? 👇\n\n🎮 {adlar}"
+                      f"\n\n#gta6 #gtavi #gta6türkiye #oyun")
+                yt_b = f"Haftanın En İyi {n} GTA 6 Anı #{bolum} #shorts"
+            else:
+                kb = f"Top {n} of the week"
+                ac = (f"Top {n} GTA 6 moments of the week 🔥 Which one should be #1? 👇\n\n🎮 {adlar}"
+                      f"\n\n#gta6 #gtavi #gaming #gtaclips")
+                yt_b = f"Top {n} GTA 6 Moments of the Week #{bolum} #shorts"
+            await asyncio.to_thread(self._kapak, mp4, kb, 2.0, 40.0, f"#{bolum}", h["dil"])
+            pm = {"instagram": ac, "tiktok": ac.replace("\n", " "), "youtube_baslik": yt_b[:100],
+                  "youtube_aciklama": f"{ac}\n#shorts"}
+            (klasor / "aciklama.json").write_text(json.dumps(pm, ensure_ascii=False, indent=1), encoding="utf-8")
+            (klasor / "aciklama.txt").write_text(ac, encoding="utf-8")
+            (klasor / "bilgi.json").write_text(json.dumps({
+                "yayinci": "derleme", "platform": "derleme", "hesap": h["ad"], "dil": h["dil"], "tur": "derleme",
+                "puan": float(self.cfg.get("derleme_puan", 9.0)), "surum": SURUM, "sure": 50,
+                "neden": f"haftalık derleme #{bolum}: {adlar}"}, ensure_ascii=False, indent=1), encoding="utf-8")
+            yapilan += 1
+            log.info("🏅 haftalık derleme hazır (%s): %s", h["ad"], adlar)
+            await self._gonder(klasor)
+        if yapilan:
+            d = self._durum_oku()
+            d["derleme_bolum"] = bolum
+            self._durum_yaz(d)
+        return yapilan
+
     async def meme_uret(self, adet: int | None = None) -> int:
         """Her açık hesap için meme videosu yap ve onaya yolla. Kaç tane yapıldığını döndürür."""
         if adet is None and not self._uretim_acik("meme"):
@@ -2818,17 +2913,29 @@ class Uygulama:
         Aynı hesaba en az 'anlik_aralik_dk' (45 dk) arayla; arası dolmadıysa normal sıraya kalır (öncelikli)."""
         if not self._tam_otomatik() or skor < self._anlik_esik():
             return False
-        if self._sabit_saatler() and not self.cfg.get("sabit_saatte_anlik", False):
+        sabit = bool(self._sabit_saatler()) and not self.cfg.get("sabit_saatte_anlik", False)
+        # HIZ: viral an ilk paylaşanındır. Sabit saat düzeninde bile ÇOK yüksek puanlı klip beklemez;
+        # bunun yerine bugünün bir sonraki boş paylaşım saati onun yerine sayılır (günlük sayı değişmez).
+        sabit_esik = float(self.cfg.get("sabit_anlik_esik", 9.3))
+        if sabit and skor < sabit_esik:
             log.info("⚡ %s puan %.1f: sabit saat düzeni, bir sonraki paylaşım saatinde ilk o gidecek", hid, skor)
             return False
         d = self._durum_oku()
         son = (d.get("son_anlik") or {}).get(hesap, 0)
-        if time.time() - son < float(self.cfg.get("anlik_aralik_dk", 45)) * 60:
+        aralik = float(self.cfg.get("anlik_aralik_dk", 90 if sabit else 45))
+        if time.time() - son < aralik * 60:
             log.info("⚡ %s puan %.1f ama %s hesabına az önce paylaşıldı, sıraya girdi", hid, skor, hesap)
             return False
         d.setdefault("son_anlik", {})[hesap] = time.time()
         self._durum_yaz(d)
-        log.info("⚡ puan %.1f ≥ %.1f: %s hemen paylaşılıyor", skor, self._anlik_esik(), hid)
+        if sabit:
+            simdi = zaman.now()
+            for it in sorted(self.plan.gun_plani(simdi.date()).get(hesap) or [], key=lambda x: x.get("saat", "")):
+                if it.get("durum") == "bekliyor" and not it.get("hid") and it.get("saat", "") > simdi.strftime("%H:%M"):
+                    self.plan.ata(simdi.date().isoformat(), hesap, it["saat"], "-", "anlik")
+                    log.info("⚡ %s %s saati bu anlık paylaşımın yerine sayıldı", hesap, it["saat"])
+                    break
+        log.info("⚡ puan %.1f: %s beklemeden HEMEN paylaşılıyor (viral an, hız önemli)", skor, hid)
         g = asyncio.create_task(self._hemen_paylas(hid))
         self._arka.add(g)
         g.add_done_callback(self._arka.discard)

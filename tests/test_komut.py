@@ -566,3 +566,26 @@ def test_uretim_kapatma(tmp_path, monkeypatch):
     assert not any(u._uretim_acik(t) for t in ("merge", "sekme", "meme", "duello"))
     u._uretim_komutu("ac hepsi")
     assert u._uretim_acik("sarkac")
+
+
+def test_anlik_sabit_saatte_cok_yuksek_puan(tmp_path, monkeypatch):
+    import asyncio
+    from datetime import datetime
+    u = _app(tmp_path, monkeypatch)
+    monkeypatch.setattr(u, "_tam_otomatik", lambda: True)
+    monkeypatch.setattr(u, "_sabit_saatler", lambda: {"EN": [("23:59", ["instagram"])]})
+    cagri = []
+
+    async def sahte(hid):
+        cagri.append(hid)
+    monkeypatch.setattr(u, "_hemen_paylas", sahte)
+    u.plan.plan_yap(datetime.now().date(), ["EN"], 1, datetime.now().replace(hour=0, minute=0), otomatik=True,
+                    sabit={"EN": [("23:59", ["instagram"])]})
+
+    async def calis():
+        assert not u._anlik_paylas_mi("a_EN", "EN", 8.9)         # sabit düzende 9.3 altı bekler
+        assert u._anlik_paylas_mi("b_EN", "EN", 9.5)             # viral: hemen
+        await asyncio.sleep(0)
+    asyncio.run(calis())
+    it = u.plan.gun_plani(datetime.now().date())["EN"][0]
+    assert it["durum"] == "anlik"                                # bugünün sonraki saati onun yerine sayıldı

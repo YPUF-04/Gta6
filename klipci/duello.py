@@ -98,3 +98,60 @@ def duello_video(k1: Path, an1: float, k2: Path, an2: float, cikti: Path, dil: s
     finally:
         ass.unlink(missing_ok=True)
     return Path(cikti)
+
+
+DERLEME = {"tr": "HAFTANIN EN İYİ {n} ANI", "en": "TOP {n} MOMENTS OF THE WEEK"}
+
+
+def derleme_video(parcalar: list[tuple[Path, float, str]], cikti: Path, dil: str, parca: float = 10.0) -> Path:
+    """Haftanın en iyi anları, GERİ SAYIM ile (5 → 1): en iyisi en sonda, izleyici sonuna kadar kalır.
+    parcalar: en iyiden en kötüye [(dikey video, olayın saniyesi, yayıncı adı)]."""
+    sirali = list(reversed(parcalar))          # 5. → 1.
+    n = len(sirali)
+    araliklar = []
+    for k, an, _ in sirali:
+        sure = sure_olc(Path(k)) or parca
+        bas = max(0.0, min(an - parca * 0.45, sure - parca))
+        araliklar.append((bas, min(parca, sure - bas)))
+    ass = Path(cikti).with_suffix(".ass")
+    ust = DERLEME.get(dil, DERLEME["en"]).format(n=n)
+    stil = [
+        "Style: Ust,Arial Black,58,&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,-1,0,0,0,100,100,0,0,1,6,3,8,40,40,70,1",
+        "Style: Rozet,Arial Black,170,&H004BE1FF,&H004BE1FF,&H00000000,&H90000000,-1,0,0,0,100,100,0,0,1,9,4,7,0,0,0,1",
+        "Style: Ad,Arial Black,44,&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,-1,0,0,0,100,100,0,0,1,4,2,7,0,0,0,1",
+    ]
+    s = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "WrapStyle: 0",
+         "ScaledBorderAndShadow: yes", "", "[V4+ Styles]",
+         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
+         "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, "
+         "MarginR, MarginV, Encoding", *stil, "", "[Events]",
+         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
+    t = 0.0
+    for i, ((_, _, ad), (_, d)) in enumerate(zip(sirali, araliklar)):
+        sira = n - i
+        s.append(f"Dialogue: 5,{_zaman(t)},{_zaman(t + d)},Ust,,0,0,0,,{_ass_metin(ust)}")
+        s.append(f"Dialogue: 6,{_zaman(t)},{_zaman(t + d)},Rozet,,0,0,0,,{{\\pos(40,190)\\fscx40\\fscy40"
+                 f"\\t(0,160,\\fscx100\\fscy100)}}#{sira}")
+        if ad:
+            s.append(f"Dialogue: 6,{_zaman(t)},{_zaman(t + d)},Ad,,0,0,0,,{{\\pos(48,390)}}{_ass_metin(ad)}")
+        t += d
+    ass.write_text("\n".join(s) + "\n", encoding="utf-8")
+    girdi, filtre, etiket = [], [], ""
+    for i, ((k, _, _), (b, d)) in enumerate(zip(sirali, araliklar)):
+        girdi += ["-i", str(Path(k).resolve())]
+        gecis = ",fade=t=in:st=0:d=0.15:color=white" if i else ""
+        filtre.append(f"[{i}:v]trim={b:.2f}:{b + d:.2f},setpts=PTS-STARTPTS,scale={W}:{H},setsar=1,fps=30{gecis}[v{i}];"
+                      f"[{i}:a]atrim={b:.2f}:{b + d:.2f},asetpts=PTS-STARTPTS,aresample=48000,"
+                      f"afade=t=out:st={max(0.0, d - 0.15):.2f}:d=0.15[a{i}];")
+        etiket += f"[v{i}][a{i}]"
+    fc = "".join(filtre) + f"{etiket}concat=n={n}:v=1:a=1[v][a];[v]ass={ass.name},format=yuv420p[vo]"
+    try:
+        subprocess.run([arac("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error", *girdi,
+                        "-filter_complex", fc, "-map", "[vo]", "-map", "[a]",
+                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-maxrate", "6M", "-bufsize", "12M",
+                        "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-movflags", "+faststart",
+                        str(Path(cikti).resolve())],
+                       check=True, cwd=str(ass.parent), creationflags=_PENCERESIZ, timeout=900)
+    finally:
+        ass.unlink(missing_ok=True)
+    return Path(cikti)
