@@ -34,11 +34,13 @@ class Performans:
         tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
         tmp.replace(self.yol)
 
-    def kaydet(self, hid: str, hesap: str, yayinci: str, kimlikler: dict) -> None:
+    def kaydet(self, hid: str, hesap: str, yayinci: str, kimlikler: dict, deney: dict | None = None) -> None:
         with self._kilit:
             d = self._oku()
             r = d.setdefault(hid, {"hesap": hesap, "yayinci": yayinci, "t": time.time(), "sayilar": {}})
             r.setdefault("kimlik", {}).update({k: v for k, v in kimlikler.items() if v})
+            if deney:
+                r["deney"] = dict(deney)
             self._yaz(d)
 
     def guncelle(self, cek) -> int:
@@ -87,6 +89,47 @@ class Performans:
                 out[hid] = "iyi"
         return out
 
+    def _goreli(self, en_az_saat: float = 24, gun: float = 21) -> list[tuple[float, dict]]:
+        """Her paylaşımın izlenmesi, KENDİ hesabının ortalamasına bölünmüş (TR ve EN karşılaştırılabilsin)."""
+        d = [r for r in self._oku().values() if r.get("sayilar") and en_az_saat * 3600 <= time.time() - r.get("t", 0)
+             <= gun * 86400]
+        ort: dict[str, float] = {}
+        for h in {r.get("hesap") for r in d}:
+            v = [self._toplam(r, "izlenme") for r in d if r.get("hesap") == h]
+            ort[h] = max(1.0, sum(v) / len(v))
+        return [(self._toplam(r, "izlenme") / ort[r.get("hesap")], r) for r in d]
+
+    def deney_sonucu(self, anahtar: str) -> dict[str, tuple[float, int]]:
+        """A/B testi: {seçenek: (ortalamaya göre izlenme katı, video sayısı)}"""
+        grup: dict[str, list[float]] = {}
+        for g, r in self._goreli():
+            v = (r.get("deney") or {}).get(anahtar)
+            if v is not None:
+                grup.setdefault(str(v), []).append(g)
+        return {k: (sum(v) / len(v), len(v)) for k, v in grup.items()}
+
+    def deney_sec(self, anahtar: str, secenekler: list[str], kesif: float = 0.25, en_az: int = 5,
+                  rnd=None) -> str:
+        """Hangi seçeneği deneyelim? Az denenmiş seçenek önce denenir; yeterli veri olunca %75 kazanan,
+        %25 diğerleri (algoritma ve izleyici değişebilir, test hiç bitmez)."""
+        import random
+        rnd = rnd or random
+        sonuc = self.deney_sonucu(anahtar)
+        az = [s for s in secenekler if sonuc.get(s, (0, 0))[1] < en_az]
+        if az:
+            return rnd.choice(az)
+        en_iyi = max(secenekler, key=lambda s: sonuc[s][0])
+        if rnd.random() < kesif:
+            return rnd.choice([s for s in secenekler if s != en_iyi] or [en_iyi])
+        return en_iyi
+
+    def saat_sonucu(self) -> dict[int, tuple[float, int]]:
+        """Paylaşım saatine göre (yerel saat) ortalamaya göre izlenme katı."""
+        grup: dict[int, list[float]] = {}
+        for g, r in self._goreli():
+            grup.setdefault(time.localtime(r.get("t", 0)).tm_hour, []).append(g)
+        return {h: (sum(v) / len(v), len(v)) for h, v in grup.items()}
+
     def yayinci_carpani(self, yayinci: str) -> float:
         """Bu yayıncının klipleri ortalamadan ne kadar çok izleniyor? (0.8 - 1.3; veri azsa 1)"""
         d = [r for r in self._oku().values() if r.get("sayilar")]
@@ -130,4 +173,17 @@ class Performans:
             satir.append("🔻 Daha az paylaşacağız: " + ", ".join(f"{y} (ort. {_k(ort[y])})" for y in kotu))
         if not iyi and not kotu:
             satir.append("Henüz belirgin fark yok, karışık paylaşmaya devam.")
+        adlar = {"duzen": "Düzen", "kanca": "İlk saniye kancası", "dram": "Dramatik geçiş"}
+        deney = [(a, self.deney_sonucu(a)) for a in adlar]
+        deney = [(a, s) for a, s in deney if s]
+        if deney:
+            satir.append("\n🧪 A/B testleri (1.0 = hesabın ortalaması)")
+            for a, s in deney:
+                parca = ", ".join(f"{k}: x{v[0]:.2f} ({v[1]} video)" for k, v in sorted(s.items(), key=lambda x: -x[1][0]))
+                satir.append(f"• {adlar[a]}: {parca}")
+        saat = {h: v for h, v in self.saat_sonucu().items() if v[1] >= 2}
+        if len(saat) >= 3:
+            iyi_s = sorted(saat.items(), key=lambda x: -x[1][0])[:3]
+            satir.append("\n⏰ En iyi giden paylaşım saatleri: "
+                         + ", ".join(f"{h:02d}:00 (x{v[0]:.2f})" for h, v in iyi_s))
         return "\n".join(satir)

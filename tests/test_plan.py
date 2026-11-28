@@ -163,3 +163,26 @@ def test_aciklamada_etkilesim_sorusu_var():
     assert v["soru"] in aciklama.SORU["tr"]
     pm = platform_metinleri(v, Kanal("kick", "eray", "Eray"), "tr")
     assert v["soru"] in pm["instagram"]
+
+
+def test_ab_testi_kazanani_secer(tmp_path):
+    import random
+    import time
+    from klipci.performans import Performans
+    p = Performans(tmp_path / "ist.json")
+    d = {}
+    for i in range(12):
+        duzen = "yarim" if i % 2 else "pip"
+        izl = 1000 if duzen == "yarim" else 200
+        d[f"20261120_10{i:02d}00_x_EN"] = {"hesap": "EN", "yayinci": "x", "t": time.time() - 3 * 86400,
+                                           "sayilar": {"youtube": {"izlenme": izl}}, "deney": {"duzen": duzen},
+                                           "kimlik": {"youtube": str(i)}}
+    p._yaz(d)
+    s = p.deney_sonucu("duzen")
+    assert s["yarim"][0] > s["pip"][0] and s["yarim"][1] == 6
+    rnd = random.Random(1)
+    # "yuz" hiç denenmedi: önce o denenir
+    assert p.deney_sec("duzen", ["yarim", "pip", "yuz"], rnd=rnd) == "yuz"
+    secimler = [p.deney_sec("duzen", ["yarim", "pip"], rnd=rnd) for _ in range(200)]
+    assert 0.65 < secimler.count("yarim") / 200 < 0.85        # çoğunlukla kazanan, biraz keşif
+    assert "A/B testleri" in p.rapor(30)

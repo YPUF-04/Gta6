@@ -1566,6 +1566,12 @@ class Uygulama:
             # (eski kurulumların config.yaml dosyasında yuzlu_duzen: "pip" yazıyor: yeni tarz için yeni ayar adı)
             duzen = (str(self.cfg.get("yuz_duzeni", "yarim")) if facecam
                      else str(self.cfg.get("yuzsuz_duzen", "tweet")))
+            ab = bool(self.cfg.get("ab_test", True))
+            deney: dict[str, str] = {}
+            if ab and facecam:   # A/B testi: hangi düzen daha çok izleniyor? (izlenmelerden kendisi öğrenir)
+                duzen = self.performans.deney_sec("duzen", ["yarim", "pip", "yuz"])
+            deney["duzen"] = duzen
+            dram = False
             if duzen == "yarim" and not veri.get("baslik"):
                 # ortadaki beyaz bant boş kalmasın: gerçek bilgi ("Yayıncı · GTA 6"), uydurma cümle yok
                 veri["baslik"] = str(veri.get("aciklama") or f"{is_.kanal.gorunen} · GTA 6").strip("“”\"")[:48]
@@ -1594,6 +1600,9 @@ class Uygulama:
                                        is_.spike.neden == "tekrar")
                     dram = bool(self.cfg.get("dram_efekt", True) and an is not None and zirve_db >= 10
                                 and _tur in ("sok", "aksiyon"))
+                    if dram and ab:   # uygun anlarda bile A/B: efektli mi efektsiz mi daha çok izleniyor?
+                        dram = self.performans.deney_sec("dram", ["1", "0"]) == "1"
+                        deney["dram"] = "1" if dram else "0"
                     if dram:
                         log.info("🎬 dramatik geçiş eklendi (ani %s anı, +%.0f dB): %s", _tur, zirve_db, hid)
                     await asyncio.to_thread(dikey_video, is_.kaynak, is_.ofset, is_.sure, mp4, ass, zoom,
@@ -1607,7 +1616,11 @@ class Uygulama:
                 continue
             # ilk saniye kancası: olay 3. sn'den sonraysa, en çarpıcı an videonun başında bir kez gösterilir
             ek = 0.0
-            if self.cfg.get("ilk_saniye_kancasi", True) and is_.an >= 3.0 and is_.sure - is_.an >= 1.5:
+            kanca_uygun = self.cfg.get("ilk_saniye_kancasi", True) and is_.an >= 3.0 and is_.sure - is_.an >= 1.5
+            if kanca_uygun and ab:
+                deney["kanca"] = self.performans.deney_sec("kanca", ["1", "0"])
+                kanca_uygun = deney["kanca"] == "1"
+            if kanca_uygun:
                 from .kurgu import on_izleme
                 ek = await asyncio.to_thread(on_izleme, mp4, is_.an)
             soz = (veri.get("aciklama") or "") if (veri.get("aciklama") or "").startswith("“") else ""
@@ -1628,7 +1641,7 @@ class Uygulama:
             (klasor / "bilgi.json").write_text(json.dumps({
                 "kanal": is_.kanal.anahtar, "yayinci": is_.kanal.gorunen, "platform": is_.kanal.platform,
                 "hesap": ad, "dil": dil, "puan": skor, "neden": neden, "ozellikler": oz,
-                "surum": SURUM, "sure": round(is_.sure, 1), "an_video": round(is_.an + ek + 0.1, 2),
+                "surum": SURUM, "sure": round(is_.sure, 1), "an_video": round(is_.an + ek + 0.1, 2), "deney": deney,
                 "facecam": bool(facecam), "chat_kat": round(is_.spike.kat, 1), "kelimeler": is_.spike.kelimeler,
                 "transkript": [t for _, _, t in segler],
                 "altyazi_notu": "; ".join(dict.fromkeys(alt_not)) or (f"{len(alt)} satır altyazı" if alt else "")}, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -3292,7 +3305,11 @@ class Uygulama:
         kimlik = {"instagram": oto.pop("_instagram_id", ""),
                   "youtube": oto["youtube"].rsplit("/", 1)[-1] if str(oto.get("youtube", "")).startswith("http") else ""}
         if any(kimlik.values()):
-            self.performans.kaydet(it["hid"], hesap, planmod.yayinci_adi(it["hid"]), kimlik)
+            try:
+                deney = json.loads((mp4.parent / "bilgi.json").read_text(encoding="utf-8")).get("deney")
+            except (OSError, ValueError):
+                deney = None
+            self.performans.kaydet(it["hid"], hesap, planmod.yayinci_adi(it["hid"]), kimlik, deney)
         for plat, v in oto.items():
             self.plan.platform_isaretle(it["hid"], plat, v)
             if str(v).startswith("HATA") and plat in ("instagram", "facebook", "youtube"):
