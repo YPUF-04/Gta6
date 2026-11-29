@@ -65,7 +65,7 @@ def _ass(yol: Path, d1: float, d2: float, son_sn: float, adlar: tuple[str, str],
 
 
 def duello_video(k1: Path, an1: float, k2: Path, an2: float, cikti: Path, dil: str,
-                 adlar: tuple[str, str] = ("", ""), parca: float = 10.0, son_sn: float = 2.2) -> Path:
+                 adlar: tuple[str, str] = ("", ""), parca: float = 14.0, son_sn: float = 2.2) -> Path:
     """İki hazır klipten (dikey, kurgulanmış) olayın çevresindeki ~10'ar sn + son kart."""
     araliklar = []
     for k, an in ((k1, an1), (k2, an2)):
@@ -103,7 +103,7 @@ def duello_video(k1: Path, an1: float, k2: Path, an2: float, cikti: Path, dil: s
 DERLEME = {"tr": "HAFTANIN EN İYİ {n} ANI", "en": "TOP {n} MOMENTS OF THE WEEK"}
 
 
-def derleme_video(parcalar: list[tuple[Path, float, str]], cikti: Path, dil: str, parca: float = 10.0) -> Path:
+def derleme_video(parcalar: list[tuple[Path, float, str]], cikti: Path, dil: str, parca: float = 13.0) -> Path:
     """Haftanın en iyi anları, GERİ SAYIM ile (5 → 1): en iyisi en sonda, izleyici sonuna kadar kalır.
     parcalar: en iyiden en kötüye [(dikey video, olayın saniyesi, yayıncı adı)]."""
     sirali = list(reversed(parcalar))          # 5. → 1.

@@ -184,6 +184,8 @@ class Uygulama:
             return self.performans.rapor()
         if k in ("/dun", "/dün"):
             return self._paylasim_ozeti(zaman.now().date() - timedelta(days=1), "Dün")
+        if k in ("/tiktok", "/tt"):
+            return await self._tiktok_listesi()
         if k in ("/plan", "/stok", "/paylasim", "/paylaşım"):
             return await self._komut(metin)
         return ("📤 PAYLAŞIM KANALI\nBuraya paylaşılan videolar, TikTok hatırlatmaları ve her sabah 10:00'da özet gelir.\n"
@@ -407,10 +409,17 @@ class Uygulama:
     # Her saatin gideceği platformlar: Instagram günde 3 (en iyi saatler), YouTube 2, Facebook 4, Threads 3,
     # TikTok her saatte (elle). ig=Instagram fb=Facebook yt=YouTube th=Threads
     SABIT_SAATLER = {
-        "TR": [("09:00", "fb"), ("11:00", "th"), ("12:30", "ig fb yt"), ("14:00", "th"), ("16:00", "fb yt"),
-               ("18:00", "th"), ("19:30", "ig yt"), ("20:30", "fb"), ("21:30", "ig"), ("23:00", "yt")],
-        "EN": [("15:00", "fb"), ("17:00", "th yt"), ("19:00", "ig fb"), ("20:30", "yt"), ("22:00", "th"),
-               ("23:30", "ig fb yt"), ("01:00", "th"), ("02:30", "yt"), ("04:00", "ig fb"), ("05:30", "yt")],
+        # günde 15 paylaşım saati (Türkiye saati). Her video o dildeki BÜTÜN hesaplara gider (Instagram + Facebook +
+        # Threads); YouTube'a günün en iyi 6 saatinde (Google'ın ücretsiz kotası: proje başına günde ~6 yükleme)
+        "TR": [("08:30", "ig fb th"), ("10:00", "ig fb th"), ("11:00", "ig fb th yt"), ("12:00", "ig fb th"),
+               ("13:00", "ig fb th"), ("14:00", "ig fb th yt"), ("15:00", "ig fb th"), ("16:00", "ig fb th"),
+               ("17:00", "ig fb th yt"), ("18:00", "ig fb th"), ("19:00", "ig fb th yt"), ("20:00", "ig fb th"),
+               ("21:00", "ig fb th yt"), ("22:00", "ig fb th"), ("23:00", "ig fb th yt")],
+        # EN: ABD izleyicisi (ABD öğleden sonra–gece = Türkiye 14:00–05:00)
+        "EN": [("14:00", "ig fb th"), ("15:00", "ig fb th"), ("16:00", "ig fb th yt"), ("17:00", "ig fb th"),
+               ("18:00", "ig fb th"), ("19:00", "ig fb th yt"), ("20:00", "ig fb th"), ("21:00", "ig fb th"),
+               ("22:00", "ig fb th yt"), ("23:00", "ig fb th"), ("00:00", "ig fb th yt"), ("01:00", "ig fb th"),
+               ("02:00", "ig fb th yt"), ("03:30", "ig fb th"), ("05:00", "ig fb th yt")],
     }
     KISA = {"ig": "instagram", "fb": "facebook", "yt": "youtube", "th": "threads"}
 
@@ -462,7 +471,7 @@ class Uygulama:
                 continue
             # eski sürümlerin yaptığı klipler (mor altyazı, yarım/kısa, ara sahne...) artık paylaşılmaz;
             # 15 sn'den kısa klip de yarım gibi durur
-            if not b.get("surum") or float(b.get("sure", 99)) < 15:
+            if not b.get("surum") or float(b.get("sure", 99)) < 18:
                 continue
             tur_ = str(b.get("tur") or b.get("yayinci") or "")
             if tur_ in URETIM_TURLERI and not self._uretim_acik(tur_):   # /uretim ile kapattığın tür paylaşılmaz
@@ -1071,7 +1080,7 @@ class Uygulama:
         return round(max(0.0, min(10.0, p)), 1), ", ".join(neden)
 
     @staticmethod
-    def _akilli_aralik(is_: "Is", segler: list, giris_sn: float = 6.0) -> tuple[float, float]:
+    def _akilli_aralik(is_: "Is", segler: list, giris_sn: float = 10.0) -> tuple[float, float]:
         """Klibin gerçekten izlenecek kısmı (klip içi saniyeler): (başlangıç, bitiş).
         Bitiş: chat'in gülme/şaşırma tepkisi söndükten ~2 sn sonra (chat zaten olaydan 2-4 sn geç tepki verir).
         Başlangıç: patlamadan ~11 sn önce. İkisi de yayıncının cümlesini ortadan bölmez."""
@@ -1092,7 +1101,7 @@ class Uygulama:
         # KANCA: ilk saniyeler boş geçmesin (izleyici ilk 1-2 sn'de kaydırıp geçer). Yayıncı bu klipte konuşuyor
         # ama olaydan önceki girişte sessizse, girişi kısalt: olaydan ~4 sn önce başla.
         if segler and not any(e > bas + 0.5 and b < is_.an - 1 for b, e, _ in segler):
-            bas = max(bas, is_.an - 4.0)
+            bas = max(bas, is_.an - 7.0)   # olayın neden olduğu anlaşılsın diye yine de ~7 sn öncesi kalır
         for b, e, _ in segler:   # cümle ortasında kesme
             if b < son < e:
                 son = min(is_.sure, e + 0.3) if e - son <= 5 else son
@@ -1106,9 +1115,9 @@ class Uygulama:
             for b, e, _ in segler:
                 if b < son < e and e - son <= 2:
                     son = e + 0.3
-        if son - bas < 15:   # çok kısa kalmasın ("yarıda kalmış" gibi durur)
-            son = min(is_.sure, bas + 15)
-            bas = max(0.0, son - 15)
+        if son - bas < 22:   # kısa klipte olay anlaşılmıyor: en az ~22 sn (Shorts/Reels'in en iyi aralığı 22-45)
+            son = min(is_.sure, bas + 22)
+            bas = max(0.0, son - 22)
         # SON KONTROL: yayıncı konuşurken bitmesin. Cümle uzatılamıyorsa (kayıt bitiyor / çok uzun)
         # cümlenin başından önce bitir — yarım kalan cümle "video yarıda bitti" hissi verir.
         for b, e, _ in sorted(segler, reverse=True):
@@ -1438,7 +1447,7 @@ class Uygulama:
                 log.info("klip elendi: görüntünün %%%d'i kapkara — %s", int(100 * sum(parca) / len(parca)), kid)
                 self.sayac["elenen"] = self.sayac.get("elenen", 0) + 1
                 return
-        if ke - kb < 15:   # 15 sn'den kısa klipler "yarıda kalmış" gibi duruyor
+        if ke - kb < 18:   # 18 sn'den kısa klipte olay anlaşılmıyor / "yarıda kalmış" gibi duruyor
             log.info("klip elendi: kırpınca çok kısa kaldı (%.0f sn) — %s", ke - kb, kid)
             self.sayac["elenen"] = self.sayac.get("elenen", 0) + 1
             return
@@ -1870,6 +1879,8 @@ class Uygulama:
             return "✅ Paylaşım botu kuruldu. Şimdi YENİ bota gidip /start yaz."
         if komut in ("/uretim", "/üretim", "/simulasyon", "/simülasyon"):
             return self._uretim_komutu(arg)
+        if komut in ("/tiktok", "/tt"):
+            return await self._tiktok_listesi()
         if komut in ("/haftalik", "/haftalık", "/derleme"):
             g = asyncio.create_task(self.derleme_uret())
             self._arka.add(g)
@@ -2915,7 +2926,7 @@ class Uygulama:
 
     # platform başına günlük paylaşım sınırı (araştırma: Reels günde 1-3, Shorts'ta günün 2.'si sonrası düşer)
     # büyümek için daha sık paylaşım (API'lerin izin verdiği güvenli sınırlar: IG 50/gün, YouTube ~6/gün kota)
-    GUNLUK_SINIR = {"instagram": 6, "facebook": 6, "threads": 5, "youtube": 5}
+    GUNLUK_SINIR = {"instagram": 15, "facebook": 15, "threads": 15, "youtube": 6}
 
     def _platform_sinir(self, plat: str) -> int:
         ayar = self._durum_oku().get("gunluk_sinir") or self.cfg.get("gunluk_sinir") or {}
@@ -3353,11 +3364,18 @@ class Uygulama:
                 v_ = oto[ad_]
                 durum_satir.append(f"{ikon}: " + ("⚠️ " + v_[6:] if v_.startswith("HATA") else
                                                   "⏸ " + v_[7:] if v_.startswith("SINIR") else "✅ paylaşıldı " + v_))
-        elle = [p for p in ("instagram", "tiktok", "youtube") if p == "tiktok" or (
-                (izinli is None or p in izinli) and (not oto.get(p) or str(oto.get(p, "")).startswith(("HATA", "SINIR"))))]
+        # paylaşım kanalına SADECE: TikTok'a atmaya değer günün en iyileri + elle yüklenmesi gereken (hata) videolar
+        tiktok_mu = self._tiktok_secimi_mi(hesap, it["hid"])
+        elle = [p for p in ("instagram", "tiktok", "youtube") if (p == "tiktok" and tiktok_mu) or (
+                p != "tiktok" and (izinli is None or p in izinli)
+                and (str(oto.get(p, "")).startswith("HATA") or (tiktok_mu and not oto.get(p))))]
+        if not elle:
+            log.info("📤 %s %s paylaşıldı (paylaşım kanalına gönderilmedi: TikTok'luk değil, hata yok)", hesap, it["hid"])
+            return True
         bot = self._paylas_botu()
         try:
-            await bot.video_gonder(mp4, f"📤 {hesap} — {it['saat']}  ({planmod.yayinci_adi(it['hid'])})\n"
+            tt_ust = "🔥 TİKTOK'A AT — günün en iyilerinden\n" if tiktok_mu else ""
+            await bot.video_gonder(mp4, tt_ust + f"📤 {hesap} — {it['saat']}  ({planmod.yayinci_adi(it['hid'])})\n"
                                              + ("\n".join(durum_satir) + "\n" if durum_satir else "")
                                              + "Elle yükle: " + ", ".join(
                                                  {"instagram": "Instagram", "tiktok": "TikTok",
@@ -3382,6 +3400,60 @@ class Uygulama:
         except Exception as e:  # noqa: BLE001
             log.warning("paylaşım hatırlatması gönderilemedi: %r", e)
             return False
+
+    def _tiktok_adaylari(self, hesap: str, saat: float = 24) -> list[tuple[float, str, Path]]:
+        """Son 24 saatte bu hesap için yapılmış klipler (her aşamadan), en iyi önce: (puan, hid, klasör)."""
+        out = []
+        yerler = list((self.klasor / "bekleyen").glob(f"*_{hesap}")) + list((self.klasor / "hazir" / hesap).glob("*"))
+        yerler += list((self.klasor / "paylasildi" / hesap).glob("*"))
+        for k in yerler:
+            try:
+                b = json.loads((k / "bilgi.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if not b.get("surum") or time.time() - k.stat().st_mtime > saat * 3600 or not list(k.glob("*.mp4")):
+                continue
+            tur_ = str(b.get("tur") or b.get("yayinci") or "")
+            if tur_ in URETIM_TURLERI and not self._uretim_acik(tur_):
+                continue
+            p = float(b.get("puan", 0)) + (0.5 if (self.ogrenci.kayitlar.get(k.name) or {}).get("bayildi") else 0)
+            out.append((p, k.name, k))
+        return sorted(out, key=lambda x: -x[0])
+
+    def _tiktok_secimi_mi(self, hesap: str, hid: str) -> bool:
+        """Bu video TikTok'a atılacak "günün en iyileri"nden mi? (günde ~tiktok_gunluk tane, varsayılan 4)"""
+        n = int(self.cfg.get("tiktok_gunluk", 4))
+        ad = self._tiktok_adaylari(hesap)
+        esik = ad[n - 1][0] if len(ad) >= n else 0.0
+        puan = next((p for p, h, _ in ad if h == hid), 0.0)
+        return puan >= max(float(self.cfg.get("tiktok_en_dusuk", 7.8)), esik)
+
+    async def _tiktok_listesi(self) -> str:
+        """/tiktok: her hesap için son 24 saatin en iyi videoları, açıklamasıyla birlikte paylaşım kanalına gelir."""
+        n = int(self.cfg.get("tiktok_gunluk", 4))
+        bot = self._paylas_botu()
+        gonderilen = 0
+        for h in self._hesaplar():
+            for i, (p, hid, k) in enumerate(self._tiktok_adaylari(h["ad"])[:n], 1):
+                mp4 = next(iter(k.glob(f"{k.name}.mp4")), None) or next(iter(k.glob("*.mp4")), None)
+                try:
+                    pm = json.loads((k / "aciklama.json").read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    pm = {}
+                try:
+                    await bot.video_gonder(mp4, f"🔥 TikTok #{i} — {h['ad']} ({planmod.yayinci_adi(hid)}) · puan {p:.1f}",
+                                           hid, butonlar=[[{"text": "🎵 TikTok'a paylaştım",
+                                                            "callback_data": f"tt:{hid}"[:64]}]])
+                    if pm.get("tiktok"):
+                        await bot.html(f"🎵 TikTok açıklaması (dokun → kopyalanır):\n<code>{escape(pm['tiktok'])}</code>")
+                    gonderilen += 1
+                except Exception as e:  # noqa: BLE001
+                    log.warning("tiktok listesi gönderilemedi: %r", e)
+        if not gonderilen:
+            return "🎵 Son 24 saatte TikTok'a önerilecek video yok."
+        saat = "TR: 19:00-22:00 · EN: 01:00-04:00 (Türkiye saati)"
+        return (f"🎵 Her hesap için günün en iyi {n} videosu paylaşım kanalına gönderildi ({gonderilen} video).\n"
+                f"En iyi TikTok saatleri: {saat}. Günde 3-4 tane yeter; hepsini aynı anda değil, 1-2 saat arayla at.")
 
     async def _hemen_paylas(self, kid: str) -> str:
         """📤 Hemen paylaş: sırayı beklemeden şimdi Instagram/YouTube'a yükle, TikTok için paylaşım kanalına gönder."""

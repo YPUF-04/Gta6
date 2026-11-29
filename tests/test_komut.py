@@ -68,6 +68,7 @@ def test_isim_hesap_plan_butonlar(tmp_path, monkeypatch):
 def test_paylasim_hatirlatma(tmp_path, monkeypatch):
     import json
     u = _app(tmp_path, monkeypatch)
+    monkeypatch.setattr(u, "_tiktok_secimi_mi", lambda *a: True)   # bu testte video kanala gelsin
     giden = []
 
     async def video(yol, aciklama, kid, butonlar=None):
@@ -299,6 +300,7 @@ def test_hemen_paylas_begendim_ve_ozet(tmp_path, monkeypatch):
     import json
     from datetime import datetime
     u = _app(tmp_path, monkeypatch)
+    monkeypatch.setattr(u, "_tiktok_secimi_mi", lambda *a: True)   # bu testte video kanala gelsin
     giden = []
 
     async def video(yol, aciklama, kid, butonlar=None):
@@ -323,7 +325,7 @@ def test_hemen_paylas_begendim_ve_ozet(tmp_path, monkeypatch):
     asyncio.run(u._buton(f"tt:{kid}"))
     ozet = u._paylasim_ozeti(datetime.now().date(), "Bugün")
     assert "kai [TR]" in ozet and "🎵✅" in ozet
-    assert u._aralik() == 5 and u._gunluk() == 10      # sabit saat düzeni: günde 10
+    assert u._aralik() == 5 and u._gunluk() == 15      # sabit saat düzeni: günde 15
     assert "BotFather" in asyncio.run(u._komut("/ikinci_bot"))
 
 
@@ -414,6 +416,7 @@ def test_anlik_paylasim_bekleyendeki_klibi_bulur(tmp_path, monkeypatch):
     """8.5+ klip onaysız 'bekleyen'deyken anında paylaşılınca dosya bulunmalı (önceden 'kayıp' sayılıyordu)."""
     import json
     u = _app(tmp_path, monkeypatch)
+    monkeypatch.setattr(u, "_tiktok_secimi_mi", lambda *a: True)   # bu testte video kanala gelsin
     kid = "20261122_210000_kai_EN"
     k = u.klasor / "bekleyen" / kid
     k.mkdir(parents=True)
@@ -444,9 +447,9 @@ def test_gunluk_platform_siniri(tmp_path, monkeypatch):
     d = u._durum_oku()
     d["ig_token"] = {"EN": "T"}
     u._durum_yaz(d)
-    sonuc = [u._otomatik_paylas("EN", tmp_path / "a.mp4", {}) for _ in range(7)]
-    assert cagri == [True] * 6 + [False]                # günde en fazla 6 Instagram
-    assert sonuc[6]["instagram"].startswith("SINIR")
+    sonuc = [u._otomatik_paylas("EN", tmp_path / "a.mp4", {}) for _ in range(16)]
+    assert cagri == [True] * 15 + [False]               # günde en fazla 15 Instagram
+    assert sonuc[15]["instagram"].startswith("SINIR")
 
 
 
@@ -454,14 +457,14 @@ def test_sabit_saatler_ve_platformlar(tmp_path, monkeypatch):
     from datetime import date, datetime
     u = _app(tmp_path, monkeypatch)
     sabit = u._sabit_saatler()
-    assert len(sabit["TR"]) == 10 and len(sabit["EN"]) == 10
+    assert len(sabit["TR"]) == 15 and len(sabit["EN"]) == 15
     ig = sum("instagram" in pl for _, pl in sabit["TR"])
     yt = sum("youtube" in pl for _, pl in sabit["EN"])
-    assert ig == 3 and yt == 5
+    assert ig == 15 and yt == 6
     g = u.plan.plan_yap(date(2026, 11, 23), ["TR", "EN"], 10, datetime(2026, 11, 23, 0, 0), 5, True, sabit)
-    assert [i["saat"] for i in g["TR"]][:3] == ["09:00", "11:00", "12:30"]
-    assert g["TR"][2]["platformlar"] == ["instagram", "facebook", "youtube"]
-    assert "02:30" in [i["saat"] for i in g["EN"]]
+    assert [i["saat"] for i in g["TR"]][:3] == ["08:30", "10:00", "11:00"]
+    assert g["TR"][2]["platformlar"] == ["instagram", "facebook", "threads", "youtube"]
+    assert "02:00" in [i["saat"] for i in g["EN"]]
     # bu saatte sadece Facebook: Instagram'a gitmemeli
     cagri = []
     monkeypatch.setattr(u, "_ig_paylas", lambda h, *a: (cagri.append("ig"), {})[1] if h.get("instagram_token") else {})
