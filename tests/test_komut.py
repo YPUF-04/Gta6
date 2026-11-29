@@ -592,3 +592,37 @@ def test_anlik_sabit_saatte_cok_yuksek_puan(tmp_path, monkeypatch):
     asyncio.run(calis())
     it = u.plan.gun_plani(datetime.now().date())["EN"][0]
     assert it["durum"] == "anlik"                                # bugünün sonraki saati onun yerine sayıldı
+
+
+def test_youtube_kota_baglanti_sanilmaz(tmp_path, monkeypatch):
+    from klipci import paylas
+    u = _app(tmp_path, monkeypatch)
+
+    class Sahte:
+        def __init__(self, *a, **k):
+            pass
+
+        def bagli_mi(self):
+            return True
+
+        def _erisim(self):
+            return "tok"
+
+        def yukle(self, *a, **k):
+            raise paylas.PaylasimHatasi("403 uploadLimitExceeded: The user has exceeded the number of videos")
+    monkeypatch.setattr(paylas, "YouTube", Sahte)
+    r = u._yt_paylas({"youtube": True}, "TR", tmp_path / "a.mp4", {})
+    d = u._durum_oku()
+    assert r["youtube"].startswith("HATA") and not d.get("yt_uyari") and d.get("yt_kota_uyari", {}).get("TR")
+
+    class Dusmus(Sahte):
+        def _erisim(self):
+            raise paylas.PaylasimHatasi("invalid_grant: Token has been expired or revoked")
+
+        def yukle(self, *a, **k):
+            raise paylas.PaylasimHatasi("invalid_grant: Token has been expired or revoked")
+    monkeypatch.setattr(paylas, "YouTube", Dusmus)
+    d["yt_sayac"] = {}
+    u._durum_yaz(d)
+    u._yt_paylas({"youtube": True}, "EN", tmp_path / "a.mp4", {})
+    assert u._durum_oku().get("yt_uyari", {}).get("EN")

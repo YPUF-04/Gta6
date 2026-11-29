@@ -2427,6 +2427,13 @@ class Uygulama:
                                 "'Test' yerine 'Yayında (In production)' yap (test modunda izin 7 günde biter).")
                         except Exception:  # noqa: BLE001
                             pass
+                kota_u = self._durum_oku().get("yt_kota_uyari") or {}
+                if kota_u:
+                    d = self._durum_oku()
+                    d["yt_kota_uyari"] = {}
+                    self._durum_yaz(d)
+                    for hsp, ne in kota_u.items():
+                        log.info("⏸ YouTube (%s) günlük yükleme sınırı doldu (%s) — bağlantı sağlam, yarın devam", hsp, ne)
                 if time.time() - self._son_tekrar > 20 * 60:
                     self._son_tekrar = time.time()
                     await self._tekrar_dene()
@@ -3323,13 +3330,25 @@ class Uygulama:
         except Exception as e:  # noqa: BLE001
             log.warning("YouTube yüklemesi olmadı (%s): %r", hesap, e)
             m = str(e).lower()
-            if any(x in m for x in ("invalid_grant", "unauthorized", "401", "token has been expired", "revoked")):
-                d = self._durum_oku()
-                d.setdefault("yt_uyari", {})[hesap] = str(e)[:200]
+            kota = any(x in m for x in ("quota", "uploadlimitexceeded", "limit", "ratelimit", "exceeded"))
+            baglanti = False
+            if not kota and any(x in m for x in ("invalid_grant", "unauthorized", "401", "token has been expired",
+                                                 "revoked", "invalid_client")):
+                # emin ol: anahtar gerçekten çalışmıyor mu? (çalışıyorsa sorun bağlantı değil)
+                try:
+                    yt._erisim()
+                except Exception as e2:  # noqa: BLE001
+                    baglanti = True
+                    m = str(e2).lower()
+            d = self._durum_oku()
+            bugun_n = int((d.get("yt_sayac") or {}).get(anahtar, 0))
+            if kota:
+                # Google'ın günlük yükleme sınırı: bağlantı sağlam, yarın kendiliğinden devam eder
+                d.setdefault("yt_sayac", {})[anahtar] = 99   # bugün tekrar deneme
+                d.setdefault("yt_kota_uyari", {})[hesap] = f"bugün {bugun_n} video yüklendi; Google: {str(e)[:120]}"
                 self._durum_yaz(d)
-            elif "quota" in m or "uploadlimitexceeded" in m:
-                d = self._durum_oku()
-                d.setdefault("yt_sayac", {})[f"{tarih.today().isoformat()}_{hesap}"] = 99   # bugün tekrar deneme
+            elif baglanti:
+                d.setdefault("yt_uyari", {})[hesap] = f"{str(e)[:160]} (bugün {bugun_n} video yüklenmişti)"
                 self._durum_yaz(d)
             return {"youtube": f"HATA: {e}"[:200]}
 
