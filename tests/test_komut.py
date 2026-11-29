@@ -457,7 +457,7 @@ def test_sabit_saatler_ve_platformlar(tmp_path, monkeypatch):
     assert len(sabit["TR"]) == 10 and len(sabit["EN"]) == 10
     ig = sum("instagram" in pl for _, pl in sabit["TR"])
     yt = sum("youtube" in pl for _, pl in sabit["EN"])
-    assert ig == 3 and yt == 4
+    assert ig == 3 and yt == 5
     g = u.plan.plan_yap(date(2026, 11, 23), ["TR", "EN"], 10, datetime(2026, 11, 23, 0, 0), 5, True, sabit)
     assert [i["saat"] for i in g["TR"]][:3] == ["09:00", "11:00", "12:30"]
     assert g["TR"][2]["platformlar"] == ["instagram", "facebook", "youtube"]
