@@ -407,10 +407,10 @@ class Uygulama:
     # Her saatin gideceği platformlar: Instagram günde 3 (en iyi saatler), YouTube 2, Facebook 4, Threads 3,
     # TikTok her saatte (elle). ig=Instagram fb=Facebook yt=YouTube th=Threads
     SABIT_SAATLER = {
-        "TR": [("09:00", "fb"), ("11:00", "th"), ("12:30", "ig fb"), ("14:00", "th"), ("16:00", "fb"),
+        "TR": [("09:00", "fb"), ("11:00", "th"), ("12:30", "ig fb yt"), ("14:00", "th"), ("16:00", "fb yt"),
                ("18:00", "th"), ("19:30", "ig yt"), ("20:30", "fb"), ("21:30", "ig"), ("23:00", "yt")],
-        "EN": [("15:00", "fb"), ("17:00", "th"), ("19:00", "ig fb"), ("20:30", "yt"), ("22:00", "th"),
-               ("23:30", "ig fb"), ("01:00", "th"), ("02:30", "yt"), ("04:00", "ig fb"), ("05:30", "")],
+        "EN": [("15:00", "fb"), ("17:00", "th yt"), ("19:00", "ig fb"), ("20:30", "yt"), ("22:00", "th"),
+               ("23:30", "ig fb yt"), ("01:00", "th"), ("02:30", "yt"), ("04:00", "ig fb"), ("05:30", "yt")],
     }
     KISA = {"ig": "instagram", "fb": "facebook", "yt": "youtube", "th": "threads"}
 
@@ -2402,6 +2402,20 @@ class Uygulama:
                                                         + "\n\n" + self.performans.rapor())
                     except Exception as e:  # noqa: BLE001
                         log.warning("günlük özet gönderilemedi: %r", e)
+                uyari = self._durum_oku().get("yt_uyari") or {}
+                if uyari:
+                    d = self._durum_oku()
+                    d["yt_uyari"] = {}
+                    self._durum_yaz(d)
+                    for hsp, hata in uyari.items():
+                        try:
+                            await self.bot.mesaj(
+                                f"⚠️ YouTube ({hsp}) bağlantısı düştü, videolar YouTube'a GİTMİYOR.\n"
+                                f"Sebep: {hata}\n\nDüzeltmek için:  /bagla youtube {hsp}\n"
+                                "Bu her hafta oluyorsa: Google Cloud → 'OAuth izin ekranı' → uygulamayı "
+                                "'Test' yerine 'Yayında (In production)' yap (test modunda izin 7 günde biter).")
+                        except Exception:  # noqa: BLE001
+                            pass
                 if time.time() - self._son_tekrar > 20 * 60:
                     self._son_tekrar = time.time()
                     await self._tekrar_dene()
@@ -3104,7 +3118,7 @@ class Uygulama:
             else:
                 ig = "❌ bağlı değil (config.yaml → hesaplar → instagram_token)"
             yt = paylas.YouTube(self._yt_istemci(ad), self.kok / "youtube" / f"{ad}.json")
-            ytd = ("✅ bağlı" if yt.bagli_mi() else
+            ytd = (self._yt_test(yt) if yt.bagli_mi() else
                    "❌ bağlı değil (YOUTUBE_BAGLA.bat)" if self._yt_istemci(ad).exists() else
                    "❌ bağlı değil (önce youtube/client_secret.json)")
             if h.get("facebook_token"):
@@ -3120,6 +3134,15 @@ class Uygulama:
                          f"🎵 TikTok: elle (paylaşım kanalına gelir)\n")
         satir.append("Bağlı olanlara paylaşım saatinde kendisi yükler. Kurulum: README → OTOMATİK PAYLAŞIM")
         return "\n".join(satir)
+
+    @staticmethod
+    def _yt_test(yt) -> str:
+        """Bağlantı gerçekten çalışıyor mu? (anahtar dosyası olabilir ama Google izni düşmüş olabilir)"""
+        try:
+            yt._erisim()
+            return "✅ bağlı (çalışıyor)"
+        except Exception as e:  # noqa: BLE001
+            return f"❌ bağlantı DÜŞMÜŞ ({str(e)[:80]}) → /bagla youtube ile tekrar bağla"
 
     def _yt_istemci(self, hesap: str = "") -> Path:
         """Hesaba özel (client_secret_TR.json) varsa o — her Google projesinin günlük ~6 yükleme hakkı ayrı."""
@@ -3288,6 +3311,15 @@ class Uygulama:
             return {"youtube": link}
         except Exception as e:  # noqa: BLE001
             log.warning("YouTube yüklemesi olmadı (%s): %r", hesap, e)
+            m = str(e).lower()
+            if any(x in m for x in ("invalid_grant", "unauthorized", "401", "token has been expired", "revoked")):
+                d = self._durum_oku()
+                d.setdefault("yt_uyari", {})[hesap] = str(e)[:200]
+                self._durum_yaz(d)
+            elif "quota" in m or "uploadlimitexceeded" in m:
+                d = self._durum_oku()
+                d.setdefault("yt_sayac", {})[f"{tarih.today().isoformat()}_{hesap}"] = 99   # bugün tekrar deneme
+                self._durum_yaz(d)
             return {"youtube": f"HATA: {e}"[:200]}
 
     async def _paylasim_hatirlat(self, hesap: str, it: dict) -> bool:
