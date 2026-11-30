@@ -1,0 +1,1139 @@
+"""ARENA çizim + video: karakter görselleri (sevimli büyük kafalar / renkli toplar), silahlar, efektler, üst panel,
+POWER UP / TIME STOP / WINNER yazıları, ses, video birleştirme, katalog resimleri."""
+from __future__ import annotations
+
+import asyncio
+import logging
+import math
+import subprocess
+import tempfile
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+
+from . import arena as ar
+from .kayit import _PENCERESIZ, arac
+from .merge import FPS, H, W, _tts
+
+log = logging.getLogger("arena")
+AX0, AY0, AS = ar.AX0, ar.AY0, ar.AS
+
+TEN = [(200, 225, 250), (160, 200, 240), (120, 165, 220), (90, 130, 185), (55, 85, 130), (170, 120, 60),
+       (150, 150, 150), (50, 60, 200), (205, 225, 230)]   # BGR (5: mavi orman, 6: taş, 7: ejder kırmızı, 8: sargı)
+
+
+# ================================================================ yazı (PIL ile güzel kalın font)
+@lru_cache(maxsize=16)
+def _font(boy: int):
+    from PIL import ImageFont
+    for ad in ("ariblk.ttf", "Arial Black.ttf", "C:/Windows/Fonts/ariblk.ttf", "arialbd.ttf",
+               "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "DejaVuSans-Bold.ttf"):
+        try:
+            return ImageFont.truetype(ad, boy)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+@lru_cache(maxsize=4096)
+def yazi(metin: str, boy: int, renk=(255, 255, 255), kenar=6, kenar_renk=(0, 0, 0)) -> np.ndarray:
+    """BGRA yazı resmi (kenarlı)."""
+    from PIL import Image, ImageDraw
+    f = _font(boy)
+    x0, y0, x1, y1 = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textbbox((0, 0), metin, font=f, stroke_width=kenar)
+    im = Image.new("RGBA", (x1 - x0 + 4, y1 - y0 + 4), (0, 0, 0, 0))
+    ImageDraw.Draw(im).text((-x0 + 2, -y0 + 2), metin, font=f, fill=tuple(renk[::-1]) + (255,), stroke_width=kenar,
+                            stroke_fill=tuple(kenar_renk[::-1]) + (255,))
+    a = np.array(im)
+    return np.dstack([a[:, :, 2], a[:, :, 1], a[:, :, 0], a[:, :, 3]])
+
+
+def koy(img, bgra, x, y, olcek=1.0, alfa=1.0, hiza="orta") -> None:
+    import cv2
+    if olcek != 1.0:
+        bgra = cv2.resize(bgra, (max(1, int(bgra.shape[1] * olcek)), max(1, int(bgra.shape[0] * olcek))))
+    h, w = bgra.shape[:2]
+    x0 = int(x - w / 2) if hiza == "orta" else int(x) if hiza == "sol" else int(x - w)
+    y0 = int(y - h / 2)
+    ax0, ay0, ax1, ay1 = max(0, x0), max(0, y0), min(img.shape[1], x0 + w), min(img.shape[0], y0 + h)
+    if ax0 >= ax1 or ay0 >= ay1:
+        return
+    p = bgra[ay0 - y0:ay1 - y0, ax0 - x0:ax1 - x0]
+    a = p[:, :, 3:4].astype(np.float32) / 255.0 * alfa
+    bolge = img[ay0:ay1, ax0:ax1].astype(np.float32)
+    img[ay0:ay1, ax0:ax1] = (bolge * (1 - a) + p[:, :, :3] * a).astype(np.uint8)
+
+
+# ================================================================ karakter görseli
+def _koyu(c, k=0.6):
+    return tuple(int(v * k) for v in c)
+
+
+def _acik(c, k=0.45):
+    return tuple(int(v + (255 - v) * k) for v in c)
+
+
+def karakter_ciz(img, k: dict, x: int, y: int, r: int, evre: int = 0, goz_kapali: bool = False, bakis=(0.0, 0.0),
+                 sars: bool = False, kizgin: bool = False) -> None:
+    import cv2
+    LA = cv2.LINE_AA
+    g = k.get("gor", {})
+    ev = (k.get("evreler") or [{}])[min(evre, max(0, len(k.get("evreler") or [{}]) - 1))] if k.get("evreler") else {}
+    if g.get("top"):   # ---------- sade top
+        c = tuple(int(v) for v in k["renk"])
+        cv2.circle(img, (x, y + int(r * 0.12)), r, (20, 20, 20), -1, LA)
+        cv2.circle(img, (x, y), r, _koyu(c, 0.7), -1, LA)
+        cv2.circle(img, (x - int(r * 0.06), y - int(r * 0.06)), int(r * 0.9), c, -1, LA)
+        cv2.ellipse(img, (x - int(r * 0.35), y - int(r * 0.4)), (int(r * 0.32), int(r * 0.18)), -35, 0, 360, _acik(c, 0.6), -1, LA)
+        cv2.circle(img, (x, y), r, (255, 255, 255) if sars else (25, 25, 25), max(3, r // 12), LA)
+        ikon_ciz(img, IKON.get(k["id"], ""), x, y, r)
+        return
+    ten = TEN[g.get("ten", 1) % len(TEN)]
+    sac = tuple(int(v) for v in (ev.get("sac") or g.get("sac") or (40, 40, 40)))
+    sr = tuple(int(v) for v in g.get("sapka_renk", (60, 60, 60)))
+    s = r / 50.0
+
+    def P(dx, dy):
+        return (int(x + dx * s), int(y + dy * s))
+
+    def daire(dx, dy, rr, c, t=-1):
+        cv2.circle(img, P(dx, dy), max(1, int(rr * s)), c, t, LA)
+
+    def elips(dx, dy, ax, ay, c, aci=0, t=-1, a0=0, a1=360):
+        cv2.ellipse(img, P(dx, dy), (max(1, int(ax * s)), max(1, int(ay * s))), aci, a0, a1, c, t, LA)
+
+    def poly(pts, c, t=-1):
+        arr = np.array([P(a, b) for a, b in pts], np.int32)
+        if t < 0:
+            cv2.fillPoly(img, [arr], c, LA)
+        else:
+            cv2.polylines(img, [arr], True, c, t, LA)
+    kafa = g.get("kafa")
+    tip = g.get("sac_tip", "kisa")
+    # gölge + arka saç / pelerin
+    daire(0, 8, 50, (20, 20, 20))
+    if g.get("pelerin"):
+        poly([(-55, -10), (0, -60), (55, -10), (48, 40), (-48, 40)], (30, 20, 100))
+    if tip in ("uzun", "orgu", "yilan", "kapuson") and not kafa:
+        elips(0, 5, 54, 52, (30, 30, 30) if tip == "kapuson" else sac)
+    if tip == "afro":
+        daire(0, -18, 50, sac)
+    # kafa
+    if kafa == "boga":
+        poly([(-46, -30), (-70, -55), (-52, -22)], (220, 230, 240))
+        poly([(46, -30), (70, -55), (52, -22)], (220, 230, 240))
+    if kafa in ("cakal", "kurt"):
+        poly([(-40, -25), (-34, -72), (-12, -40)], (30, 30, 30) if kafa == "cakal" else (90, 90, 100))
+        poly([(40, -25), (34, -72), (12, -40)], (30, 30, 30) if kafa == "cakal" else (90, 90, 100))
+    if kafa == "ejder":
+        poly([(-30, -38), (-44, -78), (-14, -45)], (60, 200, 240))
+        poly([(30, -38), (44, -78), (14, -45)], (60, 200, 240))
+    if kafa == "kus":
+        poly([(-10, -45), (0, -85), (10, -45)], (40, 200, 255))
+        poly([(-25, -42), (-30, -75), (-5, -45)], (30, 130, 250))
+    yuz = {"cakal": (35, 35, 35), "boga": (40, 70, 110), "ahtapot": (150, 60, 150), "tas": (130, 130, 130),
+           "ejder": (40, 40, 190), "mumya": (200, 220, 225), "kurt": (100, 100, 110), "kus": (30, 110, 240)}.get(kafa, ten)
+    daire(0, 0, 50, yuz)
+    elips(-8, -12, 34, 30, _acik(yuz, 0.12))
+    if kafa == "ahtapot":
+        for dx in (-36, -12, 12, 36):
+            elips(dx, 46, 10, 18, yuz)
+    if kafa == "tas":
+        cv2.line(img, P(-20, -40), P(-5, -10), (90, 90, 90), max(1, int(3 * s)), LA)
+        cv2.line(img, P(25, 10), P(40, 30), (90, 90, 90), max(1, int(3 * s)), LA)
+    if kafa == "mumya":
+        for dy in (-30, -12, 6, 24):
+            cv2.line(img, P(-48, dy), P(48, dy + 8), (160, 180, 185), max(1, int(4 * s)), LA)
+    if kafa in ("cakal", "kurt", "boga"):
+        elips(0, 22, 22, 16, _acik(yuz, 0.25) if kafa != "cakal" else (60, 60, 60))
+        daire(0, 14, 6, (20, 20, 20))
+    if kafa == "ejder":
+        elips(0, 22, 26, 15, (60, 60, 220))
+        daire(-8, 18, 3, (20, 20, 20))
+        daire(8, 18, 3, (20, 20, 20))
+    if kafa == "kus":
+        poly([(-10, 10), (10, 10), (0, 30)], (40, 190, 250))
+    if g.get("boya"):
+        for dx in (-30, 30):
+            cv2.line(img, P(dx - 8, -5), P(dx + 8, 5), (230, 200, 120), max(1, int(4 * s)), LA)
+    # saç
+    if not kafa:
+        if tip == "diken":
+            poly([(-48, -10), (-55, -45), (-30, -35), (-25, -70), (-5, -45), (8, -80), (20, -45), (40, -68), (38, -35),
+                  (58, -40), (48, -8), (30, -30), (-30, -30)], sac)
+        elif tip in ("kisa", "duz", "dagnik", "geri"):
+            elips(0, -28, 48, 26, sac, a0=180, a1=360)
+            poly([(-48, -24), (48, -24), (40, -14), (-40, -14)], sac)
+            if tip == "dagnik":
+                for dx in (-30, -10, 10, 30):
+                    poly([(dx - 8, -48), (dx, -62), (dx + 8, -48)], sac)
+        elif tip in ("uzun", "orgu"):
+            elips(0, -26, 50, 28, sac, a0=180, a1=360)
+            poly([(-50, -24), (50, -24), (44, -10), (-44, -10)], sac)
+            if tip == "orgu":
+                for j in range(4):
+                    daire(52, 10 + j * 14, 8, sac)
+        elif tip == "at":
+            elips(0, -28, 48, 26, sac, a0=180, a1=360)
+            elips(52, -10, 12, 26, sac, aci=-20)
+        elif tip in ("topuz",):
+            elips(0, -28, 48, 26, sac, a0=180, a1=360)
+            daire(0, -58, 16, sac)
+        elif tip == "kivircik":
+            for dx, dy in ((-36, -30), (-18, -42), (0, -46), (18, -42), (36, -30), (-44, -12), (44, -12)):
+                daire(dx, dy, 14, sac)
+        elif tip == "afro":
+            pass
+        elif tip == "yilan":
+            for j, dx in enumerate((-44, -24, 0, 24, 44)):
+                pts = np.array([P(dx + math.sin(q / 2 + j) * 6, -40 - q * 4) for q in range(8)], np.int32)
+                cv2.polylines(img, [pts], False, sac, max(2, int(7 * s)), LA)
+                daire(dx + math.sin(3.5 + j) * 6, -72, 6, sac)
+        elif tip == "alev":
+            poly([(-40, -20), (-30, -70), (-12, -40), (0, -90), (14, -42), (32, -72), (42, -20)], sac)
+            poly([(-22, -30), (-8, -60), (0, -38), (10, -64), (22, -30)], (60, 230, 255))
+        elif tip == "kapuson":
+            elips(0, -6, 56, 56, (30, 30, 30), a0=180, a1=360)
+            poly([(-56, -6), (-50, 30), (-44, -6)], (30, 30, 30))
+            poly([(56, -6), (50, 30), (44, -6)], (30, 30, 30))
+    # gözler
+    tek = g.get("tek_goz")
+    gr = tuple(int(v) for v in g.get("goz_renk", (40, 40, 40)))
+    bx, by = bakis
+    gozler = [(0, -2)] if tek else [(-18, -2), (18, -2)]
+    for gx, gy in gozler:
+        if g.get("maske") in ("ninja", "kamuflaj", "ari") or g.get("kask_cam"):
+            continue
+        rr = 17 if tek else 13
+        if goz_kapali:
+            cv2.line(img, P(gx - rr + 3, gy), P(gx + rr - 3, gy), (30, 30, 30), max(2, int(3 * s)), LA)
+            continue
+        if g.get("goz") == "nokta":
+            daire(gx, gy, 4, (20, 20, 20))
+            continue
+        elips(gx, gy, rr, rr + 2, (255, 255, 255))
+        daire(gx + bx * 4, gy + by * 4, rr * 0.55, gr)
+        daire(gx + bx * 4, gy + by * 4, rr * 0.28, (10, 10, 10))
+        daire(gx + bx * 4 - 3, gy + by * 4 - 4, rr * 0.18, (255, 255, 255))
+        if g.get("goz_far"):
+            elips(gx, gy, rr + 3, rr + 4, (30, 30, 30), t=max(1, int(3 * s)))
+    # kaşlar
+    if not kafa and g.get("goz") != "nokta" and not g.get("maske"):
+        e = 8 if kizgin else 0
+        cv2.line(img, P(-30, -22 + e * 0.2), P(-8, -18 + e), (30, 30, 30), max(2, int(5 * s)), LA)
+        cv2.line(img, P(30, -22 + e * 0.2), P(8, -18 + e), (30, 30, 30), max(2, int(5 * s)), LA)
+    # ağız
+    agiz = g.get("agiz", "kizgin" if kizgin else "gulumse")
+    if not g.get("maske") and not g.get("maske_cerrah") and kafa not in ("cakal", "kurt", "boga", "ejder", "kus"):
+        if agiz == "dis":
+            elips(0, 22, 14, 8, (40, 30, 120), a0=0, a1=180)
+            poly([(-8, 22), (-5, 31), (-2, 22)], (255, 255, 255))
+            poly([(2, 22), (5, 31), (8, 22)], (255, 255, 255))
+        elif agiz == "duz":
+            cv2.line(img, P(-8, 24), P(8, 24), (30, 30, 30), max(2, int(3 * s)), LA)
+        elif agiz == "sirit":
+            elips(0, 18, 18, 12, (30, 30, 30), a0=10, a1=170, t=max(2, int(4 * s)))
+        elif agiz == "kizgin":
+            elips(0, 30, 14, 8, (40, 30, 100), a0=180, a1=360)
+        else:
+            elips(0, 20, 13, 9, (40, 40, 140), a0=0, a1=180)
+    # yüz aksesuarları
+    if g.get("sakal"):
+        elips(0, 30, 40, 22, sac, a0=0, a1=180)
+        elips(0, 22, 14, 6, yuz)
+    if g.get("biyik"):
+        elips(-9, 13, 12, 5, sac)
+        elips(9, 13, 12, 5, sac)
+    if g.get("gozluk"):
+        for gx in (-18, 18):
+            daire(gx, -2, 15, (30, 30, 30), max(2, int(3 * s)))
+        cv2.line(img, P(-3, -2), P(3, -2), (30, 30, 30), max(2, int(3 * s)), LA)
+    if g.get("goz_bandi"):
+        daire(-18, -2, 14, (20, 20, 20))
+        cv2.line(img, P(-48, -26), P(48, 10), (20, 20, 20), max(2, int(3 * s)), LA)
+    if g.get("yara"):
+        cv2.line(img, P(20, -30), P(32, 4), (60, 60, 160), max(2, int(3 * s)), LA)
+    if g.get("civata"):
+        for dx in (-52, 52):
+            elips(dx, 10, 7, 5, (150, 150, 150))
+    if g.get("burun"):
+        poly([(-4, 2), (14, 12), (-2, 14)], _koyu(ten, 0.8))
+    if g.get("burun_kirmizi"):
+        daire(0, 10, 9, (40, 40, 230))
+    if g.get("maske") == "ninja":
+        elips(0, 8, 50, 44, sr, a0=0, a1=180)
+        poly([(-50, -14), (50, -14), (50, 6), (-50, 6)], sr)
+        for gx in (-18, 18):
+            elips(gx, -4, 11, 6, (255, 255, 255))
+            daire(gx, -4, 4, (20, 20, 20))
+    if g.get("maske") == "kamuflaj":
+        daire(0, 0, 50, (50, 90, 60))
+        for dx, dy in ((-20, -20), (15, 10), (-10, 25), (25, -25)):
+            elips(dx, dy, 12, 7, (40, 60, 40))
+        for gx in (-18, 18):
+            elips(gx, -2, 10, 6, (255, 255, 255))
+            daire(gx, -2, 4, (20, 20, 20))
+    if g.get("maske") == "ari":
+        daire(0, 0, 52, (240, 240, 240))
+        poly([(-30, -20), (30, -20), (30, 25), (-30, 25)], (60, 60, 60))
+        for gy in (-10, 0, 10, 20):
+            cv2.line(img, P(-30, gy), P(30, gy), (30, 30, 30), 1, LA)
+    if g.get("maske_cerrah"):
+        poly([(-30, 8), (30, 8), (26, 34), (-26, 34)], (220, 200, 150))
+    if g.get("kask_cam"):
+        daire(0, 0, 56, (235, 235, 235))
+        elips(0, 2, 40, 32, (60, 40, 30))
+        elips(-12, -8, 12, 7, (200, 160, 120))
+    if g.get("kulaklik"):
+        elips(0, -10, 56, 50, (40, 40, 40), a0=180, a1=360, t=max(2, int(7 * s)))
+        for dx in (-54, 54):
+            elips(dx, 0, 10, 16, (60, 60, 200))
+    if g.get("papyon"):
+        poly([(-16, 52), (0, 58), (-16, 64)], (20, 20, 20))
+        poly([(16, 52), (0, 58), (16, 64)], (20, 20, 20))
+    if g.get("zirh"):
+        elips(0, 56, 40, 12, (180, 180, 190))
+    if g.get("kulak") == "maymun":
+        for dx in (-52, 52):
+            daire(dx, 0, 12, ten)
+            daire(dx, 0, 6, _koyu(ten, 0.8))
+    # şapkalar
+    sapka = g.get("sapka")
+    if sapka in ("kep", "kep_ters", "siperlik", "polis"):
+        elips(0, -30, 48, 26, sr, a0=180, a1=360)
+        poly([(-48, -30), (48, -30), (48, -24), (-48, -24)], sr)
+        if sapka == "kep_ters":
+            elips(-40, -30, 26, 8, sr)
+        else:
+            elips(30, -26, 30, 9, _koyu(sr, 0.8))
+        if sapka == "siperlik":
+            elips(0, -42, 48, 12, ten)
+        if sapka == "polis":
+            daire(0, -40, 7, (40, 200, 230))
+    elif sapka == "kovboy":
+        elips(0, -32, 72, 14, sr)
+        elips(0, -46, 36, 24, sr, a0=180, a1=360)
+        poly([(-36, -46), (36, -46), (36, -34), (-36, -34)], sr)
+        poly([(-36, -38), (36, -38), (36, -34), (-36, -34)], (30, 30, 30))
+    elif sapka in ("asker", "itfaiye", "baret", "boks", "sparta", "kask_kanat", "boynuz"):
+        elips(0, -18, 54, 40, sr, a0=180, a1=360)
+        poly([(-54, -18), (54, -18), (56, -10), (-56, -10)], _koyu(sr, 0.85))
+        if sapka == "sparta":
+            poly([(-6, -58), (6, -58), (40, -90), (-40, -90)], (40, 40, 200))
+            poly([(-54, -18), (-44, 30), (-32, 30), (-32, -10)], sr)
+            poly([(54, -18), (44, 30), (32, 30), (32, -10)], sr)
+        if sapka == "kask_kanat":
+            poly([(-50, -30), (-80, -60), (-60, -20)], (240, 240, 240))
+            poly([(50, -30), (80, -60), (60, -20)], (240, 240, 240))
+        if sapka == "boynuz":
+            poly([(-48, -26), (-78, -64), (-60, -24)], (220, 230, 240))
+            poly([(48, -26), (78, -64), (60, -24)], (220, 230, 240))
+        if sapka == "itfaiye":
+            poly([(-10, -60), (10, -60), (8, -40), (-8, -40)], (40, 200, 240))
+        if sapka == "boks":
+            poly([(-56, -10), (-48, 30), (-38, 30), (-40, -10)], sr)
+            poly([(56, -10), (48, 30), (38, 30), (40, -10)], sr)
+    elif sapka in ("bant", "tac_band"):
+        poly([(-50, -26), (50, -26), (50, -16), (-50, -16)], sr)
+        if sapka == "bant":
+            poly([(48, -22), (70, -10), (66, -2), (46, -16)], sr)
+    elif sapka == "asci":
+        poly([(-30, -30), (30, -30), (30, -50), (-30, -50)], sr)
+        for dx in (-22, 0, 22):
+            daire(dx, -62, 18, sr)
+    elif sapka in ("hasir", "avci", "fotr", "robin"):
+        elips(0, -30, 64 if sapka == "hasir" else 54, 12, sr)
+        elips(0, -40, 36, 22, sr, a0=180, a1=360)
+        poly([(-36, -40), (36, -40), (36, -30), (-36, -30)], sr)
+        if sapka == "robin":
+            poly([(20, -50), (60, -80), (30, -44)], (40, 40, 220))
+        if sapka == "fotr":
+            poly([(-36, -36), (36, -36), (36, -32), (-36, -32)], (40, 40, 200))
+    elif sapka == "bere":
+        elips(0, -24, 50, 36, sr, a0=180, a1=360)
+        daire(0, -62, 10, _acik(sr, 0.4))
+    elif sapka in ("buyucu", "cadi"):
+        elips(0, -30, 62 if sapka == "cadi" else 50, 12, sr)
+        poly([(-36, -32), (36, -32), (10, -110), (30, -120)], sr)
+        if sapka == "buyucu":
+            daire(5, -70, 6, (80, 230, 255))
+    elif sapka == "silindir":
+        elips(0, -32, 50, 10, sr)
+        poly([(-30, -32), (30, -32), (30, -90), (-30, -90)], sr)
+        poly([(-30, -42), (30, -42), (30, -36), (-30, -36)], (40, 40, 200))
+    elif sapka == "korsan":
+        poly([(-64, -30), (64, -30), (40, -70), (0, -56), (-40, -70)], sr)
+        daire(0, -46, 8, (240, 240, 240))
+    elif sapka == "nemes":
+        poly([(-50, -30), (50, -30), (62, 40), (40, 40), (40, -12), (-40, -12), (-40, 40), (-62, 40)], sr)
+        for dy in (-20, -4, 12, 28):
+            cv2.line(img, P(-58, dy), P(-42, dy), (60, 60, 60), max(1, int(3 * s)), LA)
+            cv2.line(img, P(42, dy), P(58, dy), (60, 60, 60), max(1, int(3 * s)), LA)
+        poly([(-10, -42), (10, -42), (0, -60)], (40, 190, 240))
+    elif sapka == "kondukt":
+        poly([(-44, -30), (44, -30), (40, -60), (-40, -60)], sr)
+        elips(26, -26, 28, 8, (30, 30, 30))
+        daire(0, -46, 6, (40, 200, 240))
+    elif sapka in ("tac",):
+        poly([(-40, -34), (40, -34), (44, -70), (22, -50), (0, -78), (-22, -50), (-44, -70)], sr)
+    elif sapka == "defne":
+        for j in range(7):
+            a = math.pi * (0.95 + j * 0.18)
+            elips(math.cos(a) * 48, -12 + math.sin(a) * 40, 10, 5, sr, aci=math.degrees(a) + 90)
+    elif sapka == "aslan":
+        elips(0, -28, 58, 34, sr, a0=180, a1=360)
+        for dx in (-30, 30):
+            daire(dx, -56, 10, sr)
+    if g.get("kas"):
+        pass
+    # yüz karartma (sarsılınca beyaz parlama)
+    if sars:
+        kat = img.copy()
+        cv2.circle(kat, (x, y), r, (255, 255, 255), -1, LA)
+        cv2.addWeighted(kat, 0.35, img, 0.65, 0, dst=img)
+
+
+IKON = {"lightning": "simsek", "bomb": "bomba", "mine": "mayin", "grenade": "bomba", "fire": "alev", "ice": "kar",
+        "poison": "kafatasi", "acid": "damla", "magnet": "miknatis", "blackhole": "girdap", "shield": "kalkan",
+        "mirror": "ayna", "clone": "klon", "bee": "ari", "giant": "yukari", "speed": "hiz", "vampire": "kalp",
+        "thorns": "diken", "spikes": "diken", "conductor": "ray", "builder": "tugla", "teleport": "parilti", "dice": "zar",
+        "shrink": "asagi", "time": "saat", "healer": "arti", "laser": "goz", "sniper": "hedef", "pistol": "hedef",
+        "shotgun": "hedef", "hammer": "yumruk", "boomerang": "v", "yoyo": "yoyo"}
+
+
+def ikon_ciz(img, ad, x, y, r) -> None:
+    """Topun üstünde yeteneğini anlatan beyaz simge."""
+    import cv2
+    if not ad:
+        return
+    LA = cv2.LINE_AA
+    s = r / 60.0
+    B = (255, 255, 255)
+    K = (30, 30, 30)
+    kal = max(2, int(5 * s))
+
+    def P(dx, dy):
+        return (int(x + dx * s), int(y + dy * s))
+
+    def poly(pts, c=B):
+        arr = np.array([P(a, b) for a, b in pts], np.int32)
+        cv2.fillPoly(img, [arr], K, LA)
+        cv2.polylines(img, [arr], True, K, kal + 3, LA)
+        cv2.fillPoly(img, [arr], c, LA)
+    if ad == "simsek":
+        poly([(-6, -30), (14, -30), (2, -4), (16, -4), (-12, 32), (-2, 4), (-16, 4)], (80, 240, 255))
+    elif ad in ("bomba", "mayin"):
+        cv2.circle(img, P(0, 4), int(20 * s), K, -1, LA)
+        cv2.line(img, P(10, -12), P(18, -24), (80, 200, 255), kal, LA)
+    elif ad == "alev":
+        poly([(-16, 20), (-18, -2), (-6, -12), (-4, -30), (10, -10), (16, -18), (18, 6), (8, 22)], (60, 200, 255))
+    elif ad == "kar":
+        for a in range(3):
+            aa = a * math.pi / 3
+            cv2.line(img, P(-24 * math.cos(aa), -24 * math.sin(aa)), P(24 * math.cos(aa), 24 * math.sin(aa)), B, kal, LA)
+    elif ad == "kafatasi":
+        cv2.circle(img, P(0, -4), int(18 * s), B, -1, LA)
+        cv2.rectangle(img, P(-10, 8), P(10, 20), B, -1)
+        cv2.circle(img, P(-7, -4), int(5 * s), K, -1, LA)
+        cv2.circle(img, P(7, -4), int(5 * s), K, -1, LA)
+    elif ad == "damla":
+        poly([(0, -26), (14, 6), (0, 20), (-14, 6)], (120, 255, 160))
+    elif ad == "miknatis":
+        cv2.ellipse(img, P(0, 2), (int(18 * s), int(18 * s)), 0, 0, 180, B, kal * 2, LA)
+        cv2.line(img, P(-18, 2), P(-18, -18), (60, 60, 230), kal * 2, LA)
+        cv2.line(img, P(18, 2), P(18, -18), (230, 120, 60), kal * 2, LA)
+    elif ad == "girdap":
+        for j in range(3):
+            cv2.ellipse(img, P(0, 0), (int((24 - j * 7) * s), int((24 - j * 7) * s)), j * 70, 0, 260, B, kal, LA)
+    elif ad == "kalkan":
+        poly([(-18, -22), (18, -22), (16, 6), (0, 24), (-16, 6)])
+    elif ad == "ayna":
+        cv2.ellipse(img, P(0, 0), (int(16 * s), int(24 * s)), 0, 0, 360, B, kal, LA)
+        cv2.line(img, P(-6, -10), P(4, 0), B, kal, LA)
+    elif ad == "klon":
+        cv2.circle(img, P(-10, 0), int(12 * s), B, kal, LA)
+        cv2.circle(img, P(10, 0), int(12 * s), B, kal, LA)
+    elif ad == "ari":
+        cv2.ellipse(img, P(0, 4), (int(18 * s), int(13 * s)), 0, 0, 360, (40, 210, 250), -1, LA)
+        cv2.line(img, P(-4, -8), P(-4, 16), K, kal, LA)
+        cv2.line(img, P(6, -8), P(6, 16), K, kal, LA)
+    elif ad in ("yukari", "asagi"):
+        sg = -1 if ad == "yukari" else 1
+        poly([(0, 26 * sg), (18, 4 * sg), (7, 4 * sg), (7, -22 * sg), (-7, -22 * sg), (-7, 4 * sg), (-18, 4 * sg)])
+    elif ad == "hiz":
+        for dx in (-12, 6):
+            cv2.polylines(img, [np.array([P(dx, -16), P(dx + 12, 0), P(dx, 16)], np.int32)], False, B, kal + 1, LA)
+    elif ad == "kalp":
+        cv2.circle(img, P(-8, -6), int(10 * s), (80, 80, 255), -1, LA)
+        cv2.circle(img, P(8, -6), int(10 * s), (80, 80, 255), -1, LA)
+        cv2.fillPoly(img, [np.array([P(-17, -2), P(17, -2), P(0, 20)], np.int32)], (80, 80, 255), LA)
+    elif ad == "diken":
+        pts = [(math.cos(j * math.pi / 5) * (24 if j % 2 == 0 else 10), math.sin(j * math.pi / 5) * (24 if j % 2 == 0 else 10))
+               for j in range(10)]
+        poly(pts)
+    elif ad == "ray":
+        for dx in (-10, 10):
+            cv2.line(img, P(dx, -22), P(dx, 22), B, kal, LA)
+        for dy in (-14, 0, 14):
+            cv2.line(img, P(-16, dy), P(16, dy), B, kal, LA)
+    elif ad == "tugla":
+        cv2.rectangle(img, P(-20, -14), P(20, 14), B, kal, LA)
+        cv2.line(img, P(-20, 0), P(20, 0), B, kal, LA)
+        cv2.line(img, P(0, -14), P(0, 0), B, kal, LA)
+    elif ad == "parilti":
+        poly([(0, -26), (6, -6), (26, 0), (6, 6), (0, 26), (-6, 6), (-26, 0), (-6, -6)])
+    elif ad == "zar":
+        cv2.rectangle(img, P(-18, -18), P(18, 18), B, -1)
+        for dx, dy in ((-9, -9), (9, 9), (0, 0)):
+            cv2.circle(img, P(dx, dy), max(2, int(4 * s)), K, -1, LA)
+    elif ad == "saat":
+        cv2.circle(img, P(0, 0), int(22 * s), B, kal, LA)
+        cv2.line(img, P(0, 0), P(0, -14), B, kal, LA)
+        cv2.line(img, P(0, 0), P(10, 4), B, kal, LA)
+    elif ad == "arti":
+        cv2.rectangle(img, P(-6, -20), P(6, 20), B, -1)
+        cv2.rectangle(img, P(-20, -6), P(20, 6), B, -1)
+    elif ad == "goz":
+        cv2.ellipse(img, P(0, 0), (int(22 * s), int(12 * s)), 0, 0, 360, B, -1, LA)
+        cv2.circle(img, P(0, 0), int(8 * s), (200, 60, 200), -1, LA)
+    elif ad == "hedef":
+        cv2.circle(img, P(0, 0), int(18 * s), B, kal, LA)
+        cv2.line(img, P(-26, 0), P(26, 0), B, kal, LA)
+        cv2.line(img, P(0, -26), P(0, 26), B, kal, LA)
+    elif ad == "yumruk":
+        cv2.rectangle(img, P(-16, -12), P(16, 14), B, -1)
+        for dx in (-10, 0, 10):
+            cv2.line(img, P(dx, -12), P(dx, 2), K, max(1, kal // 2), LA)
+    elif ad == "v":
+        cv2.polylines(img, [np.array([P(-20, -10), P(0, 14), P(20, -10)], np.int32)], False, B, kal + 3, LA)
+    elif ad == "yoyo":
+        cv2.circle(img, P(0, 4), int(16 * s), B, -1, LA)
+        cv2.line(img, P(0, 4), P(0, -26), B, kal, LA)
+
+
+# ================================================================ silahlar / mermiler / alanlar
+def silah_ciz(img, sekil, bas, uc, kalin, renk) -> None:
+    import cv2
+    LA = cv2.LINE_AA
+    bas, uc = (int(bas[0]), int(bas[1])), (int(uc[0]), int(uc[1]))
+    yon = np.array(uc, float) - np.array(bas, float)
+    uz = float(np.linalg.norm(yon)) or 1.0
+    n = yon / uz
+    dik = np.array([-n[1], n[0]])
+
+    def nokta(t, d=0.0):
+        p = np.array(bas, float) + n * uz * t + dik * d
+        return (int(p[0]), int(p[1]))
+    if sekil in ("kilic", "katana", "bicak"):
+        kal = 9 if sekil == "katana" else 14
+        cv2.line(img, nokta(0.18), uc, (30, 30, 30), kal + 7, LA)
+        cv2.line(img, nokta(0.18), uc, (235, 235, 240), kal, LA)
+        cv2.line(img, nokta(0.2), nokta(0.95), (255, 255, 255), max(2, kal // 4), LA)
+        cv2.line(img, nokta(0.16, -18), nokta(0.16, 18), (40, 120, 200), 9, LA)
+        cv2.line(img, bas, nokta(0.15), (40, 60, 90), 9, LA)
+    elif sekil in ("mizrak", "dirgen", "asa", "sopa", "olta", "paspas", "boru", "golf", "beyzbol"):
+        rk = {"mizrak": (40, 80, 130), "dirgen": (40, 90, 140), "asa": (40, 190, 240), "sopa": (40, 160, 230),
+              "olta": (60, 60, 60), "paspas": (60, 120, 170), "boru": (150, 150, 150), "golf": (190, 190, 190),
+              "beyzbol": (80, 160, 210)}[sekil]
+        kal = {"olta": 4, "golf": 6, "beyzbol": 14, "boru": 14}.get(sekil, 10)
+        cv2.line(img, bas, uc, (25, 25, 25), kal + 6, LA)
+        cv2.line(img, bas, uc, rk, kal, LA)
+        if sekil == "mizrak":
+            cv2.fillPoly(img, [np.array([nokta(1.0, -14), nokta(1.16), nokta(1.0, 14)], np.int32)], (220, 220, 230), LA)
+        elif sekil == "dirgen":
+            for d in (-14, 0, 14):
+                cv2.line(img, nokta(1.0, d), nokta(1.14, d), (200, 200, 210), 5, LA)
+            cv2.line(img, nokta(1.0, -14), nokta(1.0, 14), (200, 200, 210), 5, LA)
+        elif sekil == "sopa":
+            cv2.line(img, nokta(0.0), nokta(0.08), (40, 40, 200), kal + 2, LA)
+            cv2.line(img, nokta(0.92), uc, (40, 40, 200), kal + 2, LA)
+        elif sekil == "asa":
+            cv2.circle(img, uc, 14, (40, 190, 240), 5, LA)
+        elif sekil == "olta":
+            cv2.circle(img, uc, 8, (200, 200, 200), 3, LA)
+        elif sekil == "paspas":
+            cv2.ellipse(img, uc, (26, 12), math.degrees(math.atan2(n[1], n[0])) + 90, 0, 360, (200, 220, 230), -1, LA)
+        elif sekil == "golf":
+            cv2.line(img, uc, nokta(1.0, 22), (220, 220, 220), 10, LA)
+    elif sekil == "tirpan":
+        cv2.line(img, bas, uc, (40, 60, 90), 10, LA)
+        pts = np.array([nokta(1.0), nokta(0.9, 30), nokta(0.72, 52), nokta(0.86, 22)], np.int32)
+        cv2.fillPoly(img, [pts], (210, 210, 220), LA)
+    elif sekil == "balta":
+        cv2.line(img, bas, uc, (40, 80, 130), 12, LA)
+        cv2.ellipse(img, nokta(0.88), (30, 22), math.degrees(math.atan2(n[1], n[0])), 0, 180, (200, 200, 210), -1, LA)
+        cv2.ellipse(img, nokta(0.88), (30, 22), math.degrees(math.atan2(n[1], n[0])), 0, 180, (40, 40, 40), 3, LA)
+    elif sekil == "dokunac":
+        for j in range(8):
+            t0, t1 = j / 8, (j + 1) / 8
+            cv2.line(img, nokta(t0, math.sin(j) * 8), nokta(t1, math.sin(j + 1) * 8), renk, max(4, int(22 * (1 - t0))), LA)
+    elif sekil == "makas":
+        for d in (-6, 6):
+            cv2.line(img, nokta(0.15, d), nokta(1.0, d * 0.3), (220, 220, 225), 8, LA)
+        cv2.circle(img, nokta(0.1, -10), 10, (40, 40, 200), 4, LA)
+        cv2.circle(img, nokta(0.1, 10), 10, (40, 40, 200), 4, LA)
+    else:
+        cv2.line(img, bas, uc, (30, 30, 30), kalin + 6, LA)
+        cv2.line(img, bas, uc, renk, kalin, LA)
+
+
+def mermi_ciz(img, p, v, sekil, r, renk, t) -> None:
+    import cv2
+    LA = cv2.LINE_AA
+    x, y = int(p[0]), int(p[1])
+    n = v / max(1e-6, float(np.linalg.norm(v)))
+    r = int(r)
+    renk = tuple(int(c) for c in renk)
+
+    def kuyruk(uz, kal, c):
+        cv2.line(img, (int(x - n[0] * uz), int(y - n[1] * uz)), (x, y), c, kal, LA)
+    if sekil == "ok":
+        kuyruk(46, 6, (40, 70, 110))
+        cv2.fillPoly(img, [np.array([(x + int(n[0] * 12), y + int(n[1] * 12)), (x - int(n[1] * 8), y + int(n[0] * 8)),
+                                     (x + int(n[1] * 8), y - int(n[0] * 8))], np.int32)], (210, 210, 220), LA)
+    elif sekil == "kursun":
+        kuyruk(26, 4, (90, 200, 250))
+        cv2.circle(img, (x, y), max(4, r - 2), (60, 200, 255), -1, LA)
+    elif sekil in ("bicak", "tebesir", "sargi", "siringa"):
+        c = {"bicak": (225, 225, 230), "tebesir": (245, 245, 245), "sargi": (210, 225, 230), "siringa": (240, 220, 200)}[sekil]
+        cv2.line(img, (int(x - n[0] * 22), int(y - n[1] * 22)), (int(x + n[0] * 12), int(y + n[1] * 12)), (30, 30, 30), 10, LA)
+        cv2.line(img, (int(x - n[0] * 22), int(y - n[1] * 22)), (int(x + n[0] * 12), int(y + n[1] * 12)), c, 6, LA)
+    elif sekil in ("shuriken", "yildiz"):
+        a = t * 20
+        pts = []
+        for j in range(8):
+            rr = r * 1.6 if j % 2 == 0 else r * 0.6
+            pts.append((int(x + math.cos(a + j * math.pi / 4) * rr), int(y + math.sin(a + j * math.pi / 4) * rr)))
+        cv2.fillPoly(img, [np.array(pts, np.int32)], (200, 200, 200) if sekil == "shuriken" else (60, 220, 255), LA)
+    elif sekil in ("bumerang", "cekic", "anahtar", "pizza"):
+        a = t * 16
+        if sekil == "pizza":
+            pts = [(int(x + math.cos(a + j * 2.09) * r * 1.3), int(y + math.sin(a + j * 2.09) * r * 1.3)) for j in range(3)]
+            cv2.fillPoly(img, [np.array(pts, np.int32)], (60, 190, 240), LA)
+            cv2.circle(img, (x, y), 4, (40, 40, 200), -1, LA)
+        else:
+            c = {"bumerang": (40, 120, 200), "cekic": (160, 160, 170), "anahtar": (170, 170, 180)}[sekil]
+            for j in (0, 1):
+                b = a + j * math.pi / 2
+                cv2.line(img, (int(x - math.cos(b) * r), int(y - math.sin(b) * r)),
+                         (int(x + math.cos(b) * r), int(y + math.sin(b) * r)), c, 9, LA)
+    elif sekil == "para":
+        cv2.circle(img, (x, y), r + 4, (30, 150, 200), -1, LA)
+        cv2.circle(img, (x, y), r + 2, (50, 210, 250), -1, LA)
+    elif sekil in ("ates", "ruh"):
+        c1, c2 = ((20, 60, 200), (120, 230, 255)) if sekil == "ates" else ((200, 200, 120), (255, 255, 220))
+        kuyruk(r * 2, r, c1)
+        cv2.circle(img, (x, y), r, c1, -1, LA)
+        cv2.circle(img, (x, y), int(r * 0.55), c2, -1, LA)
+    elif sekil == "buz":
+        cv2.circle(img, (x, y), r, (250, 220, 150), -1, LA)
+        cv2.circle(img, (x, y), r, (255, 255, 255), 3, LA)
+    elif sekil == "bomba":
+        cv2.circle(img, (x, y), r + 4, (30, 30, 30), -1, LA)
+        cv2.circle(img, (x + r, y - r), 4, (40, 200, 255), -1, LA)
+    elif sekil in ("golf", "tenis", "futbol", "basket", "beyzbol_top", "tabak", "top", "pasta", "boya_top", "su", "kart",
+                   "kagit", "ses", "sok"):
+        c = {"golf": (245, 245, 245), "tenis": (60, 230, 200), "futbol": (245, 245, 245), "basket": (40, 120, 230),
+             "beyzbol_top": (240, 240, 240), "tabak": (245, 245, 245), "pasta": (200, 170, 250), "su": (230, 160, 60),
+             "kart": (245, 245, 245), "kagit": (250, 250, 250), "sok": (60, 240, 255)}.get(sekil, renk)
+        if sekil == "ses":
+            cv2.ellipse(img, (x, y), (r + 8, r + 8), math.degrees(math.atan2(n[1], n[0])), -60, 60, renk, 5, LA)
+            return
+        if sekil in ("kart", "kagit"):
+            cv2.rectangle(img, (x - 9, y - 12), (x + 9, y + 12), c, -1)
+            cv2.rectangle(img, (x - 9, y - 12), (x + 9, y + 12), (30, 30, 30), 2)
+            return
+        cv2.circle(img, (x, y), r + 2, (30, 30, 30), -1, LA)
+        cv2.circle(img, (x, y), r, c, -1, LA)
+        if sekil == "futbol":
+            cv2.circle(img, (x, y), max(2, r // 3), (30, 30, 30), -1, LA)
+        if sekil == "basket":
+            cv2.line(img, (x - r, y), (x + r, y), (30, 30, 30), 2, LA)
+            cv2.line(img, (x, y - r), (x, y + r), (30, 30, 30), 2, LA)
+    else:
+        cv2.circle(img, (x, y), r, renk, -1, LA)
+
+
+SEKIL_RENK = {"yildirim": (60, 230, 255), "bomba": (40, 40, 230), "gulle": (40, 40, 40), "lanet": (200, 60, 200),
+              "kazan": (60, 200, 60), "iksir": (200, 80, 200), "buz_patla": (255, 220, 150), "paket": (60, 120, 190),
+              "kitap": (60, 60, 160), "meteor": (40, 100, 240)}
+
+
+def alan_ciz(img, z, t) -> np.ndarray:
+    import cv2
+    LA = cv2.LINE_AA
+    x, y, r = int(z["p"][0]), int(z["p"][1]), int(z["r"])
+    sk, tur = z["sekil"], z["tur"]
+    if tur == "mayin":
+        cv2.circle(img, (x, y), 16, (30, 30, 30), -1, LA)
+        cv2.circle(img, (x, y), 6, (40, 40, 230) if int(t * 4) % 2 else (40, 40, 110), -1, LA)
+    elif tur == "gecikmeli":
+        c = SEKIL_RENK.get(sk, (40, 40, 230))
+        cv2.circle(img, (x, y), r, c, 3, LA)
+        if sk in ("bomba", "gulle", "paket", "kazan", "iksir", "kitap"):
+            ic = {"bomba": (30, 30, 30), "gulle": (40, 40, 40), "paket": (60, 120, 190), "kazan": (40, 40, 40),
+                  "iksir": (200, 80, 200), "kitap": (60, 60, 160)}[sk]
+            if sk in ("paket", "kitap"):
+                cv2.rectangle(img, (x - 18, y - 14), (x + 18, y + 14), ic, -1)
+            else:
+                cv2.circle(img, (x, y), 22, ic, -1, LA)
+    elif tur == "patlama":
+        kat = img.copy()
+        if sk == "yildirim":
+            pts = [(x + int(np.random.uniform(-25, 25)), y - 420 + j * 84) for j in range(6)] + [(x, y)]
+            for a_, b_ in zip(pts, pts[1:]):
+                cv2.line(kat, a_, b_, (140, 255, 255), 12, LA)
+            cv2.circle(kat, (x, y), int(r * 0.8), (220, 255, 255), -1, LA)
+        else:
+            c = SEKIL_RENK.get(sk, (40, 170, 255))
+            if sk in ("bomba", "mayin", "gulle", "paket", "meteor"):
+                c = (40, 170, 255)
+            rr = int(r * (0.4 + 1.2 * min(1.0, z["yas"] / 0.25)))
+            cv2.circle(kat, (x, y), rr, c, -1, LA)
+            cv2.circle(kat, (x, y), int(rr * 0.6), _acik(c, 0.5), -1, LA)
+        a = max(0.0, 0.85 - z["yas"] * 1.8)
+        img = cv2.addWeighted(kat, a, img, 1 - a, 0)
+    elif tur == "sureli":
+        if sk == "kara_delik":
+            for j in range(6):
+                aa = t * 3 + j
+                cv2.ellipse(img, (x, y), (int(r * (1 - j / 7)), int(r * (1 - j / 7))), 0, math.degrees(aa),
+                            math.degrees(aa) + 250, (130 + j * 20, 30, 90 + j * 20), 4, LA)
+            cv2.circle(img, (x, y), int(r * 0.25), (0, 0, 0), -1, LA)
+        else:
+            c = {"ates": (30, 110, 240), "asit": (60, 220, 120), "zehir": (190, 70, 170), "kum": (120, 190, 220),
+                 "su": (230, 170, 80), "boya": (200, 120, 250)}.get(sk, (30, 110, 240))
+            kat = img.copy()
+            cv2.circle(kat, (x, y), r, c, -1, LA)
+            img = cv2.addWeighted(kat, 0.33, img, 0.67, 0)
+    return img
+
+
+def minyon_ciz(img, p, r, renk, sekil, t) -> None:
+    import cv2
+    LA = cv2.LINE_AA
+    x, y, r = int(p[0]), int(p[1]), int(r)
+    if sekil == "ari":
+        cv2.ellipse(img, (x, y), (r + 3, r), 0, 0, 360, (40, 210, 250), -1, LA)
+        cv2.line(img, (x - 3, y - r), (x - 3, y + r), (20, 20, 20), 3, LA)
+        cv2.ellipse(img, (x, y - r), (r, r // 2), 0, 0, 360, (240, 240, 240), -1, LA)
+    elif sekil == "yarasa":
+        k = int(abs(math.sin(t * 20)) * r)
+        cv2.fillPoly(img, [np.array([(x, y), (x - r * 2, y - k), (x - r, y + 4)], np.int32)], (30, 20, 30), LA)
+        cv2.fillPoly(img, [np.array([(x, y), (x + r * 2, y - k), (x + r, y + 4)], np.int32)], (30, 20, 30), LA)
+        cv2.circle(img, (x, y), r // 2 + 2, (40, 30, 40), -1, LA)
+    elif sekil in ("tavuk", "guvercin"):
+        cv2.circle(img, (x, y), r, (245, 245, 245), -1, LA)
+        cv2.circle(img, (x, y), r, (30, 30, 30), 2, LA)
+        if sekil == "tavuk":
+            cv2.circle(img, (x, y - r), r // 3, (40, 40, 220), -1, LA)
+        cv2.fillPoly(img, [np.array([(x + r, y), (x + r + 8, y + 3), (x + r, y + 6)], np.int32)], (40, 190, 250), LA)
+    elif sekil == "balon":
+        cv2.ellipse(img, (x, y), (r, int(r * 1.2)), 0, 0, 360, renk, -1, LA)
+        cv2.line(img, (x, y + int(r * 1.2)), (x + 3, y + int(r * 2)), (60, 60, 60), 2, LA)
+    elif sekil == "mumya":
+        cv2.circle(img, (x, y), r, (205, 225, 230), -1, LA)
+        cv2.line(img, (x - r, y - 3), (x + r, y + 3), (150, 170, 175), 3, LA)
+    else:
+        cv2.circle(img, (x, y), r, renk, -1, LA)
+        cv2.circle(img, (x, y), r, (20, 20, 20), 3, LA)
+
+
+# ================================================================ sahne
+@lru_cache(maxsize=4)
+def zemin(tema: str = "lacivert") -> np.ndarray:
+    import cv2
+    img = np.zeros((H, W, 3), np.uint8)
+    yy = np.linspace(0, 1, H)[:, None]
+    if tema == "yesil":
+        img[:] = (95, 140, 110)
+    else:
+        img[:, :, 0] = (52 + 18 * yy).astype(np.uint8)
+        img[:, :, 1] = (30 + 10 * yy).astype(np.uint8)
+        img[:, :, 2] = (22 + 8 * yy).astype(np.uint8)
+    ic = img[AY0:AY0 + AS, AX0:AX0 + AS]
+    ic[:] = (48, 30, 24) if tema != "yesil" else (85, 85, 85)
+    for j in range(0, AS, 75):
+        cv2.line(ic, (j, 0), (j, AS), (58, 38, 32) if tema != "yesil" else (92, 92, 92), 1)
+        cv2.line(ic, (0, j), (AS, j), (58, 38, 32) if tema != "yesil" else (92, 92, 92), 1)
+    cv2.rectangle(img, (AX0 - 6, AY0 - 6), (AX0 + AS + 6, AY0 + AS + 6), (235, 235, 235), 6, cv2.LINE_AA)
+    return img
+
+
+@lru_cache(maxsize=1)
+def ulti_zemin() -> np.ndarray:
+    import cv2
+    rnd = np.random.default_rng(5)
+    img = np.zeros((AS, AS, 3), np.uint8)
+    yy, xx = np.mgrid[0:AS, 0:AS]
+    m = np.hypot(xx - AS / 2, yy - AS / 2) / (AS / 2)
+    img[:, :, 0] = np.clip(120 * (1 - m) + 30, 0, 255).astype(np.uint8)
+    img[:, :, 1] = np.clip(40 * (1 - m), 0, 255).astype(np.uint8)
+    img[:, :, 2] = np.clip(80 * (1 - m) + 15, 0, 255).astype(np.uint8)
+    for _ in range(320):
+        cv2.circle(img, (int(rnd.uniform(0, AS)), int(rnd.uniform(0, AS))), int(rnd.integers(1, 3)), (255, 255, 255), -1,
+                   cv2.LINE_AA)
+    return img
+
+
+def _sahne(kare, adlar, seri, tema="lacivert", ust=None) -> np.ndarray:
+    import cv2
+    LA = cv2.LINE_AA
+    t = kare["t"]
+    img = zemin(tema).copy()
+    if any(f["ulti"] > 2.8 for f in kare["f"]):
+        img[AY0:AY0 + AS, AX0:AX0 + AS] = ulti_zemin()
+    for ray in kare["ray"]:
+        for a_, b_ in zip(ray, ray[1:]):
+            a_, b_ = np.array(a_), np.array(b_)
+            n = (b_ - a_) / max(1e-6, float(np.linalg.norm(b_ - a_)))
+            d = np.array([-n[1], n[0]]) * 14
+            for q in np.linspace(0, 1, 4):
+                c = a_ + (b_ - a_) * q
+                cv2.line(img, tuple((c - d * 1.4).astype(int)), tuple((c + d * 1.4).astype(int)), (40, 80, 130), 8, LA)
+            for sgn in (-1, 1):
+                cv2.line(img, tuple((a_ + d * sgn).astype(int)), tuple((b_ + d * sgn).astype(int)), (170, 170, 180), 4, LA)
+    for p, kenar, boy, renk in kare["diken"]:
+        x, y = int(p[0]), int(p[1])
+        ic = {0: (0, 1), 1: (0, -1), 2: (1, 0), 3: (-1, 0)}[kenar]
+        dik = (ic[1], ic[0])
+        pts = np.array([(x - dik[0] * 14, y - dik[1] * 14), (x + ic[0] * boy, y + ic[1] * boy),
+                        (x + dik[0] * 14, y + dik[1] * 14)], np.int32)
+        cv2.fillPoly(img, [pts], tuple(int(c) for c in renk), LA)
+        cv2.polylines(img, [pts], True, (20, 20, 20), 2, LA)
+    for e in kare["engel"]:
+        p, r, renk = e
+        x0, y0 = int(p[0] - r), int(p[1] - r)
+        cv2.rectangle(img, (x0, y0), (x0 + 2 * int(r), y0 + 2 * int(r)), tuple(int(c) for c in renk), -1)
+        for j in range(4):
+            cv2.line(img, (x0, y0 + j * int(r / 2)), (x0 + 2 * int(r), y0 + j * int(r / 2)), (30, 60, 90), 2)
+        cv2.rectangle(img, (x0, y0), (x0 + 2 * int(r), y0 + 2 * int(r)), (30, 30, 30), 3)
+    for z in kare["alan"]:
+        img = alan_ciz(img, z, t)
+    for p, sahip in kare["tren"]:
+        x, y = int(p[0]), int(p[1])
+        cv2.rectangle(img, (x - 34, y - 26), (x + 34, y + 26), (40, 40, 60), -1)
+        cv2.rectangle(img, (x - 34, y - 26), (x + 34, y + 26), (30, 30, 30), 3)
+        cv2.circle(img, (x + 20, y - 10), 7, (120, 230, 255), -1, LA)
+    for x_ in kare["isin"]:
+        a = max(0.0, 1 - x_["yas"] / 0.25)
+        kat = img.copy()
+        pa, pb = tuple(int(v) for v in x_["a"]), tuple(int(v) for v in x_["b"])
+        cv2.line(kat, pa, pb, tuple(int(c) for c in x_["renk"]), int(x_["kalin"]), LA)
+        cv2.line(kat, pa, pb, (255, 255, 255), max(2, int(x_["kalin"] * 0.4)), LA)
+        img = cv2.addWeighted(kat, a, img, 1 - a, 0)
+    for p, v, sk, r, renk in kare["mermi"]:
+        mermi_ciz(img, p, v, sk, r, renk, t)
+    for p, r, sahip, sk in kare["minyon"]:
+        minyon_ciz(img, p, r, kare["f"][sahip]["k"]["renk"], sk, t)
+    # dövüşçüler + silahları
+    for i, f in enumerate(kare["f"]):
+        k = f["k"]
+        x, y = int(f["p"][0]), int(f["p"][1])
+        r = int(f["r"] * (0.6 if f["kucuk"] > 0 else 1.0))
+        x += int(np.random.uniform(-5, 5)) if f["sars"] > 0 else 0
+        yy = y + int(math.sin(t * 6 + i) * 2)
+        for s, st in zip(f["saldiri"], f["durum"]):
+            if s["t"] == "bicak":
+                n = s.get("adet", 1)
+                for j in range(n):
+                    a = st["aci"] + j * 2 * math.pi / n
+                    uc = (x + math.cos(a) * (r + st["uzun"]), yy + math.sin(a) * (r + st["uzun"]))
+                    bas = (x + math.cos(a) * r * 0.7, yy + math.sin(a) * r * 0.7)
+                    silah_ciz(img, s.get("sekil", "kilic"), bas, uc, 14, tuple(int(c) for c in k["renk"]))
+            elif s["t"] == "kalkan":
+                cv2.ellipse(img, (x, yy), (r + 34, r + 34), 0, math.degrees(st["aci"] - s.get("yay", 1.3)),
+                            math.degrees(st["aci"] + s.get("yay", 1.3)), (240, 240, 240), 12, LA)
+        ev = (k.get("evreler") or [])
+        aura = ev[f["evre"]].get("aura") if ev and f["evre"] < len(ev) else None
+        if aura or f["ulti"] > 0:
+            c = tuple(int(v) for v in (aura or (60, 220, 255)))
+            for j in range(3):
+                kat = img.copy()
+                cv2.circle(kat, (x, yy), int(r + 10 + j * 9 + math.sin(t * 12) * 4), c, -1, LA)
+                img = cv2.addWeighted(kat, 0.16, img, 0.84, 0)
+        goz_kapali = (f["goz"] % 3.3) < 0.12
+        bakis = tuple(f["v"]) if f["donuk"] <= 0 else (0.0, 0.0)
+        karakter_ciz(img, k, x, yy, r, f["evre"], goz_kapali, bakis, f["sars"] > 0, f["can"] < 40 or f["ulti"] > 0)
+        if f["zehir"]:
+            cv2.circle(img, (x, yy), r + 6, (190, 70, 170), 3, LA)
+        if f["yavas"] > 0:
+            cv2.circle(img, (x, yy), r + 4, (250, 220, 150), 4, LA)
+        if f["donuk"] > 0 and kare["zaman"] <= 0:
+            kat = img.copy()
+            cv2.circle(kat, (x, yy), r + 4, (230, 210, 170), -1, LA)
+            img = cv2.addWeighted(kat, 0.45, img, 0.55, 0)
+        for s, st in zip(f["saldiri"], f["durum"]):
+            if s["t"] == "defter" and st["sayac"] is not None:
+                koy(img, yazi(f"{st['sayac']:.1f}", 40, (60, 60, 255), 6), x, yy - r - 40)
+            if s["t"] == "isin" and st["hedef"]:
+                cv2.circle(img, (x, yy), r + 14, tuple(int(c) for c in s.get("renk", k["renk"])), 5, LA)
+        # can (top içinde, karakterin altında hap)
+        can = f"{int(math.ceil(max(0.0, f['can'])))}"
+        koy(img, yazi(can, 30, (255, 255, 255), 6), x, yy + r + 20)
+    # zaman durdu: arena gri (durduranlar renkli)
+    if kare["zaman"] > 0:
+        bolge = img[AY0:AY0 + AS, AX0:AX0 + AS]
+        gri = cv2.cvtColor(cv2.cvtColor(bolge, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR)
+        gri = cv2.addWeighted(gri, 0.85, np.full_like(gri, (120, 90, 60)), 0.15, 0)
+        maske = np.zeros((AS, AS), np.uint8)
+        for f in kare["f"]:
+            if f["donuk"] <= 0:
+                cv2.circle(maske, (int(f["p"][0]) - AX0, int(f["p"][1]) - AY0), int(f["r"]) + 40, 255, -1)
+        gri[maske > 0] = bolge[maske > 0]
+        img[AY0:AY0 + AS, AX0:AX0 + AS] = gri
+    for x, y, yz, t0, ozel in kare["yazi"]:
+        yas = t - t0
+        renk = (90, 255, 90) if ozel == "iyi" else (40, 220, 255) if ozel else (60, 60, 255)
+        try:
+            sayi = float(yz)
+            yz = f"{'+' if sayi > 0 else '-'}{max(1, int(round(abs(sayi))))}"
+        except ValueError:
+            pass
+        koy(img, yazi(yz, 54 if ozel is True else 42, renk, 7), x, y - yas * 80, 1.0 + max(0.0, 0.25 - yas),
+            alfa=1.0 if yas < 0.6 else max(0.0, 1 - (yas - 0.6) / 0.3))
+    _ust_panel(img, kare, adlar, seri, ust)
+    return img
+
+
+ETIKET = {"bicak": "MELEE", "mermi": "RANGED", "ray": "RAILS + TRAIN", "alan": "AREA BLAST", "temas": "CONTACT",
+          "iz": "TRAIL", "isin": "BEAM", "cekim": "GRAVITY", "miknatis": "MAGNET", "kalkan": "SHIELD", "klon": "SUMMONER",
+          "diken_duvar": "WALL SPIKES", "zaman": "TIME STOP", "isinlan": "TELEPORT", "iyiles": "HEALER", "kopya": "COPYCAT",
+          "zar": "RANDOM POWER", "duvar": "BUILDER", "mayin": "MINES", "defter": "DOOM COUNTDOWN"}
+
+
+def _ust_panel(img, kare, adlar, seri, ust) -> None:
+    import cv2
+    f0, f1 = kare["f"]
+    c0, c1 = tuple(int(v) for v in f0["k"]["renk"]), tuple(int(v) for v in f1["k"]["renk"])
+    y = 300 if ust else 250
+    baslik_a, baslik_b = yazi(adlar[0], 64, _acik(c0, 0.25), 7), yazi(adlar[1], 64, _acik(c1, 0.25), 7)
+    vs = yazi("vs", 44, (255, 255, 255), 6)
+    toplam = baslik_a.shape[1] + vs.shape[1] + baslik_b.shape[1] + 40
+    olcek = min(1.0, (W - 60) / toplam)
+    x = W / 2 - toplam * olcek / 2
+    koy(img, baslik_a, x, y, olcek, hiza="sol")
+    x += (baslik_a.shape[1] + 20) * olcek
+    koy(img, vs, x, y + 6, olcek, hiza="sol")
+    x += (vs.shape[1] + 20) * olcek
+    koy(img, baslik_b, x, y, olcek, hiza="sol")
+    for i, f in enumerate((f0, f1)):
+        k = f["k"]
+        c = c0 if i == 0 else c1
+        bx0, bx1 = (70, W // 2 - 25) if i == 0 else (W // 2 + 25, W - 70)
+        by = y + 70
+        cv2.rectangle(img, (bx0, by), (bx1, by + 26), (25, 25, 25), -1)
+        oran = max(0.0, f["can"]) / 100
+        w = int((bx1 - bx0 - 4) * oran)
+        if i == 0:
+            cv2.rectangle(img, (bx0 + 2, by + 2), (bx0 + 2 + w, by + 24), c, -1)
+        else:
+            cv2.rectangle(img, (bx1 - 2 - w, by + 2), (bx1 - 2, by + 24), c, -1)
+        cv2.rectangle(img, (bx0, by), (bx1, by + 26), (230, 230, 230), 2)
+        ev = k.get("evreler") or []
+        alt = ev[f["evre"]]["ad"] if ev else (k.get("ad", "") if seri == "top" else k.get("ad", ""))
+        if seri == "top" or not ev:
+            alt = ETIKET.get((k.get("saldiri") or [{}])[0].get("t", ""), "")
+        dmg = f"DMG +{int(round((f['carpan'] - 1) * 100))}%"
+        koy(img, yazi(alt, 24, c, 4), bx0 if i == 0 else bx1, by + 48, hiza="sol" if i == 0 else "sag")
+        koy(img, yazi(dmg, 22, (230, 230, 230), 4), bx0 if i == 0 else bx1, by + 78, hiza="sol" if i == 0 else "sag")
+    if ust:
+        koy(img, yazi(ust, 42, (60, 220, 255), 6), W / 2, 200)
+
+
+# ================================================================ büyük yazılar (olaylardan)
+def _olay_yazilari(olaylar, adlar, sure, ks=None):
+    """[(baş, bitiş, metin, renk, y)]"""
+    out = [(0.2, 3.2, "WHO WILL WIN?", (255, 255, 255), 1640)]
+    for t, tur, deger, i in olaylar:
+        if tur == "evre" and i in (0, 1):
+            ev = (ks[i].get("evreler") or []) if ks else []
+            ad = ev[deger]["ad"] if deger < len(ev) else ""
+            out.append((t, t + 1.8, "POWER UP!", (60, 220, 255), 1590))
+            out.append((t, t + 1.8, ad, (255, 255, 255), 1665))
+        elif tur == "zaman":
+            out.append((t, t + 1.6, "TIME STOP!", (255, 240, 200), 1640))
+        elif tur == "ulti" and i in (0, 1):
+            out.append((t, t + 1.8, f"{adlar[i]}: ULTIMATE!", (60, 220, 255), 1640))
+        elif tur == "ani":
+            out.append((t, t + 2.2, "SUDDEN DEATH: DMG x2", (60, 60, 255), 1640))
+        elif tur == "defter":
+            out.append((t, t + 1.2, "NAME WRITTEN!", (60, 60, 255), 1640))
+        elif tur == "kopya":
+            out.append((t, t + 1.4, "COPIED!", (255, 255, 200), 1640))
+    return out
+
+
+def _ses(olaylar, sure, konusmalar) -> np.ndarray:
+    sr = 48000
+    ses = np.zeros(int((sure + 1) * sr), np.float32)
+
+    def ekle(t, dalga, kat=1.0):
+        i = int(t * sr)
+        if 0 <= i < len(ses):
+            ses[i:i + len(dalga)] += dalga[:len(ses) - i] * kat
+    g = np.random.default_rng(1)
+    tt = np.arange(int(0.12 * sr)) / sr
+    vurus = ((np.sin(2 * np.pi * 180 * tt) * np.exp(-tt * 35) + 0.3 * g.normal(0, 1, len(tt)) * np.exp(-tt * 60)) * 0.35).astype(np.float32)
+    cin = (np.sin(2 * np.pi * 2200 * tt) * np.exp(-tt * 40) * 0.2).astype(np.float32)
+    tp = np.arange(int(0.6 * sr)) / sr
+    patlama = (g.normal(0, 1, len(tp)) * np.exp(-tp * 7) * 0.45).astype(np.float32)
+    zap = (np.sin(2 * np.pi * (900 - 600 * tt / 0.12) * tt) * np.exp(-tt * 20) * 0.25).astype(np.float32)
+    tu = np.arange(int(1.2 * sr)) / sr
+    guc = (np.sin(2 * np.pi * (200 + 500 * tu) * tu) * np.minimum(1, tu * 6) * np.exp(-tu * 2) * 0.3).astype(np.float32)
+    dur = (np.sin(2 * np.pi * 70 * tu) * np.exp(-tu * 1.5) * 0.5).astype(np.float32)
+    for t, tur, _m, _i in olaylar:
+        if tur in ("bicak", "savus"):
+            ekle(t, cin)
+            ekle(t, vurus, 0.7)
+        elif tur == "isin":
+            ekle(t, zap, 1.3)
+        elif tur in ("patlama", "simsek", "ko", "defter", "tren"):
+            ekle(t, patlama, 1.3 if tur == "ko" else 1.0)
+        elif tur in ("evre", "ulti"):
+            ekle(t, guc)
+        elif tur == "zaman":
+            ekle(t, dur)
+        elif tur not in ("atis", "ani", "isinlan", "zar", "kopya"):
+            ekle(t, vurus, 0.8)
+    for t, yol in konusmalar:
+        try:
+            ham = subprocess.run([arac("ffmpeg"), "-v", "error", "-i", str(yol), "-ac", "1", "-ar", str(sr), "-f", "f32le", "-"],
+                                 capture_output=True, timeout=30, creationflags=_PENCERESIZ).stdout
+            ekle(t, np.frombuffer(ham, np.float32) * 1.1)
+        except Exception as e:  # noqa: BLE001
+            log.debug("seslendirme eklenemedi: %r", e)
+    ses = np.tanh(ses * 1.2) * 0.9
+    return np.stack([ses, ses], axis=1)
+
+
+# ================================================================ video
+def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plani, seri) -> None:
+    """kareler_ve_ctx: [(kare, adlar, ust)]"""
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        konusmalar = []
+        for i, (t, metin) in enumerate(konusma_plani):
+            yol = td / f"s{i}.mp3"
+            if asyncio.run(_tts(metin, "en", yol)):
+                konusmalar.append((t, yol))
+        (td / "ses.raw").write_bytes(_ses(olaylar, sure, konusmalar).astype(np.float32).tobytes())
+        cikti.parent.mkdir(parents=True, exist_ok=True)
+        ff = subprocess.Popen(
+            [arac("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error",
+             "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+             "-f", "f32le", "-ar", "48000", "-ac", "2", "-i", str(td / "ses.raw"),
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
+             "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-shortest", "-movflags", "+faststart", str(Path(cikti).resolve())],
+            stdin=subprocess.PIPE, creationflags=_PENCERESIZ)
+        for n, (kare, adlar, ust) in enumerate(kareler_ve_ctx):
+            t = n / FPS
+            img = _sahne(kare, adlar, seri, ust=ust)
+            aktif = [x for x in yazilar if x[0] <= t < x[1]]
+            son_bas = max((x[0] for x in aktif), default=0)
+            for b, e, metin, renk, y in aktif:
+                if b >= son_bas - 0.05:   # üst üste binmesin: sadece en yeni olay yazısı
+                    yas = t - b
+                    olcek = min(1.0, 0.4 + yas * 5) if yas < 0.15 else 1.0 + 0.04 * math.sin(yas * 10)
+                    koy(img, yazi(metin, 62, renk, 8), W / 2, y, olcek, alfa=min(1.0, (e - t) / 0.25))
+            ff.stdin.write(img.tobytes())
+        ff.stdin.close()
+        if ff.wait(1800) != 0:
+            raise RuntimeError("arena videosu kaydedilemedi")
+
+
+def birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1) -> dict:
+    kd = ar.kadro()
+    a, b = kd[a_id], kd[b_id]
+    seri = a["seri"]
+    kareler, olaylar, kazanan, bitis, _c = ar.dovus(a, b, tohum)
+    adlar = (a["ad"], b["ad"])
+    sure = len(kareler) / FPS
+    yazilar = _olay_yazilari(olaylar, adlar, sure, (a, b))
+    kaz = adlar[kazanan]
+    yazilar += [(bitis + 0.1, sure + 1, f"{kaz} WINS!", (60, 220, 255), 1600),
+                (bitis + 0.6, sure + 1, "COMMENT: WHO FIGHTS NEXT?", (200, 150, 255), 1690)]
+    plan = [(0.3, f"{a['ad'].title()} versus {b['ad'].title()}! Who will win?"), (bitis + 0.3, f"{kaz.title()} wins!")]
+    _yaz_video(cikti, [(k, adlar, f"BATTLE #{bolum}") for k in kareler], olaylar, yazilar, sure, plan, seri)
+    return {"yol": cikti, "kazanan": kaz, "sure": round(sure, 1), "adlar": adlar,
+            "aciklama": f"{a['ad']} vs {b['ad']} ⚔️ Who won? Comment who should fight next 👇 #{bolum} "
+                        f"#simulation #battle #satisfying #ballbattle"}
+
+
+def takim_video(cikti: Path, takim_a: list[str], takim_b: list[str], ad_a: str, ad_b: str, tohum: int, bolum: int = 1) -> dict:
+    """3'e 3 takım dövüşü: kazanan kalan canıyla (+15) devam eder, kaybedenin yerine takımdaki sıradaki girer."""
+    kd = ar.kadro()
+    eski_kat = ar.HASAR_KAT
+    ar.HASAR_KAT = eski_kat * 1.45   # takım dövüşünde her maç kısa olsun (video ~60-85 sn)
+    try:
+        return _takim_video(cikti, takim_a, takim_b, ad_a, ad_b, tohum, bolum, kd)
+    finally:
+        ar.HASAR_KAT = eski_kat
+
+
+def _takim_video(cikti, takim_a, takim_b, ad_a, ad_b, tohum, bolum, kd) -> dict:
+    sira_a, sira_b = list(takim_a), list(takim_b)
+    can_a = can_b = None
+    tum, olay_top, yazilar, plan = [], [], [], [(0.3, f"{ad_a.title()} versus {ad_b.title()}! Three on three!")]
+    t0 = 0.0
+    j = 0
+    while sira_a and sira_b:
+        a, b = kd[sira_a[0]], kd[sira_b[0]]
+        kareler, olaylar, kazanan, bitis, canlar = ar.dovus(a, b, tohum + j * 97, True, can_a, can_b, en_uzun=22.0)
+        adlar = (a["ad"], b["ad"])
+        ust = f"{ad_a} {len(sira_a)}  vs  {len(sira_b)} {ad_b}"
+        tum += [(k, adlar, ust) for k in kareler]
+        olay_top += [(t0 + t, tur, d, i) for t, tur, d, i in olaylar]
+        yazilar += [(t0 + b_, t0 + e_, m, c, y) for b_, e_, m, c, y in _olay_yazilari(olaylar, adlar, 0, (a, b))
+                    if m != "WHO WILL WIN?"]
+        yazilar.append((t0 + bitis + 0.1, t0 + bitis + 2.2, f"{adlar[kazanan]} WINS!", (60, 220, 255), 1600))
+        plan.append((t0 + bitis + 0.3, f"{adlar[kazanan].title()} wins!"))
+        if kazanan == 0:
+            sira_b.pop(0)
+            can_a, can_b = min(100.0, canlar[0] + 15), None
+        else:
+            sira_a.pop(0)
+            can_b, can_a = min(100.0, canlar[1] + 15), None
+        t0 += len(kareler) / FPS
+        j += 1
+    kazanan_takim = ad_a if sira_a else ad_b
+    sure = len(tum) / FPS
+    yazilar = [(0.2, 3.2, "3v3 BATTLE: WHO WINS?", (255, 255, 255), 1640)] + yazilar
+    yazilar.append((sure - 2.2, sure + 1, f"{kazanan_takim} WIN!", (60, 220, 255), 1600))
+    plan.append((sure - 2.0, f"{kazanan_takim.title()} win!"))
+    _yaz_video(cikti, tum, olay_top, yazilar, sure, plan, "gunluk")
+    return {"yol": cikti, "kazanan": kazanan_takim, "sure": round(sure, 1),
+            "aciklama": f"{ad_a} vs {ad_b} — 3v3 BATTLE ⚔️ Which team won? Pick the next teams in the comments 👇 #{bolum} "
+                        f"#simulation #battle #3v3"}
+
+
+# ================================================================ katalog resmi
+def katalog_resmi(k: dict, boyut: int = 240, evre: int | None = None) -> np.ndarray:
+    """Karakterin tek resmi (BGR, koyu zemin): kafası/topu + ana silahı."""
+    import cv2
+    img = np.full((boyut, boyut, 3), (48, 30, 24), np.uint8)
+    r = int(boyut * 0.24)
+    x, y = boyut // 2, int(boyut * 0.55)
+    ev = len(k.get("evreler") or []) - 1 if evre is None else evre
+    for s in k.get("saldiri", []):
+        if s["t"] == "bicak":
+            for j in range(s.get("adet", 1)):
+                a = -0.8 + j * 2 * math.pi / s.get("adet", 1)
+                uz = min(s.get("uzun", 100), 110) * boyut / 260
+                silah_ciz(img, s.get("sekil", "kilic"), (x + math.cos(a) * r * 0.7, y + math.sin(a) * r * 0.7),
+                          (x + math.cos(a) * (r + uz), y + math.sin(a) * (r + uz)), 10, tuple(int(c) for c in k["renk"]))
+        if s["t"] == "kalkan":
+            cv2.ellipse(img, (x, y), (r + 18, r + 18), 0, -60, 60, (240, 240, 240), 8, cv2.LINE_AA)
+    evreler = k.get("evreler") or []
+    if evreler and evreler[max(0, ev)].get("aura"):
+        kat = img.copy()
+        cv2.circle(kat, (x, y), r + 14, tuple(int(v) for v in evreler[ev]["aura"]), -1, cv2.LINE_AA)
+        img = cv2.addWeighted(kat, 0.3, img, 0.7, 0)
+    karakter_ciz(img, k, x, y, r, max(0, ev), False, (0.3, 0.2), False, False)
+    for s in k.get("saldiri", []):
+        if s["t"] == "mermi":
+            mermi_ciz(img, np.array([x + r + 30.0, y - r * 0.2]), np.array([1.0, -0.2]), s.get("sekil", "top"),
+                      min(14, s.get("boy", 9)), tuple(int(c) for c in s.get("renk", k["renk"])), 0.3)
+            break
+    return img
