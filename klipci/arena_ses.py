@@ -1,0 +1,313 @@
+"""ARENA sesleri: her yeteneğe uygun ses efektleri (yıldırım gürlemesi, ağ fırlatma, tren düdüğü, yumruk, çelik
+çınlaması, kuzgun...) + arkada kendi ürettiğimiz (telifsiz) heyecanlı dövüş müziği.
+
+Hepsi numpy ile sentezlenir: dışarıdan ses dosyası yok, telif riski yok.
+"""
+from __future__ import annotations
+
+import math
+from functools import lru_cache
+
+import numpy as np
+
+SR = 48000
+
+
+# ================================================================ temel araçlar
+def _t(sure: float) -> np.ndarray:
+    return np.arange(int(sure * SR)) / SR
+
+
+def _gurultu(sure: float, tohum: int = 0) -> np.ndarray:
+    return np.random.default_rng(tohum).normal(0, 1, int(sure * SR)).astype(np.float32)
+
+
+def _suz(x: np.ndarray, alt: float = 0.0, ust: float = 20000.0) -> np.ndarray:
+    """FFT ile bant geçiren süzgeç (alt-üst Hz arası kalır)."""
+    if len(x) == 0:
+        return x
+    f = np.fft.rfft(x)
+    fr = np.fft.rfftfreq(len(x), 1 / SR)
+    m = ((fr >= alt) & (fr <= ust)).astype(np.float32)
+    return np.fft.irfft(f * m, len(x)).astype(np.float32)
+
+
+def _zarf(n: int, atak: float = 0.002, bozulma: float = 8.0) -> np.ndarray:
+    t = np.arange(n) / SR
+    return (np.minimum(1.0, t / max(atak, 1e-4)) * np.exp(-t * bozulma)).astype(np.float32)
+
+
+def _norm(x: np.ndarray, tepe: float = 0.9) -> np.ndarray:
+    m = float(np.max(np.abs(x))) if len(x) else 0.0
+    return (x / m * tepe).astype(np.float32) if m > 0 else x.astype(np.float32)
+
+
+def _chirp(f0: float, f1: float, sure: float) -> np.ndarray:
+    t = _t(sure)
+    f = f0 + (f1 - f0) * t / sure
+    return np.sin(2 * np.pi * np.cumsum(f) / SR).astype(np.float32)
+
+
+# ================================================================ ses efektleri
+@lru_cache(maxsize=None)
+def sfx(ad: str) -> np.ndarray:
+    if ad == "yumruk":       # tok yumruk
+        t = _t(0.25)
+        g = np.sin(2 * np.pi * (90 - 40 * t / 0.25) * t) * np.exp(-t * 18)
+        c = _suz(_gurultu(0.25, 1), 800, 5000) * np.exp(-t * 60) * 0.6
+        return _norm(g + c, 0.8)
+    if ad == "smash":        # dev darbe
+        t = _t(0.7)
+        g = np.sin(2 * np.pi * (60 - 25 * t / 0.7) * t) * np.exp(-t * 6)
+        n = _suz(_gurultu(0.7, 2), 40, 900) * np.exp(-t * 7)
+        return _norm(np.tanh((g * 1.2 + n * 0.7) * 2), 0.95)
+    if ad == "kilic":        # çelik çınlaması
+        t = _t(0.6)
+        x = sum(np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, d in ((830, 7), (1290, 9), (1960, 11), (2710, 14), (3520, 18)))
+        x += _suz(_gurultu(0.6, 3), 3000, 9000) * np.exp(-t * 80)
+        return _norm(x, 0.6)
+    if ad == "silah":        # silah atışı
+        t = _t(0.35)
+        x = _suz(_gurultu(0.35, 4), 400, 7000) * np.exp(-t * 30) + np.sin(2 * np.pi * 70 * t) * np.exp(-t * 25)
+        return _norm(np.tanh(x * 3), 0.75)
+    if ad == "patlama":
+        t = _t(1.3)
+        n = _suz(_gurultu(1.3, 5), 30, 1500) * np.exp(-t * 3.2)
+        g = np.sin(2 * np.pi * (55 - 20 * t / 1.3) * t) * np.exp(-t * 4)
+        return _norm(np.tanh((n + g) * 2.2), 0.95)
+    if ad == "yildirim":     # çatlama + gürleme
+        t = _t(2.2)
+        catla = _suz(_gurultu(2.2, 6), 1500, 12000) * np.exp(-t * 25)
+        gurle = _suz(_gurultu(2.2, 7), 20, 220) * np.exp(-t * 1.6) * (1 + 0.6 * np.sin(2 * np.pi * 3 * t))
+        return _norm(np.tanh(catla * 1.6 + gurle * 2.5), 0.95)
+    if ad == "ag":           # "thwip" ağ fırlatma
+        t = _t(0.22)
+        x = _chirp(2600, 900, 0.22) * 0.4 + _suz(_gurultu(0.22, 8), 2000, 8000) * 0.6
+        return _norm(x * _zarf(len(t), 0.004, 14), 0.55)
+    if ad == "ag_takil":     # yapışkan ağa takılma
+        t = _t(0.3)
+        x = _suz(_gurultu(0.3, 9), 300, 1500) * np.exp(-t * 10) * (1 + np.sin(2 * np.pi * 30 * t))
+        return _norm(x, 0.5)
+    if ad == "dokunac":      # ıslak kamçı (Venom)
+        t = _t(0.35)
+        x = _chirp(400, 90, 0.35) * 0.6 + _suz(_gurultu(0.35, 10), 200, 2500) * 0.6
+        return _norm(np.tanh(x * _zarf(len(t), 0.01, 7) * 2), 0.7)
+    if ad == "hiss":         # Venom tıslaması / dil
+        t = _t(0.4)
+        return _norm(_suz(_gurultu(0.4, 11), 2500, 9000) * _zarf(len(t), 0.05, 5), 0.35)
+    if ad == "whoosh":       # zıplama / hızlı hareket
+        t = _t(0.6)
+        x = _suz(_gurultu(0.6, 12), 150, 2500) * np.sin(np.pi * t / 0.6) ** 2
+        return _norm(x, 0.6)
+    if ad == "tren":         # düdük (iki ton) + çuf çuf
+        t = _t(1.6)
+        dudu = (np.sign(np.sin(2 * np.pi * 311 * t)) + np.sign(np.sin(2 * np.pi * 370 * t))) * 0.25
+        dudu = _suz(dudu.astype(np.float32), 200, 2500) * np.minimum(1, t / 0.05) * (t < 0.8) * np.exp(-np.maximum(0, t - 0.6) * 10)
+        cuf = _suz(_gurultu(1.6, 13), 200, 3000) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 7 * t))) * np.exp(-t * 1.2) * 0.4
+        return _norm(dudu + cuf, 0.75)
+    if ad == "ray":          # ray döşeme: metal tıkırtısı
+        t = _t(0.25)
+        x = sum(np.sin(2 * np.pi * f * t) for f in (1500, 2300)) * np.exp(-t * 25)
+        return _norm(x, 0.35)
+    if ad == "karga":        # kuzgun gaklaması (FM)
+        t = _t(0.32)
+        mod = np.sin(2 * np.pi * 180 * t) * 600
+        x = np.sin(2 * np.pi * (750 - 300 * t / 0.32) * t + mod / 180) * _zarf(len(t), 0.01, 6)
+        return _norm(np.tanh(x * 2) + _suz(_gurultu(0.32, 14), 1500, 4000) * 0.2 * _zarf(len(t), 0.01, 6), 0.45)
+    if ad == "isinlan":      # ışınlanma: yükselen parıltı
+        t = _t(0.45)
+        x = _chirp(300, 2400, 0.45) * _zarf(len(t), 0.02, 4) + np.sin(2 * np.pi * 3000 * t) * 0.2 * np.exp(-t * 8)
+        return _norm(x, 0.45)
+    if ad == "lazer":
+        t = _t(0.3)
+        return _norm(_chirp(2200, 250, 0.3) * _zarf(len(t), 0.002, 9), 0.5)
+    if ad == "guc":          # POWER UP: yükselen süper
+        t = _t(1.3)
+        x = (_chirp(150, 900, 1.3) + 0.5 * _chirp(300, 1800, 1.3)) * np.minimum(1, t * 3) * np.exp(-np.maximum(0, t - 1.0) * 8)
+        x *= 1 + 0.4 * np.sin(2 * np.pi * 14 * t)
+        return _norm(x, 0.5)
+    if ad == "zaman":        # zaman durdu: derin "vuuum" + saat tik
+        t = _t(1.5)
+        x = np.sin(2 * np.pi * (180 - 130 * t / 1.5) * t) * np.exp(-t * 1.5)
+        x += sum(np.sin(2 * np.pi * 2400 * t) * np.exp(-(t - k * 0.3) ** 2 * 4000) for k in range(5)) * 0.3
+        return _norm(x, 0.7)
+    if ad == "araba":        # motor kükremesi + lastik
+        t = _t(2.0)
+        f = 70 + 60 * np.minimum(1, t / 0.6)
+        motor = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)).astype(np.float32)
+        motor = _suz(motor, 40, 1200) * 0.5 * np.minimum(1, t * 4) * np.exp(-np.maximum(0, t - 1.6) * 6)
+        lastik = _suz(_gurultu(2.0, 15), 2000, 6000) * 0.25 * np.clip((t - 0.5) * 3, 0, 1) * np.exp(-np.maximum(0, t - 1.6) * 6)
+        return _norm(motor + lastik, 0.75)
+    if ad == "ko":           # nakavt: dev darbe + yankı
+        b = sfx("smash")
+        kuyruk = _suz(_gurultu(2.0, 16), 40, 3000) * np.exp(-_t(2.0) * 2.5) * 0.12
+        x = np.zeros(len(kuyruk), np.float32)
+        x[:len(b)] += b
+        return _norm(x + kuyruk, 0.95)
+    if ad == "zil":          # dövüş başlangıç gongu
+        t = _t(1.8)
+        x = sum(np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, d in ((220, 1.5), (331, 2), (447, 2.5), (662, 3)))
+        return _norm(x, 0.6)
+    if ad == "atis_hafif":   # top / enerji atışı
+        t = _t(0.18)
+        return _norm(_chirp(900, 300, 0.18) * _zarf(len(t), 0.002, 18), 0.35)
+    return np.zeros(1, np.float32)
+
+
+# olay türü → ses
+_OLAY_SES = {"bicak": "kilic", "savus": "kilic", "temas": "yumruk", "isin": "lazer", "patlama": "patlama", "simsek": "yildirim",
+             "alan_yildirim": None, "ko": "ko", "defter": "patlama", "tren": "tren", "ray": "ray", "evre": "guc",
+             "ulti": "guc", "zaman": "zaman", "ag": "ag", "ag_takil": "ag_takil", "salin": "dokunac", "dil": "hiss",
+             "sicra": "whoosh", "inis": "smash", "gok": "whoosh", "karga": "karga", "isinlan": "isinlan", "kanca": "whoosh",
+             "kacis": "whoosh", "araba": "araba", "ors": "kilic", "mermi_kursun": None}
+_ATIS_SES = {"kursun": "silah", "ag": "ag", "batarang": "whoosh", "mjolnir": "whoosh", "roket": "silah", "ok": "atis_hafif",
+             "enerji": "lazer", "mizrak_atis": "whoosh"}
+
+
+# ================================================================ müzik (telifsiz, kendi sentezimiz)
+def _nota(midi: float) -> float:
+    return 440.0 * 2 ** ((midi - 69) / 12)
+
+
+@lru_cache(maxsize=8)
+def _davul(ad: str) -> np.ndarray:
+    if ad == "kick":
+        t = _t(0.35)
+        return (np.sin(2 * np.pi * np.cumsum(45 + 110 * np.exp(-t * 30)) / SR) * np.exp(-t * 9)).astype(np.float32)
+    if ad == "snare":
+        t = _t(0.25)
+        return (_suz(_gurultu(0.25, 21), 1200, 8000) * np.exp(-t * 18) * 0.7 +
+                np.sin(2 * np.pi * 190 * t) * np.exp(-t * 25) * 0.5).astype(np.float32)
+    if ad == "hat":
+        t = _t(0.06)
+        return (_suz(_gurultu(0.06, 22), 7000, 16000) * np.exp(-t * 70) * 0.35).astype(np.float32)
+    if ad == "tom":
+        t = _t(0.35)
+        return (np.sin(2 * np.pi * (140 - 50 * t) * t) * np.exp(-t * 9) * 0.7).astype(np.float32)
+    if ad == "crash":
+        t = _t(1.6)
+        return (_suz(_gurultu(1.6, 23), 4000, 16000) * np.exp(-t * 2.5) * 0.35).astype(np.float32)
+    return np.zeros(1, np.float32)
+
+
+def muzik(sure: float, yogun: list[tuple[float, float]] | None = None, bitis: float | None = None, tohum: int = 0) -> np.ndarray:
+    """Heyecanlı dövüş müziği (~140 BPM, minör). yogun: [(baş, son)] aralıklarında ekstra katman (ulti, ani ölüm).
+    bitis: nakavt anı; orada müzik bir 'crash' ile kesilip zafer akoruyla biter."""
+    rnd = np.random.default_rng(tohum)
+    bpm = 140
+    vuru = 60 / bpm
+    n = int((sure + 2) * SR)
+    out = np.zeros(n, np.float32)
+    kok = [57, 53, 60, 55] if rnd.random() < 0.5 else [57, 60, 55, 53]   # Am-F-C-G ya da Am-C-G-F
+
+    def ekle(t0, x, kat=1.0):
+        i = int(t0 * SR)
+        if 0 <= i < n:
+            m = min(len(x), n - i)
+            out[i:i + m] += x[:m] * kat
+    son = bitis if bitis is not None else sure
+    giris = 2 * vuru * 4 * 0.5   # 4 vuruşluk giriş
+    vuruslar = int(son / vuru) + 1
+    for b in range(vuruslar):
+        t0 = b * vuru
+        if t0 >= son:
+            break
+        olcu = (b // 4) % 4
+        yog = any(a <= t0 < e for a, e in (yogun or []))
+        if t0 >= giris:
+            ekle(t0, _davul("kick"), 0.9)
+            if b % 4 in (1, 3):
+                ekle(t0, _davul("snare"), 0.6)
+            for k in range(2 if not yog else 4):
+                ekle(t0 + k * vuru / (2 if not yog else 4), _davul("hat"), 0.5)
+            if yog and b % 2 == 1:
+                ekle(t0 + vuru / 2, _davul("tom"), 0.5)
+            if b % 16 == 0:
+                ekle(t0, _davul("crash"), 0.5)
+        # bas: 8'lik notalar, kök nota
+        f = _nota(kok[olcu] - 24)
+        for k in range(2):
+            tt = _t(vuru / 2)
+            bas = (np.sign(np.sin(2 * np.pi * f * tt)) * 0.5 + np.sin(2 * np.pi * f * 2 * tt) * 0.3).astype(np.float32)
+            bas = _suz(bas, 30, 900) * np.exp(-tt * 6)
+            ekle(t0 + k * vuru / 2, bas, 0.28 if t0 >= giris else 0.15)
+        # arpej: akor notaları 16'lık
+        akor = [kok[olcu], kok[olcu] + (3 if olcu == 0 else 4), kok[olcu] + 7, kok[olcu] + 12]
+        for k in range(4):
+            tt = _t(vuru / 4)
+            fq = _nota(akor[(b * 4 + k) % 4] + (12 if yog else 0))
+            arp = (np.sign(np.sin(2 * np.pi * fq * tt)) * 0.3 + np.sin(2 * np.pi * fq * tt) * 0.5).astype(np.float32)
+            arp *= np.exp(-tt * 14)
+            ekle(t0 + k * vuru / 4, _suz(arp, 200, 5000), 0.07 if t0 >= giris else 0.05)
+        # pad (ölçü başında akor)
+        if b % 4 == 0:
+            tt = _t(vuru * 4)
+            pad = sum(np.sin(2 * np.pi * _nota(m - 12) * tt) for m in akor[:3]) / 3
+            pad *= np.minimum(1, tt / 0.3) * np.exp(-tt * 0.4)
+            ekle(t0, pad.astype(np.float32), 0.1)
+    # giriş: yükselen gerilim
+    if giris > 0:
+        tt = _t(giris)
+        ekle(0.0, (_suz(_gurultu(giris, 24), 500, 6000) * (tt / giris) ** 2 * 0.25).astype(np.float32))
+    if bitis is not None:   # nakavt: crash + zafer akoru
+        ekle(bitis, _davul("crash"), 0.9)
+        ekle(bitis, _davul("kick"), 1.0)
+        tt = _t(2.2)
+        zafer = sum(np.sin(2 * np.pi * _nota(m) * tt) for m in (57 + 3, 64 + 3, 69 + 3, 72 + 3)) / 4
+        zafer = (zafer * np.minimum(1, tt / 0.02) * np.exp(-tt * 1.2)).astype(np.float32)
+        ekle(bitis + 0.15, zafer, 0.35)
+    return out[:int((sure + 1) * SR)]
+
+
+def miks(olaylar, sure: float, konusmalar: list[tuple[float, np.ndarray]], tohum: int = 0) -> np.ndarray:
+    """Tüm sesleri birleştir: müzik (alçak) + efektler + seslendirme (müzik konuşmada kısılır)."""
+    n = int((sure + 1) * SR)
+    efekt = np.zeros(n, np.float32)
+    son_cal: dict[str, float] = {}
+
+    def ekle(buf, t, x, kat=1.0):
+        i = int(t * SR)
+        if 0 <= i < n:
+            m = min(len(x), n - i)
+            buf[i:i + m] += x[:m] * kat
+    yogun, bitis = [], None
+    for t, tur, deger, _i in olaylar:
+        if tur in ("ulti", "ani", "gok", "zaman"):
+            yogun.append((t, t + (6.0 if tur != "ani" else sure)))
+        if tur == "ko" and bitis is None:
+            bitis = t
+        if tur == "atis":
+            ad = _ATIS_SES.get(str(deger), "atis_hafif")
+        elif tur.startswith("mermi_") or tur.startswith("alan_") or tur in ("klon", "karga_vur", "dil"):
+            ad = "yumruk" if tur.startswith("mermi_") else _OLAY_SES.get(tur)
+        else:
+            ad = _OLAY_SES.get(tur, "yumruk" if tur not in ("ani", "zar", "kopya", "evre", "zehir", "diken", "iyi") else None)
+        if tur == "temas" and isinstance(deger, (int, float)) and deger >= 9:
+            ad = "smash"
+        if not ad:
+            continue
+        # aynı ses çok sık üst üste binmesin
+        if t - son_cal.get(ad, -9) < (0.06 if ad in ("silah", "atis_hafif", "yumruk") else 0.12):
+            continue
+        son_cal[ad] = t
+        kat = {"atis_hafif": 0.5, "silah": 0.55, "yumruk": 0.7, "ray": 0.5, "karga": 0.6}.get(ad, 0.85)
+        ekle(efekt, t, sfx(ad), kat)
+    ekle(efekt, 0.05, sfx("zil"), 0.7)
+    muz = muzik(sure, yogun, bitis, tohum)[:n]
+    if len(muz) < n:
+        muz = np.pad(muz, (0, n - len(muz)))
+    ses = np.zeros(n, np.float32)
+    for t, x in konusmalar:
+        ekle(ses, t, x, 1.1)
+    # konuşmada müziği kıs (ducking)
+    zarf = np.abs(ses)
+    k = int(0.25 * SR)
+    if zarf.any():
+        cekirdek = np.ones(k, np.float32) / k
+        zarf = np.convolve(zarf, cekirdek, mode="same")
+        duck = 1 - np.clip(zarf * 6, 0, 0.65)
+    else:
+        duck = 1.0
+    toplam = muz * 0.42 * duck + efekt * 0.9 + ses
+    toplam = np.tanh(toplam * 1.1) * 0.92
+    return toplam.astype(np.float32)

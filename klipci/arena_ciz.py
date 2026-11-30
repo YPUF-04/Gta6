@@ -74,6 +74,19 @@ def _acik(c, k=0.45):
     return tuple(int(v + (255 - v) * k) for v in c)
 
 
+def _golge_yuz(img, c, R) -> None:
+    """Çizgi film gölgesi: yüzün sağ altında yumuşak hilal gölge (düz/yapay görünmesin)."""
+    x0, y0, x1, y1 = max(0, c[0] - R), max(0, c[1] - R), min(img.shape[1], c[0] + R + 1), min(img.shape[0], c[1] + R + 1)
+    if x0 >= x1 or y0 >= y1 or R < 4:
+        return
+    yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+    d0 = np.hypot(xx - c[0], yy - c[1])
+    d1 = np.hypot(xx - (c[0] - 0.3 * R), yy - (c[1] - 0.34 * R))
+    m = np.clip((R + 0.5 - d0), 0, 1) * np.clip((d1 - 1.02 * R) / (0.12 * R), 0, 1)
+    bol = img[y0:y1, x0:x1].astype(np.float32)
+    img[y0:y1, x0:x1] = (bol * (1 - 0.22 * m[..., None])).astype(np.uint8)
+
+
 def karakter_ciz(img, k: dict, x: int, y: int, r: int, evre: int = 0, goz_kapali: bool = False, bakis=(0.0, 0.0),
                  sars: bool = False, kizgin: bool = False) -> None:
     import cv2
@@ -134,6 +147,7 @@ def karakter_ciz(img, k: dict, x: int, y: int, r: int, evre: int = 0, goz_kapali
     daire(0, 0, 54, (22, 22, 22))
     daire(0, 0, 50, yuz)
     elips(-8, -12, 34, 30, _acik(yuz, 0.12))
+    _golge_yuz(img, P(0, 0), int(50 * s))
     elips(-20, -26, 12, 7, _acik(yuz, 0.45), aci=-30)
     if kafa == "ahtapot":
         for dx in (-36, -12, 12, 36):
@@ -396,6 +410,187 @@ def karakter_ciz(img, k: dict, x: int, y: int, r: int, evre: int = 0, goz_kapali
         kat = img.copy()
         cv2.circle(kat, (x, y), r, (255, 255, 255), -1, LA)
         cv2.addWeighted(kat, 0.35, img, 0.65, 0, dst=img)
+
+
+# ================================================================ tam boy karakter (kafa + kostümlü gövde)
+# Hitbox hâlâ yuvarlak; ama karakter top gibi değil: kostümü, pelerini, kolları, bacakları olan küçük bir kahraman.
+# (govde, alt, kol, pelerin, amblem)  renkler BGR; kol=None -> ten rengi
+GOVDE = {
+    "superman": ((180, 70, 30), (180, 70, 30), (180, 70, 30), (40, 40, 210), "S"),
+    "spiderman": ((40, 40, 210), (170, 70, 30), (40, 40, 210), None, "orumcek"),
+    "batman": ((90, 85, 85), (40, 38, 40), (90, 85, 85), (35, 32, 36), "yarasa"),
+    "ironman": ((40, 40, 190), (40, 40, 190), (40, 40, 190), None, "reaktor"),
+    "captainamerica": ((150, 70, 30), (150, 70, 30), (150, 70, 30), None, "yildiz"),
+    "hulk": ((70, 160, 70), (120, 40, 110), None, None, "kas"),
+    "thunderhammer": ((60, 60, 70), (40, 40, 45), (60, 60, 70), (40, 40, 200), "zirh"),
+    "thanos": ((40, 150, 200), (120, 70, 110), None, None, "zirh"),
+    "venom": ((30, 25, 28), (30, 25, 28), (30, 25, 28), None, "orumcek_b"),
+    "deadpool": ((40, 30, 190), (40, 30, 190), (40, 30, 190), None, "kemer"),
+    "wolverine": ((40, 190, 240), (150, 70, 30), None, None, "kemer"),
+    "flash": ((40, 40, 220), (40, 40, 220), (40, 40, 220), None, "simsek"),
+    "joker": ((120, 50, 120), (120, 50, 120), (120, 50, 120), None, "kravat"),
+    "loki": ((60, 120, 40), (30, 30, 30), (60, 120, 40), (40, 110, 40), "zirh"),
+    "aquaman": ((50, 140, 230), (60, 120, 40), None, None, "pul"),
+    "cyclops": ((150, 70, 40), (150, 70, 40), (150, 70, 40), None, "x"),
+    "odin": ((70, 70, 80), (50, 50, 60), (70, 70, 80), (40, 40, 140), "zirh"),
+    "goku": ((40, 140, 245), (40, 140, 245), None, None, "kemer"),
+    "vegeta": ((150, 70, 30), (150, 70, 30), (240, 240, 240), None, "zirh"),
+    "naruto": ((40, 140, 245), (40, 140, 245), (40, 140, 245), None, "kemer"),
+    "darthvader": ((30, 30, 30), (30, 30, 30), (30, 30, 30), (25, 25, 25), "panel"),
+    "harrypotter": ((40, 35, 35), (40, 35, 35), (40, 35, 35), (40, 35, 35), "kravat"),
+}
+
+
+def _govde_renk(k):
+    g = k.get("gor", {})
+    if k["id"] in GOVDE:
+        return GOVDE[k["id"]]
+    c = tuple(int(v) for v in k["renk"])
+    pel = (30, 20, 100) if g.get("pelerin") else None
+    return (c, _koyu(c, 0.6), None if g.get("kas") else c, pel, None)
+
+
+def _kapsul(img, a, b, r, renk, kenar=(20, 20, 20)):
+    import cv2
+    LA = cv2.LINE_AA
+    a, b = (int(a[0]), int(a[1])), (int(b[0]), int(b[1]))
+    cv2.line(img, a, b, kenar, int(r * 2 + 5), LA)
+    cv2.line(img, a, b, renk, int(r * 2), LA)
+    cv2.circle(img, b, int(r + 2), kenar, -1, LA)
+    cv2.circle(img, b, int(r), renk, -1, LA)
+
+
+def tam_karakter_ciz(img, k, x, y, r, evre=0, goz_kapali=False, bakis=(0.0, 0.0), sars=False, kizgin=False,
+                     t=0.0, yon=(1.0, 0.0), hedef=None, hareket=1.0, vahsi=False) -> None:
+    """Hitbox r yarıçaplı daire; içine sığan tam boy kahraman: pelerin, bacaklar (koşar), gövde+amblem, kollar, büyük kafa."""
+    import cv2
+    LA = cv2.LINE_AA
+    g = k.get("gor", {})
+    if g.get("top"):
+        karakter_ciz(img, k, x, y, r, evre, goz_kapali, bakis, sars, kizgin)
+        return
+    gov, alt, kol, pel, amb = _govde_renk(k)
+    ten = tuple(int(v) for v in g["ten_renk"]) if g.get("ten_renk") else TEN[g.get("ten", 1) % len(TEN)]
+    kol = kol or ten
+    s = r / 60.0
+    kas = 1.25 if g.get("kas") else 1.0
+    yx = 1.0 if yon[0] >= 0 else -1.0     # baktığı yön (sağ/sol)
+    adim = math.sin(t * 16) * hareket
+    gx, gy = x, y + int(16 * s)            # gövde merkezi
+    # yer gölgesi (hitbox)
+    cv2.ellipse(img, (x, y + int(r * 0.9)), (int(r * 0.85), int(r * 0.24)), 0, 0, 360, (22, 19, 18), -1, LA)
+    # pelerin (harekete göre dalgalanır)
+    if pel:
+        dal = math.sin(t * 9) * 6 * s
+        pts = np.array([(gx - 22 * s * kas, gy - 20 * s), (gx + 22 * s * kas, gy - 20 * s),
+                        (gx + 34 * s * kas - yx * 14 * s + dal, gy + 46 * s), (gx - 34 * s * kas - yx * 14 * s - dal, gy + 46 * s)], np.int32)
+        cv2.fillPoly(img, [pts], (20, 20, 20), LA)
+        pts2 = np.array([(p[0], p[1] - 3) for p in pts], np.int32)
+        cv2.fillPoly(img, [pts2], pel, LA)
+    # bacaklar (koşma)
+    for sg, faz in ((-1, adim), (1, -adim)):
+        a = (gx + sg * 10 * s * kas, gy + 18 * s)
+        b = (gx + sg * 12 * s * kas + faz * 9 * s, gy + 42 * s)
+        _kapsul(img, a, b, 8 * s * kas, alt)
+    # gövde
+    gw, gh = 25 * s * kas, 26 * s
+    govde = np.array([(gx - gw, gy - gh), (gx + gw, gy - gh), (gx + gw * 0.78, gy + gh), (gx - gw * 0.78, gy + gh)], np.int32)
+    cv2.fillPoly(img, [govde], (20, 20, 20), LA)
+    ic = np.array([(gx - gw + 3, gy - gh + 3), (gx + gw - 3, gy - gh + 3), (gx + gw * 0.78 - 3, gy + gh - 2),
+                   (gx - gw * 0.78 + 3, gy + gh - 2)], np.int32)
+    cv2.fillPoly(img, [ic], gov, LA)
+    cv2.fillPoly(img, [np.array([(gx + gw * 0.2, gy - gh + 4), (gx + gw - 4, gy - gh + 4), (gx + gw * 0.76 - 4, gy + gh - 3),
+                                 (gx + gw * 0.3, gy + gh - 3)], np.int32)], _koyu(gov, 0.82), LA)   # gölge yarısı
+    _amblem(img, amb, gx, gy, s, gov, t)
+    # kollar: arka kol sallanır, ön kol rakibe uzanır
+    om_y = gy - gh + 6 * s
+    for sg in (-1, 1):
+        om = (gx + sg * (gw + 2 * s), om_y)
+        if hedef is not None and sg == yx:
+            hv = np.array(hedef, float) - np.array(om, float)
+            hv = hv / max(1e-6, float(np.linalg.norm(hv)))
+            el = (om[0] + hv[0] * 26 * s, om[1] + hv[1] * 26 * s)
+        else:
+            el = (om[0] + sg * 6 * s, om[1] + 22 * s - adim * sg * 6 * s)
+        _kapsul(img, om, el, 7 * s * kas, kol)
+        cv2.circle(img, (int(el[0]), int(el[1])), int(8 * s * kas), ten if kol != ten else _acik(ten, 0.1), -1, LA)
+    # kafa (gövdenin üstünde, büyük)
+    kr = int(r * 0.6)
+    kk = k if not g.get("pelerin") else {**k, "gor": {**g, "pelerin": False}}
+    karakter_ciz(img, kk, x, y - int(32 * s), kr, evre, goz_kapali, bakis, sars, kizgin)
+    if vahsi:   # kan çanağı gözler
+        for sg in (-1, 1):
+            cv2.circle(img, (x + int(sg * kr * 0.36), y - int(32 * s) - int(kr * 0.05)), max(2, int(kr * 0.16)), (30, 30, 230), -1, LA)
+
+
+def _amblem(img, amb, x, y, s, gov, t):
+    import cv2
+    LA = cv2.LINE_AA
+    if not amb:
+        return
+    if amb == "S":
+        pts = np.array([(x - 14 * s, y - 14 * s), (x + 14 * s, y - 14 * s), (x + 18 * s, y - 6 * s), (x, y + 16 * s), (x - 18 * s, y - 6 * s)],
+                       np.int32)
+        cv2.fillPoly(img, [pts], (40, 220, 250), LA)
+        cv2.polylines(img, [pts], True, (40, 40, 210), 2, LA)
+        koy(img, yazi("S", int(20 * s) + 6, (40, 40, 210), 0), x, y - 2 * s)
+    elif amb in ("orumcek", "orumcek_b"):
+        c = (25, 25, 25) if amb == "orumcek" else (240, 240, 240)
+        cv2.ellipse(img, (int(x), int(y - 4 * s)), (int(5 * s), int(8 * s)), 0, 0, 360, c, -1, LA)
+        for sg in (-1, 1):
+            for j in range(4):
+                a = (x + sg * 3 * s, y - 6 * s + j * 3 * s)
+                b = (x + sg * 16 * s, y - 16 * s + j * 8 * s)
+                cv2.line(img, (int(a[0]), int(a[1])), (int(b[0]), int(b[1])), c, max(1, int(2 * s)), LA)
+    elif amb == "yarasa":
+        cv2.ellipse(img, (int(x), int(y - 4 * s)), (int(18 * s), int(10 * s)), 0, 0, 360, (40, 220, 250), -1, LA)
+        pts = np.array([(x - 15 * s, y - 4 * s), (x - 6 * s, y - 9 * s), (x - 2 * s, y - 12 * s), (x + 2 * s, y - 12 * s), (x + 6 * s, y - 9 * s),
+                        (x + 15 * s, y - 4 * s), (x + 4 * s, y), (x, y + 3 * s), (x - 4 * s, y)], np.int32)
+        cv2.fillPoly(img, [pts], (25, 25, 25), LA)
+    elif amb == "reaktor":
+        cv2.circle(img, (int(x), int(y - 6 * s)), int(9 * s), (255, 240, 200), -1, LA)
+        cv2.circle(img, (int(x), int(y - 6 * s)), int(9 * s), (120, 120, 120), 2, LA)
+        cv2.circle(img, (int(x), int(y - 6 * s)), int(4 * s), (255, 255, 255), -1, LA)
+    elif amb == "yildiz":
+        pts = [(x + math.cos(-math.pi / 2 + j * 4 * math.pi / 5) * 13 * s, y - 4 * s + math.sin(-math.pi / 2 + j * 4 * math.pi / 5) * 13 * s)
+               for j in range(5)]
+        cv2.circle(img, (int(x), int(y - 4 * s)), int(15 * s), (240, 240, 240), -1, LA)
+        cv2.fillPoly(img, [np.array(pts, np.int32)], (150, 70, 30), LA)
+        for j in range(3):
+            cv2.line(img, (int(x - 20 * s), int(y + 8 * s + j * 5 * s)), (int(x + 20 * s), int(y + 8 * s + j * 5 * s)),
+                     (40, 40, 200) if j % 2 == 0 else (240, 240, 240), max(1, int(3 * s)), LA)
+    elif amb == "simsek":
+        cv2.circle(img, (int(x), int(y - 4 * s)), int(13 * s), (245, 245, 245), -1, LA)
+        pts = np.array([(x + 4 * s, y - 16 * s), (x - 7 * s, y - 2 * s), (x, y - 2 * s), (x - 4 * s, y + 9 * s), (x + 7 * s, y - 6 * s), (x, y - 6 * s)],
+                       np.int32)
+        cv2.fillPoly(img, [pts], (40, 210, 250), LA)
+    elif amb == "kas":
+        for sg in (-1, 1):
+            cv2.ellipse(img, (int(x + sg * 9 * s), int(y - 8 * s)), (int(9 * s), int(6 * s)), 0, 0, 180, _koyu(gov, 0.7), 2, LA)
+        for j in range(3):
+            cv2.line(img, (int(x - 6 * s), int(y + j * 6 * s)), (int(x + 6 * s), int(y + j * 6 * s)), _koyu(gov, 0.7), 2, LA)
+    elif amb == "zirh":
+        cv2.rectangle(img, (int(x - 16 * s), int(y - 18 * s)), (int(x + 16 * s), int(y + 4 * s)), _acik(gov, 0.35), 2, LA)
+        cv2.circle(img, (int(x), int(y - 7 * s)), int(5 * s), (40, 200, 240), -1, LA)
+    elif amb == "kemer":
+        cv2.rectangle(img, (int(x - 22 * s), int(y + 12 * s)), (int(x + 22 * s), int(y + 18 * s)), (30, 30, 30), -1)
+        cv2.rectangle(img, (int(x - 5 * s), int(y + 11 * s)), (int(x + 5 * s), int(y + 19 * s)), (40, 200, 240), -1)
+    elif amb == "kravat":
+        pts = np.array([(x - 4 * s, y - 20 * s), (x + 4 * s, y - 20 * s), (x + 6 * s, y + 8 * s), (x, y + 14 * s), (x - 6 * s, y + 8 * s)], np.int32)
+        cv2.fillPoly(img, [pts], (60, 170, 60), LA)
+    elif amb == "pul":
+        for j in range(3):
+            for i in range(-2, 3):
+                cv2.ellipse(img, (int(x + i * 8 * s), int(y - 12 * s + j * 9 * s)), (int(5 * s), int(4 * s)), 0, 0, 180,
+                            _koyu(gov, 0.7), 1, LA)
+    elif amb == "x":
+        cv2.circle(img, (int(x), int(y - 4 * s)), int(12 * s), (40, 200, 240), -1, LA)
+        cv2.line(img, (int(x - 7 * s), int(y - 11 * s)), (int(x + 7 * s), int(y + 3 * s)), (25, 25, 25), max(2, int(4 * s)), LA)
+        cv2.line(img, (int(x + 7 * s), int(y - 11 * s)), (int(x - 7 * s), int(y + 3 * s)), (25, 25, 25), max(2, int(4 * s)), LA)
+    elif amb == "panel":
+        cv2.rectangle(img, (int(x - 10 * s), int(y - 12 * s)), (int(x + 10 * s), int(y + 2 * s)), (90, 90, 90), -1)
+        for j, c in enumerate(((40, 40, 220), (60, 200, 60), (220, 120, 40))):
+            cv2.circle(img, (int(x - 5 * s + j * 5 * s), int(y - 5 * s)), max(1, int(2 * s)), c, -1, LA)
 
 
 def _yuz_maske(img, tur, g, P, daire, elips, poly, s, kizgin) -> None:
@@ -783,6 +978,49 @@ def mermi_ciz(img, p, v, sekil, r, renk, t) -> None:
         if sekil == "basket":
             cv2.line(img, (x - r, y), (x + r, y), (30, 30, 30), 2, LA)
             cv2.line(img, (x, y - r), (x, y + r), (30, 30, 30), 2, LA)
+    elif sekil == "mjolnir":   # Thor'un çekici: dönen kare baş, deri sargılı sap, etrafında kıvılcım şimşek
+        a = t * 14
+        u, v = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+        c0 = np.array([x, y], float)
+        bas = np.array([c0 + u * 6 + v * 24, c0 + u * 6 - v * 24, c0 + u * 30 - v * 24, c0 + u * 30 + v * 24], np.int32)
+        cv2.line(img, tuple(c0.astype(int)), tuple((c0 - u * 34).astype(int)), (20, 20, 20), 12, LA)
+        cv2.line(img, tuple(c0.astype(int)), tuple((c0 - u * 34).astype(int)), (40, 70, 120), 8, LA)
+        for k_ in range(3):
+            q = c0 - u * (8 + k_ * 9)
+            cv2.line(img, tuple((q - v * 5).astype(int)), tuple((q + v * 5).astype(int)), (25, 45, 80), 2, LA)
+        cv2.fillPoly(img, [bas], (165, 165, 175), LA)
+        ic = np.array([c0 + u * 10 + v * 18, c0 + u * 10 - v * 18, c0 + u * 26 - v * 18, c0 + u * 26 + v * 18], np.int32)
+        cv2.fillPoly(img, [ic], (205, 205, 215), LA)
+        cv2.polylines(img, [bas], True, (25, 25, 30), 3, LA)
+        rnd = np.random.default_rng(int(t * 60))
+        for _ in range(3):
+            q = c0 + u * 18
+            pts = [q]
+            aci = rnd.uniform(0, 2 * math.pi)
+            for j in range(4):
+                q = q + np.array([math.cos(aci + rnd.uniform(-0.8, 0.8)), math.sin(aci + rnd.uniform(-0.8, 0.8))]) * 14
+                pts.append(q)
+            cv2.polylines(img, [np.array(pts, np.int32)], False, (255, 230, 150), 2, LA)
+    elif sekil == "batarang":   # yarasa şurikeni (dönen yarasa kanadı)
+        a = t * 18
+        u, v = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+        c0 = np.array([x, y], float)
+        pts = np.array([c0 - u * 26, c0 - u * 14 + v * 7, c0 - u * 6 + v * 3, c0 + v * 9, c0 + u * 6 + v * 3, c0 + u * 14 + v * 7,
+                        c0 + u * 26, c0 + u * 10 - v * 5, c0 - v * 2, c0 - u * 10 - v * 5], np.int32)
+        cv2.fillPoly(img, [pts], (35, 35, 40) if renk[2] < 200 else (40, 40, 200), LA)
+        cv2.polylines(img, [pts], True, (150, 150, 160), 2, LA)
+        if renk[2] >= 200:
+            cv2.circle(img, (x, y), 4, (60, 220, 255) if int(t * 10) % 2 else (40, 40, 255), -1, LA)
+    elif sekil == "mizrak_atis":   # fırlatılan mızrak (Gungnir): uçuş yönünde uzun sap + parlak uç
+        a = math.atan2(n[1], n[0])
+        u = np.array([math.cos(a), math.sin(a)])
+        v = np.array([-u[1], u[0]])
+        c0 = np.array([x, y], float)
+        cv2.line(img, tuple((c0 - u * 60).astype(int)), tuple((c0 + u * 20).astype(int)), (20, 20, 20), 9, LA)
+        cv2.line(img, tuple((c0 - u * 60).astype(int)), tuple((c0 + u * 20).astype(int)), (60, 110, 160), 5, LA)
+        uc = np.array([c0 + u * 44, c0 + u * 18 + v * 9, c0 + u * 18 - v * 9], np.int32)
+        cv2.fillPoly(img, [uc], (120, 230, 255), LA)
+        kuyruk(70, 6, (120, 230, 255))
     elif sekil == "ag":   # örümcek ağı
         for j in range(6):
             a = j * math.pi / 3 + t * 2
@@ -846,10 +1084,13 @@ def alan_ciz(img, z, t) -> np.ndarray:
     elif tur == "patlama":
         kat = img.copy()
         if sk == "yildirim":
-            pts = [(x + int(np.random.uniform(-25, 25)), y - 420 + j * 84) for j in range(6)] + [(x, y)]
-            for a_, b_ in zip(pts, pts[1:]):
-                cv2.line(kat, a_, b_, (140, 255, 255), 12, LA)
-            cv2.circle(kat, (x, y), int(r * 0.8), (220, 255, 255), -1, LA)
+            return _simsek_ciz(img, x, y, z["yas"], x * 7 + y, 1.0 + (r - 100) / 200)
+        if sk == "inis":   # yere çakılma: genişleyen şok halkası + toz
+            u = min(1.0, z["yas"] / 0.4)
+            img = _halka(img, (x, y), r * (0.3 + 0.9 * u), (200, 220, 230), 18 * (1 - u) + 2, 0.9 * (1 - u))
+            img = _halka(img, (x, y), r * (0.2 + 0.6 * u), (120, 140, 150), -1, 0.35 * (1 - u))
+            _kivilcim(img, (x, y), z["yas"] * 0.8, x + y, (150, 170, 180), 18, 600)
+            return img
         else:
             c = SEKIL_RENK.get(sk, (40, 170, 255))
             if sk in ("bomba", "mayin", "gulle", "paket", "meteor"):
@@ -1004,26 +1245,63 @@ def elde_ciz(img, tur, merkez, yon, r, tepme=0.0, renk=(200, 200, 200)) -> None:
 # ================================================================ sahne
 @lru_cache(maxsize=4)
 def zemin(tema: str = "lacivert") -> np.ndarray:
-    """Temiz arena: koyu degrade dış zemin, ortası hafif aydınlık düz arena zemini, yuvarlak köşeli beyaz çerçeve."""
+    """Arena zemini (seriye göre): ozel = taş döşeme, gunluk = ahşap parke, top = pürüzsüz zemin. Metal çerçeve."""
     import cv2
     yy = np.linspace(0, 1, H)[:, None, None]
     ust, alt = np.array([46, 28, 20], np.float32), np.array([70, 36, 28], np.float32)
     img = np.broadcast_to(ust + (alt - ust) * yy, (H, W, 3)).astype(np.uint8).copy()
+    rnd = np.random.default_rng(7)
     y, x = np.mgrid[0:AS, 0:AS].astype(np.float32)
     m = np.clip(np.hypot(x - AS / 2, y - AS / 2) / (AS * 0.72), 0, 1)[..., None]
-    orta, kenar = np.array([64, 52, 46], np.float32), np.array([38, 30, 27], np.float32)
-    ic = (orta + (kenar - orta) * m ** 1.6).astype(np.uint8)
-    izg = ic.copy()
-    for j in range(0, AS, 90):
-        cv2.line(izg, (j, 0), (j, AS), (255, 255, 255), 2)
-        cv2.line(izg, (0, j), (AS, j), (255, 255, 255), 2)
-    ic = cv2.addWeighted(izg, 0.035, ic, 0.965, 0)
+    gurultu = cv2.GaussianBlur(rnd.normal(0, 1, (AS, AS)).astype(np.float32), (0, 0), 6)[..., None]
+    ince = cv2.GaussianBlur(rnd.normal(0, 1, (AS, AS)).astype(np.float32), (0, 0), 1.2)[..., None]
+    if tema == "ozel":      # taş döşeme
+        orta, kenar = np.array([70, 66, 64], np.float32), np.array([40, 37, 36], np.float32)
+        ic = orta + (kenar - orta) * m ** 1.4 + gurultu * 18 + ince * 4
+        t = 112
+        for ty in range(0, AS, t):
+            kay = (t // 2) if (ty // t) % 2 else 0
+            for tx in range(-kay, AS, t):
+                ic[ty:ty + t, max(0, tx):max(0, tx + t)] += rnd.uniform(-7, 7)
+        ic = np.clip(ic, 0, 255).astype(np.uint8)
+        for ty in range(0, AS, t):
+            cv2.line(ic, (0, ty), (AS, ty), (24, 22, 22), 3)
+            kay = (t // 2) if (ty // t) % 2 else 0
+            for tx in range(-kay, AS, t):
+                cv2.line(ic, (tx, ty), (tx, ty + t), (24, 22, 22), 3)
+    elif tema == "gunluk":  # ahşap parke
+        orta, kenar = np.array([60, 88, 120], np.float32), np.array([34, 50, 70], np.float32)
+        damar = np.sin((y / 7.0) + gurultu[..., 0] * 3.0)[..., None]
+        ic = orta + (kenar - orta) * m ** 1.4 + damar * 7 + ince * 3
+        t = 75
+        for ty in range(0, AS, t):
+            ic[ty:ty + t] += rnd.uniform(-10, 10)
+        ic = np.clip(ic, 0, 255).astype(np.uint8)
+        for j, ty in enumerate(range(0, AS, t)):
+            cv2.line(ic, (0, ty), (AS, ty), (22, 32, 44), 2)
+            for tx in range(int(rnd.uniform(0, 300)), AS, 300):
+                cv2.line(ic, (tx, ty), (tx, ty + t), (22, 32, 44), 2)
+    else:                   # pürüzsüz zemin + çok hafif ızgara
+        orta, kenar = np.array([64, 52, 46], np.float32), np.array([38, 30, 27], np.float32)
+        ic = np.clip(orta + (kenar - orta) * m ** 1.6 + gurultu * 6, 0, 255).astype(np.uint8)
+        izg = ic.copy()
+        for j in range(0, AS, 90):
+            cv2.line(izg, (j, 0), (j, AS), (255, 255, 255), 2)
+            cv2.line(izg, (0, j), (AS, j), (255, 255, 255), 2)
+        ic = cv2.addWeighted(izg, 0.035, ic, 0.965, 0)
     img[AY0:AY0 + AS, AX0:AX0 + AS] = ic
-    # dış parıltı + çerçeve
+    # iç kenar gölgesi (derinlik)
     kat = img.copy()
-    cv2.rectangle(kat, (AX0 - 14, AY0 - 14), (AX0 + AS + 14, AY0 + AS + 14), (120, 90, 70), 18, cv2.LINE_AA)
+    cv2.rectangle(kat, (AX0, AY0), (AX0 + AS, AY0 + AS), (0, 0, 0), 26)
     img = cv2.addWeighted(kat, 0.35, img, 0.65, 0)
-    cv2.rectangle(img, (AX0 - 5, AY0 - 5), (AX0 + AS + 5, AY0 + AS + 5), (240, 240, 240), 8, cv2.LINE_AA)
+    # metal çerçeve + köşe perçinleri
+    cv2.rectangle(img, (AX0 - 16, AY0 - 16), (AX0 + AS + 16, AY0 + AS + 16), (70, 66, 64), 20, cv2.LINE_AA)
+    cv2.rectangle(img, (AX0 - 7, AY0 - 7), (AX0 + AS + 7, AY0 + AS + 7), (225, 225, 230), 4, cv2.LINE_AA)
+    cv2.rectangle(img, (AX0 - 25, AY0 - 25), (AX0 + AS + 25, AY0 + AS + 25), (30, 28, 28), 3, cv2.LINE_AA)
+    for cx in (AX0 - 16, AX0 + AS + 16):
+        for cy in (AY0 - 16, AY0 + AS + 16):
+            cv2.circle(img, (cx, cy), 13, (120, 118, 120), -1, cv2.LINE_AA)
+            cv2.circle(img, (cx - 3, cy - 3), 4, (220, 220, 225), -1, cv2.LINE_AA)
     return img
 
 
@@ -1088,22 +1366,249 @@ def _kivilcim(img, p, yas, tohum, renk=(120, 240, 255), adet=10, hiz=520):
         cv2.line(img, tuple(q0), tuple(q1), renk, max(2, int(6 * (1 - yas / 0.35))), cv2.LINE_AA)
 
 
-def _ray_ciz(img, ray, sahip_renk):
+def _yumusat(yol, n=3):
+    """Ray yolunu yumuşat (köşeli olmasın): birkaç tur Chaikin."""
+    pts = [np.array(q, float) for q in yol]
+    for _ in range(n):
+        if len(pts) < 3:
+            break
+        yeni = [pts[0]]
+        for a_, b_ in zip(pts, pts[1:]):
+            yeni += [a_ * 0.75 + b_ * 0.25, a_ * 0.25 + b_ * 0.75]
+        yeni.append(pts[-1])
+        pts = yeni
+    return pts
+
+
+def _ray_ciz(img, yol, yas=9.0, renk=(200, 200, 200)):
+    """Gerçek demiryolu: ahşap traversler + iki çelik ray, yolu takip eder. Yeni döşenen ray parlar."""
     import cv2
     LA = cv2.LINE_AA
-    for a_, b_ in zip(ray, ray[1:]):
-        a_, b_ = np.array(a_, float), np.array(b_, float)
-        uz = float(np.linalg.norm(b_ - a_))
-        if uz < 1:
-            continue
-        n = (b_ - a_) / uz
+    pts = _yumusat(yol)
+    if len(pts) < 2:
+        return
+    biriken = 0.0
+    sol, sag = [], []
+    for j in range(len(pts)):
+        a_ = pts[max(0, j - 1)]
+        b_ = pts[min(len(pts) - 1, j + 1)]
+        t_ = b_ - a_
+        n = t_ / max(1e-6, float(np.linalg.norm(t_)))
         d = np.array([-n[1], n[0]])
-        for q in np.arange(0, uz, 26):
-            c = a_ + n * q
-            cv2.line(img, tuple((c - d * 22).astype(int)), tuple((c + d * 22).astype(int)), (30, 55, 85), 9, LA)
-        for sgn in (-1, 1):
-            cv2.line(img, tuple((a_ + d * 13 * sgn).astype(int)), tuple((b_ + d * 13 * sgn).astype(int)), (90, 90, 100), 6, LA)
-            cv2.line(img, tuple((a_ + d * 13 * sgn).astype(int)), tuple((b_ + d * 13 * sgn).astype(int)), (205, 205, 215), 2, LA)
+        sol.append(pts[j] + d * 13)
+        sag.append(pts[j] - d * 13)
+        if j > 0:
+            biriken += float(np.linalg.norm(pts[j] - pts[j - 1]))
+        if j == 0 or biriken >= 24:
+            biriken = 0.0
+            cv2.line(img, tuple((pts[j] - d * 22).astype(int)), tuple((pts[j] + d * 22).astype(int)), (25, 45, 70), 10, LA)
+            cv2.line(img, tuple((pts[j] - d * 21).astype(int)), tuple((pts[j] + d * 21).astype(int)), (45, 80, 115), 6, LA)
+    for kenar in (sol, sag):
+        arr = np.array(kenar, np.int32)
+        cv2.polylines(img, [arr], False, (60, 60, 70), 7, LA)
+        cv2.polylines(img, [arr], False, (200, 200, 210), 3, LA)
+    if yas < 0.5:   # yeni döşendi: parıltı
+        a = 1 - yas / 0.5
+        for kenar in (sol, sag):
+            cv2.polylines(img, [np.array(kenar, np.int32)], False, (int(120 + 135 * (1 - a)), 240, 255), max(1, int(7 * a)), LA)
+
+
+def _ag_ciz(img, a, b, kaynak, yas, kalan, renk):
+    """Örümcek ağı şeridi: duvardan duvara ip; uçlarda ağ yelpazesi; atılırken kaynaktan uzar."""
+    import cv2
+    LA = cv2.LINE_AA
+    a, b, kaynak = np.array(a, float), np.array(b, float), np.array(kaynak, float)
+    renk = tuple(int(v) for v in renk)
+    if yas < 0.2:
+        u = yas / 0.2
+        for q in (kaynak + (a - kaynak) * u, kaynak + (b - kaynak) * u):
+            cv2.line(img, tuple(kaynak.astype(int)), tuple(q.astype(int)), renk, 3, LA)
+        return
+    alfa = max(0.0, min(1.0, kalan / 0.8))
+    c = tuple(int(v * alfa + 50 * (1 - alfa)) for v in renk)
+    cv2.line(img, tuple(a.astype(int)), tuple(b.astype(int)), (30, 30, 30), 7, LA)
+    cv2.line(img, tuple(a.astype(int)), tuple(b.astype(int)), c, 3, LA)
+    L = float(np.linalg.norm(b - a))
+    n = (b - a) / max(1e-6, L)
+    d = np.array([-n[1], n[0]])
+    for q in np.arange(50, L - 50, 75):
+        m = a + n * q
+        cv2.line(img, tuple((m - d * 6 - n * 5).astype(int)), tuple((m + d * 6 + n * 5).astype(int)), c, 1, LA)
+    for uc, yon in ((a, n), (b, -n)):
+        for k in (-1, 0, 1):
+            q = uc + yon * 36 + d * k * 24
+            cv2.line(img, tuple(uc.astype(int)), tuple(q.astype(int)), c, 2, LA)
+        cv2.ellipse(img, tuple(uc.astype(int)), (22, 22), math.degrees(math.atan2(yon[1], yon[0])), -45, 45, c, 1, LA)
+        cv2.ellipse(img, tuple(uc.astype(int)), (34, 34), math.degrees(math.atan2(yon[1], yon[0])), -40, 40, c, 1, LA)
+
+
+def _leke_ciz(img, lk, t):
+    """Zemindeki kalıcı izler: çatlak (iniş), yanık (patlama/yıldırım). Yavaşça solar."""
+    import cv2
+    LA = cv2.LINE_AA
+    yas = t - lk["t"]
+    if yas < 0 or yas > 9:
+        return img
+    a = 0.6 * min(1.0, (9 - yas) / 3)
+    x, y, r = int(lk["p"][0]), int(lk["p"][1]), int(lk["r"])
+    x0, y0, x1, y1 = max(AX0, x - r - 10), max(AY0, y - r - 10), min(AX0 + AS, x + r + 10), min(AY0 + AS, y + r + 10)
+    if x0 >= x1 or y0 >= y1:
+        return img
+    bol = img[y0:y1, x0:x1]
+    kat = bol.copy()
+    rnd = np.random.default_rng(lk["tohum"])
+    c0 = (x - x0, y - y0)
+    if lk["tur"] == "catlak":   # ince, zemine yakın renkte çatlaklar (örümcek gibi kara leke değil)
+        a *= 0.8
+        for _ in range(7):
+            aci = rnd.uniform(0, 2 * math.pi)
+            q = np.array(c0, float) + np.array([math.cos(aci), math.sin(aci)]) * r * 0.12
+            for j in range(3):
+                aci += rnd.uniform(-0.45, 0.45)
+                nq = q + np.array([math.cos(aci), math.sin(aci)]) * r * rnd.uniform(0.15, 0.24)
+                cv2.line(kat, tuple(q.astype(int)), tuple(nq.astype(int)), (24, 21, 19), max(1, 3 - j), LA)
+                q = nq
+        cv2.ellipse(kat, c0, (int(r * 0.22), int(r * 0.16)), 0, 0, 360, (30, 27, 25), -1, LA)
+    else:   # yanık: yumuşak koyu iz
+        yy_, xx_ = np.mgrid[0:kat.shape[0], 0:kat.shape[1]].astype(np.float32)
+        m = np.clip(1 - np.hypot(xx_ - c0[0], yy_ - c0[1]) / max(1, r * 0.75), 0, 1) ** 1.5
+        kat = (kat.astype(np.float32) * (1 - 0.6 * m[..., None])).astype(np.uint8)
+    img[y0:y1, x0:x1] = cv2.addWeighted(kat, a, bol, 1 - a, 0)
+    return img
+
+
+def _simsek_ciz(img, x, y, yas, tohum, kalin=1.0):
+    """Gökten inen yıldırım: zikzak ana kol + dallar, beyaz çekirdek + mavi hale, yere vuruş parlaması."""
+    import cv2
+    LA = cv2.LINE_AA
+    if yas > 0.34:
+        return img
+    rnd = np.random.default_rng(tohum + int(yas * 30))
+    ust = np.array([x + rnd.uniform(-150, 150), AY0 - 320], float)
+    hedef = np.array([x, y], float)
+    n = 12
+    pts = [ust]
+    for j in range(1, n):
+        u = j / n
+        q = ust + (hedef - ust) * u
+        q[0] += rnd.uniform(-44, 44) * (1 - u * 0.6)
+        pts.append(q)
+    pts.append(hedef)
+    kollar = [pts]
+    for _ in range(3):
+        k0 = int(rnd.integers(2, n - 2))
+        q = pts[k0].copy()
+        dal = [q]
+        for j in range(4):
+            q = q + np.array([rnd.uniform(-70, 70), rnd.uniform(25, 70)])
+            dal.append(q)
+        kollar.append(dal)
+    a = 1.0 if yas < 0.12 else max(0.0, 1 - (yas - 0.12) / 0.22)
+    kat = img.copy()
+    for j, kol in enumerate(kollar):
+        arr = np.array(kol, np.int32)
+        w = kalin * (1.0 if j == 0 else 0.45)
+        cv2.polylines(kat, [arr], False, (255, 160, 80), max(2, int(28 * w)), LA)
+        cv2.polylines(kat, [arr], False, (255, 225, 170), max(2, int(12 * w)), LA)
+        cv2.polylines(kat, [arr], False, (255, 255, 255), max(1, int(5 * w)), LA)
+    for j, rr in enumerate((60, 38, 18)):
+        cv2.circle(kat, (x, y), int(rr * kalin), ((255, 170, 90), (255, 225, 170), (255, 255, 255))[j], -1, LA)
+    img = cv2.addWeighted(kat, 0.8 * a, img, 1 - 0.8 * a, 0)
+    if yas < 0.2:
+        _kivilcim(img, (x, y), yas, x + y, (255, 230, 170), 12, 700)
+    return img
+
+
+def _pow_ciz(img, p, yas, yazi_, tohum):
+    """Çizgi roman vuruş patlaması: sarı yıldız, kırmızı kenar, POW yazısı."""
+    import cv2
+    LA = cv2.LINE_AA
+    if yas > 0.45:
+        return
+    rnd = np.random.default_rng(tohum)
+    olcek = min(1.0, 0.3 + yas * 8) * (1 if yas < 0.3 else max(0.05, 1 - (yas - 0.3) / 0.15))
+    R = 74 * olcek
+    pts = []
+    for j in range(14):
+        aci = j * 2 * math.pi / 14 + rnd.uniform(-0.1, 0.1)
+        rr = R * (1.0 if j % 2 == 0 else 0.55) * rnd.uniform(0.85, 1.15)
+        pts.append((int(p[0] + math.cos(aci) * rr), int(p[1] - 50 + math.sin(aci) * rr * 0.8)))
+    arr = np.array(pts, np.int32)
+    cv2.fillPoly(img, [arr], (40, 220, 255), LA)
+    cv2.polylines(img, [arr], True, (30, 30, 210), 4, LA)
+    koy(img, yazi(yazi_, 38, (40, 40, 220), 5, (255, 255, 255)), p[0], p[1] - 50, olcek * 1.05)
+
+
+def _karga_ciz(img, p, t, dalis):
+    import cv2
+    LA = cv2.LINE_AA
+    x, y = int(p[0]), int(p[1])
+    if dalis:   # dalış: arkasında hız çizgileri
+        for j in range(3):
+            cv2.circle(img, (x - 14 * (j + 1), y), 10 - 3 * j, (60, 50, 60), -1, LA)
+    k = math.sin(t * 22 + x * 0.05) * 18
+    for sg in (-1, 1):
+        pts = np.array([(x, y), (x + sg * 44, y - 14 - int(k)), (x + sg * 58, y + 2 - int(k * 0.5)), (x + sg * 18, y + 10)], np.int32)
+        cv2.fillPoly(img, [pts], (28, 22, 28), LA)
+        cv2.polylines(img, [pts], True, (70, 60, 75), 1, LA)
+    cv2.ellipse(img, (x, y + 2), (20, 12), 0, 0, 360, (38, 30, 36), -1, LA)
+    cv2.circle(img, (x + 15, y - 5), 10, (38, 30, 36), -1, LA)
+    cv2.fillPoly(img, [np.array([(x + 22, y - 8), (x + 38, y - 4), (x + 22, y - 1)], np.int32)], (40, 180, 230), LA)
+    cv2.circle(img, (x + 18, y - 8), 3, (60, 60, 255) if dalis else (60, 220, 255), -1, LA)
+
+
+def _araba_ciz(img, p, v, t):
+    """Yarasa arabası drift atıyor: uzun siyah gövde, kanatçıklar, farlar, arkadan alev ve lastik dumanı."""
+    import cv2
+    LA = cv2.LINE_AA
+    v = np.array(v, float)
+    v = v / max(1e-6, float(np.linalg.norm(v)))
+    aci = math.atan2(v[1], v[0]) + 0.5
+    n = np.array([math.cos(aci), math.sin(aci)])
+    d = np.array([-n[1], n[0]])
+    p = np.array(p, float)
+
+    def P(u, w):
+        q = p + n * u + d * w
+        return [int(q[0]), int(q[1])]
+    for j in range(5):
+        q = p - v * (70 + j * 26)
+        img = _halka(img, q, 14 + j * 5, (150, 150, 155), -1, 0.32 - j * 0.05)
+    gov = np.array([P(-80, -30), P(50, -34), P(86, -14), P(86, 14), P(50, 34), P(-80, 30), P(-94, 0)], np.int32)
+    for sg in (-1, 1):
+        cv2.fillPoly(img, [np.array([P(-56, sg * 28), P(-100, sg * 56), P(-82, sg * 24)], np.int32)], (34, 30, 36), LA)
+        for u in (-50, 42):
+            cv2.rectangle(img, tuple(P(u - 14, sg * 40)), tuple(P(u + 14, sg * 28)), (12, 12, 12), -1)
+    cv2.fillPoly(img, [gov], (34, 30, 36), LA)
+    cv2.polylines(img, [gov], True, (110, 110, 120), 3, LA)
+    for sg in (-1, 1):
+        cv2.circle(img, tuple(P(82, sg * 16)), 7, (255, 230, 150), -1, LA)
+    cv2.fillPoly(img, [np.array([P(-8, -17), P(32, -12), P(32, 12), P(-8, 17)], np.int32)], (110, 80, 50), LA)
+    fl = int(30 + 14 * math.sin(t * 40))
+    cv2.fillPoly(img, [np.array([P(-92, -11), P(-92 - fl, 0), P(-92, 11)], np.int32)], (40, 150, 255), LA)
+    cv2.fillPoly(img, [np.array([P(-92, -5), P(-92 - fl // 2, 0), P(-92, 5)], np.int32)], (200, 240, 255), LA)
+    return img
+
+
+def _dokunac_ciz(img, a, b, t, renk_ana, renk_parla, kalin=14):
+    """Kıvrılan dokunaç / ağ ipi: a'dan b'ye dalgalı kalın çizgi."""
+    import cv2
+    LA = cv2.LINE_AA
+    a, b = np.array(a, float), np.array(b, float)
+    L = float(np.linalg.norm(b - a))
+    if L < 1:
+        return
+    n = (b - a) / L
+    d = np.array([-n[1], n[0]])
+    pts = []
+    for j in range(17):
+        u = j / 16
+        q = a + (b - a) * u + d * math.sin(u * math.pi * 3 + t * 25) * 16 * math.sin(u * math.pi)
+        pts.append(q)
+    arr = np.array(pts, np.int32)
+    cv2.polylines(img, [arr], False, (10, 10, 10), kalin + 6, LA)
+    cv2.polylines(img, [arr], False, renk_ana, kalin, LA)
+    cv2.polylines(img, [arr], False, renk_parla, max(2, kalin // 4), LA)
 
 
 def _tren_ciz(img, p, yon, renk):
@@ -1131,14 +1636,62 @@ def _tren_ciz(img, p, yon, renk):
             cv2.circle(img, tuple(P(u, v)), 6, (30, 30, 30), -1, LA)
 
 
+def _dovuscu_ciz(img, k, x, y, r, evre, goz_kapali, bakis, sars, kizgin, sx=1.0, sy=1.0) -> None:
+    """Karakteri çiz; sx/sy != 1 ise ezilip esneyerek (siyah+beyaz zeminde çizip saydamlığı çıkarır)."""
+    import cv2
+    if abs(sx - 1) < 0.02 and abs(sy - 1) < 0.02:
+        karakter_ciz(img, k, x, y, r, evre, goz_kapali, bakis, sars, kizgin)
+        return
+    n = int(r * 3.4)
+    c = n // 2
+    siyah = np.zeros((n, n, 3), np.uint8)
+    beyaz = np.full((n, n, 3), 255, np.uint8)
+    karakter_ciz(siyah, k, c, c, r, evre, goz_kapali, bakis, sars, kizgin)
+    karakter_ciz(beyaz, k, c, c, r, evre, goz_kapali, bakis, sars, kizgin)
+    alfa = 1.0 - (beyaz.astype(np.float32) - siyah.astype(np.float32)).mean(axis=2) / 255.0
+    renk = siyah.astype(np.float32) / np.maximum(alfa[..., None], 1e-3)
+    bgra = np.dstack([np.clip(renk, 0, 255), alfa * 255]).astype(np.uint8)
+    bgra = cv2.resize(bgra, (max(2, int(n * sx)), max(2, int(n * sy))), interpolation=cv2.INTER_LINEAR)
+    koy(img, bgra, x, y)
+
+
+def _yumruklar_ciz(img, p, r, hedef, yas_vurus, renk) -> None:
+    """Hulk tarzı dev yumruklar: kafanın iki yanında; vurunca biri rakibe doğru fırlar."""
+    import cv2
+    LA = cv2.LINE_AA
+    p = np.array(p, float)
+    y = np.array(hedef, float) - p
+    n = y / max(1e-6, float(np.linalg.norm(y)))
+    d = np.array([-n[1], n[0]])
+    uzan = math.sin(math.pi * min(1.0, yas_vurus / 0.18)) if 0 <= yas_vurus < 0.18 else 0.0
+    for j, sg in enumerate((-1, 1)):
+        ileri = r * (0.55 + (1.1 * uzan if j == 0 else 0.0))
+        q = p + n * ileri + d * sg * r * 0.85
+        rr = int(r * 0.42)
+        cv2.circle(img, (int(q[0]), int(q[1])), rr + 4, (20, 20, 20), -1, LA)
+        cv2.circle(img, (int(q[0]), int(q[1])), rr, renk, -1, LA)
+        for k in (-1, 0, 1):   # parmak boğumları
+            b = q + n * rr * 0.55 + d * k * rr * 0.4
+            cv2.circle(img, (int(b[0]), int(b[1])), max(2, rr // 4), _koyu(renk, 0.75), 2, LA)
+
+
 def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
     import cv2
     LA = cv2.LINE_AA
     ek = ek or {}
     t = kare["t"]
-    img = zemin(tema).copy()
-    for i_r, ray in enumerate(kare["ray"]):
-        _ray_ciz(img, ray, kare["f"][i_r]["k"]["renk"] if i_r < len(kare["f"]) else (200, 200, 200))
+    img = zemin(seri if seri in ("ozel", "gunluk") else "top").copy()
+    for lk in kare.get("leke", []):
+        img = _leke_ciz(img, lk, t)
+    for i_r, iz in enumerate(kare.get("ray_iz", [])):     # döşenmekte olan yol: kesik kesik kılavuz çizgi
+        for j, (a_, b_) in enumerate(zip(iz, iz[1:])):
+            if j % 2 == 0:
+                cv2.line(img, (int(a_[0]), int(a_[1])), (int(b_[0]), int(b_[1])), (120, 160, 200), 3, LA)
+    for rr in kare["ray"]:
+        for yol, t0 in rr:
+            _ray_ciz(img, yol, t - t0)
+    for a_, b_, kay, t0, son, renk in kare.get("ag", []):
+        _ag_ciz(img, a_, b_, kay, t - t0, son - t, renk)
     for p, kenar, boy, renk in kare["diken"]:
         x, y = int(p[0]), int(p[1])
         ic = {0: (0, 1), 1: (0, -1), 2: (1, 0), 3: (-1, 0)}[kenar]
@@ -1178,6 +1731,8 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
         img = cv2.addWeighted(kat, a, img, 1 - a, 0)
     for p, v, sk, r, renk in kare["mermi"]:
         mermi_ciz(img, p, v, sk, r, renk, t)
+    for p, sahip, dalis in kare.get("karga", []):
+        _karga_ciz(img, p, t, dalis)
     for p, r, sahip, sk in kare["minyon"]:
         if sk == "klon":   # klonlar sahibinin küçük kopyası (Naruto gölge klonu, Maymun Kral...)
             karakter_ciz(img, kare["f"][sahip]["k"], int(p[0]), int(p[1]), int(r * 1.5), kare["f"][sahip]["evre"])
@@ -1188,8 +1743,52 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
         k = f["k"]
         x, y = int(f["p"][0]), int(f["p"][1])
         r = int(f["r"] * (0.6 if f["kucuk"] > 0 else 1.0))
+        o_ = kare["f"][1 - i] if len(kare["f"]) > 1 and i < 2 else None
+        if f.get("gokte", 0) > 0:    # göğe uçtu: yerinde yukarı ışık izi, iniş yerinde hedef işareti
+            if f["gokte"] > 0.75:
+                img = _halka(img, (x, y), r, (255, 240, 200), -1, (f["gokte"] - 0.75) * 2)
+                cv2.line(img, (x, y), (x, AY0 - 200), (255, 240, 200), int(30 * (f["gokte"] - 0.75) * 3) + 2, LA)
+            if f.get("hava_b") is not None and f["gokte"] < 0.8:
+                hb = (int(f["hava_b"][0]), int(f["hava_b"][1]))
+                nab = 0.5 + 0.5 * math.sin(t * 30)
+                cv2.circle(img, hb, int(r + 30 + 20 * nab), (60, 60, 255), 4, LA)
+                cv2.circle(img, hb, int(r * 0.6), (60, 60, 255), 2, LA)
+                cv2.line(img, (hb[0] - r, hb[1]), (hb[0] + r, hb[1]), (60, 60, 255), 2, LA)
+                cv2.line(img, (hb[0], hb[1] - r), (hb[0], hb[1] + r), (60, 60, 255), 2, LA)
+            continue
+        if f.get("araba", 0) > 0 and f.get("dur", 0) <= 0:     # Batman arabasında drift
+            img = _araba_ciz(img, (x, y), f["v"], t)
+            koy(img, yazi(f"{int(math.ceil(max(0.0, f['can'])))}", 30, (255, 255, 255), 6), x, y + r + 20)
+            continue
+        if f.get("bag", 0) > 0 and o_ is not None:      # tutunma dokunacı / ağı
+            koyu_ = k["renk"][0] < 80 and k["renk"][1] < 80
+            _dokunac_ciz(img, (x, y), o_["p"], t, (25, 22, 28) if koyu_ else (240, 240, 240),
+                         (120, 60, 140) if koyu_ else (255, 255, 255), 12 if koyu_ else 5)
+        yukseklik = 0
+        olcek_h = 1.0
+        if f.get("hava", 0) > 0:      # zıplıyor: yerde gölge, karakter yukarıda ve büyük
+            u = 1 - f["hava"] / max(1e-6, f["hava_top"])
+            yukseklik = int(math.sin(math.pi * u) * 220)
+            olcek_h = 1 + 0.45 * math.sin(math.pi * u)
+            cv2.ellipse(img, (x, y + r // 2), (int(r * (1.1 - 0.4 * math.sin(math.pi * u))), int(r * 0.35)), 0, 0, 360,
+                        (18, 16, 15), -1, LA)
+            y -= yukseklik
+            r = int(r * olcek_h)
         x += int(np.random.uniform(-5, 5)) if f["sars"] > 0 else 0
         yy = y + int(math.sin(t * 6 + i) * 2)
+        if f.get("dur", 0) > 0:     # durdu: rün çemberi / araba çağırma
+            for j in range(2):
+                aa = t * (3 if j == 0 else -2)
+                cv2.ellipse(img, (x, yy), (r + 26 + j * 14, r + 26 + j * 14), math.degrees(aa), 0, 300,
+                            _acik(tuple(int(v) for v in k["renk"]), 0.5), 3, LA)
+            for j in range(6):
+                aa = t * 3 + j * math.pi / 3
+                qx, qy = x + math.cos(aa) * (r + 33), yy + math.sin(aa) * (r + 33)
+                rn = np.array([(qx, qy - 9), (qx + 6, qy), (qx, qy + 9), (qx - 6, qy)], np.int32)
+                cv2.fillPoly(img, [rn], (120, 230, 255), LA)
+                cv2.line(img, (int(qx), int(qy - 9)), (int(qx), int(qy + 9)), (40, 90, 140), 1, LA)
+        if f.get("dokunulmaz", 0) > 0:
+            img = _halka(img, (x, yy), r + 12, (255, 255, 255), 4, 0.5 + 0.3 * math.sin(t * 30))
         for s, st in zip(f["saldiri"], f["durum"]):
             if s["t"] == "bicak":
                 n = s.get("adet", 1)
@@ -1209,7 +1808,18 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
                 img = _halka(img, (x, yy), r + 10 + j * 9 + math.sin(t * 12) * 4, c, -1, 0.16)
         goz_kapali = (f["goz"] % 3.3) < 0.12
         bakis = tuple(f["v"]) if f["donuk"] <= 0 else (0.0, 0.0)
-        karakter_ciz(img, k, x, yy, r, f["evre"], goz_kapali, bakis, f["sars"] > 0, f["can"] < 0.4 * f.get("maxcan", 100) or f["ulti"] > 0)
+        yumruk = k.get("gor", {}).get("yumruk")
+        if yumruk and o_ is not None:
+            _yumruklar_ciz(img, (x, yy), r, o_["p"], t - f.get("yumruk_t", -9), tuple(int(v) for v in yumruk))
+        ez = max(0.0, 1 - (t - f.get("carp_t", -9)) / 0.16)
+        sx, sy = 1.0, 1.0
+        if ez > 0:      # duvara çarpınca ezilip esner
+            if f.get("carp_eksen", 0) == 0:
+                sx, sy = 1 - 0.28 * ez, 1 + 0.18 * ez
+            else:
+                sx, sy = 1 + 0.18 * ez, 1 - 0.28 * ez
+        _dovuscu_ciz(img, k, x, yy, r, f["evre"], goz_kapali, bakis, f["sars"] > 0,
+                     f["can"] < 0.4 * f.get("maxcan", 100) or f["ulti"] > 0, sx, sy)
         et = elde_turu(k)
         if et and len(kare["f"]) > 1:
             o = kare["f"][1 - i] if i < 2 else kare["f"][0]
@@ -1232,6 +1842,29 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
         # can (top içinde, karakterin altında hap)
         can = f"{int(math.ceil(max(0.0, f['can'])))}"
         koy(img, yazi(can, 30, (255, 255, 255), 6), x, yy + r + 20)
+    # kısa efektler: POW!, dil darbesi, ışınlanma, kanca
+    for x_ in kare.get("fx", []):
+        yas = t - x_["t"]
+        if x_["tur"] == "pow":
+            _pow_ciz(img, x_["p"], yas, x_["yazi"], int(x_["t"] * 1000))
+        elif x_["tur"] == "dil" and yas < 0.3 and x_["i"] < len(kare["f"]) and len(kare["f"]) > 1:
+            a_ = kare["f"][x_["i"]]["p"]
+            b_ = kare["f"][1 - x_["i"]]["p"]
+            u = math.sin(math.pi * yas / 0.3)
+            uc = np.array(a_) + (np.array(b_) - np.array(a_)) * u
+            _dokunac_ciz(img, a_, uc, t, (90, 60, 200), (170, 150, 255), 16)
+            cv2.circle(img, (int(uc[0]), int(uc[1])), 14, (90, 60, 200), -1, LA)
+        elif x_["tur"] == "isinlan" and yas < 0.45:
+            for q, gec in ((x_["a"], 0.0), (x_["b"], 0.0)):
+                a = 1 - yas / 0.45
+                img = _halka(img, q, 40 + yas * 260, tuple(int(v) for v in _acik(tuple(int(c) for c in x_["renk"]), 0.6)),
+                             10 * a + 1, 0.9 * a)
+                cv2.line(img, (int(q[0]), int(q[1]) + 40), (int(q[0]), int(q[1]) - 160), (255, 250, 230), max(1, int(20 * a)), LA)
+        elif x_["tur"] == "kanca" and yas < 0.4 and x_["i"] < len(kare["f"]):
+            a_ = kare["f"][x_["i"]]["p"]
+            cv2.line(img, (int(a_[0]), int(a_[1])), (int(x_["b"][0]), int(x_["b"][1])), (30, 30, 30), 5, LA)
+            cv2.line(img, (int(a_[0]), int(a_[1])), (int(x_["b"][0]), int(x_["b"][1])), (170, 170, 180), 2, LA)
+            cv2.circle(img, (int(x_["b"][0]), int(x_["b"][1])), 10, (150, 150, 160), -1, LA)
     # örs: vurunca altında örs + kıvılcım
     for i, f in enumerate(kare["f"]):
         yas = t - f.get("ors_t", -9)
@@ -1312,7 +1945,8 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
     return img
 
 
-ETIKET = {"bicak": "MELEE", "mermi": "RANGED", "ray": "RAILS + TRAIN", "alan": "AREA BLAST", "temas": "CONTACT",
+ETIKET = {"ag_duvar": "WEB SLINGER", "salin": "SYMBIOTE", "sicra": "LEAP SMASH", "karga": "RAVENS", "kanca": "GRAPPLE",
+          "gok_inis": "THUNDER STRIKE", "bekle_isinlan": "BLINK", "dil": "TONGUE", "araba": "BATMOBILE", "bicak": "MELEE", "mermi": "RANGED", "ray": "RAILS + TRAIN", "alan": "AREA BLAST", "temas": "CONTACT",
           "iz": "TRAIL", "isin": "BEAM", "cekim": "GRAVITY", "miknatis": "MAGNET", "kalkan": "SHIELD", "klon": "SUMMONER",
           "diken_duvar": "WALL SPIKES", "zaman": "TIME STOP", "isinlan": "TELEPORT", "iyiles": "HEALER", "kopya": "COPYCAT",
           "zar": "RANDOM POWER", "duvar": "BUILDER", "mayin": "MINES", "defter": "DOOM COUNTDOWN"}
@@ -1349,7 +1983,9 @@ def _ust_panel(img, kare, adlar, seri, ust) -> None:
         ev = k.get("evreler") or []
         alt = ev[f["evre"]]["ad"] if ev else (k.get("ad", "") if seri == "top" else k.get("ad", ""))
         if seri == "top" or not ev:
-            alt = ETIKET.get((k.get("saldiri") or [{}])[0].get("t", ""), "")
+            sal = k.get("saldiri") or [{}]
+            ana = next((x.get("t") for x in sal if x.get("t") not in ("mermi", "temas", "bicak")), sal[0].get("t", ""))
+            alt = ETIKET.get(ana, "")
         dmg = f"HP {int(f.get('maxcan', 100))}  ·  DMG +{int(round((f['carpan'] - 1) * 100))}%"
         koy(img, yazi(alt, 24, c, 4), bx0 if i == 0 else bx1, by + 48, hiza="sol" if i == 0 else "sag")
         koy(img, yazi(dmg, 22, (230, 230, 230), 4), bx0 if i == 0 else bx1, by + 78, hiza="sol" if i == 0 else "sag")
@@ -1376,6 +2012,10 @@ def _olay_yazilari(olaylar, adlar, sure, ks=None):
             out.append((t, t + 1.2, "NAME WRITTEN!", (60, 60, 255), 1640))
         elif tur == "kopya":
             out.append((t, t + 1.4, "COPIED!", (255, 255, 200), 1640))
+        elif tur == "gok" and i in (0, 1):
+            out.append((t, t + 2.0, f"{adlar[i]}:|THUNDER STRIKE!", (255, 230, 150), 1600))
+        elif tur == "araba" and i in (0, 1):
+            out.append((t, t + 2.0, "BATMOBILE!", (60, 220, 255), 1640))
         elif tur == "ors" and i in (0, 1):
             out.append((t, t + 1.0, f"FORGED!|DMG +{int(20 * (1 + sum(1 for x in olaylar if x[1] == 'ors' and x[3] == i and x[0] < t)))}%",
                         (80, 200, 255), 1600))
@@ -1383,6 +2023,21 @@ def _olay_yazilari(olaylar, adlar, sure, ks=None):
 
 
 def _ses(olaylar, sure, konusmalar) -> np.ndarray:
+    """Efektler + dövüş müziği + seslendirme (arena_ses). Stereo float32."""
+    from . import arena_ses
+    sesler = []
+    for t, yol in konusmalar:
+        try:
+            ham = subprocess.run([arac("ffmpeg"), "-v", "error", "-i", str(yol), "-ac", "1", "-ar", str(arena_ses.SR),
+                                  "-f", "f32le", "-"], capture_output=True, timeout=30, creationflags=_PENCERESIZ).stdout
+            sesler.append((t, np.frombuffer(ham, np.float32).copy()))
+        except Exception as e:  # noqa: BLE001
+            log.debug("seslendirme eklenemedi: %r", e)
+    ses = arena_ses.miks(olaylar, sure, sesler, tohum=int(sure * 10))
+    return np.stack([ses, ses], axis=1)
+
+
+def _ses_eski(olaylar, sure, konusmalar) -> np.ndarray:
     sr = 48000
     ses = np.zeros(int((sure + 1) * sr), np.float32)
 
@@ -1590,3 +2245,36 @@ def katalog_resmi(k: dict, boyut: int = 240, evre: int | None = None) -> np.ndar
                       min(14, s.get("boy", 9)), tuple(int(c) for c in s.get("renk", k["renk"])), 0.3)
             break
     return img
+
+
+def portre_top_ciz(img, k, x, y, r, evre=0, goz_kapali=False, bakis=(0.0, 0.0), sars=False, kizgin=False, t=0.0) -> None:
+    """Karakterin portresi yuvarlak madalyonun içinde: arkada kostüm renginde parlak zemin, kalın renkli çerçeve,
+    üstte cam parlaması. Hitbox = bu daire."""
+    import cv2
+    LA = cv2.LINE_AA
+    if k.get("gor", {}).get("top"):
+        karakter_ciz(img, k, x, y, r, evre, goz_kapali, bakis, sars, kizgin)
+        return
+    gov = _govde_renk(k)[0]
+    n = 2 * r + 24
+    c = n // 2
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    d = np.hypot(xx - c, yy - c)
+    # zemin: kostüm renginde radyal parıltı
+    zem = np.array(gov, np.float32)
+    m = np.clip(d / r, 0, 1)[..., None]
+    patch = (np.clip(_acik(gov, 0.35), 0, 255) * (1 - m) + zem * 0.55 * m).astype(np.float32)
+    patch = np.clip(patch, 0, 255).astype(np.uint8)
+    # portre (kafa çemberi doldursun; şapka/saç taşarsa kırpılır)
+    karakter_ciz(patch, {**k, "gor": {**k.get("gor", {}), "pelerin": False}}, c, c + int(r * 0.12), int(r * 0.78), evre,
+                 goz_kapali, bakis, sars, kizgin)
+    # cam parlaması
+    par = np.clip(1 - np.hypot((xx - (c - r * 0.35)) / (r * 0.55), (yy - (c - r * 0.55)) / (r * 0.28)), 0, 1)[..., None]
+    patch = np.clip(patch.astype(np.float32) + par * 70, 0, 255).astype(np.uint8)
+    alfa = np.clip(r + 0.5 - d, 0, 1)
+    bgra = np.dstack([patch, (alfa * 255).astype(np.uint8)])
+    koy(img, bgra, x, y)
+    # çerçeve: koyu dış hat + renkli kalın halka + ince parlak iç hat
+    cv2.circle(img, (x, y), r + 4, (18, 18, 18), 6, LA)
+    cv2.circle(img, (x, y), r, _acik(gov, 0.15), max(4, r // 9), LA)
+    cv2.circle(img, (x, y), r - max(4, r // 9) // 2 - 1, _acik(gov, 0.6), 1, LA)
