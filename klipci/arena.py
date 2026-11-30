@@ -84,7 +84,8 @@ class Dovus:
              "dokunulmaz": 0.0, "gok_oldu": False, "isinlan_t": -9.0, "carp_t": -9.0, "carp_eksen": 0,
              "ogren_n": 0, "kanama": 0.0, "kanama_k": 0, "kanama_t": 0.0, "vahsi": False, "girdap": 0.0, "girdap_oldu": False,
              "harley": 0.0, "harley_aci": 0.0, "harley_bek": 0.0, "donus": 0.0, "donus_k": None, "asil_saldiri": None,
-             "son_oyun": False, "dirildi": False, "versiyon": 1, "insan": 0.0, "zirh_oldu": False, "zirh2": None}
+             "son_oyun": False, "dirildi": False, "versiyon": 1, "insan": 0.0, "zirh_oldu": False, "zirh2": None,
+             "poz": "", "poz_t": -9.0}
         for s in d["saldiri"]:
             d["durum"].append({"bek": s.get("ilk", self.rnd.uniform(0.4, 1.2)), "aci": self.rnd.uniform(0, 6.28),
                                "uzun": float(s.get("uzun", 0)), "sayi": float(s.get("sayi", 1)),
@@ -270,7 +271,7 @@ class Dovus:
             if j == kendi:
                 continue
             a = self.rnd.uniform(0, 6.28)
-            self.minyon.append({"p": q.copy(), "v": np.array([math.cos(a), math.sin(a)]) * 650, "r": d["r"] * 0.9,
+            self.minyon.append({"p": q.copy(), "v": np.array([math.cos(a), math.sin(a)]) * 650, "r": d["r"] * 0.55,
                                 "hasar": 4, "sahip": i, "bek": 0.3, "can": 3, "sekil": "klon", "omur": 4.5})
             self._fx("isinlan", a=m.copy(), b=q.copy(), renk=d["k"]["renk"])
         self.olay.append((self.t, "son_oyun", 0, i))
@@ -430,6 +431,7 @@ class Dovus:
                     d["v"] = np.array([math.cos(a), math.sin(a)])
                     d["duvar_n"] += 1
                     d["carp_t"], d["carp_eksen"] = self.t, k
+                    d["poz"], d["poz_t"] = "duvar", self.t
                     if self.t - d.get("savrul_t", -9) < 0.6 and self.t - d.get("son_gocuk", -9) > 0.5:   # ağır darbeyle savruldu
                         d["son_gocuk"] = self.t
                         kenar = (0 if d["p"][0] <= lo + 1 else 1) if k == 0 else (2 if d["p"][1] <= lo + 1 else 3)
@@ -910,6 +912,7 @@ class Dovus:
         benim = [x for x in self.ag if x["sahip"] == i]
         if len(benim) > s.get("en_fazla", 4):
             self.ag.remove(benim[0])
+        d["poz"], d["poz_t"] = "ag", self.t
         self.olay.append((self.t, "ag", 0, i))
 
     def _aglar(self, dt):
@@ -947,6 +950,7 @@ class Dovus:
         o["p"] = self._kirp(o["p"] - n_ * s.get("cek", 45), o["r"])
         o["kos"] = 0.3
         self.hasar(1 - i, s.get("hasar", 6), "salin", i)
+        d["poz"], d["poz_t"] = "ag", self.t
         self.olay.append((self.t, "salin", 0, i))
 
     def _s_dil(self, i, s, st, dt):
@@ -1324,6 +1328,7 @@ class Dovus:
                        "dokunulmaz": d["dokunulmaz"], "isinlan_t": d["isinlan_t"], "carp_t": d["carp_t"],
                        "carp_eksen": d["carp_eksen"], "kanama": d["kanama"], "vahsi": d["vahsi"], "girdap": d["girdap"],
                        "harley": d["harley"], "harley_aci": d["harley_aci"], "donus_k": d["donus_k"], "versiyon": d["versiyon"], "insan": d["insan"],
+                       "poz": d["poz"], "poz_t": d["poz_t"],
                        "carpan": self.carpan(d), "saldiri": d["saldiri"],
                        "durum": [{"aci": st["aci"], "uzun": st["uzun"], "hedef": st["hedef"] is not None,
                                   "sayac": st["sayac"], "gor": st.get("gor")} for st in d["durum"]]} for d in self.f],

@@ -4,6 +4,9 @@ Kullanım (Windows'ta, programın klasöründe):
     python -m klipci.arena_resim_uret                 # resmi olmayan tüm karakterler
     python -m klipci.arena_resim_uret hulk goku       # sadece bunlar
     python -m klipci.arena_resim_uret --yeniden hulk  # var olanı yeniden üret (beğenmediysen)
+    python -m klipci.arena_resim_uret --tekpoz        # sadece duruş resmi (daha hızlı)
+
+Her karakter için 4 poz üretilir: duruş, saldırı, hasar alma, özel güç. Dövüşte karakter duruma göre poz değiştirir.
 
 Her resim kendimiz için sıfırdan üretilir (kimsenin çizimi alınmaz). Arka plan düz açık gri istenir; program sonra
 arka planı silip karakteri keser. Beğenmediğin resmi silip komutu tekrar çalıştır: farklı bir tane üretir.
@@ -19,9 +22,10 @@ from pathlib import Path
 import httpx
 
 KLASOR = Path("arena_resim")
-STIL = ("full body character standing in a battle pose, facing the viewer, detailed anime illustration, "
-        "cel shading, bold clean lines, vivid colors, single character, centered, "
-        "plain flat light gray background, no text, no watermark")
+STIL = ("waist-up portrait, upper body only, three-quarter view, body and face turned toward the right side of the image, "
+        "wearing their classic iconic main movie costume, instantly recognizable, clearly visible eyes, "
+        "comic book cartoon illustration, flat bright vivid colors, minimal shading, bold clean black outlines, "
+        "single character, centered, isolated on plain pure white background, no text, no watermark")
 
 # Bazı karakterlerin nasıl görüneceğini netleştiren ek tarifler
 TARIF = {
@@ -51,16 +55,26 @@ def _ad(k: dict) -> str:
     return TARIF.get(k["id"]) or k["ad"].title()
 
 
-def uret(k: dict, yeniden: bool = False, deneme: int = 3) -> Path | None:
+POZLAR = {"": "confident heroic pose, arms crossed or fists ready",
+          "saldiri": "attacking, punching or striking toward the viewer, dynamic action pose",
+          "hasar": "getting hit, flinching backwards in pain, hurt expression",
+          "ozel": "unleashing their signature special power, glowing energy aura, intense expression"}
+# Bazı karakterlere özel ek pozlar (o an oyunda kullanılır: ağ atma, duvara yapışma...)
+OZEL_POZ = {"spiderman": {"ag": "shooting web from wrist toward the right, arm extended", "duvar": "crouching, clinging to a wall"},
+            "venom": {"ag": "shooting black symbiote tendrils toward the right"}}
+
+
+def uret(k: dict, yeniden: bool = False, deneme: int = 3, poz: str = "", tohum0: int | None = None) -> Path | None:
+    """Bir karakterin bir pozunu üret: '' (duruş), 'saldiri', 'hasar', 'ozel'."""
     KLASOR.mkdir(exist_ok=True)
-    hedef = KLASOR / f"{k['id']}.png"
+    hedef = KLASOR / (f"{k['id']}_{poz}.png" if poz else f"{k['id']}.png")
     if hedef.exists() and not yeniden:
         return hedef
-    istem = f"{_ad(k)}, {STIL}"
+    istem = f"{_ad(k)}, {POZLAR.get(poz) or OZEL_POZ.get(k['id'], {}).get(poz, '')}, {STIL}"
     for j in range(deneme):
-        tohum = random.randint(1, 10 ** 6)
+        tohum = tohum0 if (tohum0 is not None and j == 0) else random.randint(1, 10 ** 6)
         url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(istem) +
-               f"?width=768&height=1024&nologo=true&seed={tohum}")
+               f"?width=768&height=896&nologo=true&seed={tohum}")
         try:
             r = httpx.get(url, timeout=180, follow_redirects=True)
             if r.status_code == 200 and len(r.content) > 20_000:
@@ -70,6 +84,8 @@ def uret(k: dict, yeniden: bool = False, deneme: int = 3) -> Path | None:
                 gecici.unlink(missing_ok=True)
                 return hedef
             print(f"  {k['id']}: servis {r.status_code} döndü, tekrar deneniyor...")
+            if r.status_code in (402, 429):     # ücretsiz sınır: biraz bekle
+                time.sleep(20)
         except httpx.HTTPError as e:
             print(f"  {k['id']}: bağlantı hatası ({e!r}), tekrar deneniyor...")
         time.sleep(4 + j * 4)
@@ -77,22 +93,45 @@ def uret(k: dict, yeniden: bool = False, deneme: int = 3) -> Path | None:
 
 
 def _kes_ve_kaydet(kaynak: Path, hedef: Path) -> None:
-    """Düz arka planı sil (köşelerden doldurarak), karakteri kırp, şeffaf PNG kaydet."""
+    """Arka planı sil (GrabCut): kenarlara bağlı, arka plan rengine yakın bölge 'muhtemel arka plan', ortası 'karakter'.
+    Alttaki servis logosu kesilir, en büyük parça (karakter) tutulur, kenar yumuşatılır, kırpılıp şeffaf PNG kaydedilir."""
     import cv2
     import numpy as np
     bgr = cv2.imread(str(kaynak))
-    h, w = bgr.shape[:2]
-    maske = np.zeros((h + 2, w + 2), np.uint8)
-    for (x, y) in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), (w // 2, 0), (0, h // 2), (w - 1, h // 2)):
-        cv2.floodFill(bgr.copy(), maske, (x, y), 0, (14, 14, 14), (14, 14, 14),
-                      4 | cv2.FLOODFILL_MASK_ONLY | cv2.FLOODFILL_FIXED_RANGE | (255 << 8))
-    alfa = 255 - maske[1:-1, 1:-1]
-    alfa = cv2.morphologyEx(alfa, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-    alfa = cv2.GaussianBlur(alfa, (3, 3), 0)
-    if (alfa > 0).mean() < 0.08:      # silme başarısız: olduğu gibi kaydet
-        alfa[:] = 255
+    bgr = bgr[: int(bgr.shape[0] * 0.95)]            # alttaki logo şeridi
+    h0, w0 = bgr.shape[:2]
+    olc = 512 / max(h0, w0)
+    kucuk = cv2.resize(bgr, (int(w0 * olc), int(h0 * olc)), interpolation=cv2.INTER_AREA)
+    h, w = kucuk.shape[:2]
+    # kenarlardan arka plan rengine yakın bölge (sabit aralıklı doldurma)
+    dolgu = np.zeros((h + 2, w + 2), np.uint8)
+    for (x, y) in [(x, 0) for x in range(0, w, 16)] + [(0, y) for y in range(0, h, 16)] + [(w - 1, y) for y in range(0, h, 16)]:
+        if not dolgu[y + 1, x + 1]:
+            cv2.floodFill(kucuk.copy(), dolgu, (x, y), 0, (12, 12, 12), (12, 12, 12),
+                          8 | cv2.FLOODFILL_MASK_ONLY | cv2.FLOODFILL_FIXED_RANGE | (255 << 8))
+    arka = dolgu[1:-1, 1:-1] > 0
+    m = np.full((h, w), cv2.GC_PR_FGD, np.uint8)
+    m[arka] = cv2.GC_PR_BGD
+    m[:3, :] = m[:, :3] = m[:, -3:] = cv2.GC_BGD
+    cy0, cy1, cx0, cx1 = int(h * 0.35), int(h * 0.8), int(w * 0.38), int(w * 0.62)
+    m[cy0:cy1, cx0:cx1][~arka[cy0:cy1, cx0:cx1]] = cv2.GC_FGD
+    bg_m, fg_m = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
+    try:
+        cv2.grabCut(kucuk, m, None, bg_m, fg_m, 6, cv2.GC_INIT_WITH_MASK)
+    except cv2.error:
+        pass
+    on = np.where((m == cv2.GC_FGD) | (m == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
+    on = cv2.morphologyEx(on, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n, etiket, ist, _ = cv2.connectedComponentsWithStats((on > 0).astype(np.uint8), 8)
+    if n > 1:
+        buyuk = 1 + int(np.argmax(ist[1:, cv2.CC_STAT_AREA]))
+        on = np.where(etiket == buyuk, 255, 0).astype(np.uint8)
+    on = cv2.resize(on, (w0, h0), interpolation=cv2.INTER_LINEAR)
+    if (on > 127).mean() < 0.06:      # silme başarısız: olduğu gibi kaydet
+        on[:] = 255
+    alfa = cv2.GaussianBlur(on, (5, 5), 0)
     bgra = np.dstack([bgr, alfa])
-    ys, xs = np.where(alfa > 20)
+    ys, xs = np.where(alfa > 40)
     bgra = bgra[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     cv2.imwrite(str(hedef), bgra)
 
@@ -104,9 +143,12 @@ def main(argv: list[str]) -> None:
     kd = kadro()
     hedefler = [kd[i] for i in secili if i in kd] if secili else [k for k in kd.values() if not k["gor"].get("top")]
     print(f"{len(hedefler)} karakter için resim üretilecek -> {KLASOR.resolve()}")
+    tek = "--tekpoz" in argv
     for n, k in enumerate(hedefler, 1):
-        p = uret(k, yeniden)
-        print(f"[{n}/{len(hedefler)}] {k['ad']}: {'tamam' if p else 'OLMADI (sonra tekrar dene)'}")
+        tohum = random.randint(1, 10 ** 6)      # aynı karakterin pozları aynı tohumla: daha tutarlı görünüm
+        for poz in ([""] if tek else list(POZLAR) + list(OZEL_POZ.get(k["id"], {}))):
+            p = uret(k, yeniden, poz=poz, tohum0=tohum)
+            print(f"[{n}/{len(hedefler)}] {k['ad']} {poz or 'durus'}: {'tamam' if p else 'OLMADI (sonra tekrar dene)'}")
 
 
 if __name__ == "__main__":
