@@ -1818,8 +1818,10 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
                 sx, sy = 1 - 0.28 * ez, 1 + 0.18 * ez
             else:
                 sx, sy = 1 + 0.18 * ez, 1 - 0.28 * ez
-        _dovuscu_ciz(img, k, x, yy, r, f["evre"], goz_kapali, bakis, f["sars"] > 0,
-                     f["can"] < 0.4 * f.get("maxcan", 100) or f["ulti"] > 0, sx, sy)
+        resimli = resim_karakter_ciz(img, k, x, yy, r, f["sars"] > 0)
+        if not resimli:
+            _dovuscu_ciz(img, k, x, yy, r, f["evre"], goz_kapali, bakis, f["sars"] > 0,
+                         f["can"] < 0.4 * f.get("maxcan", 100) or f["ulti"] > 0, sx, sy)
         et = elde_turu(k)
         if et and len(kare["f"]) > 1:
             o = kare["f"][1 - i] if i < 2 else kare["f"][0]
@@ -2278,3 +2280,93 @@ def portre_top_ciz(img, k, x, y, r, evre=0, goz_kapali=False, bakis=(0.0, 0.0), 
     cv2.circle(img, (x, y), r + 4, (18, 18, 18), 6, LA)
     cv2.circle(img, (x, y), r, _acik(gov, 0.15), max(4, r // 9), LA)
     cv2.circle(img, (x, y), r - max(4, r // 9) // 2 - 1, _acik(gov, 0.6), 1, LA)
+
+
+# ================================================================ gerçek karakter resimleri (arena_resim klasörü)
+# Kullanıcı "arena_resim/<id>.png" (ya da karakter adıyla: "hulk.png", "iron man.jpg") koyarsa o resim kullanılır:
+# arka planı şeffaf PNG en iyisi; değilse köşelerdeki düz arka plan otomatik silinir. Resim yoksa kendi çizimimiz.
+RESIM_KLASORLERI = [Path("arena_resim"), Path(__file__).resolve().parent.parent / "arena_resim"]
+
+
+def _resim_yolu(k: dict) -> Path | None:
+    adlar = {k["id"], k["ad"].lower(), k["ad"].lower().replace(" ", ""), k["ad"].lower().replace(" ", "_"),
+             k["ad"].lower().replace("-", "")}
+    for kl in RESIM_KLASORLERI:
+        if not kl.is_dir():
+            continue
+        for ad in adlar:
+            for uz in (".png", ".webp", ".jpg", ".jpeg"):
+                p = kl / f"{ad}{uz}"
+                if p.exists():
+                    return p
+    return None
+
+
+@lru_cache(maxsize=256)
+def _resim_yukle(yol: str) -> np.ndarray | None:
+    """Resmi BGRA olarak yükle; şeffaflık yoksa kenardan düz arka planı sil; boşlukları kırp."""
+    import cv2
+    im = cv2.imread(yol, cv2.IMREAD_UNCHANGED)
+    if im is None:
+        return None
+    if im.ndim == 2:
+        im = cv2.cvtColor(im, cv2.COLOR_GRAY2BGRA)
+    if im.shape[2] == 3:
+        bgr = im
+        h, w = bgr.shape[:2]
+        maske = np.zeros((h + 2, w + 2), np.uint8)
+        for (x, y) in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+            cv2.floodFill(bgr.copy(), maske, (x, y), 0, (22, 22, 22), (22, 22, 22),
+                          4 | cv2.FLOODFILL_MASK_ONLY | cv2.FLOODFILL_FIXED_RANGE | (255 << 8))
+        alfa = 255 - maske[1:-1, 1:-1]
+        if (alfa > 0).mean() < 0.15:     # karakter de silindiyse silme
+            alfa[:] = 255
+        alfa = cv2.GaussianBlur(alfa, (3, 3), 0)
+        im = np.dstack([bgr, alfa])
+    ys, xs = np.where(im[:, :, 3] > 20)
+    if len(xs) == 0:
+        return None
+    im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    return im
+
+
+def resim_var(k: dict) -> bool:
+    p = _resim_yolu(k)
+    return p is not None and _resim_yukle(str(p)) is not None
+
+
+@lru_cache(maxsize=512)
+def _resim_boyutlu(yol: str, yukseklik: int, beyaz: bool) -> np.ndarray:
+    import cv2
+    im = _resim_yukle(yol)
+    h, w = im.shape[:2]
+    olcek = yukseklik / h
+    if w * olcek > yukseklik * 1.3:   # çok geniş resimler taşmasın
+        olcek = yukseklik * 1.3 / w
+    out = cv2.resize(im, (max(2, int(w * olcek)), max(2, int(h * olcek))), interpolation=cv2.INTER_AREA)
+    if beyaz:   # vurulunca beyaz parlama
+        out = out.copy()
+        out[:, :, :3] = (out[:, :, :3].astype(np.float32) * 0.45 + 140).astype(np.uint8)
+    return out
+
+
+def resim_karakter_ciz(img, k, x, y, r, sars=False, can=None, maxcan=100.0) -> bool:
+    """Gerçek karakter resmi (örnek videolardaki gibi): hitbox dairesinin üstünde dikilen kesik görsel,
+    altında kırmızı can kutusu. Resim yoksa False döner."""
+    import cv2
+    yol = _resim_yolu(k)
+    if yol is None or _resim_yukle(str(yol)) is None:
+        return False
+    yuk = int(r * 2.3)
+    spr = _resim_boyutlu(str(yol), yuk, bool(sars))
+    cv2.ellipse(img, (x, y + int(r * 0.85)), (int(r * 0.9), int(r * 0.22)), 0, 0, 360, (22, 19, 18), -1, cv2.LINE_AA)
+    koy(img, spr, x, y + int(r * 0.85) - spr.shape[0] // 2)
+    if can is not None:   # örnekteki gibi kırmızı can kutusu
+        bw, bh = int(r * 2.3), 38
+        x0, y0 = x - bw // 2, y + int(r * 0.95)
+        cv2.rectangle(img, (x0 - 2, y0 - 2), (x0 + bw + 2, y0 + bh + 2), (20, 20, 20), -1)
+        cv2.rectangle(img, (x0, y0), (x0 + bw, y0 + bh), (240, 240, 240), -1)
+        w = int(bw * max(0.0, can) / max(1.0, maxcan))
+        cv2.rectangle(img, (x0, y0), (x0 + w, y0 + bh), (30, 30, 220), -1)
+        koy(img, yazi(f"{int(math.ceil(max(0.0, can)))}", 30, (20, 20, 20), 0), x, y0 + bh // 2)
+    return True
