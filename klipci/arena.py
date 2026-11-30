@@ -53,6 +53,7 @@ def kadro(seri: str | None = None) -> dict[str, dict]:
 class Dovus:
     def __init__(self, a: dict, b: dict, rnd: random.Random, can_a=None, can_b=None, kayit=True, ani_t=44.0):
         self.rnd, self.kayit, self.ani_t = rnd, kayit, ani_t
+        self.gorsel = random.Random(7)   # sadece görsel rastgelelik: kayıtlı/kayıtsız simülasyon AYNI sonucu versin
         self.f = [self._yeni(a, 0.27, 0.3, can_a), self._yeni(b, 0.73, 0.7, can_b)]
         self.mermi, self.alan, self.isin, self.minyon = [], [], [], []
         self.diken, self.engel, self.tren = [], [], []
@@ -70,7 +71,7 @@ class Dovus:
              "hiz": HIZ * k.get("hiz", 1.0), "r": R0 * k.get("boy", 1.0), "can": 100.0 if can is None else float(can),
              "sars": 0.0, "ulti": 0.0, "ulti_oldu": False, "zehir": 0, "yavas": 0.0, "donuk": 0.0, "kucuk": 0.0,
              "verilen": 0.0, "evre": 0, "evre_t": -9.0, "saldiri": [dict(s) for s in k.get("saldiri", [])],
-             "durum": [], "vur": 0.0, "kacis": 0.0, "kopyaladi": False, "goz": 0.0}
+             "durum": [], "vur": 0.0, "kacis": 0.0, "kopyaladi": False, "goz": 0.0, "guc": 1.0, "ors_t": -9.0}
         for s in d["saldiri"]:
             d["durum"].append({"bek": s.get("ilk", self.rnd.uniform(0.4, 1.2)), "aci": self.rnd.uniform(0, 6.28),
                                "uzun": float(s.get("uzun", 0)), "sayi": float(s.get("sayi", 1)),
@@ -83,6 +84,7 @@ class Dovus:
         m = ev[d["evre"]].get("carpan", 1.0) if ev else 1.0
         if d["ulti"] > 0:
             m *= 1.6
+        m *= d.get("guc", 1.0)
         pas = d["k"].get("pasif", {})
         if pas.get("ofke") and d["can"] < 35:
             m *= 1 + pas["ofke"]
@@ -107,7 +109,7 @@ class Dovus:
         d["can"] = max(0.0, d["can"] - m)
         d["sars"] = 0.2
         if self.kayit:
-            self.yazi.append([d["p"][0] + self.rnd.uniform(-35, 35), d["p"][1] - d["r"] - 14, f"-{m:g}", self.t,
+            self.yazi.append([d["p"][0] + self.gorsel.uniform(-35, 35), d["p"][1] - d["r"] - 14, f"-{m:g}", self.t,
                               tur.endswith("!")])
         self.olay.append((self.t, tur.rstrip("!"), m, i))
         if s is not None:
@@ -419,9 +421,9 @@ class Dovus:
     def _s_ray(self, i, s, st, dt):
         d = self.f[i]
         if st["bek"] <= 0:
-            st["bek"] = max(0.7, s.get("bek", 0.5))
+            st["bek"] = max(1.1, s.get("bek", 0.5))
             self.ray[i].append(d["p"].copy())
-            self.ray[i] = self.ray[i][-16:]
+            self.ray[i] = self.ray[i][-7:]   # az ve düzgün ray: ekran karman çorman olmasın
         st.setdefault("tren", s.get("tren_bek", 5.0))
         st["tren"] -= dt
         if st["tren"] <= 0 and len(self.ray[i]) >= 4:
@@ -429,6 +431,18 @@ class Dovus:
             self.tren.append({"yol": [p.copy() for p in self.ray[i]], "k": 0, "p": self.ray[i][0].copy(),
                               "sahip": i, "hasar": s.get("hasar", 14), "vurdu": False})
             self.olay.append((self.t, "tren", 0, i))
+
+    def _s_ors(self, i, s, st, dt):
+        """Örse vurur: her vuruşta kalıcı olarak güçlenir (CLANG! DMG +%)."""
+        d = self.f[i]
+        if st["bek"] > 0:
+            return
+        st["bek"] = s.get("bek", 3.0)
+        d["guc"] = min(s.get("en_fazla", 3.0), d["guc"] + s.get("artis", 0.15))
+        d["ors_t"] = self.t
+        if self.kayit:
+            self.yazi.append([float(d["p"][0]), float(d["p"][1]) - d["r"] - 30, "CLANG!", self.t, True])
+        self.olay.append((self.t, "ors", 0, i))
 
     def _s_zaman(self, i, s, st, dt):
         o = self.f[1 - i]
@@ -668,6 +682,7 @@ class Dovus:
         return {"f": [{"k": d["k"], "p": d["p"].copy(), "v": d["v"].copy(), "r": d["r"], "can": d["can"],
                        "sars": d["sars"], "ulti": d["ulti"], "zehir": d["zehir"], "yavas": d["yavas"], "donuk": d["donuk"],
                        "kucuk": d["kucuk"], "evre": d["evre"], "evre_t": d["evre_t"], "goz": d["goz"],
+                       "ors_t": d["ors_t"],
                        "carpan": self.carpan(d), "saldiri": d["saldiri"],
                        "durum": [{"aci": st["aci"], "uzun": st["uzun"], "hedef": st["hedef"] is not None,
                                   "sayac": st["sayac"]} for st in d["durum"]]} for d in self.f],
@@ -708,6 +723,25 @@ def dovus(a, b, tohum, kayit=True, can_a=None, can_b=None, en_uzun=58.0):
         if d.kazanan is not None and (not kayit or d.t - d.bitis >= 2.4):
             break
     return kareler, d.olay, d.kazanan, d.bitis, [x["can"] for x in d.f]
+
+
+def yakin_tohum(a, b, tohum, deneme: int = 24, can_a=None, can_b=None, en_uzun=58.0, en_kisa=22.0) -> int:
+    """Kapışması YAKIN biten tohumu seç: kazananın kalan canı en az olan (ölümüne dövüş, son saniyeye kadar heyecan).
+    Çok kısa biten ya da süreye kalan maçlar cezalı."""
+    en_iyi, puan_en = tohum, 1e9
+    for j in range(deneme):
+        t = tohum + j * 7919
+        _k, _o, z, bitis, canlar = dovus(a, b, t, False, can_a, can_b, en_uzun)
+        puan = max(0.0, canlar[z])
+        if bitis < en_kisa:
+            puan += 40 + (en_kisa - bitis) * 3
+        if bitis > en_uzun:
+            puan += 25
+        if puan < puan_en:
+            en_iyi, puan_en = t, puan
+        if puan_en <= 8:
+            break
+    return en_iyi
 
 
 def denge_ayarla(seri: str, tur: int = 6, mac: int = 14, tohum: int = 1) -> dict[str, float]:
