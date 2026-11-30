@@ -68,10 +68,11 @@ class Dovus:
     def _yeni(self, k, fx, fy, can) -> dict:
         a = self.rnd.uniform(0, 2 * math.pi)
         d = {"k": k, "p": np.array([AX0 + AS * fx, AY0 + AS * fy]), "v": np.array([math.cos(a), math.sin(a)]),
-             "hiz": HIZ * k.get("hiz", 1.0), "r": R0 * k.get("boy", 1.0), "can": 100.0 if can is None else float(can),
+             "hiz": HIZ * k.get("hiz", 1.0), "r": R0 * k.get("boy", 1.0), "can": float(k.get("can", 100)) if can is None else float(can),
+             "maxcan": float(k.get("can", 100)),
              "sars": 0.0, "ulti": 0.0, "ulti_oldu": False, "zehir": 0, "yavas": 0.0, "donuk": 0.0, "kucuk": 0.0,
              "verilen": 0.0, "evre": 0, "evre_t": -9.0, "saldiri": [dict(s) for s in k.get("saldiri", [])],
-             "durum": [], "vur": 0.0, "kacis": 0.0, "kopyaladi": False, "goz": 0.0, "guc": 1.0, "ors_t": -9.0}
+             "durum": [], "vur": 0.0, "kacis": 0.0, "kopyaladi": False, "goz": 0.0, "guc": 1.0, "ors_t": -9.0, "atis_t": -9.0}
         for s in d["saldiri"]:
             d["durum"].append({"bek": s.get("ilk", self.rnd.uniform(0.4, 1.2)), "aci": self.rnd.uniform(0, 6.28),
                                "uzun": float(s.get("uzun", 0)), "sayi": float(s.get("sayi", 1)),
@@ -86,7 +87,7 @@ class Dovus:
             m *= 1.6
         m *= d.get("guc", 1.0)
         pas = d["k"].get("pasif", {})
-        if pas.get("ofke") and d["can"] < 35:
+        if pas.get("ofke") and d["can"] < 0.35 * d["maxcan"]:
             m *= 1 + pas["ofke"]
         return m
 
@@ -116,7 +117,7 @@ class Dovus:
             s["verilen"] += m
             sp = s["k"].get("pasif", {})
             if sp.get("vampir"):
-                s["can"] = min(100.0, s["can"] + m * sp["vampir"])
+                s["can"] = min(s["maxcan"], s["can"] + m * sp["vampir"])
             ev = s["k"].get("evreler") or []
             while s["evre"] + 1 < len(ev) and s["verilen"] >= ev[s["evre"] + 1]["esik"]:
                 s["evre"] += 1
@@ -128,7 +129,7 @@ class Dovus:
             d["kacis"] = 3.0
             d["p"] = self._rastgele_nokta(90)
             self.olay.append((self.t, "isinlan", 0, i))
-        if not d["ulti_oldu"] and 0 < d["can"] < 30:
+        if not d["ulti_oldu"] and 0 < d["can"] < 0.3 * d["maxcan"]:
             d["ulti_oldu"], d["ulti"] = True, 4.0
             self.olay.append((self.t, "ulti", 0, i))
         if d["can"] <= 0 and self.kazanan is None:
@@ -170,7 +171,7 @@ class Dovus:
             d["goz"] += dt
             pas = d["k"].get("pasif", {})
             if pas.get("yenilen"):
-                d["can"] = min(100.0, d["can"] + pas["yenilen"] * dt)
+                d["can"] = min(d["maxcan"], d["can"] + pas["yenilen"] * dt)
             if d["zehir"]:
                 d.setdefault("zehir_t", 0.0)
                 d["zehir_t"] -= dt
@@ -257,7 +258,7 @@ class Dovus:
             if sv.get("hizlan"):
                 s["hiz"] = min(HIZ * 2.3, s["hiz"] * (1 + sv["hizlan"]))
             if sv.get("emme"):
-                s["can"] = min(100.0, s["can"] + hs * sv["emme"])
+                s["can"] = min(s["maxcan"], s["can"] + hs * sv["emme"])
             if sv.get("zehir"):
                 o["zehir"] = min(sv.get("zehir_en", 4), o["zehir"] + sv["zehir"])
             if sv.get("dondur"):
@@ -294,7 +295,7 @@ class Dovus:
                     st["uzun"] = min(s.get("en_uzun", 420), st["uzun"] + s["buyu"])
                 self.hasar(1 - i, s.get("hasar", 8), "bicak", i)
                 if s.get("emme"):
-                    d["can"] = min(100.0, d["can"] + s["hasar"] * s["emme"])
+                    d["can"] = min(d["maxcan"], d["can"] + s["hasar"] * s["emme"])
                 if s.get("yavas"):
                     o["yavas"] = s["yavas"]
                 o["v"] = self._yon(d["p"], o["p"])
@@ -323,6 +324,7 @@ class Dovus:
                                "r": s.get("boy", 9), "hasar": s.get("hasar", 5), "sahip": i, "sekil": s.get("sekil", "top"),
                                "etki": s.get("etki", ""), "geri": s.get("geri", False), "sekme": s.get("sekme", 0),
                                "omur": 0.0, "renk": s.get("renk", d["k"]["renk"]), "kaynak": st, "s": s})
+        d["atis_t"] = self.t
         self.olay.append((self.t, "atis", n, i))
 
     def _s_alan(self, i, s, st, dt):
@@ -477,7 +479,7 @@ class Dovus:
         if st["bek"] > 0:
             return
         st["bek"] = s.get("bek", 4.0)
-        d["can"] = min(100.0, d["can"] + s.get("miktar", 8))
+        d["can"] = min(d["maxcan"], d["can"] + s.get("miktar", 8))
         if self.kayit:
             self.yazi.append([d["p"][0], d["p"][1] - d["r"] - 14, f"+{s.get('miktar', 8):g}", self.t, "iyi"])
 
@@ -680,9 +682,9 @@ class Dovus:
 
     def durum(self):
         return {"f": [{"k": d["k"], "p": d["p"].copy(), "v": d["v"].copy(), "r": d["r"], "can": d["can"],
-                       "sars": d["sars"], "ulti": d["ulti"], "zehir": d["zehir"], "yavas": d["yavas"], "donuk": d["donuk"],
+                       "maxcan": d["maxcan"], "sars": d["sars"], "ulti": d["ulti"], "zehir": d["zehir"], "yavas": d["yavas"], "donuk": d["donuk"],
                        "kucuk": d["kucuk"], "evre": d["evre"], "evre_t": d["evre_t"], "goz": d["goz"],
-                       "ors_t": d["ors_t"],
+                       "ors_t": d["ors_t"], "atis_t": d["atis_t"],
                        "carpan": self.carpan(d), "saldiri": d["saldiri"],
                        "durum": [{"aci": st["aci"], "uzun": st["uzun"], "hedef": st["hedef"] is not None,
                                   "sayac": st["sayac"]} for st in d["durum"]]} for d in self.f],
@@ -717,7 +719,7 @@ def dovus(a, b, tohum, kayit=True, can_a=None, can_b=None, en_uzun=58.0):
         if kayit:
             kareler.append(d.durum())
         if d.kazanan is None and d.t >= en_uzun + 6:
-            d.kazanan = 0 if d.f[0]["can"] >= d.f[1]["can"] else 1
+            d.kazanan = 0 if d.f[0]["can"] / d.f[0]["maxcan"] >= d.f[1]["can"] / d.f[1]["maxcan"] else 1
             d.bitis = d.t
             d.olay.append((d.t, "ko", 0, d.kazanan))
         if d.kazanan is not None and (not kayit or d.t - d.bitis >= 2.4):
@@ -744,7 +746,12 @@ def yakin_tohum(a, b, tohum, deneme: int = 24, can_a=None, can_b=None, en_uzun=5
     return en_iyi
 
 
-def denge_ayarla(seri: str, tur: int = 6, mac: int = 14, tohum: int = 1) -> dict[str, float]:
+def _denge_mac(is_):
+    _i, _x, _y, ka, kb, th = is_
+    return dovus(ka, kb, th, kayit=False)[2]
+
+
+def denge_ayarla(seri: str, tur: int = 6, mac: int = 14, tohum: int = 1, paralel: bool = True) -> dict[str, float]:
     """Bir serideki her karakterin dayanıklılığını, kazanma oranı ~%50 olacak şekilde ayarla (arena_denge.json)."""
     try:
         denge = json.loads(DENGE_YOL.read_text(encoding="utf-8"))
@@ -754,19 +761,25 @@ def denge_ayarla(seri: str, tur: int = 6, mac: int = 14, tohum: int = 1) -> dict
     ids = list(kd)
     dayan = {i: float(denge.get(i, 1.0)) for i in ids}
     rnd = random.Random(tohum)
+    from concurrent.futures import ProcessPoolExecutor
+    havuz = ProcessPoolExecutor() if paralel else None
     for it in range(tur):
         kaz = {i: [] for i in ids}
+        isler = []
         for i in ids:
             for j in range(mac):
                 b = rnd.choice([x for x in ids if x != i])
                 x, y = (i, b) if j % 2 else (b, i)
-                ka, kb = {**kd[x], "dayan": dayan[x]}, {**kd[y], "dayan": dayan[y]}
-                _k, _o, z, _b, _c = dovus(ka, kb, rnd.randrange(10 ** 9), kayit=False)
-                kaz[i].append(1.0 if (x, y)[z] == i else 0.0)
+                isler.append((i, x, y, {**kd[x], "dayan": dayan[x]}, {**kd[y], "dayan": dayan[y]}, rnd.randrange(10 ** 9)))
+        sonuc = (havuz.map(_denge_mac, isler, chunksize=8) if havuz else map(_denge_mac, isler))
+        for (i, x, y, *_), z in zip(isler, sonuc):
+            kaz[i].append(1.0 if (x, y)[z] == i else 0.0)
         for i in ids:
             oran = sum(kaz[i]) / len(kaz[i])
             dayan[i] = float(min(3.0, max(0.35, dayan[i] * (1 + 0.7 * (0.5 - oran)))))
         log.info("denge %s turu %d", seri, it + 1)
+    if havuz:
+        havuz.shutdown()
     try:
         denge = json.loads(DENGE_YOL.read_text(encoding="utf-8"))
     except (OSError, ValueError):
