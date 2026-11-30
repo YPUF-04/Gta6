@@ -1675,6 +1675,33 @@ def _yumruklar_ciz(img, p, r, hedef, yas_vurus, renk) -> None:
             cv2.circle(img, (int(b[0]), int(b[1])), max(2, rr // 4), _koyu(renk, 0.75), 2, LA)
 
 
+def _gocuk_ciz(img, g_, t) -> None:
+    """Duvar göçüğü: çerçeve çizgisi içeri doğru bükülür, arkası metal rengiyle dolar, zemine kısa çatlaklar."""
+    import cv2
+    LA = cv2.LINE_AA
+    yas = t - g_["t"]
+    if yas < 0:
+        return
+    derin = g_["derin"] * min(1.0, yas / 0.08)
+    kenar = g_["kenar"]
+    p = np.array(g_["p"], float)
+    ic = {0: np.array([1.0, 0]), 1: np.array([-1.0, 0]), 2: np.array([0, 1.0]), 3: np.array([0, -1.0])}[kenar]
+    boy = np.array([0, 1.0]) if kenar in (0, 1) else np.array([1.0, 0])
+    bukuk, duz = [], []
+    for u in np.linspace(-1, 1, 15):
+        q = p + boy * u * 70
+        bukuk.append(q + ic * derin * math.cos(u * math.pi / 2) ** 2)
+        duz.append(q - ic * 8)
+    alan = np.array(duz + bukuk[::-1], np.int32)
+    cv2.fillPoly(img, [alan], (70, 66, 64), LA)
+    cv2.polylines(img, [np.array(bukuk, np.int32)], False, (225, 225, 230), 4, LA)
+    rnd = np.random.default_rng(int(g_["t"] * 1000))
+    for _ in range(4):
+        a = p + ic * derin + boy * rnd.uniform(-30, 30)
+        b = a + ic * rnd.uniform(20, 45) + boy * rnd.uniform(-25, 25)
+        cv2.line(img, tuple(a.astype(int)), tuple(b.astype(int)), (25, 22, 20), 2, LA)
+
+
 def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
     import cv2
     LA = cv2.LINE_AA
@@ -1683,6 +1710,8 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
     img = zemin(seri if seri in ("ozel", "gunluk") else "top").copy()
     for lk in kare.get("leke", []):
         img = _leke_ciz(img, lk, t)
+    for g_ in kare.get("gocuk", []):
+        _gocuk_ciz(img, g_, t)
     for i_r, iz in enumerate(kare.get("ray_iz", [])):     # döşenmekte olan yol: kesik kesik kılavuz çizgi
         for j, (a_, b_) in enumerate(zip(iz, iz[1:])):
             if j % 2 == 0:
@@ -2104,7 +2133,8 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
         from collections import deque
         izler: list[deque] = [deque(maxlen=7), deque(maxlen=7)]
         onceki_ad, onceki_tren = None, []
-        etkili = [(t_, tur, i) for t_, tur, _d, i in olaylar if tur in ("evre", "ulti", "ko", "defter", "tren", "patlama")]
+        etkili = [(t_, tur, i) for t_, tur, _d, i in olaylar if tur in ("evre", "ulti", "ko", "defter", "tren", "patlama", "duvar",
+                                                                       "inis", "simsek")]
         for n, (kare, adlar, ust) in enumerate(kareler_ve_ctx):
             t = n / FPS
             if adlar != onceki_ad:   # yeni dövüş (takım maçı): izleri sıfırla
@@ -2123,7 +2153,7 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
             yakin = [(t - t_, tur, i) for t_, tur, i in etkili if 0 <= t - t_ < 0.7]
             sars, flas = 0.0, 0.0
             for yas, tur, _i in yakin:
-                if tur in ("ko", "defter", "tren", "patlama", "ulti"):
+                if tur in ("ko", "defter", "tren", "patlama", "ulti", "duvar", "inis", "simsek"):
                     sars = max(sars, max(0.0, 1 - yas / 0.35))
                 if tur in ("ko", "ulti", "defter"):
                     flas = max(flas, 0.45 * max(0.0, 1 - yas / 0.18))

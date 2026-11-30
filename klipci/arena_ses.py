@@ -159,7 +159,8 @@ _OLAY_SES = {"bicak": "kilic", "savus": "kilic", "temas": "yumruk", "isin": "laz
              "alan_yildirim": None, "ko": "ko", "defter": "patlama", "tren": "tren", "ray": "ray", "evre": "guc",
              "ulti": "guc", "zaman": "zaman", "ag": "ag", "ag_takil": "ag_takil", "salin": "dokunac", "dil": "hiss",
              "sicra": "whoosh", "inis": "smash", "gok": "whoosh", "karga": "karga", "isinlan": "isinlan", "kanca": "whoosh",
-             "kacis": "whoosh", "araba": "araba", "ors": "kilic", "mermi_kursun": None}
+             "kacis": "whoosh", "araba": "araba", "duvar": "smash", "yunus": "whoosh", "girdap": "whoosh",
+             "optik": "lazer", "nefes": "whoosh", "dirilis": "guc", "donus": "isinlan", "son_oyun": "isinlan", "joker": "isinlan", "ors": "kilic", "mermi_kursun": None}
 _ATIS_SES = {"kursun": "silah", "ag": "ag", "batarang": "whoosh", "mjolnir": "whoosh", "roket": "silah", "ok": "atis_hafif",
              "enerji": "lazer", "mizrak_atis": "whoosh"}
 

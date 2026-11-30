@@ -273,7 +273,7 @@ OZEL = [
 YSL, MOR2, BEYAZ_SAC, SARI_SAC, SIYAH = (60, 170, 60), (160, 80, 140), (235, 235, 240), (60, 200, 240), (25, 25, 25)
 UNLU = [
     # ---------- süper kahramanlar
-    K("ozel", "hulk", "HULK", YSL, [S("sicra", bek=4.0, hasar=13, r=180, sure=0.8), T(12, itme=220, bek=0.6, pow="SMASH!")],
+    K("ozel", "hulk", "HULK", YSL, [S("sicra", bek=4.2, hasar=10, r=170, sure=0.8), T(9, itme=220, bek=0.7, pow="SMASH!")],
       "Rakibin gideceği yere ZIPLAR, yere çakılıp şok dalgası yaratır. Dev yumruk: SMASH! Canı azaldıkça öfkelenir.",
       {"ten_renk": (70, 160, 70), "sac": SIYAH, "sac_tip": "dagnik", "kas": True, "agiz": "dis", "yumruk": (70, 160, 70)},
       pasif={"ofke": 0.7}, boy=1.45, hiz=0.9, can=150, kovala=1.3,

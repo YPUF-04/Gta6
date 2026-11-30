@@ -63,6 +63,7 @@ class Dovus:
         self.leke = []               # zemindeki kalıcı izler (çatlak, yanık)
         self.asinma = []             # lazerin aşındırdığı duvar noktaları (çarpana hasar verir)
         self.yunus = []              # Aquaman'in çağırdığı dev yunuslar
+        self.gocuk = []              # ağır darbeyle duvara çarpınca duvarda kalan göçükler
         self.yazi, self.olay = [], []
         self.t = 0.0
         self.kazanan = None
@@ -407,6 +408,14 @@ class Dovus:
                     d["v"] = np.array([math.cos(a), math.sin(a)])
                     d["duvar_n"] += 1
                     d["carp_t"], d["carp_eksen"] = self.t, k
+                    if d["kos"] > 0 and self.t - d.get("son_gocuk", -9) > 0.5:   # savrularak çarptı: duvar göçer
+                        d["son_gocuk"] = self.t
+                        kenar = (0 if d["p"][0] <= lo + 1 else 1) if k == 0 else (2 if d["p"][1] <= lo + 1 else 3)
+                        duvar_p = d["p"].copy()
+                        duvar_p[k] = (AX0 if k == 0 else AY0) + (0 if kenar in (0, 2) else AS)
+                        self.gocuk.append({"p": duvar_p, "kenar": kenar, "t": self.t, "derin": 10 + 8 * min(1.0, d["kos"] / 0.4)})
+                        self.gocuk = self.gocuk[-12:]
+                        self.olay.append((self.t, "duvar", 0, i))
                     self._duvar_diken(i)
             for e in self.engel:          # inşaatçının blokları
                 fark = d["p"] - e["p"]
@@ -1308,6 +1317,7 @@ class Dovus:
                 "ag": [(w["a"], w["b"], w["kaynak"], w["t"], w["son"], w["renk"]) for w in self.ag],
                 "fx": [dict(x) for x in self.fx], "leke": [dict(x) for x in self.leke],
                 "asinma": [(a_["p"].copy(), a_["t"]) for a_ in self.asinma],
+                "gocuk": [dict(g_) for g_ in self.gocuk],
                 "yunus": [(y["p"].copy(), y["v"], y["t"]) for y in self.yunus],
                 "karga": [(k["p"].copy(), j, k["dalis"] > 0) for j, d in enumerate(self.f)
                           for sv, st in zip(d["saldiri"], d["durum"]) for k in st.get("kargalar", [])],
