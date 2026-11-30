@@ -1179,7 +1179,10 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
     for p, v, sk, r, renk in kare["mermi"]:
         mermi_ciz(img, p, v, sk, r, renk, t)
     for p, r, sahip, sk in kare["minyon"]:
-        minyon_ciz(img, p, r, kare["f"][sahip]["k"]["renk"], sk, t)
+        if sk == "klon":   # klonlar sahibinin küçük kopyası (Naruto gölge klonu, Maymun Kral...)
+            karakter_ciz(img, kare["f"][sahip]["k"], int(p[0]), int(p[1]), int(r * 1.5), kare["f"][sahip]["evre"])
+        else:
+            minyon_ciz(img, p, r, kare["f"][sahip]["k"]["renk"], sk, t)
     # dövüşçüler + silahları
     for i, f in enumerate(kare["f"]):
         k = f["k"]
