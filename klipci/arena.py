@@ -84,7 +84,7 @@ class Dovus:
              "dokunulmaz": 0.0, "gok_oldu": False, "isinlan_t": -9.0, "carp_t": -9.0, "carp_eksen": 0,
              "ogren_n": 0, "kanama": 0.0, "kanama_k": 0, "kanama_t": 0.0, "vahsi": False, "girdap": 0.0, "girdap_oldu": False,
              "harley": 0.0, "harley_aci": 0.0, "harley_bek": 0.0, "donus": 0.0, "donus_k": None, "asil_saldiri": None,
-             "son_oyun": False, "dirildi": False, "versiyon": 1}
+             "son_oyun": False, "dirildi": False, "versiyon": 1, "insan": 0.0, "zirh_oldu": False, "zirh2": None}
         for s in d["saldiri"]:
             d["durum"].append({"bek": s.get("ilk", self.rnd.uniform(0.4, 1.2)), "aci": self.rnd.uniform(0, 6.28),
                                "uzun": float(s.get("uzun", 0)), "sayi": float(s.get("sayi", 1)),
@@ -130,11 +130,15 @@ class Dovus:
         m = m * (1 - pas.get("zirh", 0)) / max(0.3, d["k"].get("dayan", 1.0))
         if pas.get("direnis") and d["can"] < 0.3 * d["maxcan"]:
             m *= 0.6
+        if d["insan"] > 0:     # zırhsız insan formu: daha çok hasar alır
+            m *= 1.6
         m = round(m, 1)
         if m <= 0:
             return 0.0
         d["can"] = max(0.0, d["can"] - m)
         d["sars"] = 0.2
+        if m >= 7:
+            d["savrul_t"] = self.t
         if self.kayit:
             self.yazi.append([d["p"][0] + self.gorsel.uniform(-35, 35), d["p"][1] - d["r"] - 14, f"-{m:g}", self.t,
                               tur.endswith("!")])
@@ -162,6 +166,14 @@ class Dovus:
                 d["v"] = d["v"] / max(1e-6, float(np.linalg.norm(d["v"])))
             d["kos"] = 0.45
             self.olay.append((self.t, "kacis", 0, i))
+        zd = next((x for x in d["saldiri"] if x["t"] == "zirh_degis"), None)
+        if zd and not d["zirh_oldu"] and 0 < d["can"] < zd.get("esik", 0.5) * d["maxcan"]:   # Iron Man: zırh değiştirir
+            d["zirh_oldu"] = True
+            d["dur"] = d["insan"] = zd.get("sure", 1.4)
+            d["zirh2"] = zd
+            d["donus_k"] = {"ad": "TONY STARK", "gor": zd["insan_gor"]}
+            d["donus"] = 0.0
+            self.olay.append((self.t, "zirh_cikar", 0, i))
         if not d["ulti_oldu"] and 0 < d["can"] < 0.3 * d["maxcan"]:
             d["ulti_oldu"] = True
             if d["k"].get("ulti"):
@@ -316,6 +328,16 @@ class Dovus:
                     d["saldiri"], d["durum"] = d["asil_saldiri"]
                     d["asil_saldiri"], d["donus_k"] = None, None
                     self.olay.append((self.t, "donus_bitti", 0, i))
+            if d["insan"] > 0:     # insan formu bitti: yeni (siyah) zırhı giyer
+                d["insan"] -= dt
+                if d["insan"] <= 0 and d["zirh2"]:
+                    zd = d["zirh2"]
+                    d["saldiri"] = [dict(x) for x in zd["saldiri"]]
+                    d["durum"] = [self._st(x) | {"bek": 0.3} for x in d["saldiri"]]
+                    d["donus_k"] = {"ad": zd.get("ad", "MARK II"), "gor": zd["gor"]}
+                    d["dokunulmaz"] = 0.6
+                    self._fx("pow", p=d["p"].copy(), yazi=zd.get("ad", "SUIT UP!"))
+                    self.olay.append((self.t, "zirh_giy", 0, i))
             if d["donuk"] > 0:     # zaman durdu / dondu: hareket ve saldırı yok
                 continue
             for k in ("dur", "kos", "bag", "dokunulmaz"):
@@ -408,7 +430,7 @@ class Dovus:
                     d["v"] = np.array([math.cos(a), math.sin(a)])
                     d["duvar_n"] += 1
                     d["carp_t"], d["carp_eksen"] = self.t, k
-                    if d["kos"] > 0 and self.t - d.get("son_gocuk", -9) > 0.5:   # savrularak çarptı: duvar göçer
+                    if self.t - d.get("savrul_t", -9) < 0.6 and self.t - d.get("son_gocuk", -9) > 0.5:   # ağır darbeyle savruldu
                         d["son_gocuk"] = self.t
                         kenar = (0 if d["p"][0] <= lo + 1 else 1) if k == 0 else (2 if d["p"][1] <= lo + 1 else 3)
                         duvar_p = d["p"].copy()
@@ -1301,7 +1323,7 @@ class Dovus:
                        "bag": d["bag"], "dur": d["dur"], "kos": d["kos"], "yumruk_t": d["yumruk_t"], "araba": d["araba"],
                        "dokunulmaz": d["dokunulmaz"], "isinlan_t": d["isinlan_t"], "carp_t": d["carp_t"],
                        "carp_eksen": d["carp_eksen"], "kanama": d["kanama"], "vahsi": d["vahsi"], "girdap": d["girdap"],
-                       "harley": d["harley"], "harley_aci": d["harley_aci"], "donus_k": d["donus_k"], "versiyon": d["versiyon"],
+                       "harley": d["harley"], "harley_aci": d["harley_aci"], "donus_k": d["donus_k"], "versiyon": d["versiyon"], "insan": d["insan"],
                        "carpan": self.carpan(d), "saldiri": d["saldiri"],
                        "durum": [{"aci": st["aci"], "uzun": st["uzun"], "hedef": st["hedef"] is not None,
                                   "sayac": st["sayac"], "gor": st.get("gor")} for st in d["durum"]]} for d in self.f],

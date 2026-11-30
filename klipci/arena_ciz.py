@@ -1675,6 +1675,106 @@ def _yumruklar_ciz(img, p, r, hedef, yas_vurus, renk) -> None:
             cv2.circle(img, (int(b[0]), int(b[1])), max(2, rr // 4), _koyu(renk, 0.75), 2, LA)
 
 
+def _isin_ciz(img, a, b, renk, kalin, alfa=1.0):
+    """Parlak ışın: geniş renkli hale + beyaz çekirdek."""
+    import cv2
+    LA = cv2.LINE_AA
+    a, b = (int(a[0]), int(a[1])), (int(b[0]), int(b[1]))
+    x0, y0 = max(0, min(a[0], b[0]) - kalin * 2), max(0, min(a[1], b[1]) - kalin * 2)
+    x1, y1 = min(W, max(a[0], b[0]) + kalin * 2), min(H, max(a[1], b[1]) + kalin * 2)
+    if x0 >= x1 or y0 >= y1:
+        return img
+    bol = img[y0:y1, x0:x1]
+    kat = bol.copy()
+    aa, bb = (a[0] - x0, a[1] - y0), (b[0] - x0, b[1] - y0)
+    cv2.line(kat, aa, bb, renk, int(kalin * 1.8), LA)
+    cv2.line(kat, aa, bb, _acik(renk, 0.5), int(kalin * 0.9), LA)
+    cv2.line(kat, aa, bb, (255, 255, 255), max(2, int(kalin * 0.35)), LA)
+    img[y0:y1, x0:x1] = cv2.addWeighted(kat, 0.85 * alfa, bol, 1 - 0.85 * alfa, 0)
+    return img
+
+
+def _duvar_ucu(p, aci):
+    """p'den aci yönünde arena duvarına kadar olan nokta."""
+    u = np.array([math.cos(aci), math.sin(aci)])
+    ts = []
+    for k in (0, 1):
+        if abs(u[k]) > 1e-6:
+            for sinir in ((AX0, AX0 + AS) if k == 0 else (AY0, AY0 + AS)):
+                tt = (sinir - p[k]) / u[k]
+                if tt > 0:
+                    ts.append(tt)
+    return np.array(p, float) + u * (min(ts) if ts else 0)
+
+
+def _bulut_ciz(img, x, y, r, renk, t, tohum, yazi_=None):
+    """Puf puf gaz bulutu (osuruk bombası / kahkaha gazı)."""
+    import cv2
+    LA = cv2.LINE_AA
+    x0, y0, x1, y1 = max(0, x - r - 30), max(0, y - r - 30), min(W, x + r + 30), min(H, y + r + 30)
+    bol = img[y0:y1, x0:x1]
+    kat = bol.copy()
+    rnd = np.random.default_rng(tohum)
+    for j in range(11):
+        aci = rnd.uniform(0, 2 * math.pi) + t * 0.6 * (1 if j % 2 else -1)
+        uz = rnd.uniform(0, r * 0.65)
+        rr = int(rnd.uniform(0.35, 0.55) * r * (1 + 0.06 * math.sin(t * 4 + j)))
+        cv2.circle(kat, (int(x - x0 + math.cos(aci) * uz), int(y - y0 + math.sin(aci) * uz)), rr, renk, -1, LA)
+    img[y0:y1, x0:x1] = cv2.addWeighted(kat, 0.45, bol, 0.55, 0)
+    if yazi_:
+        for j in range(2):
+            koy(img, yazi(yazi_, 26, _acik(renk, 0.5), 3), x - 40 + j * 70, y - 20 + j * 30 + 8 * math.sin(t * 6 + j))
+
+
+def _yunus_ciz(img, p, v, t, t0):
+    """Dev yunus: sudan sıçrayarak geçer (gövde, yüzgeç, kuyruk, gözler); arkasında su sıçraması."""
+    import cv2
+    LA = cv2.LINE_AA
+    yon = 1 if v > 0 else -1
+    x, y = float(p[0]), float(p[1])
+    ziplama = math.sin((t - t0) * 9) * 28
+    y -= abs(ziplama)
+    egim = math.cos((t - t0) * 9) * 0.25 * yon
+
+    def P(u, w):
+        ca, sa = math.cos(egim), math.sin(egim)
+        return [int(x + (u * yon) * ca - w * sa), int(y + (u * yon) * sa + w * ca)]
+    for j in range(6):
+        sx = x - yon * (90 + j * 30)
+        cv2.circle(img, (int(sx), int(float(p[1]) + 30 + math.sin(j) * 8)), 14 - j * 2, (230, 200, 150), -1, LA)
+    gov = np.array([P(110, -6), P(80, -26), P(20, -36), P(-50, -28), P(-100, -10), P(-112, 0), P(-100, 8), P(-40, 26),
+                    P(40, 26), P(90, 14), P(122, 6)], np.int32)
+    cv2.fillPoly(img, [gov], (30, 30, 30), LA)
+    ic = np.array([P(108, -4), P(80, -22), P(20, -31), P(-50, -24), P(-98, -8), P(-108, 0), P(-98, 5), P(-40, 21),
+                   P(40, 21), P(88, 11), P(118, 5)], np.int32)
+    cv2.fillPoly(img, [ic], (170, 140, 110), LA)
+    cv2.fillPoly(img, [np.array([P(-30, 8), P(40, 10), P(90, 8), P(40, 20), P(-30, 18)], np.int32)], (225, 215, 205), LA)
+    cv2.fillPoly(img, [np.array([P(0, -32), P(-26, -64), P(-30, -30)], np.int32)], (150, 120, 95), LA)
+    cv2.fillPoly(img, [np.array([P(-106, 0), P(-140, -28), P(-128, 0), P(-140, 28)], np.int32)], (150, 120, 95), LA)
+    cv2.circle(img, tuple(P(78, -8)), 5, (20, 20, 20), -1, LA)
+    cv2.circle(img, tuple(P(79, -9)), 2, (255, 255, 255), -1, LA)
+
+
+def _kutu_ciz(img, x, y, t, secim, t_sec):
+    """Joker'in başının üstündeki şans kutusu: döner, seçimde parlar ve simgesini gösterir."""
+    import cv2
+    LA = cv2.LINE_AA
+    yas = t - t_sec
+    aci = t * 4 if yas > 0.9 or yas < 0 else 0.0
+    R = 26
+    pts = np.array([(x + math.cos(aci + j * math.pi / 2 + math.pi / 4) * R * 1.41 * (1 if j % 2 == 0 else 0.72 + 0.28 * abs(math.cos(aci))),
+                     y + math.sin(aci + j * math.pi / 2 + math.pi / 4) * R * 1.0) for j in range(4)], np.int32)
+    cv2.fillPoly(img, [pts], (120, 50, 130), LA)
+    cv2.polylines(img, [pts], True, (60, 200, 60), 3, LA)
+    if 0 <= yas < 0.9 and secim:
+        img_ = _halka(img, (x, y), 30 + yas * 60, (60, 220, 60), 4, 1 - yas / 0.9)
+        img[:] = img_
+        sim = {"kutu": "!", "osuruk": "Z", "harley": "H", "kahkaha": "HA", "pasta": "C", "kart": "J"}.get(secim, "?")
+        koy(img, yazi(sim, 30, (60, 230, 60), 4), x, y)
+    else:
+        koy(img, yazi("?", 34, (60, 230, 60), 4), x, y)
+
+
 def _gocuk_ciz(img, g_, t) -> None:
     """Duvar göçüğü: çerçeve çizgisi içeri doğru bükülür, arkası metal rengiyle dolar, zemine kısa çatlaklar."""
     import cv2
@@ -2387,7 +2487,7 @@ def resim_karakter_ciz(img, k, x, y, r, sars=False, can=None, maxcan=100.0) -> b
     yol = _resim_yolu(k)
     if yol is None or _resim_yukle(str(yol)) is None:
         return False
-    yuk = int(r * 2.3)
+    yuk = int(r * 2.9)
     spr = _resim_boyutlu(str(yol), yuk, bool(sars))
     cv2.ellipse(img, (x, y + int(r * 0.85)), (int(r * 0.9), int(r * 0.22)), 0, 0, 360, (22, 19, 18), -1, cv2.LINE_AA)
     koy(img, spr, x, y + int(r * 0.85) - spr.shape[0] // 2)

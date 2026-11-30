@@ -279,9 +279,15 @@ UNLU = [
       pasif={"ofke": 0.7}, boy=1.45, hiz=0.9, can=150, kovala=1.3,
       evreler=E(("ANGRY", 0, 1.0), ("HULK SMASH", 40, 1.5, YSL))),
     K("ozel", "ironman", "IRON MAN", (40, 40, 200),
-      [S("isin", hasar=9, bek=1.8, kalin=26, sarj=0.4, renk=(255, 240, 200)), M(5, 2.4, "roket", 1000, sayi=2, acilim=0.35)],
-      "Avucundan ışın atar + çift roket.", {"yuz": "demir", "yuz_renk": (40, 40, 200)}, elde="lazer", can=115,
-      evreler=E(("MARK I", 0, 1.0), ("MARK 42", 30, 1.35, (60, 220, 255)), ("MARK 85", 60, 1.7, (40, 40, 255)))),
+      [M(5, 0.9, "enerji", 1300, boy=11, renk=(255, 240, 200)), M(5, 2.6, "roket", 1000, sayi=2, acilim=0.35),
+       S("zirh_degis", esik=0.5, sure=1.4, ad="MARK 85: BLACK",
+         insan_gor={"ten": 1, "sac": (30, 30, 30), "sac_tip": "kisa", "sakal": True, "biyik": True},
+         gor={"yuz": "demir", "yuz_renk": (40, 40, 45)},
+         saldiri=[S("isin", hasar=10, bek=1.3, kalin=28, sarj=0.3, renk=(255, 200, 120)),
+                  M(6, 0.6, "enerji", 1400, boy=12, renk=(255, 200, 120)), M(6, 2.0, "roket", 1050, sayi=3, acilim=0.3)])],
+      "Avuçlarından enerji atışı + çift roket. Canı yarıya inince durur, zırhını çıkarır (İNSAN FORMU: 1.6 kat hasar alır!), "
+      "sonra SİYAH ZIRHI giyer: ışın + seri atış + üçlü roket.",
+      {"yuz": "demir", "yuz_renk": (40, 40, 200)}, elde="lazer", can=115),
     K("ozel", "spiderman", "SPIDER-MAN", (40, 40, 210),
       [S("ag_duvar", bek=1.9, sure=7.0, en_fazla=4, hasar=2), M(3, 1.3, "ag", 1250, etki="yavas", boy=12), T(6, bek=0.5)],
       "Duvardan duvara AĞ atar: içinden geçen takılır, hasar alır, yavaşlar. Ağ topu + tekme. Vurulunca yana atılır.",
@@ -692,7 +698,7 @@ GUNLUK = [
 DONUSEN = {"goku", "vegeta", "naruto", "sasuke", "ichigo", "luffy", "gojo", "sukuna", "broly", "deku", "monkeyking", "eren",
            "thanos", "madara", "allmight", "jinwoo", "thunderhammer", "baldhero", "aang", "itachi", "frieza", "dio"}
 ULTI_VAR = DONUSEN - {"thunderhammer", "baldhero"}
-EVRESIZ = {"spiderman", "venom", "batman", "flash", "superman", "cyclops", "wolverine", "loki", "blackwidow", "johnwick", "hawkeye", "mandalorian", "deadpool", "harleyquinn",
+EVRESIZ = {"spiderman", "venom", "batman", "flash", "superman", "cyclops", "wolverine", "loki", "ironman", "blackwidow", "johnwick", "hawkeye", "mandalorian", "deadpool", "harleyquinn",
            "joker", "levi", "mikasa", "zoro", "tanjiro", "kakashi"}
 for _k in OZEL:
     if _k["id"] in EVRESIZ:
