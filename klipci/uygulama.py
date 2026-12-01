@@ -3111,6 +3111,9 @@ class Uygulama:
                     tam = tok + (f"|{ek}" if ek else "")
                     s_ = await asyncio.to_thread(lambda: paylas.Facebook(tam).sayfa())
                     ad_ = s_["ad"]
+                    # kullanıcı anahtarı 60 günde biter; ondan alınan SAYFA anahtarı bitmez -> sayfa anahtarını sakla
+                    if s_.get("token") and s_["token"] != tok:
+                        tam = s_["token"]
                 else:
                     tam = tok
                     k_ = await asyncio.to_thread(
