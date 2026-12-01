@@ -88,7 +88,19 @@ def gorsel_al(istem: str, hedef: Path, tohum: int, deneme: int = 6) -> Path | No
 
 
 # ---------------- ses ----------------
-async def _tts_kelimeli(metin: str, ses: str, yol: Path) -> list[tuple[float, float, str]]:
+async def _tts_kelimeli(metin: str, ses: str, yol: Path, deneme: int = 5) -> list[tuple[float, float, str]]:
+    """Servis ara sıra boş döner: birkaç kez dener."""
+    for i in range(deneme):
+        try:
+            return await _tts_kelimeli_tek(metin, ses, yol)
+        except Exception:  # noqa: BLE001
+            if i == deneme - 1:
+                raise
+            await asyncio.sleep(2 * (i + 1))
+    return []
+
+
+async def _tts_kelimeli_tek(metin: str, ses: str, yol: Path) -> list[tuple[float, float, str]]:
     import edge_tts
     vekil = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or None
     c = edge_tts.Communicate(metin, ses, rate="+6%", boundary="WordBoundary", proxy=vekil)

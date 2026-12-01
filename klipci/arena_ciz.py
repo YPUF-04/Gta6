@@ -2798,8 +2798,16 @@ def _L(en: str, tr: str) -> str:
     return tr if DIL == "tr" else en
 
 
-async def _spiker_tts(metin: str, yol: Path) -> bool:
-    """Heyecanlı dövüş spikeri sesi (edge-tts, ücretsiz)."""
+async def _spiker_tts(metin: str, yol: Path, deneme: int = 4) -> bool:
+    """Heyecanlı dövüş spikeri sesi (edge-tts, ücretsiz). Servis ara sıra boş döner: birkaç kez dener."""
+    for i in range(deneme):
+        if await _spiker_tts_tek(metin, yol, son=i == deneme - 1):
+            return True
+        await asyncio.sleep(1.5 * (i + 1))
+    return False
+
+
+async def _spiker_tts_tek(metin: str, yol: Path, son: bool = True) -> bool:
     try:
         import os
         import edge_tts
@@ -2809,7 +2817,7 @@ async def _spiker_tts(metin: str, yol: Path) -> bool:
                                    volume="+10%" if heyecan else "+0%", proxy=vekil).save(str(yol))
         return yol.exists() and yol.stat().st_size > 1000
     except Exception as e:  # noqa: BLE001
-        log.warning("spiker seslendirmesi yapılamadı: %r", e)
+        (log.warning if son else log.debug)("spiker seslendirmesi yapılamadı: %r", e)
         return False
 
 
