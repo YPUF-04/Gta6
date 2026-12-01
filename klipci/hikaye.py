@@ -48,6 +48,11 @@ def hikayeler() -> list[str]:
     return sorted(p.stem for p in VERI.glob("*.json"))
 
 
+def _m(d: dict, alan: str, dil: str) -> str:
+    """Dile göre metin: İngilizce için 'metin_en' varsa o (yoksa Türkçesi)."""
+    return d.get(f"{alan}_{dil}") or d[alan] if dil != "tr" else d[alan]
+
+
 def _istem(h: dict, sahne: dict) -> str:
     t = sahne["gorsel"]
     for ad, tarif in h["karakterler"].items():
@@ -270,11 +275,12 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorsel
         t = 0.0
         for i, s in enumerate(b["sahneler"]):
             yol = td / f"a{i}.mp3"
-            kel = asyncio.run(_tts_kelimeli(s["metin"], ses_adi, yol))
+            kel = asyncio.run(_tts_kelimeli(_m(s, "metin", dil), ses_adi, yol))
             x = _mp3_oku(yol)
             parcalar.append((t, x, kel))
             t += len(x) / SR + (0.25 if i else 0.15)
         kart_bas = t + 0.2
+        b = {**b, **{k: _m(b, k, dil) for k in ("soru", "a", "b", "kapanis")}}
         kart_metin = f"{b['soru']} A: {b['a']} B: {b['b']} {b['kapanis']}"
         yol = td / "kart.mp3"
         kart_kel = asyncio.run(_tts_kelimeli(kart_metin, ses_adi, yol))
