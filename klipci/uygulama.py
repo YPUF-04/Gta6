@@ -445,7 +445,35 @@ class Uygulama:
                                     [self.KISA.get(k, k) for k in (x[1] if isinstance(x, (list, tuple))
                                                                    else x.get("platformlar", "")).split()])
                                    for x in lst]
+        # arena hesapları: ısınma sınırına göre günde 1-2-3 saat (yeni hesap çok paylaşınca kısıtlanabiliyor)
+        for h in self._hesaplar(arena=True):
+            if h.get("arena") and h["ad"] not in out:
+                n = self._arena_gunluk_adet(h["ad"])
+                out[h["ad"]] = sorted((s, [self.KISA[k] for k in "ig fb th yt".split()]) for s in self.ARENA_SAATLER[:n])
         return out
+
+    # Arena (İngilizce, ABD izleyicisi) saatleri, öncelik sırasıyla (Türkiye saati): 02:00 = ABD doğu akşam 18:00,
+    # 20:00 = ABD öğle, 15:30 = ABD sabahı / Avrupa akşamı. Aralarında en az 4,5 saat var.
+    ARENA_SAATLER = ["02:00", "20:00", "15:30"]
+
+    def _arena_gunluk_adet(self, ad: str) -> int:
+        """Yeni hesap ısınması: ilk 7 gün günde 1, 8-14. gün günde 2, sonra 'arena_gunluk' (varsayılan 3, en çok 3).
+        Başlangıç günü, hesabın ilk görüldüğü gün olarak kaydedilir."""
+        bugun = zaman.now().date()
+        d = self._durum_oku()
+        bas = (d.get("arena_baslangic") or {}).get(ad)
+        if not bas:
+            d.setdefault("arena_baslangic", {})[ad] = bugun.isoformat()
+            self._durum_yaz(d)
+            bas = bugun.isoformat()
+        try:
+            gun = (bugun - tarih.fromisoformat(bas)).days
+        except ValueError:
+            gun = 99
+        tam = max(1, min(len(self.ARENA_SAATLER), int(self.cfg.get("arena_gunluk", 3))))
+        if not self.cfg.get("arena_isinma", True):
+            return tam
+        return min(tam, 1 if gun < 7 else 2 if gun < 14 else tam)
 
     def _tam_otomatik(self) -> bool:
         """Saat gelince senin onayını beklemeden en iyi klibi kendisi paylaşsın mı? (varsayılan: evet)"""
@@ -2825,10 +2853,10 @@ class Uygulama:
                 log.debug("arena yorumları okunamadı: %r", e)
             istekler = ar.istek_bul(yorumlar, seri) if yorumlar else []
             rnd = random.Random()
-            for j in range(adet or int(self.cfg.get("arena_gunluk", 3))):
+            for j in range(adet or self._arena_gunluk_adet(h["ad"])):
                 d = self._durum_oku()
                 bolum = int((d.get("arena_bolum") or {}).get(h["ad"], 0)) + 1
-                hid = f"{zaman.now().strftime('%Y%m%d_%H%M%S')}_arena_{h['ad']}_{j}"
+                hid = f"{zaman.now().strftime('%Y%m%d_%H%M%S')}_arena{j}_{h['ad']}"   # sonu hesap adı: paylaşım sırası bulur
                 klasor = self.klasor / "bekleyen" / hid
                 klasor.mkdir(parents=True, exist_ok=True)
                 mp4 = klasor / f"{hid}.mp4"
