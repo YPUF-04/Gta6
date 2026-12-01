@@ -2691,7 +2691,8 @@ def _ses(olaylar, sure, konusmalar) -> np.ndarray:
         try:
             ham = subprocess.run([arac("ffmpeg"), "-v", "error", "-i", str(yol), "-ac", "1", "-ar", str(arena_ses.SR),
                                   "-f", "f32le", "-"], capture_output=True, timeout=30, creationflags=_PENCERESIZ).stdout
-            sesler.append((t, np.frombuffer(ham, np.float32).copy()))
+            from .hikaye import ses_guzellestir   # dolgun, net spiker sesi
+            sesler.append((t, ses_guzellestir(np.frombuffer(ham, np.float32).copy(), arena_ses.SR)))
         except Exception as e:  # noqa: BLE001
             log.debug("seslendirme eklenemedi: %r", e)
     ses = arena_ses.miks(olaylar, sure, sesler, tohum=int(sure * 10))

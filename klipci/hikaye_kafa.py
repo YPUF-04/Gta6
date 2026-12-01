@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .hikaye import (SES, SR, YAZI, H, W, FPS, _m, _mp3_oku, _muzik, _pil_yaz, _tts_kelimeli, _vus, buyuk, hikaye_oku,
+from .hikaye import (seslendir, ses_seviyele, SES, SR, YAZI, H, W, FPS, _m, _mp3_oku, _muzik, _pil_yaz, _tts_kelimeli, _vus, buyuk, hikaye_oku,
                      soru_karti)
 from .kayit import _PENCERESIZ, arac
 
@@ -432,16 +432,14 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             # replik: karakter kendi sesiyle konuşur (karakterin 'ses' ayarı); değilse anlatıcı. Duyguya göre okunur.
             kim = s.get("konusan") if s.get("replik") else None
             ayar = (h["karakterler"].get(kim) or {}).get("ses") if kim else None
-            kel = asyncio.run(_tts_kelimeli(_m(s, "metin", dil), ((ayar or {}).get(dil) or ses_adi), yol,
-                                            duygu=s.get("duygu", "normal"), ses_ayar=ayar))
-            x = _mp3_oku(yol)
+            x, kel = seslendir(_m(s, "metin", dil), ((ayar or {}).get(dil) or ses_adi), td, f"a{i}",
+                               s.get("duygu", "normal"), ayar)
             parcalar.append((t, x, kel))
             t += len(x) / SR + 0.3
         kart_bas = t + 0.2
         b = {**b, **{k: _m(b, k, dil) for k in ("soru", "a", "b", "kapanis")}}
         yol = td / "kart.mp3"
-        asyncio.run(_tts_kelimeli(f"{b['soru']} A: {b['a']} B: {b['b']} {b['kapanis']}", ses_adi, yol))
-        kart_ses = _mp3_oku(yol)
+        kart_ses, _ = seslendir(f"{b['soru']} A: {b['a']}. B: {b['b']}. {b['kapanis']}", ses_adi, td, "kart", "merak")
         sure = kart_bas + len(kart_ses) / SR + 1.6
         sahne_bas = [p[0] for p in parcalar] + [kart_bas]
         # ses
@@ -472,7 +470,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                     ana[s0:s0 + len(e)] += e[: max(0, n - s0)]
         mono = ana + muzik * 0.7
         mono /= max(1.0, float(np.abs(mono).max()) / 0.95)
-        (td / "ses.raw").write_bytes(np.stack([mono, mono], 1).astype(np.float32).tobytes())
+        (td / "ses.raw").write_bytes(ses_seviyele(np.stack([mono, mono], 1)).astype(np.float32).tobytes())
         # kelimeler (altyazı + ağız)
         kelimeler = []
         for i, (bas, _x, kel) in enumerate(parcalar):

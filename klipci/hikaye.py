@@ -141,6 +141,105 @@ async def _tts_kelimeli_tek(metin: str, ses: str, yol: Path, hiz: str = "+6%", p
     return kelimeler
 
 
+# ---------------- daha güzel seslendirme ----------------
+# Radyo/podcast işlemesi: gürültü altını kes, göğüs sesini ısıt, netliği aç, "s" seslerini yumuşat, dinamiği sıkıştır,
+# çok hafif oda yankısı (kuru, robotik olmasın)
+SES_ZINCIRI = ("highpass=f=75,equalizer=f=170:t=q:w=1.1:g=2.5,equalizer=f=3200:t=q:w=1.3:g=2.5,"
+               "equalizer=f=9000:t=q:w=1.5:g=1.5,deesser=i=0.35,"
+               "acompressor=threshold=-21dB:ratio=3:attack=6:release=140:makeup=3,"
+               "aecho=0.85:0.5:28|46:0.10|0.06")
+
+
+def ses_guzellestir(x: np.ndarray, sr: int = SR) -> np.ndarray:
+    """Konuşma sesine işlem uygula (ffmpeg). Hata olursa sesi olduğu gibi döndürür."""
+    if len(x) < sr // 10:
+        return x
+    try:
+        r = subprocess.run([arac("ffmpeg"), "-v", "error", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-",
+                            "-af", SES_ZINCIRI, "-f", "f32le", "-ar", str(sr), "-ac", "1", "-"],
+                           input=x.astype(np.float32).tobytes(), capture_output=True, timeout=120,
+                           creationflags=_PENCERESIZ)
+        y = np.frombuffer(r.stdout, np.float32).copy()
+        return y if len(y) > len(x) * 0.9 else x
+    except Exception:  # noqa: BLE001
+        return x
+
+
+def ses_seviyele(stereo: np.ndarray, sr: int = SR) -> np.ndarray:
+    """Son karışımı sosyal medya ses seviyesine getir (-14 LUFS, tepe -1.5 dB)."""
+    try:
+        r = subprocess.run([arac("ffmpeg"), "-v", "error", "-f", "f32le", "-ar", str(sr), "-ac", "2", "-i", "-",
+                            "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-f", "f32le", "-ar", str(sr), "-ac", "2", "-"],
+                           input=stereo.astype(np.float32).tobytes(), capture_output=True, timeout=300,
+                           creationflags=_PENCERESIZ)
+        y = np.frombuffer(r.stdout, np.float32).reshape(-1, 2).copy()
+        if len(y) >= len(stereo) * 0.95:
+            out = np.zeros_like(stereo)
+            out[: min(len(y), len(out))] = y[: len(out)]
+            return out
+    except Exception:  # noqa: BLE001
+        pass
+    return stereo
+
+
+def _sessizligi_kirp(x: np.ndarray, esik: float = 0.012) -> tuple[np.ndarray, float]:
+    """Baştaki/sondaki boşluğu kırp (30 ms pay bırak). -> (ses, baştan kırpılan saniye)"""
+    idx = np.where(np.abs(x) > esik)[0]
+    if not len(idx):
+        return x, 0.0
+    a = max(0, idx[0] - int(0.03 * SR))
+    b_ = min(len(x), idx[-1] + int(0.06 * SR))
+    return x[a:b_], a / SR
+
+
+def cumlelere_bol(metin: str) -> list[str]:
+    # noktalamadan böl ama sayıların içindeki noktadan (1.000.000) bölme
+    parca = re.split(r"(?<=[.!?…])(?<!\d\.)(?<!\d\.\.)\s+", metin.strip())
+    return [p.strip() for p in parca if p.strip()]
+
+
+async def _bir_cumle(c: str, ses: str, yol: Path, hiz: str, perde: str, guc: str):
+    sesler = [ses] + [x for x in YEDEK_SES.get(ses[:5], []) if x != ses]
+    for i in range(5):
+        try:
+            return await _tts_kelimeli_tek(c, sesler[min(i // 2, len(sesler) - 1)], yol, hiz, perde, guc)
+        except Exception:  # noqa: BLE001
+            if i == 4:
+                raise
+            await asyncio.sleep(2 * (i + 1))
+    return []
+
+
+def seslendir(metin: str, ses: str, td: Path, ad: str, duygu: str = "normal",
+              ses_ayar: dict | None = None) -> tuple[np.ndarray, list[tuple[float, float, str]]]:
+    """Cümle cümle, doğal duraklarla, duyguya göre okunmuş ve işlenmiş ses + kelime zamanları.
+    Soru cümlesi soru tonuyla biter; sahnenin son cümlesi biraz daha yavaş ve vurgulu; '...' sonrası daha uzun es."""
+    def sayi(v):
+        return int(str(v).rstrip("%Hz").replace("+", "") or 0)
+    hiz0, perde0, guc0 = _prozodi(duygu, ses_ayar)
+    cumleler = cumlelere_bol(metin) or [metin]
+    parcalar, kelimeler, t = [], [], 0.0
+    for j, c in enumerate(cumleler):
+        hz, pr, gc = sayi(hiz0), sayi(perde0), sayi(guc0)
+        if c.endswith("?"):
+            pr += 6
+        if c.endswith("!"):
+            gc += 6
+            hz += 4
+        if len(cumleler) > 1 and j == len(cumleler) - 1:
+            hz -= 6                       # son cümle: yavaş, vurgulu
+        yol = td / f"{ad}_{j}.mp3"
+        kel = asyncio.run(_bir_cumle(c, ses, yol, f"{hz:+d}%", f"{pr:+d}Hz", f"{gc:+d}%"))
+        x, kirp = _sessizligi_kirp(_mp3_oku(yol))
+        kelimeler += [(t + kb - kirp, t + ke - kirp, k) for kb, ke, k in kel]
+        parcalar.append(x)
+        es = 0.42 if c.endswith(("...", "…")) else 0.26 if j < len(cumleler) - 1 else 0.0
+        if es:
+            parcalar.append(np.zeros(int(es * SR), np.float32))
+        t += len(x) / SR + es
+    return ses_guzellestir(np.concatenate(parcalar)), kelimeler
+
+
 def _mp3_oku(yol: Path) -> np.ndarray:
     ham = subprocess.run([arac("ffmpeg"), "-v", "error", "-i", str(yol), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
                          capture_output=True, timeout=60, creationflags=_PENCERESIZ).stdout

@@ -723,3 +723,14 @@ def test_hikaye_hesabi_sira_ve_saat(tmp_path, monkeypatch):
     assert u._durum_oku()["hikaye_sira"]["HIKAYE_TR"]["bolum"] == "1"
     assert list(gonder[0].glob("*_HIKAYE_TR.mp4")) or gonder[0].name.endswith("HIKAYE_TR")
     assert asyncio.run(u.hikaye_uret()) == 0 and "2. bölümü henüz yazılmadı" in mesaj[0]
+
+
+def test_seslendirme_isleme():
+    import numpy as np
+    from klipci import hikaye
+    assert hikaye.cumlelere_bol("Para 1.000.000 lira. Ne yapmalı? Bekle...") == ["Para 1.000.000 lira.", "Ne yapmalı?", "Bekle..."]
+    x = (np.sin(np.arange(48000) / 48000 * 2 * np.pi * 220) * 0.3).astype(np.float32)
+    y = hikaye.ses_guzellestir(x)
+    assert len(y) >= len(x) * 0.9 and np.isfinite(y).all()
+    z, kirp = hikaye._sessizligi_kirp(np.concatenate([np.zeros(24000, np.float32), x]))
+    assert 0.4 < kirp < 0.5
