@@ -13,7 +13,10 @@
     78
    ],
    "yaka": "kapusonlu",
-   "kas": "normal"
+   "kas": "normal",
+   "ses": {
+    "perde": "+8Hz"
+   }
   },
   "HASAN": {
    "govde": [
@@ -24,7 +27,11 @@
    "yaka": "palto",
    "biyik": true,
    "kas": "kalin",
-   "sac": "beyaz"
+   "sac": "beyaz",
+   "ses": {
+    "perde": "-18Hz",
+    "hiz": "-12%"
+   }
   },
   "HASAN_ZENGIN": {
    "govde": [
@@ -40,7 +47,11 @@
    ],
    "biyik": true,
    "kas": "kalin",
-   "sac": "beyaz"
+   "sac": "beyaz",
+   "ses": {
+    "perde": "-16Hz",
+    "hiz": "-8%"
+   }
   },
   "SOFOR": {
    "govde": [
@@ -78,7 +89,8 @@
       ]
      },
      "metin": "Cebindeki son yüz lirayı... hiç tanımadığı bir adama verdi.",
-     "metin_en": "He gave his last hundred... to a total stranger."
+     "metin_en": "He gave his last hundred... to a total stranger.",
+     "duygu": "sok"
     },
     {
      "yer": "sokak",
@@ -97,7 +109,8 @@
       }
      ],
      "metin": "Kerem o gün işten kovulmuştu. Kapının önünde oturan yaşlı adam ise iki gündür hiçbir şey yememişti.",
-     "metin_en": "Kerem had just been fired. The old man sitting by the door hadn't eaten in two days."
+     "metin_en": "Kerem had just been fired. The old man sitting by the door hadn't eaten in two days.",
+     "duygu": "uzgun"
     },
     {
      "yer": "sokak",
@@ -117,7 +130,8 @@
       ]
      },
      "metin": "Kerem düşündü. Bu para, ay sonuna kadar elindeki tek paraydı.",
-     "metin_en": "Kerem hesitated. This was all the money he had until the end of the month."
+     "metin_en": "Kerem hesitated. This was all the money he had until the end of the month.",
+     "duygu": "merak"
     },
     {
      "yer": "sokak",
@@ -137,7 +151,8 @@
      ],
      "metin": "Ama yine de parayı adamın eline sıkıştırdı. Tek kelime etmeden yürüyüp gitti.",
      "metin_en": "But he still pressed the money into the old man's hand, and walked away without a word.",
-     "nesne": "para"
+     "nesne": "para",
+     "duygu": "normal"
     },
     {
      "yer": "ev",
@@ -162,8 +177,9 @@
        230
       ]
      },
-     "metin": "Ertesi sabah kapısını açtığında, karşısında siyah takım elbiseli bir adam duruyordu.",
-     "metin_en": "The next morning, a man in a black suit was standing at his door."
+     "metin": "Ertesi sabah kapısı çaldı. Karşısında siyah takım elbiseli, gözlüklü bir adam duruyordu...",
+     "metin_en": "The next morning, someone knocked. A man in a black suit and dark glasses was standing at his door...",
+     "duygu": "korku"
     },
     {
      "yer": "ofis",
@@ -183,7 +199,8 @@
       ]
      },
      "metin": "Onu götürdükleri ofiste bekleyen adam... dün yüz lira verdiği yaşlı adamdı.",
-     "metin_en": "The man waiting for him in the office... was the old man from yesterday."
+     "metin_en": "The man waiting for him in the office... was the old man from yesterday.",
+     "duygu": "sinsi"
     },
     {
      "yer": "ofis",
@@ -200,10 +217,12 @@
        "x": 0.72
       }
      ],
-     "metin": "Seni test ediyordum evlat, dedi. O kapının önünden yüzlerce kişi geçti. Sadece sen durdun.",
-     "metin_en": "I was testing you, son, he said. Hundreds of people walked past. Only you stopped.",
+     "metin": "Seni test ediyordum evlat. O kapının önünden yüzlerce kişi geçti. Sadece sen durdun.",
+     "metin_en": "I was testing you, son. Hundreds of people walked past that door. Only you stopped.",
      "konusan": "HASAN_ZENGIN",
-     "nesne": "sozlesme"
+     "nesne": "sozlesme",
+     "replik": true,
+     "duygu": "mutlu"
     },
     {
      "yer": "ofis",
@@ -224,7 +243,10 @@
      },
      "metin": "Şimdi sana iki teklifim var. İyi düşün, çünkü ikinci bir şansın olmayacak.",
      "metin_en": "Now I have two offers for you. Think carefully, there won't be a second chance.",
-     "nesne": "canta"
+     "nesne": "canta",
+     "replik": true,
+     "konusan": "HASAN_ZENGIN",
+     "duygu": "sinsi"
     }
    ],
    "soru": "Kerem hangisini seçmeli?",

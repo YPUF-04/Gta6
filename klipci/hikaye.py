@@ -16,6 +16,7 @@ import logging
 import math
 import os
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -88,11 +89,31 @@ def gorsel_al(istem: str, hedef: Path, tohum: int, deneme: int = 6) -> Path | No
 
 
 # ---------------- ses ----------------
-async def _tts_kelimeli(metin: str, ses: str, yol: Path, deneme: int = 5) -> list[tuple[float, float, str]]:
+# Duyguya göre okuma: hız, ses perdesi, ses yüksekliği (korkuda hızlı ve gergin, üzgünken yavaş ve alçak...)
+DUYGU = {"normal": ("+6%", "+0Hz", "+0%"), "korku": ("+14%", "+8Hz", "-12%"), "heyecan": ("+18%", "+12Hz", "+10%"),
+         "uzgun": ("-14%", "-10Hz", "-10%"), "sinsi": ("-10%", "-8Hz", "-6%"), "ofke": ("+10%", "-4Hz", "+15%"),
+         "merak": ("-4%", "+5Hz", "-4%"), "sok": ("-6%", "+10Hz", "+6%"), "fisilti": ("-8%", "-2Hz", "-25%"),
+         "mutlu": ("+10%", "+8Hz", "+6%")}
+
+
+def _prozodi(duygu: str, ses_ayar: dict | None = None) -> tuple[str, str, str]:
+    """Duygu + karakterin kendi sesi (ör. yaşlı adam: perde -15Hz, hız -10%) birleşimi."""
+    def sayi(x):
+        return int(str(x).rstrip("%Hz").replace("+", "") or 0)
+    h, p, v = DUYGU.get(duygu or "normal", DUYGU["normal"])
+    a = ses_ayar or {}
+    h2 = sayi(h) + sayi(a.get("hiz", "0%"))
+    p2 = sayi(p) + sayi(a.get("perde", "0Hz"))
+    return f"{h2:+d}%", f"{p2:+d}Hz", v
+
+
+async def _tts_kelimeli(metin: str, ses: str, yol: Path, deneme: int = 5, duygu: str = "normal",
+                        ses_ayar: dict | None = None) -> list[tuple[float, float, str]]:
     """Servis ara sıra boş döner: birkaç kez dener."""
+    hiz, perde, guc = _prozodi(duygu, ses_ayar)
     for i in range(deneme):
         try:
-            return await _tts_kelimeli_tek(metin, ses, yol)
+            return await _tts_kelimeli_tek(metin, ses, yol, hiz, perde, guc)
         except Exception:  # noqa: BLE001
             if i == deneme - 1:
                 raise
@@ -100,10 +121,11 @@ async def _tts_kelimeli(metin: str, ses: str, yol: Path, deneme: int = 5) -> lis
     return []
 
 
-async def _tts_kelimeli_tek(metin: str, ses: str, yol: Path) -> list[tuple[float, float, str]]:
+async def _tts_kelimeli_tek(metin: str, ses: str, yol: Path, hiz: str = "+6%", perde: str = "+0Hz",
+                            guc: str = "+0%") -> list[tuple[float, float, str]]:
     import edge_tts
     vekil = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or None
-    c = edge_tts.Communicate(metin, ses, rate="+6%", boundary="WordBoundary", proxy=vekil)
+    c = edge_tts.Communicate(metin, ses, rate=hiz, pitch=perde, volume=guc, boundary="WordBoundary", proxy=vekil)
     kelimeler, ses_b = [], bytearray()
     async for p in c.stream():
         if p["type"] == "audio":
@@ -298,7 +320,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorsel
         return hikaye_kafa.bolum_video(hid, bolum, cikti, dil)
     b = h["bolumler"][str(bolum)]
     gk = (gorsel_klasor or GORSEL_KLASOR) / hid
-    tohum0 = sum(map(ord, hid)) * 1000 + int(bolum) * 37
+    tohum0 = sum(map(ord, hid)) * 1000 + sum(map(ord, str(bolum))) * 37
     # 1) görseller (paralel)
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(2) as ex:
@@ -398,8 +420,35 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorsel
             ff.stdin.write(img.tobytes())
         ff.stdin.close()
         ff.wait()
-    return {"yol": cikti, "sure": round(sure, 1), "baslik": h["dizi"].get(dil, h["dizi"]["tr"]), "bolum": int(bolum),
+    return {"yol": cikti, "sure": round(sure, 1), "baslik": h["dizi"].get(dil, h["dizi"]["tr"]), "bolum": int(re.match(r"\d+", str(bolum)).group()),
             "soru": b["soru"], "a": b["a"], "b": b["b"]}
+
+
+def sonraki_bolum(h: dict, simdiki: str | None, oy: str | None) -> str | None:
+    """Sıradaki bölüm anahtarı: '1' -> '2' ya da oylamaya göre '2A' / '2B' (yazılmamışsa None).
+    Dallar birleşebilir: '3' yazılmışsa hem 2A'dan hem 2B'den sonra o gelir."""
+    bl = h.get("bolumler") or {}
+    if simdiki is None:
+        return "1" if "1" in bl else (sorted(bl)[0] if bl else None)
+    n = int(re.match(r"\d+", str(simdiki)).group()) + 1
+    for aday in ([f"{n}{oy}"] if oy else []) + [str(n), f"{n}A", f"{n}B"]:
+        if aday in bl:
+            return aday
+    return None
+
+
+def oy_say(yorumlar: list[str]) -> tuple[int, int]:
+    """Yorumlarda 'A' / 'B' oyları (tek harf, 'A!', 'a şıkkı', '🅰️' ...)."""
+    a = b = 0
+    for y in yorumlar:
+        t = " " + re.sub(r"[^a-zçğıöşü🅰🅱 ]", " ", str(y).lower()) + " "
+        va = " a " in t or "🅰" in t or " a şıkkı" in t
+        vb = " b " in t or "🅱" in t or " b şıkkı" in t
+        if va and not vb:
+            a += 1
+        elif vb and not va:
+            b += 1
+    return a, b
 
 
 def aciklama(sonuc: dict, dil: str = "tr") -> str:

@@ -326,6 +326,12 @@ def _ses_efekti(tur: str) -> np.ndarray:
     if tur == "damga":      # tok "güm"
         return (np.sin(2 * np.pi * 70 * t) * np.exp(-t * 14) * 0.7 +
                 np.random.default_rng(1).standard_normal(len(t)) * np.exp(-t * 40) * 0.25).astype(np.float32)
+    if tur == "kalp":       # "güm-güm"
+        tek = np.sin(2 * np.pi * 52 * t) * np.exp(-t * 22)
+        out = tek * 0.55
+        k = int(0.18 * SR)
+        out[k:] += tek[: len(t) - k] * 0.4
+        return out.astype(np.float32)
     # para sesi "çiling"
     return (sum(np.sin(2 * np.pi * f * t) for f in (1568, 2093, 2637)) * np.exp(-t * 7) * 0.12).astype(np.float32)
 
@@ -423,7 +429,11 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         parcalar, t = [], 0.0
         for i, s in enumerate(b["sahneler"]):
             yol = td / f"a{i}.mp3"
-            kel = asyncio.run(_tts_kelimeli(_m(s, "metin", dil), ses_adi, yol))
+            # replik: karakter kendi sesiyle konuşur (karakterin 'ses' ayarı); değilse anlatıcı. Duyguya göre okunur.
+            kim = s.get("konusan") if s.get("replik") else None
+            ayar = (h["karakterler"].get(kim) or {}).get("ses") if kim else None
+            kel = asyncio.run(_tts_kelimeli(_m(s, "metin", dil), ((ayar or {}).get(dil) or ses_adi), yol,
+                                            duygu=s.get("duygu", "normal"), ses_ayar=ayar))
             x = _mp3_oku(yol)
             parcalar.append((t, x, kel))
             t += len(x) / SR + 0.3
@@ -449,6 +459,12 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 v = _vus(int(0.3 * SR))
                 s0 = max(0, int((bas - 0.15) * SR))
                 ana[s0:s0 + len(v)] += v[: n - s0] * 0.8
+            if s.get("duygu") == "korku":     # korku: arkada kalp atışı
+                son_t = sahne_bas[i + 1] if i + 1 < len(sahne_bas) else kart_bas
+                kalp = _ses_efekti("kalp")
+                for tk in np.arange(bas + 0.2, son_t - 0.3, 0.75):
+                    s0 = int(tk * SR)
+                    ana[s0:s0 + len(kalp)] += kalp[: max(0, n - s0)]
             for tur in ("damga", "sayac"):
                 if s.get(tur):
                     e = _ses_efekti(tur)
@@ -461,7 +477,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         kelimeler = []
         for i, (bas, _x, kel) in enumerate(parcalar):
             kelimeler += [(bas + kb, bas + ke, k, i) for kb, ke, k in kel]
-        ust = f"{h['dizi'].get(dil, h['dizi']['tr'])}  ·  {YAZI[dil]['bolum']} {bolum}"
+        ust = f"{h['dizi'].get(dil, h['dizi']['tr'])}  ·  {YAZI[dil]['bolum']} {re.match(r'\d+', str(bolum)).group()}"
         ff = subprocess.Popen(
             [arac("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error",
              "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
@@ -542,7 +558,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             ff.stdin.write(img.tobytes())
         ff.stdin.close()
         ff.wait()
-    return {"yol": cikti, "sure": round(sure, 1), "baslik": h["dizi"].get(dil, h["dizi"]["tr"]), "bolum": int(bolum),
+    return {"yol": cikti, "sure": round(sure, 1), "baslik": h["dizi"].get(dil, h["dizi"]["tr"]), "bolum": int(re.match(r"\d+", str(bolum)).group()),
             "soru": b["soru"], "a": b["a"], "b": b["b"]}
 
 

@@ -691,3 +691,35 @@ def test_hikaye_kafa_karakter_ve_sayac():
     assert spr.shape == (1300, 900, 4) and spr[:, :, 3].max() == 255
     assert hk._sayac_metni("1.000.000 ₺", 1.0) == "1.000.000 ₺" and hk._sayac_metni("100 ₺", 0.0) == "0 ₺"
     assert hk.arka_plan("ofis").shape == (1920, 1080, 3)
+
+
+def test_hikaye_hesabi_sira_ve_saat(tmp_path, monkeypatch):
+    from klipci import hikaye
+    u = _app(tmp_path, monkeypatch)
+    d = u._durum_oku(); d["ig_token"] = {"HIKAYE_TR": "T"}; u._durum_yaz(d)
+    h = {x["ad"]: x for x in u._hesaplar(arena=True)}
+    assert h["HIKAYE_TR"]["arena"] == "hikaye" and h["HIKAYE_TR"]["dil"] == "tr"
+    assert [x for x, _ in u._sabit_saatler()["HIKAYE_TR"]] == ["13:00", "20:00"]
+    yapilan = []
+
+    def sahte(hid, bolum, cikti, dil):
+        yapilan.append((hid, bolum, dil))
+        cikti.write_bytes(b"0")
+        return {"yol": cikti, "sure": 60.0, "baslik": "SON 100 LİRA", "bolum": int(str(bolum)[0]), "soru": "?", "a": "x", "b": "y"}
+    monkeypatch.setattr(hikaye, "bolum_video", sahte)
+    gonder = []
+
+    async def g(k):
+        gonder.append(k)
+        return True
+    monkeypatch.setattr(u, "_gonder", g)
+    monkeypatch.setattr(u, "_hikaye_dizisi", lambda: "son_yuz_lira")
+    mesaj = []
+
+    async def m(x, *a, **k):
+        mesaj.append(x)
+    monkeypatch.setattr(u.bot, "mesaj", m)
+    assert asyncio.run(u.hikaye_uret()) == 1 and yapilan == [("son_yuz_lira", "1", "tr")]
+    assert u._durum_oku()["hikaye_sira"]["HIKAYE_TR"]["bolum"] == "1"
+    assert list(gonder[0].glob("*_HIKAYE_TR.mp4")) or gonder[0].name.endswith("HIKAYE_TR")
+    assert asyncio.run(u.hikaye_uret()) == 0 and "2. bölümü henüz yazılmadı" in mesaj[0]
