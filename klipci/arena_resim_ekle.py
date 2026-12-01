@@ -20,7 +20,28 @@ import httpx
 from .arena_resim_uret import KLASOR, _kes_ve_kaydet
 
 
-def ekle(kid: str, kaynak: str) -> Path:
+def _temizle_ve_kirp(im, belden: bool, tek_parca: bool = False):
+    """Şeffaf resimde: sadece karakteri tut (logo/yazı gibi ayrı parçaları at), istenirse belden yukarı kırp."""
+    import cv2
+    import numpy as np
+    a = (im[:, :, 3] > 40).astype(np.uint8)
+    n, et, ist, _ = cv2.connectedComponentsWithStats(a, 8)
+    if n > 1:
+        en = int(np.argmax(ist[1:, cv2.CC_STAT_AREA])) + 1
+        tut = [en] if tek_parca else [j for j in range(1, n) if ist[j, cv2.CC_STAT_AREA] >= 0.12 * ist[en, cv2.CC_STAT_AREA]]
+        maske = np.isin(et, tut)
+        im = im.copy()
+        im[~maske, 3] = 0
+    ys, xs = np.where(im[:, :, 3] > 20)
+    im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    if belden and im.shape[0] / max(1, im.shape[1]) > 1.25:     # tam boy -> belden yukarı
+        im = im[: int(im.shape[0] * 0.56)]
+        ys, xs = np.where(im[:, :, 3] > 20)
+        im = im[:, xs.min():xs.max() + 1]
+    return im
+
+
+def ekle(kid: str, kaynak: str, belden: bool = True, tek_parca: bool = False) -> Path:
     from .arena import kadro
     kd = kadro()
     if kid not in kd:
@@ -42,14 +63,12 @@ def ekle(kid: str, kaynak: str) -> Path:
         im = cv2.imread(str(gecici), cv2.IMREAD_UNCHANGED)
         if im is None:
             raise SystemExit("Resim okunamadı (png/jpg/webp olmalı).")
-        if im.ndim == 3 and im.shape[2] == 4 and (im[:, :, 3] < 250).mean() > 0.05:   # zaten şeffaf: sadece kırp
-            import numpy as np
-            ys, xs = np.where(im[:, :, 3] > 20)
-            cv2.imwrite(str(hedef), im[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
-        else:
+        if not (im.ndim == 3 and im.shape[2] == 4 and (im[:, :, 3] < 250).mean() > 0.05):   # şeffaf değil: arka planı sil
             jpg = Path(td) / "k.png"
             cv2.imwrite(str(jpg), im[:, :, :3] if im.ndim == 3 else im)
-            _kes_ve_kaydet(jpg, hedef, logo_kes=False)
+            _kes_ve_kaydet(jpg, Path(td) / "kesik.png", logo_kes=False)
+            im = cv2.imread(str(Path(td) / "kesik.png"), cv2.IMREAD_UNCHANGED)
+        cv2.imwrite(str(hedef), _temizle_ve_kirp(im, belden, tek_parca))
     return hedef
 
 

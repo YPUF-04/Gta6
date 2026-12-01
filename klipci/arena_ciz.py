@@ -1995,7 +1995,10 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
         _karga_ciz(img, p, t, dalis)
     for p, r, sahip, sk in kare["minyon"]:
         if sk == "klon":   # klonlar sahibinin küçük kopyası (Naruto gölge klonu, Maymun Kral...)
-            karakter_ciz(img, kare["f"][sahip]["k"], int(p[0]), int(p[1]), int(r * 1.5), kare["f"][sahip]["evre"])
+            kk = kare["f"][sahip]["k"]
+            if not resim_karakter_ciz(img, kk, int(p[0]), int(p[1]), int(r * 0.95), yon_x=kare["f"][1 - sahip]["p"][0] - p[0]
+                                      if len(kare["f"]) > 1 else 1.0):
+                karakter_ciz(img, kk, int(p[0]), int(p[1]), int(r * 1.5), kare["f"][sahip]["evre"])
         else:
             minyon_ciz(img, p, r, kare["f"][sahip]["k"]["renk"], sk, t)
     # dövüşçüler + silahları
