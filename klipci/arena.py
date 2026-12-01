@@ -951,12 +951,13 @@ class Dovus:
         """Başının üstünde dönen şans kutusu: 6 numaradan biri (aynısı arka arkaya gelmez)."""
         d, o = self.f[i], self.f[1 - i]
         st.setdefault("gor", {"tur": "kutu", "secim": None, "t": -9.0})
+        st["gor"] = {**st["gor"], "bek": st["bek"]}
         if st["bek"] > 0:
             return
         st["bek"] = s.get("bek", 3.0)
         secim = self.rnd.choice([x for x in self.JOKER_HAVUZ if x != st.get("son")])
         st["son"] = secim
-        st["gor"] = {"tur": "kutu", "secim": secim, "t": self.t}
+        st["gor"] = {"tur": "kutu", "secim": secim, "t": self.t, "bek": s.get("bek", 3.0)}
         tahmin = self._kirp(o["p"] + o["v"] * o["hiz"] * 0.6, 60)
         if secim == "kutu":
             self.alan.append({"p": tahmin, "r": 95, "hasar": 9, "sahip": i, "tur": "tuzak", "sekil": "yumruk_kutu",

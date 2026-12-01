@@ -1830,24 +1830,51 @@ def _yunus_ciz(img, p, v, t, t0):
     cv2.circle(img, tuple(P(85, -9)), 2, (255, 255, 255), -1, LA)
 
 
-def _kutu_ciz(img, x, y, t, secim, t_sec):
-    """Joker'in başının üstündeki şans kutusu: döner, seçimde parlar ve simgesini gösterir."""
+def _kutu_ciz(img, x, y, t, secim, t_sec, bek=9.0):
+    """Joker'in şans kutusu: 3B küp. Seçimden önceki 0.9 sn hızla döner, yavaşlar, durur; seçilen yüz parlayıp büyür."""
     import cv2
     LA = cv2.LINE_AA
     yas = t - t_sec
-    aci = t * 4 if yas > 0.9 or yas < 0 else 0.0
-    R = 26
-    pts = np.array([(x + math.cos(aci + j * math.pi / 2 + math.pi / 4) * R * 1.41 * (1 if j % 2 == 0 else 0.72 + 0.28 * abs(math.cos(aci))),
-                     y + math.sin(aci + j * math.pi / 2 + math.pi / 4) * R * 1.0) for j in range(4)], np.int32)
-    cv2.fillPoly(img, [pts], (120, 50, 130), LA)
-    cv2.polylines(img, [pts], True, (60, 200, 60), 3, LA)
-    if 0 <= yas < 0.9 and secim:
-        img_ = _halka(img, (x, y), 30 + yas * 60, (60, 220, 60), 4, 1 - yas / 0.9)
-        img[:] = img_
-        sim = {"kutu": "!", "osuruk": "Z", "harley": "H", "kahkaha": "HA", "pasta": "C", "kart": "J"}.get(secim, "?")
-        koy(img, yazi(sim, 30, (60, 230, 60), 4), x, y)
-    else:
-        koy(img, yazi("?", 34, (60, 230, 60), 4), x, y)
+    SEMBOL = {"kutu": "!", "osuruk": "Z", "harley": "H", "kahkaha": "HA", "pasta": "C", "kart": "J"}
+    if bek < 0.9:                     # dönüyor: hız yavaş yavaş azalır
+        u = 1 - bek / 0.9
+        aci = (1 - (1 - u) ** 3) * 6 * math.pi + t * 0.5
+        olcek = 1.0 + 0.25 * u
+        yuz_yazi = "?"
+    elif 0 <= yas < 1.0 and secim:    # sonuç: seçilen yüz öne döner, büyür
+        aci = 0.0
+        olcek = 1.0 + 0.5 * max(0.0, 1 - yas / 0.25) + 0.15
+        yuz_yazi = SEMBOL.get(secim, "?")
+    else:                             # beklerken hafif sallanır
+        aci = math.sin(t * 2) * 0.35
+        olcek = 1.0
+        yuz_yazi = "?"
+    R = 24 * olcek
+    # küpün 4 yan yüzü (y eksenine göre dönüş), görünen yüzleri arkadan öne sırala
+    yuzler = []
+    for j in range(4):
+        a0, a1 = aci + j * math.pi / 2 - math.pi / 4, aci + j * math.pi / 2 + math.pi / 4
+        x0, x1 = math.sin(a0) * R * 1.41, math.sin(a1) * R * 1.41
+        z = (math.cos(a0) + math.cos(a1)) / 2
+        if x1 > x0:     # öne bakan yüz
+            yuzler.append((z, j, x0, x1))
+    yuzler.sort()
+    for z, j, x0, x1 in yuzler:
+        golge = 0.55 + 0.45 * max(0.0, z)
+        renk = tuple(int(c * golge) for c in ((150, 60, 160) if j % 2 == 0 else (60, 180, 80)))
+        pts = np.array([(x + x0, y - R), (x + x1, y - R), (x + x1, y + R), (x + x0, y + R)], np.int32)
+        cv2.fillPoly(img, [pts], renk, LA)
+        cv2.polylines(img, [pts], True, (20, 20, 20), 3, LA)
+        gen = x1 - x0
+        if gen > R * 0.8:
+            koy(img, yazi(yuz_yazi if z > 0.6 else "?", int(30 * olcek), (255, 255, 255), 4), x + (x0 + x1) / 2, y,
+                min(1.0, gen / (R * 2)))
+    # üst kapak
+    ust = np.array([(x - R * 1.0, y - R), (x + R * 1.0, y - R), (x + R * 0.8, y - R * 1.35), (x - R * 0.8, y - R * 1.35)], np.int32)
+    cv2.fillPoly(img, [ust], (120, 80, 140), LA)
+    cv2.polylines(img, [ust], True, (20, 20, 20), 2, LA)
+    if 0 <= yas < 0.5 and secim:
+        img[:] = _halka(img, (x, y), 30 + yas * 160, (60, 230, 120), 6, 1 - yas / 0.5)
 
 
 def _can_arti(img, x, y, can, maxcan, olcek=1.0) -> None:
@@ -1921,6 +1948,51 @@ def _gocuk_ciz(img, g_, t) -> None:
             q = p + yonv * hiz * yas + np.array([0, 1.0]) * 500 * yas * yas
             boyut = int(rnd.uniform(5, 13))
             cv2.rectangle(img, (int(q[0]) - boyut, int(q[1]) - boyut), (int(q[0]) + boyut, int(q[1]) + boyut), duvar_renk, -1)
+
+
+REPLIK = {
+    "goku": ["KAMEHAMEHA!", "I'm getting excited!"], "vegeta": ["KAKAROT!", "Final Flash!"], "naruto": ["Believe it!", "Rasengan!"],
+    "sasuke": ["Chidori!", "You're annoying."], "luffy": ["Gomu Gomu no...!", "I'll be King of the Pirates!"],
+    "spiderman": ["Thwip!", "Your friendly neighborhood Spider-Man!"], "venom": ["We are Venom!", "Tasty..."],
+    "hulk": ["HULK SMASH!", "RAAAGH!"], "thunderhammer": ["For Asgard!", "Bring me Thanos!"], "batman": ["I'm Batman.", "Where is he?!"],
+    "joker": ["Why so serious?", "HA HA HA!"], "harleyquinn": ["Hiya, puddin'!", "Batter up!"], "ironman": ["I am Iron Man.", "Jarvis!"],
+    "deadpool": ["Maximum effort!", "Hi, mom!"], "superman": ["Up, up and away!", "Stand down."], "homelander": ["I can do whatever I want!", "Smile."],
+    "captainamerica": ["I can do this all day.", "Avengers, assemble!"], "loki": ["I am burdened with glorious purpose.", "Kneel!"],
+    "thanos": ["I am inevitable.", "Perfectly balanced."], "drstrange": ["Dormammu, I've come to bargain!", "By the Vishanti!"],
+    "wolverine": ["Bub.", "SNIKT!"], "groot": ["I am Groot.", "I AM GROOT!"], "blackpanther": ["Wakanda forever!"],
+    "baldhero": ["OK.", "Serious punch."], "doombook": ["I'll take a potato chip... and EAT IT!", "Just as planned."],
+    "gojo": ["Throughout heaven and earth, I alone am the honored one."], "sukuna": ["Know your place, fool."],
+    "allmight": ["I AM HERE!", "PLUS ULTRA!"], "deku": ["SMASH!", "Plus Ultra!"], "ichigo": ["Bankai!", "Getsuga Tensho!"],
+    "zoro": ["Nothing happened.", "Three sword style!"], "darthvader": ["I am your father.", "I find your lack of faith disturbing."],
+    "yoda": ["Do or do not, there is no try."], "kratos": ["BOY!", "Spartan rage!"], "gandalf": ["YOU SHALL NOT PASS!"],
+    "shrek": ["Get out of my swamp!"], "johnwick": ["Yeah, I'm thinking I'm back."], "flash": ["Run, Barry, run!"],
+    "aquaman": ["My man!"], "cyclops": ["Optic blast!"], "frieza": ["Ho ho ho!"], "killua": ["Godspeed!"], "kakashi": ["Chidori!"],
+    "gaara": ["Sand coffin!"], "trafficguy": ["STOP! *whistle*"], "priestguy": ["Amen!"], "drunkguy": ["*hic* Cheers!"],
+    "ghostguy": ["BOO!"], "knightguy": ["For honor!"], "blacksmithguy": ["CLANG!"],
+}
+TEPKI = ["OUCH!", "ARGH!", "OOF!", "HEY!", "NOT AGAIN!"]
+
+
+def _balon_ciz(img, x, y, metin, yas) -> None:
+    """Konuşma balonu: beyaz yuvarlak kutu + kuyruk, içinde siyah yazı; hafif zıplayarak açılır."""
+    import cv2
+    LA = cv2.LINE_AA
+    if yas > 1.5:
+        return
+    olcek = min(1.0, 0.4 + yas * 6) * (1.0 if yas < 1.2 else max(0.0, 1 - (yas - 1.2) / 0.3))
+    if olcek <= 0.05:
+        return
+    yz = yazi(metin, 30, (20, 20, 20), 0)
+    w, h = int(yz.shape[1] * olcek) + 34, int(yz.shape[0] * olcek) + 22
+    w = min(w, 520)
+    x0, y0 = int(x - w / 2), int(y - h - 26)
+    x0 = max(10, min(W - w - 10, x0))
+    cv2.rectangle(img, (x0 - 3, y0 - 3), (x0 + w + 3, y0 + h + 3), (20, 20, 20), -1)
+    cv2.rectangle(img, (x0, y0), (x0 + w, y0 + h), (255, 255, 255), -1)
+    kuyruk = np.array([(x - 12, y0 + h), (x + 10, y0 + h), (x - 4, y - 6)], np.int32)
+    cv2.fillPoly(img, [kuyruk], (255, 255, 255), LA)
+    cv2.polylines(img, [kuyruk], False, (20, 20, 20), 3, LA)
+    koy(img, yz, x0 + w / 2, y0 + h / 2, olcek * min(1.0, (520 - 34) / max(1, yz.shape[1])))
 
 
 def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
@@ -2031,7 +2103,7 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
             continue
         if f.get("araba", 0) > 0 and f.get("dur", 0) <= 0:     # Batman arabasında drift
             img = _araba_ciz(img, (x, y), f["v"], t)
-            _can_arti(img, x, y - r - 40, f["can"], f.get("maxcan", 100))
+            pass
             continue
         if f.get("bag", 0) > 0 and o_ is not None:      # tutunma dokunacı / ağı
             koyu_ = k["renk"][0] < 80 and k["renk"][1] < 80
@@ -2117,8 +2189,30 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
             if 0 <= t - t_ < 0.18:
                 pop = max(pop, 1 + 0.14 * math.sin(math.pi * (t - t_) / 0.18))
         hop = abs(math.sin(t * 9 + i)) * 8 if f.get("kos", 0) > 0 or float(np.linalg.norm(f["v"])) > 0.5 else 0
+        # aksiyon anları farklı görünsün: atışta öne eğilip fırlatır, özel yetenekte parlar, kutu çevirirken zıplar
+        parilti = None
+        yas_at = t - f.get("atis_t", -9)
+        if 0 <= yas_at < 0.3 and o_ is not None:
+            u_ = math.sin(math.pi * yas_at / 0.3)
+            yon_s = 1 if hedef_x >= 0 else -1
+            egim += -yon_s * 22 * u_                     # rakibe doğru öne eğil
+            yv = np.array(o_["p"], float) - np.array([x, yy], float)
+            yv = yv / max(1e-6, float(np.linalg.norm(yv)))
+            ileri = (ileri[0] + yv[0] * 26 * u_, ileri[1] + yv[1] * 26 * u_)
+            kol = (x + int(yv[0] * r * 1.2), yy + int(yv[1] * r * 1.2) - int(r * 0.4))
+            cv2.ellipse(img, kol, (int(r * 0.9), int(r * 0.5)), math.degrees(math.atan2(yv[1], yv[0])), -70 * u_, 70 * u_,
+                        (255, 255, 255), max(2, int(6 * u_)), LA)    # fırlatma kavisi
+        ozel_an = poz == "ozel" or f.get("dur", 0) > 0 or any(st.get("gor") and st["gor"].get("tur") in ("goz_lazer", "optik", "nefes", "hucum")
+                                                               for st in f["durum"])
+        kutu_bek = next((st["gor"].get("bek", 9) for st in f["durum"] if st.get("gor") and st["gor"].get("tur") == "kutu"), 9)
+        if ozel_an or f["ulti"] > 0:
+            parilti = (tuple(int(v) for v in _acik(tuple(int(c) for c in k["renk"]), 0.35)), 0.55 + 0.35 * math.sin(t * 18))
+        if kutu_bek < 0.9:                                # kutuyu çeviriyor: kollarını kaldırıp zıplar
+            hop += abs(math.sin(t * 14)) * 22
+            egim += math.sin(t * 20) * 7
+            parilti = ((60, 220, 120), 0.6)
         resimli = resim_karakter_ciz(img, k, x, yy - int(hop), r, f["sars"] > 0.12, poz=poz, yon_x=hedef_x, egim=egim,
-                                     sx=sx * (1 - nefes * 0.5) * pop, sy=sy * (1 + nefes) * pop, ileri=ileri)
+                                     sx=sx * (1 - nefes * 0.5) * pop, sy=sy * (1 + nefes) * pop, ileri=ileri, parilti=parilti)
         resim_ust = _SON_UST if resimli else None
         if not resimli:
             _dovuscu_ciz(img, k, x, yy, r, f["evre"], goz_kapali, bakis, f["sars"] > 0,
@@ -2165,7 +2259,8 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
                     img = _halka(img, (x, yy), rr, c, 5, 0.7)
                 img = _halka(img, (x, yy), r + 8, (255, 255, 255), -1, 0.25 * u)
             elif g_["tur"] == "kutu":
-                _kutu_ciz(img, x, yy - r - 58, t, g_.get("secim"), g_.get("t", -9))
+                ust_k = (resim_ust if resimli and resim_ust is not None else yy - r) - 40
+                _kutu_ciz(img, x, int(ust_k), t, g_.get("secim"), g_.get("t", -9), g_.get("bek", 9.0))
         if f.get("insan", 0) > 0:
             koy(img, yazi("HUMAN FORM: x1.6 DMG", 26, (80, 80, 255), 4), x, yy - r - 50)
         if f.get("kanama", 0) > 0:     # kan damlaları
@@ -2200,8 +2295,10 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
             if s["t"] == "isin" and st["hedef"]:
                 cv2.circle(img, (x, yy), r + 14, tuple(int(c) for c in s.get("renk", k["renk"])), 5, LA)
         # can (top içinde, karakterin altında hap)
-        ust_y = resim_ust if resimli and resim_ust is not None else yy - r - 10
-        _can_arti(img, x, int(ust_y) - 34, f["can"], f.get("maxcan", 100), 0.9 if r < 70 else 1.05)
+        for (bi, bmetin, byas) in ek.get("balon", []):     # konuşma balonu (karakterin başının üstünde)
+            if bi == i:
+                ust_b = (resim_ust if resimli and resim_ust is not None else yy - r)
+                _balon_ciz(img, x, int(ust_b) - 6, bmetin, byas)
     for y_ in kare.get("yunus", []):
         p_, v_, t0 = y_[0], y_[1], y_[2]
         if len(y_) > 3 and y_[3] == "araba":
@@ -2358,7 +2455,9 @@ def _ust_panel(img, kare, adlar, seri, ust) -> None:
             sal = k.get("saldiri") or [{}]
             ana = next((x.get("t") for x in sal if x.get("t") not in ("mermi", "temas", "bicak")), sal[0].get("t", ""))
             alt = ETIKET.get(ana, "")
-        dmg = f"HP {int(f.get('maxcan', 100) * GOSTER_KAT)}  ·  DMG +{int(round((f['carpan'] - 1) * 100))}%"
+        dmg = f"DMG +{int(round((f['carpan'] - 1) * 100))}%"
+        can_y = yazi(f"{int(math.ceil(max(0.0, f['can']) * GOSTER_KAT))}", 30, (255, 255, 255), 5)
+        koy(img, can_y, (bx0 + 10) if i == 0 else (bx1 - 10), by + 13, 0.85, hiza="sol" if i == 0 else "sag")
         koy(img, yazi(alt, 24, c, 4), bx0 if i == 0 else bx1, by + 48, hiza="sol" if i == 0 else "sag")
         koy(img, yazi(dmg, 22, (230, 230, 230), 4), bx0 if i == 0 else bx1, by + 78, hiza="sol" if i == 0 else "sag")
     if ust:
@@ -2647,6 +2746,28 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
                 ff.stdin.write(img.tobytes())
                 cikis_n += 1
         kirmizi = _kirmizi_kenar()
+        # konuşma balonları: önemli anlarda karakterin repliği, büyük darbede tepki (aynı karakter en sık 3.5 sn'de bir)
+        balonlar, son_b = [], {}
+        rnd_b = np.random.default_rng(len(olaylar))
+        ks_ = ks or ()
+        for t_, tur, d_, i_ in olaylar:
+            if i_ not in (0, 1) or (bitis is not None and t_ > bitis):
+                continue
+            metin = None
+            if tur in ("evre", "ulti", "hucum", "sicra", "gok", "tut", "alan_genis", "araba", "dirilis", "zirh_giy", "joker", "dua",
+                       "girdap", "son_oyun", "optik") and ks_:
+                rep_ = REPLIK.get(ks_[i_]["id"])
+                if rep_:
+                    metin = rep_[int(rnd_b.integers(0, len(rep_)))]
+            elif isinstance(d_, (int, float)) and not isinstance(d_, bool) and d_ >= 10 and tur not in ("atis", "evre"):
+                i_ = i_       # vurulan konuşur
+                metin = TEPKI[int(rnd_b.integers(0, len(TEPKI)))]
+            if metin and t_ - son_b.get(i_, -9) > 3.5:
+                son_b[i_] = t_
+                balonlar.append((t_, i_, metin))
+        if ks_:
+            balonlar.append((0.05, 0, (REPLIK.get(ks_[0]["id"]) or ["Let's go!"])[0]))
+            balonlar.append((0.9, 1, (REPLIK.get(ks_[1]["id"]) or ["Bring it on!"])[0]))
         for n, (kare, adlar, ust) in enumerate(kareler_ve_ctx):
             t = n / FPS
             if adlar != onceki_ad:   # yeni dövüş (takım maçı): izleri sıfırla
@@ -2676,7 +2797,8 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
                 except ValueError:
                     pass
             ek = {"iz": [list(q) for q in izler], "etki": [(y_, tr_, i_) for y_, tr_, i_ in yakin if tr_ in ("evre", "ulti")],
-                  "tren_yon": tren_yon, "sars": sars, "flas": flas}
+                  "tren_yon": tren_yon, "sars": sars, "flas": flas,
+                  "balon": [(bi, bm, t - bt) for bt, bi, bm in balonlar if 0 <= t - bt < 1.5]}
             img0 = _sahne(kare, adlar, seri, ust=ust, ek=ek)
             for r_ in range(int(tekrar[n])):
                 img = img0.copy()
@@ -2897,6 +3019,20 @@ def _resim_yukle(yol: str) -> np.ndarray | None:
     return im
 
 
+@lru_cache(maxsize=8)
+def _yonler(klasor: str) -> dict:
+    import json
+    try:
+        return json.loads((Path(klasor) / "yonler.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _resim_yonu(k: dict, yol: Path) -> str:
+    """Resmin baktığı yön: 'sag', 'sol' ya da 'on' (karşıya). arena_resim/yonler.json'dan; yoksa 'on' (hiç çevrilmez)."""
+    return _yonler(str(yol.parent)).get(k["id"], "on")
+
+
 def resim_var(k: dict) -> bool:
     p = _resim_yolu(k)
     return p is not None and _resim_yukle(str(p)) is not None
@@ -2931,7 +3067,7 @@ def _resim_boyutlu(yol: str, yukseklik: int, beyaz: bool) -> np.ndarray:
 
 
 def resim_karakter_ciz(img, k, x, y, r, sars=False, can=None, maxcan=100.0, poz="", yon_x=1.0, egim=0.0,
-                       sx=1.0, sy=1.0, ileri=(0.0, 0.0)) -> bool:
+                       sx=1.0, sy=1.0, ileri=(0.0, 0.0), parilti=None) -> bool:
     """Gerçek karakter resmi (örnek videolardaki gibi): hitbox dairesinin üstünde dikilen kesik görsel.
     Poz (saldırı / hasar / özel) resmi varsa onu kullanır; ayrıca rakibe döner, harekete göre eğilir, vurunca öne atılır,
     darbe yiyince geri sarsılır, duvara çarpınca ezilir. Resim yoksa False döner."""
@@ -2941,8 +3077,20 @@ def resim_karakter_ciz(img, k, x, y, r, sars=False, can=None, maxcan=100.0, poz=
         return False
     yuk = int(r * 4.3)
     spr = _resim_boyutlu(str(yol), yuk, bool(sars))
-    if yon_x < 0:
+    yonu = _resim_yonu(k, yol)
+    if (yonu == "sag" and yon_x < 0) or (yonu == "sol" and yon_x > 0):    # hep rakibine baksın
         spr = spr[:, ::-1]
+    if parilti is not None:     # özel an: karakterin çevresinde renkli parıltı
+        a_ = spr[:, :, 3]
+        pay = 14
+        spr = cv2.copyMakeBorder(spr, pay, pay, pay, pay, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0))
+        a_ = spr[:, :, 3]
+        hale = cv2.GaussianBlur(cv2.dilate((a_ > 60).astype(np.uint8) * 255, np.ones((11, 11), np.uint8)), (15, 15), 0)
+        katman = np.zeros_like(spr)
+        katman[:, :, :3] = parilti[0]
+        katman[:, :, 3] = (hale * parilti[1]).astype(np.uint8)
+        af = a_.astype(np.float32)[..., None] / 255
+        spr = np.dstack([(spr[:, :, :3] * af + katman[:, :, :3] * (1 - af)).astype(np.uint8), np.maximum(a_, katman[:, :, 3])])
     if abs(sx - 1) > 0.02 or abs(sy - 1) > 0.02:
         spr = cv2.resize(spr, (max(2, int(spr.shape[1] * sx)), max(2, int(spr.shape[0] * sy))))
     if abs(egim) > 0.5:
