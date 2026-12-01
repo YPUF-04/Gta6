@@ -41,7 +41,7 @@ def _temizle_ve_kirp(im, belden: bool, tek_parca: bool = False):
     return im
 
 
-def ekle(kid: str, kaynak: str, belden: bool = True, tek_parca: bool = False) -> Path:
+def ekle(kid: str, kaynak: str, belden: bool = True, tek_parca: bool = False, poz: str = "") -> Path:
     from .arena import kadro
     kd = kadro()
     if kid not in kd:
@@ -50,7 +50,7 @@ def ekle(kid: str, kaynak: str, belden: bool = True, tek_parca: bool = False) ->
     if kid not in kd:
         raise SystemExit(f"'{kid}' diye bir karakter yok. Liste için: python -m klipci.arena_resim_ekle --liste")
     KLASOR.mkdir(exist_ok=True)
-    hedef = KLASOR / f"{kid}.png"
+    hedef = KLASOR / f"{kid}{'_' + poz if poz else ''}.png"
     with tempfile.TemporaryDirectory() as td:
         gecici = Path(td) / "kaynak"
         if kaynak.startswith(("http://", "https://")):

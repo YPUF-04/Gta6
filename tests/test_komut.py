@@ -666,3 +666,19 @@ def test_arena_turkce_hesaplar(tmp_path, monkeypatch):
         ac.DIL = "en"
     assert ac._t("WHO WILL WIN?") == "WHO WILL WIN?"
     assert istek_bul(["kılıç vs balta olsun"], "top")[0][:2] == ("axe", "sword")
+
+
+def test_telegramdan_poz_resmi(tmp_path, monkeypatch):
+    import cv2
+    import numpy as np
+    from klipci import arena_resim_uret as aru
+    u = _app(tmp_path, monkeypatch)
+    monkeypatch.setattr(aru, "KLASOR", tmp_path / "ar")
+    import klipci.arena_resim_ekle as are
+    monkeypatch.setattr(are, "KLASOR", tmp_path / "ar")
+    im = np.full((400, 300, 3), 128, np.uint8)
+    cv2.circle(im, (150, 200), 90, (30, 60, 200), -1)
+    ok, buf = cv2.imencode(".jpg", im)
+    cevap = asyncio.run(u._foto_geldi(buf.tobytes(), "/resim bodybuilder saldiri"))
+    assert "kaydedildi" in cevap and (tmp_path / "ar" / "bodybuilder_saldiri.png").exists()
+    assert "olmalı" in asyncio.run(u._foto_geldi(buf.tobytes(), "/resim bodybuilder uçan"))

@@ -90,7 +90,7 @@ class Uygulama:
         self.bot = Bot(tg.get("bot_token", ""), tg.get("chat_id") or durum.get("chat_id", ""), self._chat_id_kaydet)
         self.bot.on_onay, self.bot.on_sil, self.bot.on_komut = self._onay, self._sil, self._komut
         self.bot.on_buton = self._buton
-        self.bot.on_foto = self._profil_kaydet
+        self.bot.on_foto = self._foto_geldi
         self.bot.on_belge = self._belge
         self._arka: set = set()
         # İkinci Telegram botu: "paylaşım kanalı" (onayladıkların, paylaşılanlar, TikTok hatırlatması, 10:00 özeti)
@@ -2030,7 +2030,7 @@ class Uygulama:
                 if not bul:
                     return "Karakterleri bulamadım. Örnek: /arena ARENA2 goku naruto"
                 cift = (bul[0][0], bul[0][1])
-            if not any(h.get("arena") for h in self._hesaplar(arena=True)):
+            if not hes and not any(h.get("arena") for h in self._hesaplar(arena=True)):
                 return ("Hiç arena hesabı bağlı değil. Önce bağla: /bagla instagram ARENA1 <anahtar> "
                         "(ARENA1 toplar EN, ARENA2 ünlüler EN, ARENA3 günlük tipler EN, ARENA4 toplar TR, ARENA5 ünlüler TR)")
             g = asyncio.create_task(self.arena_uret(hes, 1, cift))
@@ -2274,6 +2274,41 @@ class Uygulama:
         except OSError:
             pass
         os._exit(3)
+
+    POZ_ADLARI = {"": "", "normal": "", "duz": "", "düz": "", "saldiri": "saldiri", "saldırı": "saldiri",
+                  "vurus": "saldiri", "hasar": "hasar", "acı": "hasar", "aci": "hasar", "ozel": "ozel", "özel": "ozel"}
+
+    async def _foto_geldi(self, veri: bytes, aciklama: str = "") -> str:
+        """Fotoğraf + açıklama: '/profil' ya da '/resim <karakter> [poz]' (Gemini'de yaptığın poz resmi)."""
+        p = aciklama.split()
+        if p and p[0].lower() in ("/resim", "/poz"):
+            if len(p) < 2:
+                return "Örnek: fotoğrafın açıklamasına  /resim bodybuilder saldiri  yaz (poz: normal, saldiri, hasar, ozel)"
+            poz = self.POZ_ADLARI.get(p[2].lower(), None) if len(p) > 2 else ""
+            if poz is None:
+                return "Poz adı şunlardan biri olmalı: normal, saldiri, hasar, ozel"
+            import tempfile
+            from . import arena_resim_ekle
+            with tempfile.TemporaryDirectory() as td:
+                yol = Path(td) / "foto.jpg"
+                yol.write_bytes(veri)
+                try:
+                    h = await asyncio.to_thread(arena_resim_ekle.ekle, p[1], str(yol), True, False, poz)
+                except SystemExit as e:
+                    return f"❌ {e}"
+            try:   # Gemini'den gelen resimler sağa bakar (istemde öyle istiyoruz): normal pozla yön bilgisini güncelle
+                if poz:
+                    raise ValueError("poz resmi: yön, normal resimden gelir")
+                from .arena_resim_uret import KLASOR
+                yy = KLASOR / "yonler.json"
+                yonler = json.loads(yy.read_text(encoding="utf-8")) if yy.exists() else {}
+                kid = h.stem.split("_")[0] if poz else h.stem
+                yonler[kid] = "sag"
+                yy.write_text(json.dumps(yonler, ensure_ascii=False, indent=1), encoding="utf-8")
+            except (OSError, ValueError):
+                pass
+            return f"✅ {p[1]} {'(' + poz + ' pozu) ' if poz else ''}kaydedildi: {h.name}. Dövüşlerde artık bu görünecek."
+        return await self._profil_kaydet(veri)
 
     async def _profil_kaydet(self, veri: bytes) -> str:
         """Telegram'dan gelen fotoğrafı tweet tarzı videoların profil resmi yap."""
@@ -2850,7 +2885,9 @@ class Uygulama:
         from . import paylas
         await asyncio.to_thread(self._arena_resimleri_hazirla_bir_kez)
         yapilan_toplam = 0
-        for h in self._hesaplar(arena=True):
+        # hesap adı verildiyse bağlı olmasa da yapılır (deneme videosu: Telegram'a gelir, hesap bağlanınca paylaşılır)
+        kaynak = self._hesaplar(hepsi=True) if hesap else self._hesaplar(arena=True)
+        for h in kaynak:
             if not h.get("arena") or (hesap and h["ad"] != hesap.upper()):
                 continue
             seri = h["arena"]

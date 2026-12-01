@@ -47,7 +47,7 @@ class Bot:
         self.on_komut: Callable[[str], Awaitable[str]] | None = None
         # buton: data -> (kısa cevap, yeni mesaj metni | None, yeni butonlar | None)
         self.on_buton: Callable[[str], Awaitable[tuple]] | None = None
-        self.on_foto: Callable[[bytes], Awaitable[str]] | None = None
+        self.on_foto: Callable[[bytes, str], Awaitable[str]] | None = None   # (içerik, açıklama)
         self.on_belge: Callable[[bytes, str, str], Awaitable[str]] | None = None   # (içerik, dosya adı, açıklama)
         self._arka_gorevler: set = set()
 
@@ -135,16 +135,17 @@ class Bot:
             cid = str(m["chat"]["id"])
             metin = (m.get("text") or m.get("caption") or "").strip()
             if m.get("photo") and str(m["chat"]["id"]) == self.chat_id and self.on_foto:
-                if metin.lower().startswith("/profil"):
+                if metin.lower().startswith(("/profil", "/resim", "/poz")):
                     try:
                         dosya = await self._api("getFile", data={"file_id": m["photo"][-1]["file_id"]})
                         r = await self.http.get(f"https://api.telegram.org/file/bot{self.token}/{dosya['file_path']}")
                         r.raise_for_status()
-                        await self.mesaj(await self.on_foto(r.content))
+                        await self.mesaj(await self.on_foto(r.content, metin))
                     except Exception as e:  # noqa: BLE001
                         await self.mesaj(f"Fotoğraf kaydedilemedi: {e}")
                 else:
-                    await self.mesaj("Profil fotoğrafı yapmak için fotoğrafın açıklamasına /profil yaz.")
+                    await self.mesaj("Fotoğrafın açıklamasına yaz:\n/profil → tweet videolarının profil resmi\n"
+                                     "/resim karakter [poz] → arena karakter resmi (ör. /resim bodybuilder saldiri)")
                 return
             if m.get("document") and cid == self.chat_id and self.on_belge:
                 try:
