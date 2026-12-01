@@ -2893,15 +2893,27 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
         etkili = [(t_, tur, i) for t_, tur, _d, i in olaylar if tur in ("evre", "ulti", "ko", "defter", "tren", "patlama", "duvar",
                                                                        "inis", "simsek")]
         cikis_n = 0
-        if teaser:   # FRAGMAN: nakavt anı ağır çekim + yakınlaşma, "WAIT FOR THE ENDING..."
-            n0 = max(0, int((bitis - 0.45) * FPS))
+        if teaser:   # FRAGMAN: maçın EN ÇARPICI anı (sonucu belli etmeden) ağır çekim + yakınlaşma
+            OZEL_AN = {"gok": 40, "alan_genis": 40, "girdap": 35, "ulti": 30, "araba": 30, "dirilis": 30, "tut": 28,
+                       "sicra": 25, "hucum": 25, "zaman": 22, "son_oyun": 22, "yunus": 22, "evre": 18}
+            aday = []
+            for t_, tur, d_, i_ in olaylar:
+                if t_ > bitis - 1.5 or t_ < 1.0:
+                    continue
+                puan_ = OZEL_AN.get(tur, 0)
+                if isinstance(d_, (int, float)) and not isinstance(d_, bool) and tur not in ("atis", "evre"):
+                    puan_ = max(puan_, float(d_) * 2)
+                if puan_:
+                    aday.append((puan_, t_, i_ if tur in OZEL_AN else 1 - i_ if i_ in (0, 1) else -1))
+            t_an, odak = (max(aday)[1], max(aday)[2]) if aday else (bitis * 0.5, -1)
+            n0 = max(0, int((t_an - 0.25) * FPS))
             for j in range(int(teaser * FPS)):
                 n_ = min(n_sim - 1, n0 + j // 2)
                 kare_, adlar_, ust_ = kareler_ve_ctx[n_]
                 img = _sahne(kare_, adlar_, seri, ust=ust_)
-                if kurban is not None and kurban < len(kare_["f"]):
-                    img = _yakinlas(img, kare_["f"][kurban]["p"], 1.25 + 0.15 * j / (teaser * FPS))
-                koy(img, yazi("WAIT FOR THE ENDING...", 64, (60, 220, 255), 9), W / 2, AY0 + 80,
+                if odak in (0, 1) and odak < len(kare_["f"]):
+                    img = _yakinlas(img, kare_["f"][odak]["p"], 1.2 + 0.15 * j / (teaser * FPS))
+                koy(img, yazi("WHO WINS THIS?", 70, (60, 220, 255), 9), W / 2, AY0 + 80,
                     1.0 + 0.04 * math.sin(j * 0.8))
                 if j < 4:
                     img = cv2.addWeighted(img, 0.6, np.full_like(img, 255), 0.4, 0)
