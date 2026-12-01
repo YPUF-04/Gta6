@@ -216,3 +216,84 @@ def main(argv: list[str]) -> None:
 
 if __name__ == "__main__":
     main(sys.argv[1:])
+
+
+# ---------------- POZ SETİ: aynı karakterin 4 pozu TEK resimde -> yüz/kıyafet her pozda aynı ----------------
+SET_POZLAR = ["", "saldiri", "hasar", "ozel"]
+SET_TARIF = {"": "standing ready, fists up", "saldiri": "attacking with their weapon or tool toward the right",
+             "hasar": "getting hit, flinching in pain", "ozel": "using their special power, glowing"}
+# karaktere özel poz anlatımı (videolardaki gibi: sporcu protein içer, halter kaldırır...)
+SET_OZEL = {
+    "bodybuilder": {"": "flexing biceps proudly", "saldiri": "lifting a heavy barbell overhead",
+                    "hasar": "flinching in pain", "ozel": "drinking from a protein shaker bottle"},
+}
+
+
+def poz_seti_istem(k: dict, foto: bool) -> str:
+    oz = {**SET_TARIF, **SET_OZEL.get(k["id"], {})}
+    pozlar = ", ".join(f"{i + 1}) {oz[p]}" for i, p in enumerate(SET_POZLAR))
+    stil = ("realistic photo" if foto else
+            "comic book cartoon illustration, flat bright vivid colors, bold clean black outlines")
+    return (f"character sheet, the SAME {_ad(k)} shown 4 times side by side in one row, waist-up only, upper body, "
+            f"4 different poses: {pozlar}, identical face, hair and outfit in every pose, all facing right, "
+            f"{stil}, evenly spaced with gaps, not overlapping, plain flat medium gray background, no text")
+
+
+def poz_seti_bol(kaynak: Path, n: int = 4) -> list:
+    """Yan yana n pozluk resmi parçalara böl: dikey boşluklardan (arka plan sütunları) kes. -> [BGR parça]"""
+    import cv2
+    import numpy as np
+    im = cv2.imread(str(kaynak))
+    im = im[: int(im.shape[0] * 0.93)]                       # alttaki servis logosu
+    h, w = im.shape[:2]
+    kenar = np.concatenate([im[:6].reshape(-1, 3), im[-6:].reshape(-1, 3), im[:, :6].reshape(-1, 3),
+                            im[:, -6:].reshape(-1, 3)])
+    bg = np.median(kenar, 0)
+    dolu = (np.abs(im.astype(np.float32) - bg).sum(2) > 45).mean(0)     # her sütunda karakter oranı
+    dolu = np.convolve(dolu, np.ones(9) / 9, "same")
+    sinirlar = [0]
+    for j in range(1, n):
+        beklenen = int(w * j / n)
+        a, b = max(0, beklenen - w // (2 * n)), min(w, beklenen + w // (2 * n))
+        sinirlar.append(a + int(np.argmin(dolu[a:b])))
+    sinirlar.append(w)
+    return [im[:, sinirlar[i]:sinirlar[i + 1]] for i in range(n)]
+
+
+def poz_seti_uret(k: dict, yeniden: bool = False, deneme: int = 6) -> bool:
+    """Karakterin 4 poz resmini (düz, saldırı, hasar, özel) tek görselden üret, kes ve kaydet."""
+    import tempfile
+    import cv2
+    if (KLASOR / f"{k['id']}_saldiri.png").exists() and not yeniden:
+        return True
+    istem = poz_seti_istem(k, k.get("seri") == "gunluk")
+    KLASOR.mkdir(exist_ok=True)
+    for j in range(deneme):
+        url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(istem) +
+               f"?width=1600&height=640&nologo=true&seed={random.randint(1, 10 ** 6)}")
+        try:
+            r = httpx.get(url, timeout=240, follow_redirects=True)
+        except httpx.HTTPError:
+            time.sleep(15)
+            continue
+        if r.status_code != 200 or len(r.content) < 20_000:
+            time.sleep(20 if r.status_code in (402, 429, 503) else 5)
+            continue
+        with tempfile.TemporaryDirectory() as td:
+            ham = Path(td) / "set.jpg"
+            ham.write_bytes(r.content)
+            parcalar = poz_seti_bol(ham)
+            kesikler = []
+            for i, p in enumerate(parcalar):
+                pj = Path(td) / f"p{i}.png"
+                cv2.imwrite(str(pj), p)
+                hedef = Path(td) / f"k{i}.png"
+                _kes_ve_kaydet(pj, hedef, logo_kes=False)
+                kesikler.append(hedef)
+            puan = [kalite(x) for x in kesikler]
+            if min(puan) < 0.25:                 # bir poz kötü kesildi / karakter ikiye bölündü: yeniden dene
+                continue
+            for poz, x in zip(SET_POZLAR, kesikler):
+                (KLASOR / f"{k['id']}{'_' + poz if poz else ''}.png").write_bytes(x.read_bytes())
+        return True
+    return False
