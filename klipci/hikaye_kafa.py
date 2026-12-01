@@ -321,6 +321,40 @@ def _sayac_metni(hedef: str, u: float) -> str:
     return re.sub(r"[\d.]+", s, hedef, count=1)
 
 
+def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
+    """FFT ile bant geçiren süzgeç (scipy gerektirmez)."""
+    X = np.fft.rfft(x)
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    X[(f < f0) | (f > f1)] = 0
+    y = np.fft.irfft(X, len(x)).astype(np.float32)
+    return y / max(1e-6, float(np.abs(y).max()))
+
+
+def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
+    """Mekân sesi: sokakta trafik uğultusu ve geçen arabalar, barda kalabalık mırıltısı, odada hafif oda sesi + saat."""
+    rnd = np.random.default_rng(tohum)
+    t = np.arange(n) / SR
+    oda = _bant(rnd.standard_normal(n).astype(np.float32), 80, 900) * 0.010
+    if yer == "sokak":
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 40, 300) * 0.035 + oda
+        for k in np.arange(rnd.uniform(1, 4), n / SR, rnd.uniform(5, 8)):      # geçen arabalar
+            s0, uz = int(k * SR), int(2.5 * SR)
+            if s0 + uz < n:
+                araba = _bant(rnd.standard_normal(uz).astype(np.float32), 90, 1200)
+                out[s0:s0 + uz] += araba * np.sin(np.linspace(0, np.pi, uz)) ** 2 * 0.03
+        return out
+    if yer == "bar":
+        mir = _bant(rnd.standard_normal(n).astype(np.float32), 250, 1100)
+        return mir * (0.6 + 0.4 * np.sin(2 * np.pi * 0.3 * t + rnd.uniform(0, 6))) * 0.03 + oda
+    out = oda.copy()
+    if yer == "ev":                                   # tik tak
+        tik = np.exp(-np.arange(int(0.02 * SR)) / SR * 300) * 0.05
+        for k in np.arange(0.5, n / SR, 1.0):
+            s0 = int(k * SR)
+            out[s0:s0 + len(tik)] += tik[: n - s0]
+    return out
+
+
 def _ses_efekti(tur: str) -> np.ndarray:
     t = np.arange(int(0.5 * SR)) / SR
     if tur == "damga":      # tok "güm"
@@ -332,6 +366,26 @@ def _ses_efekti(tur: str) -> np.ndarray:
         k = int(0.18 * SR)
         out[k:] += tek[: len(t) - k] * 0.4
         return out.astype(np.float32)
+    if tur == "kapi":       # tak tak tak
+        out = np.zeros(int(0.9 * SR), np.float32)
+        tt = np.arange(int(0.12 * SR)) / SR
+        vur = (np.sin(2 * np.pi * 140 * tt) * 0.6 + np.random.default_rng(2).standard_normal(len(tt)) * 0.3) * np.exp(-tt * 45)
+        for k in (0.0, 0.22, 0.44):
+            s0 = int(k * SR)
+            out[s0:s0 + len(vur)] += vur
+        return out
+    if tur == "nefes":      # şaşkınlık nefesi "hıh!"
+        tt = np.arange(int(0.45 * SR)) / SR
+        g = _bant(np.random.default_rng(3).standard_normal(len(tt)).astype(np.float32), 700, 3500)
+        return (g * np.sin(np.pi * np.clip(tt / 0.45, 0, 1)) ** 0.6 * np.exp(-tt * 3) * 0.6).astype(np.float32)
+    if tur == "telefon":    # zil: iki ton, iki kez
+        out = np.zeros(int(2.2 * SR), np.float32)
+        tt = np.arange(int(0.8 * SR)) / SR
+        zil = (np.sin(2 * np.pi * 1300 * tt) + np.sin(2 * np.pi * 1650 * tt)) * (np.sin(2 * np.pi * 20 * tt) > 0) * 0.08
+        for k in (0.0, 1.2):
+            s0 = int(k * SR)
+            out[s0:s0 + len(zil)] += zil[: len(out) - s0]
+        return out
     # para sesi "çiling"
     return (sum(np.sin(2 * np.pi * f * t) for f in (1568, 2093, 2637)) * np.exp(-t * 7) * 0.12).astype(np.float32)
 
@@ -468,7 +522,22 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                     e = _ses_efekti(tur)
                     s0 = int((bas + (0.35 if tur == "damga" else 1.0)) * SR)
                     ana[s0:s0 + len(e)] += e[: max(0, n - s0)]
-        mono = ana + muzik * 0.7
+        # mekân sesi (sahne sahne, yumuşak geçişli) + sahne efekti (kapı, nefes, telefon)
+        ortam = np.zeros(n, np.float32)
+        for i, s in enumerate(b["sahneler"]):
+            s0 = int(sahne_bas[i] * SR)
+            s1 = int((sahne_bas[i + 1] if i + 1 < len(sahne_bas) else sure) * SR)
+            if s1 - s0 > SR // 4:
+                o = _ortam(s.get("yer", "sokak"), s1 - s0, i)
+                kenar = min(len(o) // 4, int(0.12 * SR))
+                o[:kenar] *= np.linspace(0, 1, kenar)
+                o[-kenar:] *= np.linspace(1, 0, kenar)
+                ortam[s0:s1] += o
+            if s.get("efekt"):
+                e = _ses_efekti(s["efekt"])
+                e0 = int((sahne_bas[i] + 0.05) * SR)
+                ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+        mono = ana + muzik * 0.7 + ortam
         mono /= max(1.0, float(np.abs(mono).max()) / 0.95)
         (td / "ses.raw").write_bytes(ses_seviyele(np.stack([mono, mono], 1)).astype(np.float32).tobytes())
         # kelimeler (altyazı + ağız)

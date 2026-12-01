@@ -179,7 +179,8 @@
      },
      "metin": "Ertesi sabah kapısı çaldı. Karşısında siyah takım elbiseli, gözlüklü bir adam duruyordu...",
      "metin_en": "The next morning, someone knocked. A man in a black suit and dark glasses was standing at his door...",
-     "duygu": "korku"
+     "duygu": "korku",
+     "efekt": "kapi"
     },
     {
      "yer": "ofis",
@@ -200,7 +201,8 @@
      },
      "metin": "Onu götürdükleri ofiste bekleyen adam... dün yüz lira verdiği yaşlı adamdı.",
      "metin_en": "The man waiting for him in the office... was the old man from yesterday.",
-     "duygu": "sinsi"
+     "duygu": "sinsi",
+     "efekt": "nefes"
     },
     {
      "yer": "ofis",

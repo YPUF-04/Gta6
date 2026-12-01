@@ -210,6 +210,87 @@ async def _bir_cumle(c: str, ses: str, yol: Path, hiz: str, perde: str, guc: str
     return []
 
 
+# ---------------- Gemini sesi (isteğe bağlı, ücretsiz anahtar: aistudio.google.com) ----------------
+# Gerçek seslendirme sanatçısı gibi, tarif edilen duyguyla okur. Anahtar yoksa / çalışmazsa Microsoft sesi kullanılır.
+GEMINI_ANAHTAR_DOSYA = Path("gemini_anahtar.txt")
+GEMINI_MODELLER = ["gemini-2.5-flash-preview-tts", "gemini-2.5-flash-tts", "gemini-2.5-pro-preview-tts"]
+GEMINI_DUYGU = {"normal": "like a gripping storyteller narrating a short drama, natural and warm",
+                "korku": "in a scared, tense, trembling voice, breathing nervously",
+                "heyecan": "excitedly, with high energy", "uzgun": "in a sad, heavy, slow voice, almost crying",
+                "sinsi": "in a sly, quiet, sinister voice", "ofke": "angrily, raising the voice",
+                "merak": "with curiosity and suspense, slowly", "sok": "in shock, stunned and surprised",
+                "fisilti": "in a soft whisper", "mutlu": "warmly and happily, smiling"}
+_GEMINI_DURUM = {"model": None, "kapali": False}
+
+
+def gemini_anahtari() -> str:
+    a = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not a:
+        try:
+            a = GEMINI_ANAHTAR_DOSYA.read_text(encoding="utf-8").strip()
+        except OSError:
+            a = ""
+    return a
+
+
+def _gemini_ses_adi(ses_ayar: dict | None) -> str:
+    a = ses_ayar or {}
+    if a.get("gemini"):
+        return a["gemini"]
+    perde = int(str(a.get("perde", "0")).rstrip("Hz").replace("+", "") or 0)
+    return "Algenib" if perde <= -10 else "Puck" if perde >= 5 else "Charon" if not a else "Orus"
+
+
+def _gemini_cumle(c: str, duygu: str, ses_ayar: dict | None) -> np.ndarray | None:
+    """Tek cümle -> 48 kHz float ses (ya da None). 429'da kısa bekleyip tekrar dener."""
+    import base64
+    import httpx
+    anahtar = gemini_anahtari()
+    if not anahtar or _GEMINI_DURUM["kapali"]:
+        return None
+    govde = {"contents": [{"parts": [{"text": f"Say {GEMINI_DUYGU.get(duygu, GEMINI_DUYGU['normal'])}: {c}"}]}],
+             "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {
+                 "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": _gemini_ses_adi(ses_ayar)}}}}}
+    modeller = [_GEMINI_DURUM["model"]] if _GEMINI_DURUM["model"] else GEMINI_MODELLER
+    for m in modeller:
+        for deneme in range(3):
+            try:
+                r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
+                               params={"key": anahtar}, json=govde, timeout=120)
+            except httpx.HTTPError:
+                continue
+            if r.status_code == 429:
+                time.sleep(20 * (deneme + 1))
+                continue
+            if r.status_code == 404:
+                break                                     # bu model yok: sıradakini dene
+            if r.status_code != 200:
+                log.warning("Gemini sesi olmadı (%s): %s", r.status_code, r.text[:200])
+                break
+            try:
+                veri = base64.b64decode(r.json()["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
+            except (KeyError, IndexError, ValueError):
+                break
+            _GEMINI_DURUM["model"] = m
+            ham = subprocess.run([arac("ffmpeg"), "-v", "error", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "-",
+                                  "-f", "f32le", "-ar", str(SR), "-ac", "1", "-"], input=veri, capture_output=True,
+                                 timeout=60, creationflags=_PENCERESIZ).stdout
+            return np.frombuffer(ham, np.float32).copy()
+    _GEMINI_DURUM["kapali"] = True            # bu çalıştırmada bir daha deneme, Microsoft sesiyle devam
+    log.warning("Gemini sesi kullanılamadı, Microsoft sesine geçildi")
+    return None
+
+
+def _tahmini_kelimeler(c: str, sure: float) -> list[tuple[float, float, str]]:
+    """Gemini kelime zamanı vermez: kelimeleri uzunluklarına göre süreye dağıt (altyazı / ağız için yeterli)."""
+    kel = c.split()
+    if not kel:
+        return []
+    agirlik = np.array([len(re.sub(r"\W", "", k)) + 2 for k in kel], float)
+    sinir = np.concatenate([[0], np.cumsum(agirlik) / agirlik.sum() * sure])
+    return [(float(sinir[i]), float(sinir[i + 1]) - 0.03, k.strip(".,!?…:;\"'")) for i, k in enumerate(kel)]
+
+
 def seslendir(metin: str, ses: str, td: Path, ad: str, duygu: str = "normal",
               ses_ayar: dict | None = None) -> tuple[np.ndarray, list[tuple[float, float, str]]]:
     """Cümle cümle, doğal duraklarla, duyguya göre okunmuş ve işlenmiş ses + kelime zamanları.
@@ -228,10 +309,15 @@ def seslendir(metin: str, ses: str, td: Path, ad: str, duygu: str = "normal",
             hz += 4
         if len(cumleler) > 1 and j == len(cumleler) - 1:
             hz -= 6                       # son cümle: yavaş, vurgulu
-        yol = td / f"{ad}_{j}.mp3"
-        kel = asyncio.run(_bir_cumle(c, ses, yol, f"{hz:+d}%", f"{pr:+d}Hz", f"{gc:+d}%"))
-        x, kirp = _sessizligi_kirp(_mp3_oku(yol))
-        kelimeler += [(t + kb - kirp, t + ke - kirp, k) for kb, ke, k in kel]
+        g = _gemini_cumle(c, duygu, ses_ayar) if gemini_anahtari() else None
+        if g is not None and len(g) > SR // 5:
+            x, _k = _sessizligi_kirp(g)
+            kelimeler += [(t + kb, t + ke, k) for kb, ke, k in _tahmini_kelimeler(c, len(x) / SR)]
+        else:
+            yol = td / f"{ad}_{j}.mp3"
+            kel = asyncio.run(_bir_cumle(c, ses, yol, f"{hz:+d}%", f"{pr:+d}Hz", f"{gc:+d}%"))
+            x, kirp = _sessizligi_kirp(_mp3_oku(yol))
+            kelimeler += [(t + kb - kirp, t + ke - kirp, k) for kb, ke, k in kel]
         parcalar.append(x)
         es = 0.42 if c.endswith(("...", "…")) else 0.26 if j < len(cumleler) - 1 else 0.0
         if es:

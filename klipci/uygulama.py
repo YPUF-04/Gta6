@@ -2080,6 +2080,14 @@ class Uygulama:
             adlar = list({iz.kanal.gorunen or iz.kanal.ad for iz in self.izleyiciler.values()})
             adlar += [planmod.yayinci_adi(x.name) for x in (self.klasor / "bekleyen").glob("*")][:50]
             return self.trend.ozet(list(dict.fromkeys(adlar)))
+        if komut in ("/sesanahtar",):   # ücretsiz Gemini anahtarı: hikaye seslendirmesi duygulu, oyuncu gibi
+            from .hikaye import GEMINI_ANAHTAR_DOSYA
+            a = arg.strip().strip('"\'<>`')
+            if len(a) < 20:
+                return ("Daha canlı seslendirme için ücretsiz Gemini anahtarı: aistudio.google.com → 'Get API key' → "
+                        "'Create API key' → kopyala → buraya yaz:  /sesanahtar anahtar")
+            GEMINI_ANAHTAR_DOSYA.write_text(a, encoding="utf-8")
+            return "✅ Ses anahtarı kaydedildi. Hikayeler artık Gemini sesiyle (duygulu) okunacak; olmazsa eski ses devreye girer."
         if komut in ("/gorselanahtar", "/görselanahtar"):   # ücretsiz Pollinations anahtarı (görsel üretimi için)
             from .arena_resim_uret import ANAHTAR_DOSYA
             a = arg.strip().strip('"\'<>`')

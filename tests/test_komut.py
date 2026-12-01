@@ -734,3 +734,31 @@ def test_seslendirme_isleme():
     assert len(y) >= len(x) * 0.9 and np.isfinite(y).all()
     z, kirp = hikaye._sessizligi_kirp(np.concatenate([np.zeros(24000, np.float32), x]))
     assert 0.4 < kirp < 0.5
+
+
+def test_gemini_sesi_ve_yedek(tmp_path, monkeypatch):
+    import base64
+    import httpx
+    import numpy as np
+    from klipci import hikaye
+    pcm = (np.sin(np.arange(24000) / 24000 * 2 * np.pi * 200) * 8000).astype(np.int16).tobytes()
+    istekler = []
+
+    def sahte_post(url, params=None, json=None, timeout=None):
+        istekler.append((url, json["contents"][0]["parts"][0]["text"]))
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"inlineData": {
+            "data": base64.b64encode(pcm).decode()}}]}}]})
+    monkeypatch.setattr(httpx, "post", sahte_post)
+    monkeypatch.setenv("GEMINI_API_KEY", "x" * 30)
+    hikaye._GEMINI_DURUM.update(model=None, kapali=False)
+    x = hikaye._gemini_cumle("Kapı çaldı.", "korku", None)
+    assert x is not None and 40000 < len(x) < 56000 and "scared" in istekler[0][1]
+    kel = hikaye._tahmini_kelimeler("Kapı yavaşça çaldı.", 2.0)
+    assert [k for _, _, k in kel] == ["Kapı", "yavaşça", "çaldı"] and kel[-1][1] <= 2.0
+
+    def hata(*a, **k):
+        return httpx.Response(403, json={"error": "yok"})
+    monkeypatch.setattr(httpx, "post", hata)
+    hikaye._GEMINI_DURUM.update(model=None, kapali=False)
+    assert hikaye._gemini_cumle("Merhaba.", "normal", None) is None and hikaye._GEMINI_DURUM["kapali"]
+    hikaye._GEMINI_DURUM.update(model=None, kapali=False)
