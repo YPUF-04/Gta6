@@ -2306,7 +2306,8 @@ def _ust_panel(img, kare, adlar, seri, ust) -> None:
     f0, f1 = kare["f"]
     c0, c1 = tuple(int(v) for v in f0["k"]["renk"]), tuple(int(v) for v in f1["k"]["renk"])
     y = 300 if ust else 250
-    baslik_a, baslik_b = yazi(adlar[0], 64, _acik(c0, 0.25), 7), yazi(adlar[1], 64, _acik(c1, 0.25), 7)
+    baslik_a = yazi(adlar[0], 64, (255, 255, 255), 8, _koyu(c0, 0.45))
+    baslik_b = yazi(adlar[1], 64, (255, 255, 255), 8, _koyu(c1, 0.45))
     vs = yazi("vs", 44, (255, 255, 255), 6)
     toplam = baslik_a.shape[1] + vs.shape[1] + baslik_b.shape[1] + 40
     olcek = min(1.0, (W - 60) / toplam)
@@ -2916,7 +2917,7 @@ def resim_karakter_ciz(img, k, x, y, r, sars=False, can=None, maxcan=100.0, poz=
     yol = _resim_yolu(k, poz)
     if yol is None or _resim_yukle(str(yol)) is None:
         return False
-    yuk = int(r * 3.4)
+    yuk = int(r * 4.3)
     spr = _resim_boyutlu(str(yol), yuk, bool(sars))
     if yon_x < 0:
         spr = spr[:, ::-1]
