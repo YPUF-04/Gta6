@@ -2087,7 +2087,7 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
             cv2.line(img, (x, y), (int(hp[0]), int(hp[1])), (200, 200, 240), 5, LA)
             hk = {"id": "harleyquinn", "ad": "HARLEY QUINN", "renk": (180, 80, 230),
                   "gor": {"ten": 0, "sac": (60, 200, 240), "sac_tip": "orgu", "agiz": "sirit"}}
-            if not resim_karakter_ciz(img, hk, int(hp[0]), int(hp[1]), int(r * 0.7)):
+            if not resim_karakter_ciz(img, hk, int(hp[0]), int(hp[1]), int(r * 1.0), yon_x=x - hp[0]):
                 karakter_ciz(img, hk, int(hp[0]), int(hp[1]), int(r * 0.7))
         if f.get("gokte", 0) > 0:    # göğe uçtu: yerinde yukarı ışık izi, iniş yerinde hedef işareti
             if f["gokte"] > 0.75:
@@ -2191,11 +2191,13 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
         hop = abs(math.sin(t * 9 + i)) * 8 if f.get("kos", 0) > 0 or float(np.linalg.norm(f["v"])) > 0.5 else 0
         # aksiyon anları farklı görünsün: atışta öne eğilip fırlatır, özel yetenekte parlar, kutu çevirirken zıplar
         parilti = None
-        yas_at = t - f.get("atis_t", -9)
+        yas_at = min(t - f.get("atis_t", -9), t - f.get("yumruk_t", -9) if t - f.get("yumruk_t", -9) >= 0 else 9)
+        vurus_u = 0.0
         if 0 <= yas_at < 0.3 and o_ is not None:
             u_ = math.sin(math.pi * yas_at / 0.3)
+            vurus_u = u_
             yon_s = 1 if hedef_x >= 0 else -1
-            egim += -yon_s * 22 * u_                     # rakibe doğru öne eğil
+            egim += -yon_s * 26 * u_                     # rakibe doğru öne eğil
             yv = np.array(o_["p"], float) - np.array([x, yy], float)
             yv = yv / max(1e-6, float(np.linalg.norm(yv)))
             ileri = (ileri[0] + yv[0] * 26 * u_, ileri[1] + yv[1] * 26 * u_)
@@ -2211,8 +2213,23 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
             hop += abs(math.sin(t * 14)) * 22
             egim += math.sin(t * 20) * 7
             parilti = ((60, 220, 120), 0.6)
+        if vurus_u > 0.05 and resim_var(k) and o_ is not None:      # vuruş: arkada hız izi bırakan silik kopyalar
+            yv = np.array(o_["p"], float) - np.array([x, yy], float)
+            yv = yv / max(1e-6, float(np.linalg.norm(yv)))
+            for j, a_ in ((2, 0.18), (1, 0.32)):
+                kopya = img.copy()
+                resim_karakter_ciz(kopya, k, x - int(yv[0] * 34 * j), yy - int(hop) - int(yv[1] * 34 * j), r, False,
+                                   yon_x=hedef_x, egim=egim * 0.6, sx=sx * 1.1, sy=sy * 0.95)
+                img = cv2.addWeighted(kopya, a_ * vurus_u, img, 1 - a_ * vurus_u, 0)
+            for j in range(5):       # hız çizgileri
+                ofs = (j - 2) * r * 0.35
+                dk = np.array([-yv[1], yv[0]])
+                a0 = np.array([x, yy], float) - yv * r * (1.6 + 0.3 * j) + dk * ofs
+                a1 = a0 - yv * r * 0.9 * vurus_u
+                cv2.line(img, tuple(a0.astype(int)), tuple(a1.astype(int)), (255, 255, 255), 3, LA)
         resimli = resim_karakter_ciz(img, k, x, yy - int(hop), r, f["sars"] > 0.12, poz=poz, yon_x=hedef_x, egim=egim,
-                                     sx=sx * (1 - nefes * 0.5) * pop, sy=sy * (1 + nefes) * pop, ileri=ileri, parilti=parilti)
+                                     sx=sx * (1 - nefes * 0.5) * pop * (1 + 0.22 * vurus_u),
+                                     sy=sy * (1 + nefes) * pop * (1 - 0.08 * vurus_u), ileri=ileri, parilti=parilti)
         resim_ust = _SON_UST if resimli else None
         if not resimli:
             _dovuscu_ciz(img, k, x, yy, r, f["evre"], goz_kapali, bakis, f["sars"] > 0,
@@ -2689,7 +2706,7 @@ YETENEK_OZEL = {
     "spartan": {"hucum": "THIS IS SPARTA"}, "doombook": {"defter": "DEATH NOTE"}, "timekeeper": {"zaman": "TIME STOP"},
     "dio": {"zaman": "ZA WARUDO"}, "jotaro": {"zaman": "STAR PLATINUM: THE WORLD"},
 }
-SPIKER_SES = "en-US-ChristopherNeural"      # derin, dramatik spiker sesi
+SPIKER_SES = "en-US-AndrewMultilingualNeural"      # doğal, sıcak spiker sesi (abartısız)
 
 
 async def _spiker_tts(metin: str, yol: Path) -> bool:
@@ -2698,9 +2715,9 @@ async def _spiker_tts(metin: str, yol: Path) -> bool:
         import os
         import edge_tts
         vekil = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or None
-        heyecan = metin.endswith("!") or metin.isupper()
-        await edge_tts.Communicate(metin, SPIKER_SES, rate="+12%" if heyecan else "+4%", pitch="-4Hz",
-                                   volume="+15%" if heyecan else "+0%", proxy=vekil).save(str(yol))
+        heyecan = metin.endswith("!")
+        await edge_tts.Communicate(metin, SPIKER_SES, rate="+8%" if heyecan else "+2%", pitch="+0Hz",
+                                   volume="+10%" if heyecan else "+0%", proxy=vekil).save(str(yol))
         return yol.exists() and yol.stat().st_size > 1000
     except Exception as e:  # noqa: BLE001
         log.warning("spiker seslendirmesi yapılamadı: %r", e)
@@ -2749,7 +2766,7 @@ def _spiker_plani(olaylar, adlar, ks, bitis, kazanan_ad) -> list[tuple[float, st
             cumle = "Thrown into the wall!"
         elif tur == "yalvar":
             cumle = "He is begging for mercy!"
-        if cumle and (not satirlar or t - satirlar[-1][0] > 2.4):
+        if cumle and (not satirlar or t - satirlar[-1][0] > 4.0):
             satirlar.append((t + 0.1, cumle))
     satirlar.append((bitis + 0.25, f"K.O.! {kazanan_ad.title()} wins!"))
     satirlar.append((bitis + 2.4, "Who should fight next? Comment below!"))

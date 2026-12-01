@@ -181,7 +181,7 @@ def _kes_ve_kaydet(kaynak: Path, hedef: Path, logo_kes: bool = True) -> None:
     kenar_px = np.concatenate([kucuk[0], kucuk[:, 0], kucuk[:, -1]])
     arka_renk = np.median(kenar_px, axis=0)
     uzak = np.linalg.norm(kucuk.astype(np.float32) - arka_renk, axis=2)
-    beyazimsi = ((uzak < 55) & (on > 0)).astype(np.uint8)
+    beyazimsi = ((uzak < 30) & (on > 0)).astype(np.uint8)
     n2, et2, _st2, _ = cv2.connectedComponentsWithStats(beyazimsi, 8)
     dis = cv2.dilate((on == 0).astype(np.uint8), np.ones((3, 3), np.uint8))
     for j in range(1, n2):

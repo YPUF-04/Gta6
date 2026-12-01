@@ -72,7 +72,79 @@ def ekle(kid: str, kaynak: str, belden: bool = True, tek_parca: bool = False) ->
     return hedef
 
 
+# Resmi (oyun / film tanıtım) görselleri: kaynak adresi, tam boysa belden kesilsin mi, resmin baktığı yön
+_R = "https://static.wikia.nocookie.net/marvel-rivals/images/"
+_J = "https://static.wikia.nocookie.net/jforce/images/"
+_M = "https://static.wikia.nocookie.net/multiversus/images/"
+RESMI = {
+    "spiderman": (_R + "7/7a/Spider-Man_Default_Costume_LoC_Icon.png/revision/latest", False, "sag"),
+    "venom": (_R + "6/61/Venom_Default_Costume_LoC_Icon.png/revision/latest", False, "sol"),
+    "ironman": (_R + "c/c2/Iron_Man_Default_Costume_LoC_Icon.png/revision/latest", False, "sag"),
+    "captainamerica": (_R + "5/5f/Captain_America_Default_Costume_LoC_Icon.png/revision/latest", False, "sol"),
+    "loki": (_R + "7/75/Loki_Default_Costume_LoC_Icon.png/revision/latest", False, "on"),
+    "wolverine": (_R + "f/f8/Wolverine_Default_Costume_LoC_Icon.png/revision/latest", False, "sol"),
+    "deadpool": (_R + "3/33/Deadpool_Default_Costume_LoC_Icon.png/revision/latest", False, "sag"),
+    "drstrange": (_R + "0/07/Doctor_Strange_Default_Costume_LoC_Icon.png/revision/latest", False, "sol"),
+    "blackpanther": (_R + "4/48/Black_Panther_Default_Costume_LoC_Icon.png/revision/latest", False, "sol"),
+    "groot": (_R + "0/0a/Groot_Default_Costume_LoC_Icon.png/revision/latest", False, "sol"),
+    "hawkeye": (_R + "c/c7/Hawkeye_Default_Costume_LoC_Icon.png/revision/latest", False, "sol"),
+    "blackwidow": (_R + "4/4f/Black_Widow_Default_Costume_LoC_Icon.png/revision/latest", False, "sol"),
+    "scarletwitch": (_R + "e/ef/Scarlet_Witch_Default_Costume_LoC_Icon.png/revision/latest", False, "sag"),
+    "cyclops": (_R + "4/4a/Cyclops_Default_Costume_LoC_Icon.png/revision/latest", False, "sol"),
+    "hulk": ("https://static.wikia.nocookie.net/vsdebating/images/a/a0/Hulk_MCU.png/revision/latest", True, "on"),
+    "thunderhammer": ("https://static.wikia.nocookie.net/one-minute-meelee-fanon/images/0/0f/Thor_Avengers_Alliance_2_Render.png/revision/latest", True, "on"),
+    "thanos": ("https://static.wikia.nocookie.net/marvelcinematicuniverse/images/2/27/Thanos_Infobox.png/revision/latest", True, "sag"),
+    "goku": (_J + "a/aa/Goku3.png/revision/latest", True, "sol"),
+    "vegeta": (_J + "7/7a/Vegeta1.png/revision/latest", True, "on"),
+    "naruto": (_J + "e/ea/Naruto.png/revision/latest", True, "on"),
+    "sasuke": (_J + "f/ff/Sasuke.png/revision/latest", True, "sag"),
+    "kakashi": (_J + "4/4b/Kakashi.png/revision/latest", True, "sol"),
+    "gaara": (_J + "7/7f/Gaara.png/revision/latest", True, "sol"),
+    "luffy": (_J + "3/3d/Luffy.png/revision/latest", True, "on"),
+    "ichigo": (_J + "3/3e/Ichigo.png/revision/latest", True, "sol"),
+    "deku": (_J + "9/92/Deku.png/revision/latest", True, "on"),
+    "killua": (_J + "9/95/Killua.png/revision/latest", True, "sol"),
+    "frieza": (_J + "0/0f/Freiza1.png/revision/latest", True, "sag"),
+    "doombook": (_J + "a/a6/Light.png/revision/latest", True, "on"),
+    "batman": (_M + "e/e3/Batman_Portrait_Full.png/revision/latest", True, "on"),
+    "superman": (_M + "a/ac/Superman_Portrait_Full.png/revision/latest", True, "on"),
+    "joker": (_M + "7/78/Joker3D.png/revision/latest", True, "sag"),
+    "harleyquinn": (_M + "4/48/Harley_Quinn_Portrait_Full.png/revision/latest", True, "sag"),
+    "wonderwoman": (_M + "0/00/Wonder_Woman_Portrait_Full.png/revision/latest", True, "on"),
+    "gojo": ("https://static.wikia.nocookie.net/jujutsu-kaisen/images/e/ef/Satoru_Gojo_%28Anime_2%29.png/revision/latest", True, "on"),
+    "tanjiro": ("https://static.wikia.nocookie.net/kimetsu-no-yaiba/images/0/0d/Infinity_Castle_Tanjiro_Full_Body_%28Anime%29.png/revision/latest", True, "sag"),
+    "levi": ("https://static.wikia.nocookie.net/p__/images/c/c3/LeviAckerman854FullBodyAnime.png/revision/latest?path-prefix=protagonist", True, "sag"),
+}
+
+
+def resmi_indir(yeniden: bool = False) -> int:
+    """Listedeki resmi görselleri indirir (yoksa), yön bilgisini arena_resim/yonler.json'a yazar."""
+    import json
+    KLASOR.mkdir(exist_ok=True)
+    yon_yol = KLASOR / "yonler.json"
+    try:
+        yonler = json.loads(yon_yol.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        yonler = {}
+    n = 0
+    for kid, (url, belden, yon) in RESMI.items():
+        yonler[kid] = yon
+        if (KLASOR / f"{kid}.png").exists() and not yeniden and kid in yonler and yonler.get(f"_kaynak_{kid}") == url:
+            continue
+        try:
+            ekle(kid, url, belden=belden)
+            yonler[f"_kaynak_{kid}"] = url
+            n += 1
+        except BaseException as e:  # noqa: BLE001
+            print(f"  {kid}: indirilemedi ({e!r})")
+    yon_yol.write_text(json.dumps(yonler, ensure_ascii=False, indent=1), encoding="utf-8")
+    return n
+
+
 def main(argv: list[str]) -> None:
+    if argv and argv[0] == "--resmi":
+        print(f"{resmi_indir('--yeniden' in argv)} resmi görsel indirildi.")
+        return
     if not argv or argv[0] == "--liste":
         from .arena import kadro
         for i, k in kadro().items():

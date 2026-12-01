@@ -44,7 +44,7 @@ YENI_KALITE = "720p,720p60,best"
 # kapatılıp açılabilen otomatik video türleri (yayın klipleri hariç)
 URETIM_TURLERI = {"merge": "MERGE (birleşen toplar)", "sekme": "SEKME / BOUNCE (top)", "sarkac": "SARKAÇ",
                   "meme": "Meme videoları", "duello": "'1 mi 2 mi?' etkileşimli video",
-                  "derleme": "Haftanın en iyi 5 anı (pazar)"}
+                  "derleme": "Haftanın en iyi 5 anı (pazar)", "arena": "Arena dövüş videoları (ARENA1/2/3 hesapları)"}
 
 
 @dataclass
@@ -249,9 +249,14 @@ class Uygulama:
         return {str(y).strip().lower().lstrip("@") for y in list(kn) + (self._durum_oku().get("yasakli") or [])}
 
     # ---------- hesaplar (TR / EN) ----------
-    def _hesaplar(self, hepsi: bool = False) -> list[dict]:
+    ARENA_HESAP = {"ARENA1": "top", "ARENA2": "ozel", "ARENA3": "gunluk"}   # arena serileri: ayrı hesaplar (İngilizce)
+
+    def _hesaplar(self, hepsi: bool = False, arena: bool = False) -> list[dict]:
+        """GTA hesapları (TR/EN). arena=True: bağlanmış arena hesapları da; hepsi=True: kapalılar ve arena dahil hepsi.
+        Arena hesapları GTA klibi ALMAZ; sadece kendi serisinin dövüş videolarını paylaşır."""
         tanim: dict[str, dict] = {}
-        for h in (self.cfg.get("hesaplar") or []) + [{"ad": "TR", "dil": "tr"}, {"ad": "EN", "dil": "en"}]:
+        for h in ((self.cfg.get("hesaplar") or []) + [{"ad": "TR", "dil": "tr"}, {"ad": "EN", "dil": "en"}]
+                  + [{"ad": a, "dil": "en", "arena": seri} for a, seri in self.ARENA_HESAP.items()]):
             ad = str(h.get("ad", "")).upper()
             if ad and ad not in tanim:
                 tanim[ad] = {"ad": ad, "dil": h.get("dil", "tr" if ad == "TR" else "en"), "imza": h.get("imza", ""),
@@ -260,13 +265,19 @@ class Uygulama:
                              or str(h.get("instagram_token") or "").strip(),
                              "youtube": bool(h.get("youtube", True)),
                              "facebook_token": str((self._durum_oku().get("fb_token") or {}).get(ad, "")),
-                             "threads_token": str((self._durum_oku().get("th_token") or {}).get(ad, ""))}
+                             "threads_token": str((self._durum_oku().get("th_token") or {}).get(ad, "")),
+                             "arena": h.get("arena") or self.ARENA_HESAP.get(ad, "")}
         d = self._durum_oku()
         kapali = set(d.get("hesap_kapali") or [])
         imza = d.get("imza") or {}
         out = []
         for ad, h in tanim.items():
             h["imza"] = imza.get(ad, imza.get("*", h["imza"]))
+            if h["arena"] and not hepsi:
+                bagli = (h["instagram_token"] or h["facebook_token"] or h["threads_token"]
+                         or (self.kok / "youtube" / f"{ad}.json").exists())
+                if not (arena and bagli):
+                    continue
             if hepsi or ad not in kapali:
                 out.append(h)
         return out
@@ -1802,6 +1813,7 @@ class Uygulama:
         "/guncelle — yeni sürüm varsa indirip kur\n"
         "/duraklat — kliplemeyi durdur\n"
         "/devam — tekrar başlat\n"
+        "/arena [ARENA1|ARENA2|ARENA3] [karakter karakter] — arena dövüş videosu yap\n"
         "/resim <karakter> <link> — arena karakterine resim ekle\n"
         "/info — bu liste")
 
@@ -1973,6 +1985,23 @@ class Uygulama:
         if komut in ("/performans", "/izlenme"):
             await asyncio.to_thread(self.performans.guncelle, self._istatistik_cek)
             return self.performans.rapor()
+        if komut in ("/arena",):    # /arena  ·  /arena ARENA2  ·  /arena ARENA2 goku naruto
+            p2 = arg.split()
+            hes = p2[0].upper() if p2 and p2[0].upper() in self.ARENA_HESAP else ""
+            cift = None
+            if hes and len(p2) >= 3:
+                from .arena import istek_bul
+                bul = istek_bul([" ".join(p2[1:]).replace(",", " ")], self.ARENA_HESAP[hes])
+                if not bul:
+                    return "Karakterleri bulamadım. Örnek: /arena ARENA2 goku naruto"
+                cift = (bul[0][0], bul[0][1])
+            if not any(h.get("arena") for h in self._hesaplar(arena=True)):
+                return ("Hiç arena hesabı bağlı değil. Önce bağla: /bagla instagram ARENA1 <anahtar> "
+                        "(ARENA1 toplar, ARENA2 ünlüler, ARENA3 meslekler)")
+            g = asyncio.create_task(self.arena_uret(hes, 1, cift))
+            self._arka.add(g)
+            g.add_done_callback(self._arka.discard)
+            return "⚔️ Arena videosu hazırlanıyor (1-3 dk)... Bitince buraya gelecek."
         if komut in ("/resim", "/arenaresim"):   # arena karakterine resim ekle: /resim hulk https://...
             p2 = arg.split()
             if len(p2) < 2:
@@ -2331,7 +2360,8 @@ class Uygulama:
             d = self._durum_oku()
             kapali = set(d.get("hesap_kapali") or [])
             kapali ^= {kalan}
-            if len(kapali) >= len(self._hesaplar(hepsi=True)):
+            if len(kapali & {h["ad"] for h in self._hesaplar(hepsi=True) if not h["arena"]}) >= \
+                    len([h for h in self._hesaplar(hepsi=True) if not h["arena"]]):
                 return ("En az bir hesap açık kalmalı", None, None)
             d["hesap_kapali"] = sorted(kapali)
             self._durum_yaz(d)
@@ -2395,7 +2425,7 @@ class Uygulama:
         while True:
             try:
                 simdi = zaman.now()
-                hesaplar = [h["ad"] for h in self._hesaplar()]
+                hesaplar = [h["ad"] for h in self._hesaplar(arena=True)]
                 adet = self._gunluk()
                 self.plan.plan_yap(simdi.date(), hesaplar, adet, simdi, self._aralik(), self._tam_otomatik(),
                                    self._sabit_saatler())
@@ -2476,6 +2506,17 @@ class Uygulama:
                         await self.duello_uret()
                     except Exception:  # noqa: BLE001
                         log.exception("düello hatası")
+                if (self._uretim_acik("arena") and simdi.hour >= int(self.cfg.get("arena_saati", 9))
+                        and self._durum_oku().get("son_arena_gun") != simdi.date().isoformat()
+                        and any(h.get("arena") for h in self._hesaplar(arena=True))):
+                    d = self._durum_oku()
+                    d["son_arena_gun"] = simdi.date().isoformat()
+                    self._durum_yaz(d)
+                    try:
+                        n = await self.arena_uret()
+                        log.info("⚔️ günün arena videoları hazır: %d", n)
+                    except Exception:  # noqa: BLE001
+                        log.exception("arena hatası")
                 hafta = simdi.strftime("%G-%V")
                 if (simdi.weekday() == int(self.cfg.get("derleme_gunu", 6)) and simdi.hour >= int(self.cfg.get("derleme_saati", 16))
                         and self._uretim_acik("derleme") and self._durum_oku().get("son_derleme") != hafta):
@@ -2701,6 +2742,151 @@ class Uygulama:
             self._durum_yaz(d)
         return yapilan
 
+    # ---------- ARENA (ayrı hesaplar: ARENA1 toplar, ARENA2 ünlüler, ARENA3 meslekler) ----------
+    ARENA_ETIKET = {"top": "#weaponballs #ballbattle #satisfying #simulation",
+                    "ozel": "#anime #marvel #dc #battle #whowouldwin #simulation",
+                    "gunluk": "#funny #battle #meme #whowouldwin #simulation"}
+
+    def _arena_resimleri_hazirla(self) -> None:
+        """Resmi görselleri indir (hızlı); ünlü serisinde resmi olmayanları yapay zekâyla üretmeyi ayrı bir iş parçacığında
+        başlat (yavaş; videoları bekletmez)."""
+        from . import arena_resim_ekle
+        import threading
+        try:
+            n = arena_resim_ekle.resmi_indir()
+            if n:
+                log.info("🖼️ arena: %d resmi görsel indirildi", n)
+        except Exception as e:  # noqa: BLE001
+            log.warning("arena resmi görselleri indirilemedi: %r", e)
+        if not getattr(self, "_arena_ai_calisiyor", False):
+            self._arena_ai_calisiyor = True
+            threading.Thread(target=self._arena_ai_resimleri, daemon=True).start()
+
+    def _arena_ai_resimleri(self) -> None:
+        from . import arena_resim_uret
+        from .arena import kadro
+        try:
+            self._arena_ai_uret(arena_resim_uret, kadro)
+        finally:
+            self._arena_ai_calisiyor = False
+
+    def _arena_ai_uret(self, arena_resim_uret, kadro) -> None:
+        for kid, k in kadro("ozel").items():
+            if not (arena_resim_uret.KLASOR / f"{kid}.png").exists():
+                try:
+                    arena_resim_uret.uret_en_iyi(k, 2)
+                except Exception as e:  # noqa: BLE001
+                    log.debug("arena resmi üretilemedi (%s): %r", kid, e)
+
+    def _arena_eslesme(self, h: dict, istekler: list, yapilan: set, rnd: random.Random) -> tuple[str, str, bool]:
+        from .arena import kadro
+        from .arena_ciz import resim_var
+        for a, b, _n in istekler:
+            if (a, b) not in yapilan:
+                return a, b, True
+        kd = kadro(h["arena"])
+        ids = list(kd)
+        if h["arena"] == "ozel":       # önce gerçek resmi olan (tanınan) karakterler
+            resimli = [i for i in ids if resim_var(kd[i])]
+            if len(resimli) >= 8:
+                ids = resimli
+        for _ in range(60):
+            a, b = sorted(rnd.sample(ids, 2))
+            if (a, b) not in yapilan:
+                return a, b, False
+        a, b = sorted(rnd.sample(ids, 2))
+        return a, b, False
+
+    async def arena_uret(self, hesap: str = "", adet: int = 0, cift: tuple[str, str] | None = None) -> int:
+        """Arena hesapları için dövüş videoları: önce yorumlarda istenen eşleşmeler ("goku vs naruto"), yoksa yeni ve
+        ilginç eşleşmeler. Meslek serisinde her 3 videodan biri 3'e 3 takım maçı."""
+        from . import arena as ar
+        from . import arena_ciz as ac
+        from . import paylas
+        await asyncio.to_thread(self._arena_resimleri_hazirla_bir_kez)
+        yapilan_toplam = 0
+        for h in self._hesaplar(arena=True):
+            if not h.get("arena") or (hesap and h["ad"] != hesap.upper()):
+                continue
+            seri = h["arena"]
+            d = self._durum_oku()
+            son = (d.get("arena_son") or {}).get(h["ad"], [])
+            yapilan = {tuple(x) for x in (d.get("arena_yapilan") or {}).get(h["ad"], [])}
+            yorumlar: list[str] = []
+            try:
+                yt = paylas.YouTube(self._yt_istemci(h["ad"]), self.kok / "youtube" / f"{h['ad']}.json")
+                if yt.bagli_mi():
+                    kayit = self.performans._oku()
+                    for hid in son[-6:]:
+                        vid = ((kayit.get(hid) or {}).get("kimlik") or {}).get("youtube")
+                        if vid:
+                            yorumlar += await asyncio.to_thread(lambda v=vid: [str(x) for x in yt.yorumlar(str(v), 100)])
+            except Exception as e:  # noqa: BLE001
+                log.debug("arena yorumları okunamadı: %r", e)
+            istekler = ar.istek_bul(yorumlar, seri) if yorumlar else []
+            rnd = random.Random()
+            for j in range(adet or int(self.cfg.get("arena_gunluk", 3))):
+                d = self._durum_oku()
+                bolum = int((d.get("arena_bolum") or {}).get(h["ad"], 0)) + 1
+                hid = f"{zaman.now().strftime('%Y%m%d_%H%M%S')}_arena_{h['ad']}_{j}"
+                klasor = self.klasor / "bekleyen" / hid
+                klasor.mkdir(parents=True, exist_ok=True)
+                mp4 = klasor / f"{hid}.mp4"
+                istekli = False
+                try:
+                    if seri == "gunluk" and bolum % 3 == 0 and not cift:
+                        from .arena_kadro import TAKIM_AD
+                        kd = ar.kadro("gunluk")
+                        takimlar = list(TAKIM_AD)
+                        ta, tb = rnd.sample(takimlar, 2)
+                        uyeler = lambda t_: rnd.sample([i for i, k in kd.items() if k.get("takim") == t_], 3)
+                        sonuc = await asyncio.to_thread(ac.takim_video, mp4, uyeler(ta), uyeler(tb), TAKIM_AD[ta],
+                                                        TAKIM_AD[tb], rnd.randrange(10 ** 6), bolum)
+                        a_ad, b_ad = TAKIM_AD[ta], TAKIM_AD[tb]
+                        cift_k = (ta, tb)
+                    else:
+                        a, b, istekli = (cift[0], cift[1], True) if cift else self._arena_eslesme(h, istekler, yapilan, rnd)
+                        sonuc = await asyncio.to_thread(ac.birebir_video, mp4, a, b, rnd.randrange(10 ** 6), bolum)
+                        a_ad, b_ad = sonuc["adlar"]
+                        cift_k = tuple(sorted((a, b)))
+                except Exception as e:  # noqa: BLE001
+                    log.warning("arena videosu yapılamadı (%s): %r", h["ad"], e)
+                    shutil.rmtree(klasor, ignore_errors=True)
+                    continue
+                istek_notu = "\n🔥 You asked for it in the comments!" if istekli else ""
+                ac_ = (f"{a_ad.title()} vs {b_ad.title()} ⚔️ Who wins?{istek_notu}\n"
+                       f"Comment who should fight next 👇\n\n#{bolum} {self.ARENA_ETIKET.get(seri, '')} #shorts")
+                yt_b = f"{a_ad.title()} vs {b_ad.title()} | Who Wins? ⚔️ #{bolum} #shorts"
+                pm = {"instagram": ac_, "tiktok": ac_.replace("\n", " "), "youtube_baslik": yt_b[:100],
+                      "youtube_aciklama": ac_}
+                (klasor / "aciklama.json").write_text(json.dumps(pm, ensure_ascii=False, indent=1), encoding="utf-8")
+                (klasor / "aciklama.txt").write_text(ac_, encoding="utf-8")
+                (klasor / "bilgi.json").write_text(json.dumps({
+                    "yayinci": "arena", "platform": "arena", "hesap": h["ad"], "dil": "en", "tur": "arena",
+                    "puan": float(self.cfg.get("arena_puan", 8.8)), "surum": SURUM, "sure": float(sonuc.get("sure", 40)),
+                    "neden": f"arena #{bolum}: {a_ad} vs {b_ad}" + (" (yorum isteği)" if istekli else "")},
+                    ensure_ascii=False, indent=1), encoding="utf-8")
+                d = self._durum_oku()
+                d.setdefault("arena_bolum", {})[h["ad"]] = bolum
+                d.setdefault("arena_yapilan", {}).setdefault(h["ad"], []).append(list(cift_k))
+                d["arena_yapilan"][h["ad"]] = d["arena_yapilan"][h["ad"]][-300:]
+                d.setdefault("arena_son", {}).setdefault(h["ad"], []).append(hid)
+                d["arena_son"][h["ad"]] = d["arena_son"][h["ad"]][-20:]
+                self._durum_yaz(d)
+                yapilan.add(cift_k)
+                yapilan_toplam += 1
+                log.info("⚔️ arena videosu hazır (%s): %s vs %s, kazanan %s", h["ad"], a_ad, b_ad, sonuc.get("kazanan"))
+                await self._gonder(klasor)
+        return yapilan_toplam
+
+    def _arena_resimleri_hazirla_bir_kez(self) -> None:
+        d = self._durum_oku()
+        if d.get("arena_resim_gun") == zaman.now().date().isoformat():
+            return
+        d["arena_resim_gun"] = zaman.now().date().isoformat()
+        self._durum_yaz(d)
+        self._arena_resimleri_hazirla()
+
     async def derleme_uret(self) -> int:
         """Haftalık geri sayım derlemesi: hesabın son 7 günde EN ÇOK İZLENEN 5 klibi (izlenme yoksa puan).
         Uzun Reels (~50 sn) daha çok kişiye ulaşıyor; geri sayım sona kadar izletir."""
@@ -2846,7 +3032,7 @@ class Uygulama:
             return self.BAGLA_YARDIM
         plat, hesap = p[0].lower(), p[1].upper()
         if hesap not in {h["ad"] for h in self._hesaplar(hepsi=True)}:
-            return f"Hesap adı TR ya da EN olmalı (yazdığın: {hesap})"
+            return f"Hesap adı TR, EN, ARENA1, ARENA2 ya da ARENA3 olmalı (yazdığın: {hesap})"
         if plat == "instagram":
             if len(p) < 3:
                 return "Anahtarı da yaz:  /bagla instagram TR anahtar"

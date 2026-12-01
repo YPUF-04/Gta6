@@ -1576,3 +1576,32 @@ def denge_ayarla(seri: str, tur: int = 6, mac: int = 14, tohum: int = 1, paralel
     denge.update({k: round(v, 3) for k, v in dayan.items()})
     DENGE_YOL.write_text(json.dumps(denge, indent=1), encoding="utf-8")
     return dayan
+
+
+# ================================================================ yorumlardan eşleşme isteği
+def _norm(s: str) -> str:
+    return re.sub(r"[^a-z0-9 ]+", " ", s.translate(_ASCII).lower()).strip()
+
+
+def istek_bul(yorumlar: list[str], seri: str) -> list[tuple[str, str, int]]:
+    """Yorumlarda geçen "X vs Y" / "X ile Y" isteklerini bul: [(id_a, id_b, kaç kişi istedi)] çoktan aza."""
+    kd = kadro(seri)
+    adlar = []
+    for kid, k in kd.items():
+        for ad in {k["ad"], kid, k["ad"].replace("-", " "), k["ad"].replace(" ", "")}:
+            n = _norm(ad)
+            if len(n) >= 3:
+                adlar.append((n, kid))
+    adlar.sort(key=lambda x: -len(x[0]))
+    sayac: dict[tuple[str, str], int] = {}
+    for y in yorumlar:
+        m = " " + _norm(y) + " "
+        bulunan = []
+        for n, kid in adlar:
+            if f" {n} " in m and kid not in bulunan:
+                bulunan.append(kid)
+                m = m.replace(f" {n} ", " ", 1)
+        if len(bulunan) >= 2:
+            cift = tuple(sorted(bulunan[:2]))
+            sayac[cift] = sayac.get(cift, 0) + 1
+    return sorted(((a, b, n) for (a, b), n in sayac.items()), key=lambda x: -x[2])
