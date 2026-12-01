@@ -142,13 +142,14 @@ def uret(k: dict, yeniden: bool = False, deneme: int = 3, poz: str = "", tohum0:
     return None
 
 
-def _kes_ve_kaydet(kaynak: Path, hedef: Path) -> None:
+def _kes_ve_kaydet(kaynak: Path, hedef: Path, logo_kes: bool = True) -> None:
     """Arka planı sil (GrabCut): kenarlara bağlı, arka plan rengine yakın bölge 'muhtemel arka plan', ortası 'karakter'.
     Alttaki servis logosu kesilir, en büyük parça (karakter) tutulur, kenar yumuşatılır, kırpılıp şeffaf PNG kaydedilir."""
     import cv2
     import numpy as np
     bgr = cv2.imread(str(kaynak))
-    bgr = bgr[: int(bgr.shape[0] * 0.92)]            # alttaki logo şeridi
+    if logo_kes:
+        bgr = bgr[: int(bgr.shape[0] * 0.92)]        # alttaki servis logosu şeridi
     h0, w0 = bgr.shape[:2]
     olc = 512 / max(h0, w0)
     kucuk = cv2.resize(bgr, (int(w0 * olc), int(h0 * olc)), interpolation=cv2.INTER_AREA)

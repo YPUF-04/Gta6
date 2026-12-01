@@ -1802,6 +1802,7 @@ class Uygulama:
         "/guncelle — yeni sürüm varsa indirip kur\n"
         "/duraklat — kliplemeyi durdur\n"
         "/devam — tekrar başlat\n"
+        "/resim <karakter> <link> — arena karakterine resim ekle\n"
         "/info — bu liste")
 
     async def _komut(self, metin: str) -> str:
@@ -1972,6 +1973,19 @@ class Uygulama:
         if komut in ("/performans", "/izlenme"):
             await asyncio.to_thread(self.performans.guncelle, self._istatistik_cek)
             return self.performans.rapor()
+        if komut in ("/resim", "/arenaresim"):   # arena karakterine resim ekle: /resim hulk https://...
+            p2 = arg.split()
+            if len(p2) < 2:
+                return ("Kullanım: /resim <karakter> <resim linki>\nÖrnek: /resim hulk https://.../hulk.png\n"
+                        "Karakter adları: python -m klipci.arena_resim_ekle --liste")
+            try:
+                from . import arena_resim_ekle
+                yol = await asyncio.to_thread(arena_resim_ekle.ekle, p2[0], p2[1])
+                return f"✅ {p2[0]} resmi kaydedildi ({yol.name}). Dövüşlerde artık bu resimle görünecek."
+            except SystemExit as e:
+                return f"❌ {e}"
+            except Exception as e:  # noqa: BLE001
+                return f"❌ Resim eklenemedi: {e!r}"
         if komut in ("/trend", "/trendler"):
             if self.trend.eski_mi(1):
                 await self._trend_guncelle()

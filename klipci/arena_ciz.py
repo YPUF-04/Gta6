@@ -1095,6 +1095,18 @@ def alan_ciz(img, z, t) -> np.ndarray:
         _bulut_ciz(img, x, y, r, (70, 190, 90) if sk == "gaz" else (170, 80, 170), t, x * 3 + y,
                    None if sk == "gaz" else "HA")
         return img
+    if sk == "domain" and tur == "sureli":      # alan genişletme: arena karakterin rengine bürünür, desen döner
+        renk = tuple(int(v) for v in (z.get("renk") or (120, 30, 90)))
+        a_ = min(0.45, z["yas"] * 2) * (1 if z.get("sure", 1) > 0.4 else max(0.0, z.get("sure", 0) / 0.4))
+        bol = img[AY0:AY0 + AS, AX0:AX0 + AS]
+        kat = np.full_like(bol, renk)
+        for j in range(8):
+            aa = t * 0.8 + j * math.pi / 4
+            cv2.line(kat, (AS // 2, AS // 2), (int(AS / 2 + math.cos(aa) * AS), int(AS / 2 + math.sin(aa) * AS)), _acik(renk, 0.4), 10, LA)
+        for rr in range(60, AS, 120):
+            cv2.circle(kat, (AS // 2, AS // 2), int(rr + (t * 90) % 120), _acik(renk, 0.25), 4, LA)
+        img[AY0:AY0 + AS, AX0:AX0 + AS] = cv2.addWeighted(kat, a_, bol, 1 - a_, 0)
+        return img
     if sk == "kutsal":       # gökten kutsal ışık sütunu
         if tur == "gecikmeli":
             cv2.circle(img, (x, y), r, (120, 230, 255), 3, LA)
@@ -2142,6 +2154,13 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
                 uc = g_.get("uc") if g_.get("uc") is not None else _duvar_ucu((x, yy), g_["aci"])
                 img = _isin_ciz(img, (x, yy - r * 0.15), uc, (60, 40, 230), 22)
                 _kivilcim(img, uc, (t * 7) % 0.3, int(t * 100), (60, 120, 255), 12, 420)
+            elif g_["tur"] == "hucum":     # güç topluyor: içe çekilen parlak halkalar + titreme
+                u = g_.get("u", 0)
+                c = tuple(int(v) for v in _acik(tuple(int(v) for v in k["renk"]), 0.4))
+                for j in range(3):
+                    rr = r + 60 * (1 - ((u * 2 + j / 3) % 1))
+                    img = _halka(img, (x, yy), rr, c, 5, 0.7)
+                img = _halka(img, (x, yy), r + 8, (255, 255, 255), -1, 0.25 * u)
             elif g_["tur"] == "kutu":
                 _kutu_ciz(img, x, yy - r - 58, t, g_.get("secim"), g_.get("t", -9))
         if f.get("insan", 0) > 0:

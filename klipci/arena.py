@@ -759,6 +759,51 @@ class Dovus:
                               "vurdu": False})
             self.olay.append((self.t, "tren", 0, i))
 
+    # ---------- genel: HÜCUM (güç topla -> ok gibi atıl -> dev darbe)
+    def _s_hucum(self, i, s, st, dt):
+        d, o = self.f[i], self.f[1 - i]
+        if st.get("faz") == "topla":
+            st["fz"] -= dt
+            d["dur"] = max(d["dur"], 0.05)
+            st["gor"] = {"tur": "hucum", "u": 1 - st["fz"] / s.get("topla", 0.45)}
+            if st["fz"] <= 0:
+                st["faz"], st["gor"] = "kos", None
+                d["dur"] = 0.0
+                d["v"] = self._yon(d["p"], o["p"])
+                d["kos"] = s.get("sure", 0.45)
+                st["fz"] = s.get("sure", 0.45)
+                self.olay.append((self.t, "hucum", 0, i))
+            return
+        if st.get("faz") == "kos":
+            st["fz"] -= dt
+            if not self._havada(o) and float(np.linalg.norm(o["p"] - d["p"])) < d["r"] + o["r"] + 12:
+                self.hasar(1 - i, s.get("hasar", 12), "temas", i)
+                o["v"] = self._yon(d["p"], o["p"])
+                o["kos"], o["savrul_t"] = 0.45, self.t
+                self._fx("pow", p=o["p"].copy(), yazi=s.get("yazi", "SMASH!"))
+                st["faz"] = None
+                d["kos"] = 0.0
+            elif st["fz"] <= 0:
+                st["faz"] = None
+            return
+        if st["bek"] > 0 or self._havada(o):
+            return
+        st["bek"] = s.get("bek", 4.0)
+        st["faz"], st["fz"] = "topla", s.get("topla", 0.45)
+
+    # ---------- genel: ALAN GENİŞLETME (domain: bir kez, son evrede tüm arena)
+    def _s_alan_genis(self, i, s, st, dt):
+        d = self.f[i]
+        ev = d["k"].get("evreler") or []
+        if st.get("oldu") or (ev and d["evre"] < len(ev) - 1) or (not ev and d["can"] > 0.4 * d["maxcan"]):
+            return
+        st["oldu"] = True
+        self.alan.append({"p": np.array([AX0 + AS / 2, AY0 + AS / 2]), "r": AS, "hasar": s.get("hasar", 2.5), "sahip": i,
+                          "tur": "sureli", "sure": s.get("sure", 4.0), "tik": 0.0, "sekil": "domain",
+                          "etki": "yavas", "yas": 0.0, "renk": s.get("renk", (120, 30, 90)), "ad": s.get("ad", "DOMAIN EXPANSION")})
+        self._fx("yazi", p=d["p"].copy(), yazi=s.get("ad", "DOMAIN EXPANSION") + "!", i=i)
+        self.olay.append((self.t, "alan_genis", 0, i))
+
     # ---------- Priest Guy
     def _s_dua(self, i, s, st, dt):
         """Durur, dua eder: kendini iyileştirir ve rakibin üstüne gökten kutsal ışık iner."""
@@ -1422,7 +1467,8 @@ class Dovus:
                                   "sayac": st["sayac"], "gor": st.get("gor")} for st in d["durum"]]} for d in self.f],
                 "mermi": [(m["p"].copy(), m["v"].copy(), m["sekil"], m["r"], m["renk"]) for m in self.mermi],
                 "alan": [dict(p=z["p"].copy(), r=z["r"], tur=z["tur"], sekil=z.get("sekil", ""), yas=z["yas"],
-                              gecikme=z.get("gecikme", 0)) for z in self.alan],
+                              gecikme=z.get("gecikme", 0), renk=z.get("renk"), sure=z.get("sure", 0), ad=z.get("ad", ""))
+                         for z in self.alan],
                 "isin": [dict(a=x["a"], b=x["b"], renk=x["renk"], kalin=x["kalin"], yas=self.t - x["t"]) for x in self.isin],
                 "minyon": [(m["p"].copy(), m["r"], m["sahip"], m["sekil"]) for m in self.minyon],
                 "diken": [(dk["p"].copy(), dk["kenar"], dk["boy"], dk["renk"]) for dk in self.diken],
