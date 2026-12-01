@@ -2056,6 +2056,14 @@ class Uygulama:
             adlar = list({iz.kanal.gorunen or iz.kanal.ad for iz in self.izleyiciler.values()})
             adlar += [planmod.yayinci_adi(x.name) for x in (self.klasor / "bekleyen").glob("*")][:50]
             return self.trend.ozet(list(dict.fromkeys(adlar)))
+        if komut in ("/gorselanahtar", "/görselanahtar"):   # ücretsiz Pollinations anahtarı (görsel üretimi için)
+            from .arena_resim_uret import ANAHTAR_DOSYA
+            a = arg.strip().strip('"\'<>`')
+            if len(a) < 10:
+                return ("Ücretsiz görsel anahtarı: enter.pollinations.ai → Google ile giriş → 'API key' oluştur → "
+                        "kopyala → buraya yaz:  /gorselanahtar anahtar")
+            ANAHTAR_DOSYA.write_text(a, encoding="utf-8")
+            return "✅ Görsel anahtarı kaydedildi. Karakter ve hikaye görselleri artık sıra beklemeden üretilecek."
         if komut in ("/bagla", "/bağla"):
             return await self._bagla(arg)
         if komut in ("/paylasim", "/paylaşım", "/otomatik"):

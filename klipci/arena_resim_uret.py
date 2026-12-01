@@ -23,6 +23,20 @@ from pathlib import Path
 import httpx
 
 KLASOR = Path("arena_resim")
+ANAHTAR_DOSYA = Path("pollinations_anahtar.txt")
+
+
+def pol_basliklar() -> dict:
+    """Ücretsiz Pollinations hesabının anahtarı varsa (enter.pollinations.ai, bedava) isteklere eklenir:
+    anahtarsız 'herkese açık' sıra çok kalabalıkken bile görsel üretilebilsin. Telegram: /gorselanahtar <anahtar>"""
+    import os
+    a = os.environ.get("POLLINATIONS_TOKEN", "").strip()
+    if not a:
+        try:
+            a = ANAHTAR_DOSYA.read_text(encoding="utf-8").strip()
+        except OSError:
+            a = ""
+    return {"Authorization": f"Bearer {a}"} if a else {}
 STIL = ("waist-up portrait, upper body only, three-quarter view, body and face turned toward the right side of the image, "
         "wearing their classic iconic main movie costume, instantly recognizable, clearly visible eyes, "
         "comic book cartoon illustration, flat bright vivid colors, minimal shading, bold clean black outlines, "
@@ -126,7 +140,7 @@ def uret(k: dict, yeniden: bool = False, deneme: int = 3, poz: str = "", tohum0:
         url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(istem) +
                f"?width=768&height=896&nologo=true&seed={tohum}")
         try:
-            r = httpx.get(url, timeout=180, follow_redirects=True)
+            r = httpx.get(url, timeout=180, follow_redirects=True, headers=pol_basliklar())
             if r.status_code == 200 and len(r.content) > 20_000:
                 gecici = KLASOR / f"{k['id']}.jpg.tmp"
                 gecici.write_bytes(r.content)
@@ -272,7 +286,7 @@ def poz_seti_uret(k: dict, yeniden: bool = False, deneme: int = 6) -> bool:
         url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(istem) +
                f"?width=1600&height=640&nologo=true&seed={random.randint(1, 10 ** 6)}")
         try:
-            r = httpx.get(url, timeout=240, follow_redirects=True)
+            r = httpx.get(url, timeout=240, follow_redirects=True, headers=pol_basliklar())
         except httpx.HTTPError:
             time.sleep(15)
             continue

@@ -67,7 +67,8 @@ def gorsel_al(istem: str, hedef: Path, tohum: int, deneme: int = 6) -> Path | No
         url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(istem) +
                f"?width=768&height=1365&nologo=true&seed={tohum + j * 101}")
         try:
-            r = httpx.get(url, timeout=240, follow_redirects=True)
+            from .arena_resim_uret import pol_basliklar
+            r = httpx.get(url, timeout=240, follow_redirects=True, headers=pol_basliklar())
             if r.status_code == 200 and len(r.content) > 30_000:
                 im = cv2.imdecode(np.frombuffer(r.content, np.uint8), cv2.IMREAD_COLOR)
                 if im is not None:
