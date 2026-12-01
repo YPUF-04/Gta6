@@ -44,7 +44,7 @@ YENI_KALITE = "720p,720p60,best"
 # kapatılıp açılabilen otomatik video türleri (yayın klipleri hariç)
 URETIM_TURLERI = {"merge": "MERGE (birleşen toplar)", "sekme": "SEKME / BOUNCE (top)", "sarkac": "SARKAÇ",
                   "meme": "Meme videoları", "duello": "'1 mi 2 mi?' etkileşimli video",
-                  "derleme": "Haftanın en iyi 5 anı (pazar)", "arena": "Arena dövüş videoları (ARENA1/2/3 hesapları)"}
+                  "derleme": "Haftanın en iyi 5 anı (pazar)", "arena": "Arena dövüş videoları (ARENA1-5 hesapları)"}
 
 
 @dataclass
@@ -249,14 +249,16 @@ class Uygulama:
         return {str(y).strip().lower().lstrip("@") for y in list(kn) + (self._durum_oku().get("yasakli") or [])}
 
     # ---------- hesaplar (TR / EN) ----------
-    ARENA_HESAP = {"ARENA1": "top", "ARENA2": "ozel", "ARENA3": "gunluk"}   # arena serileri: ayrı hesaplar (İngilizce)
+    # arena serileri: ayrı hesaplar. ARENA1-3 İngilizce, ARENA4-5 Türkçe (aynı dövüşler, Türkçe yazı + Türkçe spiker)
+    ARENA_HESAP = {"ARENA1": "top", "ARENA2": "ozel", "ARENA3": "gunluk", "ARENA4": "top", "ARENA5": "ozel"}
+    ARENA_DIL = {"ARENA4": "tr", "ARENA5": "tr"}
 
     def _hesaplar(self, hepsi: bool = False, arena: bool = False) -> list[dict]:
         """GTA hesapları (TR/EN). arena=True: bağlanmış arena hesapları da; hepsi=True: kapalılar ve arena dahil hepsi.
         Arena hesapları GTA klibi ALMAZ; sadece kendi serisinin dövüş videolarını paylaşır."""
         tanim: dict[str, dict] = {}
         for h in ((self.cfg.get("hesaplar") or []) + [{"ad": "TR", "dil": "tr"}, {"ad": "EN", "dil": "en"}]
-                  + [{"ad": a, "dil": "en", "arena": seri} for a, seri in self.ARENA_HESAP.items()]):
+                  + [{"ad": a, "dil": self.ARENA_DIL.get(a, "en"), "arena": seri} for a, seri in self.ARENA_HESAP.items()]):
             ad = str(h.get("ad", "")).upper()
             if ad and ad not in tanim:
                 tanim[ad] = {"ad": ad, "dil": h.get("dil", "tr" if ad == "TR" else "en"), "imza": h.get("imza", ""),
@@ -1841,7 +1843,7 @@ class Uygulama:
         "/guncelle — yeni sürüm varsa indirip kur\n"
         "/duraklat — kliplemeyi durdur\n"
         "/devam — tekrar başlat\n"
-        "/arena [ARENA1|ARENA2|ARENA3] [karakter karakter] — arena dövüş videosu yap\n"
+        "/arena [ARENA1..ARENA5] [karakter karakter] — arena dövüş videosu yap\n"
         "/resim <karakter> <link> — arena karakterine resim ekle\n"
         "/info — bu liste")
 
@@ -2025,7 +2027,7 @@ class Uygulama:
                 cift = (bul[0][0], bul[0][1])
             if not any(h.get("arena") for h in self._hesaplar(arena=True)):
                 return ("Hiç arena hesabı bağlı değil. Önce bağla: /bagla instagram ARENA1 <anahtar> "
-                        "(ARENA1 toplar, ARENA2 ünlüler, ARENA3 meslekler)")
+                        "(ARENA1 toplar EN, ARENA2 ünlüler EN, ARENA3 günlük tipler EN, ARENA4 toplar TR, ARENA5 ünlüler TR)")
             g = asyncio.create_task(self.arena_uret(hes, 1, cift))
             self._arka.add(g)
             g.add_done_callback(self._arka.discard)
@@ -2774,6 +2776,8 @@ class Uygulama:
     ARENA_ETIKET = {"top": "#weaponballs #ballbattle #satisfying #simulation",
                     "ozel": "#anime #marvel #dc #battle #whowouldwin #simulation",
                     "gunluk": "#funny #battle #meme #whowouldwin #simulation"}
+    ARENA_ETIKET_TR = {"top": "#toplar #savaş #simülasyon #keşfet #tatmin",
+                       "ozel": "#anime #marvel #dövüş #kimkazanır #keşfet"}
 
     def _arena_resimleri_hazirla(self) -> None:
         """Resmi görselleri indir (hızlı); ünlü serisinde resmi olmayanları yapay zekâyla üretmeyi ayrı bir iş parçacığında
@@ -2874,23 +2878,31 @@ class Uygulama:
                         cift_k = (ta, tb)
                     else:
                         a, b, istekli = (cift[0], cift[1], True) if cift else self._arena_eslesme(h, istekler, yapilan, rnd)
-                        sonuc = await asyncio.to_thread(ac.birebir_video, mp4, a, b, rnd.randrange(10 ** 6), bolum)
+                        sonuc = await asyncio.to_thread(ac.birebir_video, mp4, a, b, rnd.randrange(10 ** 6), bolum,
+                                                        h.get("dil", "en"))
                         a_ad, b_ad = sonuc["adlar"]
                         cift_k = tuple(sorted((a, b)))
                 except Exception as e:  # noqa: BLE001
                     log.warning("arena videosu yapılamadı (%s): %r", h["ad"], e)
                     shutil.rmtree(klasor, ignore_errors=True)
                     continue
-                istek_notu = "\n🔥 You asked for it in the comments!" if istekli else ""
-                ac_ = (f"{a_ad.title()} vs {b_ad.title()} ⚔️ Who wins?{istek_notu}\n"
-                       f"Comment who should fight next 👇\n\n#{bolum} {self.ARENA_ETIKET.get(seri, '')} #shorts")
-                yt_b = f"{a_ad.title()} vs {b_ad.title()} | Who Wins? ⚔️ #{bolum} #shorts"
+                if h.get("dil") == "tr":
+                    a_b, b_b = ac.baslik_tr(a_ad), ac.baslik_tr(b_ad)
+                    istek_notu = "\n🔥 Yorumlarda siz istediniz!" if istekli else ""
+                    ac_ = (f"{a_b} vs {b_b} ⚔️ Sence kim kazanır?{istek_notu}\n"
+                           f"Sırada kim dövüşsün? Yoruma yaz 👇\n\n#{bolum} {self.ARENA_ETIKET_TR.get(seri, '')} #shorts")
+                    yt_b = f"{a_b} vs {b_b} | Kim Kazanır? ⚔️ #{bolum} #shorts"
+                else:
+                    istek_notu = "\n🔥 You asked for it in the comments!" if istekli else ""
+                    ac_ = (f"{a_ad.title()} vs {b_ad.title()} ⚔️ Who wins?{istek_notu}\n"
+                           f"Comment who should fight next 👇\n\n#{bolum} {self.ARENA_ETIKET.get(seri, '')} #shorts")
+                    yt_b = f"{a_ad.title()} vs {b_ad.title()} | Who Wins? ⚔️ #{bolum} #shorts"
                 pm = {"instagram": ac_, "tiktok": ac_.replace("\n", " "), "youtube_baslik": yt_b[:100],
                       "youtube_aciklama": ac_}
                 (klasor / "aciklama.json").write_text(json.dumps(pm, ensure_ascii=False, indent=1), encoding="utf-8")
                 (klasor / "aciklama.txt").write_text(ac_, encoding="utf-8")
                 (klasor / "bilgi.json").write_text(json.dumps({
-                    "yayinci": "arena", "platform": "arena", "hesap": h["ad"], "dil": "en", "tur": "arena",
+                    "yayinci": "arena", "platform": "arena", "hesap": h["ad"], "dil": h.get("dil", "en"), "tur": "arena",
                     "puan": float(self.cfg.get("arena_puan", 8.8)), "surum": SURUM, "sure": float(sonuc.get("sure", 40)),
                     "neden": f"arena #{bolum}: {a_ad} vs {b_ad}" + (" (yorum isteği)" if istekli else "")},
                     ensure_ascii=False, indent=1), encoding="utf-8")
@@ -3060,7 +3072,7 @@ class Uygulama:
             return self.BAGLA_YARDIM
         plat, hesap = p[0].lower(), p[1].upper()
         if hesap not in {h["ad"] for h in self._hesaplar(hepsi=True)}:
-            return f"Hesap adı TR, EN, ARENA1, ARENA2 ya da ARENA3 olmalı (yazdığın: {hesap})"
+            return f"Hesap adı TR, EN ya da ARENA1-ARENA5 olmalı (yazdığın: {hesap})"
         if plat == "instagram":
             if len(p) < 3:
                 return "Anahtarı da yaz:  /bagla instagram TR anahtar"

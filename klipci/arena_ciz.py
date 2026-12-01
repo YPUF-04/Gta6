@@ -36,8 +36,78 @@ def _font(boy: int):
     return ImageFont.load_default()
 
 
-@lru_cache(maxsize=4096)
+# ---------- dil: aynı videolar Türkçe hesaplar için Türkçe yazı + Türkçe spikerle ----------
+DIL = "en"
+TR_CEVIRI = {
+    # ekran yazıları
+    "WHO WILL WIN?": "KİM KAZANIR?", "WHO WINS THIS?": "BUNU KİM KAZANIR?", "WHO SHOULD FIGHT NEXT? COMMENT BELOW!":
+    "SIRADA KİM DÖVÜŞSÜN? YORUMA YAZ!", "POWER UP!": "GÜÇLENDİ!", "TIME STOP!": "ZAMAN DURDU!",
+    "SUDDEN DEATH: DMG x2": "ANİ ÖLÜM: HASAR x2", "NAME WRITTEN!": "İSMİ YAZILDI!", "COPIED!": "KOPYALANDI!",
+    "THUNDER STRIKE!": "GÖKTEN YILDIRIM!", "BATMOBILE!": "BATMOBİL!", "FORGED!": "DÖVÜLDÜ!", "CRIT!": "KRİTİK!",
+    "HUMAN FORM: x1.6 DMG": "İNSAN HALİ: x1.6 HASAR", "PUNCH BOX": "YUMRUK KUTUSU", "FART BOMB": "OSURUK BOMBASI",
+    "HARLEY TIME": "HARLEY ZAMANI", "LAUGHING GAS": "GÜLME GAZI", "CAKE BOMB": "PASTA BOMBASI", "CARD STORM": "KART FIRTINASI",
+    "LUCKY BOX": "ŞANS KUTUSU", "K.O.!": "NAKAVT!",
+    # genel yetenek adları
+    "CHARGE ATTACK": "HÜCUM", "LEAP SMASH": "ZIPLAYIP EZ", "THUNDER FROM THE SKY": "GÖKTEN YILDIRIM",
+    "GRAB & THROW": "TUT VE FIRLAT", "DOMAIN EXPANSION": "ALAN GENİŞLETME", "BACK FROM THE DEAD": "ÖLÜMDEN DÖNDÜ",
+    "SUIT OFF": "ZIRH ÇIKTI", "NEW ARMOR": "YENİ ZIRH", "HOLY PRAYER": "KUTSAL DUA", "SUPER VORTEX": "SÜPER GİRDAP",
+    "ILLUSION CLONES": "İLLÜZYON KOPYALARI", "OPTIC BLAST": "GÖZ IŞINI", "WEB WALL": "AĞ DUVARI",
+    "SYMBIOTE SWING": "SİMBİYOT SALINIŞI", "TONGUE LASH": "DİL KAMÇISI", "RAVEN DIVE": "KARGA DALIŞI",
+    "GRAPPLE HOOK": "KANCA", "SUMMON": "ÇAĞIR", "LAY TRACKS": "RAY DÖŞE", "TRAIN INCOMING": "TREN GELİYOR",
+    "TIME STOP": "ZAMANI DURDUR", "NAME WRITTEN": "İSMİ YAZILDI", "TELEPORT": "IŞINLAN", "ENERGY BEAM": "ENERJİ IŞINI",
+    "FREEZE BREATH": "DONDURAN NEFES", "BEGGING...": "YALVARIYOR...", "FORGE UP": "SİLAH DÖV",
+    "SUMMON CLONES": "KOPYA ÇAĞIR", "COPY POWER": "GÜÇ KOPYALA", "ROLL THE DICE": "ZAR AT", "GRAB & SLAM": "TUT VE ÇARP",
+    "LASER EYES": "LAZER GÖZLER", "SHIELD THROW": "KALKAN FIRLAT", "SHIELD CHARGE": "KALKANLA HÜCUM",
+    "CALL A CAR": "ARABA ÇAĞIR", "WHISTLE STOP": "DÜDÜKLE DURDUR", "DOLPHIN CALL": "YUNUS ÇAĞIR",
+    "SEA BEAST": "DENİZ CANAVARI", "SHARK ATTACK": "KÖPEKBALIĞI", "WEB SHOT": "AĞ AT", "MICRO MISSILES": "MİNİ FÜZELER",
+    "MELEE": "YAKIN DÖVÜŞ", "RANGED": "UZAKTAN", "AREA BLAST": "ALAN PATLAMASI", "SHIELD": "KALKAN",
+    # top adları
+    "SWORD": "KILIÇ", "DAGGER": "HANÇER", "SPEAR": "MIZRAK", "SCYTHE": "TIRPAN", "AXE": "BALTA", "HAMMER": "ÇEKİÇ",
+    "BOW": "YAY", "CROSSBOW": "ARBALET", "PISTOL": "TABANCA", "SNIPER": "KESKİN NİŞANCI", "LASER": "LAZER",
+    "LIGHTNING": "YILDIRIM", "BOMB": "BOMBA", "MINE": "MAYIN", "GRENADE": "EL BOMBASI", "FIRE": "ATEŞ", "ICE": "BUZ",
+    "POISON": "ZEHİR", "ACID": "ASİT", "MAGNET": "MIKNATIS", "BLACK HOLE": "KARA DELİK", "MIRROR": "AYNA",
+    "CLONE": "KLON", "BEE": "ARI", "GIANT": "DEV", "SPEED": "HIZ", "VAMPIRE": "VAMPİR", "THORNS": "DİKEN",
+    "SPIKES": "ÇİVİ", "CONDUCTOR": "MAKİNİST", "BUILDER": "İNŞAATÇI", "DICE": "ZAR", "SHRINK": "KÜÇÜLTÜCÜ",
+    "TIME": "ZAMAN", "BOOMERANG": "BUMERANG", "YO-YO": "YOYO", "HEALER": "ŞİFACI", "SHOTGUN": "POMPALI",
+    # bazı karakter adları
+    "TIME KEEPER": "ZAMAN BEKÇİSİ", "MONKEY KING": "MAYMUN KRAL", "FOREST HUNTER": "ORMAN AVCISI",
+    "THE CONDUCTOR": "MAKİNİST", "NINJA": "NİNJA", "VIKING": "VİKİNG", "PIRATE": "KORSAN", "DRAGON": "EJDERHA",
+    "MUMMY": "MUMYA", "WEREWOLF": "KURT ADAM", "ALCHEMIST": "SİMYACI", "PHOENIX": "ANKA KUŞU", "ICE QUEEN": "BUZ KRALİÇESİ",
+    "STORM WITCH": "FIRTINA CADISI", "LUCKY GAMBLER": "ŞANSLI KUMARBAZ", "SHRINK RAY": "KÜÇÜLTME IŞINI",
+    "MIRROR MAGE": "AYNA BÜYÜCÜSÜ", "KING ARTHUR": "KRAL ARTHUR", "JOAN OF ARC": "JEANNE D'ARC",
+    # konuşma balonları
+    "OUCH!": "AY!", "ARGH!": "OF!", "OOF!": "UF!", "HEY!": "HEY!", "NOT AGAIN!": "YİNE Mİ!",
+}
+_TR_KALIP = [(r"^(.*) WINS!$", r"\1 KAZANDI!"), (r"^BATTLE #(\d+)$", r"DÖVÜŞ #\1"), (r"^(.*): ULTIMATE!$", r"\1: ULTİ!"),
+             (r"^(.*):$", r"\1:"), (r"^DMG \+(\d+)%$", r"HASAR +\1%")]
+
+
+def _t(metin: str) -> str:
+    """Türkçe modda ekran yazısını çevir (bilinmeyen özel adlar olduğu gibi kalır)."""
+    if DIL != "tr":
+        return metin
+    if metin in TR_CEVIRI:
+        return TR_CEVIRI[metin]
+    import re
+    for kalip, yeni in _TR_KALIP:
+        m = re.match(kalip, metin)
+        if m:
+            ic = m.group(1)
+            return re.sub(kalip, yeni, metin).replace(ic, TR_CEVIRI.get(ic, ic), 1) if not ic.isdigit() else \
+                re.sub(kalip, yeni, metin)
+    return metin
+
+
+def ad_cevir(ad: str) -> str:
+    return TR_CEVIRI.get(ad, ad) if DIL == "tr" else ad
+
+
 def yazi(metin: str, boy: int, renk=(255, 255, 255), kenar=6, kenar_renk=(0, 0, 0)) -> np.ndarray:
+    return _yazi_ic(_t(metin), boy, renk, kenar, kenar_renk)
+
+
+@lru_cache(maxsize=4096)
+def _yazi_ic(metin: str, boy: int, renk=(255, 255, 255), kenar=6, kenar_renk=(0, 0, 0)) -> np.ndarray:
     """BGRA yazı resmi (kenarlı)."""
     from PIL import Image, ImageDraw
     f = _font(boy)
@@ -2707,6 +2777,25 @@ YETENEK_OZEL = {
     "dio": {"zaman": "ZA WARUDO"}, "jotaro": {"zaman": "STAR PLATINUM: THE WORLD"},
 }
 SPIKER_SES = "en-US-AndrewMultilingualNeural"      # doğal, sıcak spiker sesi (abartısız)
+SPIKER_SES_TR = "tr-TR-AhmetNeural"                 # Türkçe hesaplar için doğal erkek spiker
+
+
+def baslik(ad: str) -> str:
+    """Spikere okunacak ad: 'KILIÇ' -> 'Kılıç', 'SPIDER-MAN' -> 'Spider-Man' (Türkçe I/İ doğru)."""
+    ad = ad_cevir(ad)
+    return baslik_tr(ad) if DIL == "tr" else ad.title()
+
+
+def baslik_tr(ad: str) -> str:
+    """Türkçe başlık yazımı (dil ayarından bağımsız). Türkçe ad değilse (Spider-Man) İngilizce yazımı kalır."""
+    if ad not in TR_CEVIRI.values() and not any(c in ad for c in "ÇĞİÖŞÜçğıöşü"):
+        return ad.title()
+    kucuk = ad.replace("I", "ı").replace("İ", "i").lower()
+    return " ".join(w[:1].replace("i", "İ").replace("ı", "I").upper() + w[1:] for w in kucuk.split(" "))
+
+
+def _L(en: str, tr: str) -> str:
+    return tr if DIL == "tr" else en
 
 
 async def _spiker_tts(metin: str, yol: Path) -> bool:
@@ -2716,7 +2805,7 @@ async def _spiker_tts(metin: str, yol: Path) -> bool:
         import edge_tts
         vekil = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or None
         heyecan = metin.endswith("!")
-        await edge_tts.Communicate(metin, SPIKER_SES, rate="+8%" if heyecan else "+2%", pitch="+0Hz",
+        await edge_tts.Communicate(metin, SPIKER_SES_TR if DIL == "tr" else SPIKER_SES, rate="+8%" if heyecan else "+2%", pitch="+0Hz",
                                    volume="+10%" if heyecan else "+0%", proxy=vekil).save(str(yol))
         return yol.exists() and yol.stat().st_size > 1000
     except Exception as e:  # noqa: BLE001
@@ -2728,7 +2817,7 @@ def _spiker_plani(olaylar, adlar, ks, bitis, kazanan_ad) -> list[tuple[float, st
     """Spiker anlatımı: önemli anlarda kısa, heyecanlı cümleler (aralarında en az 2.4 sn)."""
     satirlar = []
     def ad(i):
-        return adlar[i].title() if i in (0, 1) else ""
+        return baslik(adlar[i]) if i in (0, 1) else ""
     duvar_dendi = False
     for t, tur, deger, i in olaylar:
         if t >= bitis:
@@ -2737,39 +2826,39 @@ def _spiker_plani(olaylar, adlar, ks, bitis, kazanan_ad) -> list[tuple[float, st
         if tur == "evre" and i in (0, 1) and ks:
             ev = ks[i].get("evreler") or []
             if 0 < deger < len(ev):
-                cumle = f"{ev[deger]['ad'].title()}!" if deger == len(ev) - 1 else f"{ad(i)} powers up!"
+                cumle = f"{ev[deger]['ad'].title()}!" if deger == len(ev) - 1 else _L(f"{ad(i)} powers up!", f"{ad(i)} güçleniyor!")
         elif tur == "ulti" and i in (0, 1):
-            cumle = f"{ad(i)} goes ultimate!"
+            cumle = _L(f"{ad(i)} goes ultimate!", f"{ad(i)} son gücünü kullanıyor!")
         elif tur == "gok":
-            cumle = "Thunder strike from the sky!"
+            cumle = _L("Thunder strike from the sky!", "Gökten yıldırım!")
         elif tur == "araba":
-            cumle = "Here comes the Batmobile!"
+            cumle = _L("Here comes the Batmobile!", "Batmobil geliyor!")
         elif tur == "dirilis":
-            cumle = f"{ad(i)} is back from the dead!"
+            cumle = _L(f"{ad(i)} is back from the dead!", f"{ad(i)} ölümden döndü!")
         elif tur == "zirh_cikar":
-            cumle = "The suit is off! He is vulnerable!"
+            cumle = _L("The suit is off! He is vulnerable!", "Zırh çıktı! Artık savunmasız!")
         elif tur == "zirh_giy":
-            cumle = "Suit up! The black armor!"
+            cumle = _L("Suit up! The black armor!", "Kara zırhı giydi!")
         elif tur == "son_oyun":
-            cumle = "Which one is the real Loki?"
+            cumle = _L("Which one is the real Loki?", "Hangisi gerçek Loki?")
         elif tur == "girdap":
-            cumle = "Super punch incoming!"
+            cumle = _L("Super punch incoming!", "Süper yumruk geliyor!")
         elif tur == "zaman":
-            cumle = "Time stop!"
+            cumle = _L("Time stop!", "Zaman durdu!")
         elif tur == "yunus":
-            cumle = "Dolphin attack!"
+            cumle = _L("Dolphin attack!", "Yunus saldırısı!")
         elif tur == "ani":
-            cumle = "Sudden death! Double damage!"
+            cumle = _L("Sudden death! Double damage!", "Ani ölüm! Hasar iki katı!")
         elif tur == "duvar" and not duvar_dendi:
-            cumle, duvar_dendi = "What a hit! The wall is broken!", True
+            cumle, duvar_dendi = _L("What a hit! The wall is broken!", "Ne darbe! Duvar göçtü!"), True
         elif tur == "firlat":
-            cumle = "Thrown into the wall!"
+            cumle = _L("Thrown into the wall!", "Duvara fırlattı!")
         elif tur == "yalvar":
-            cumle = "He is begging for mercy!"
+            cumle = _L("He is begging for mercy!", "Merhamet için yalvarıyor!")
         if cumle and (not satirlar or t - satirlar[-1][0] > 4.0):
             satirlar.append((t + 0.1, cumle))
-    satirlar.append((bitis + 0.25, f"K.O.! {kazanan_ad.title()} wins!"))
-    satirlar.append((bitis + 2.4, "Who should fight next? Comment below!"))
+    satirlar.append((bitis + 0.25, _L(f"K.O.! {baslik(kazanan_ad)} wins!", f"Nakavt! {baslik(kazanan_ad)} kazandı!")))
+    satirlar.append((bitis + 2.4, _L("Who should fight next? Comment below!", "Sırada kim dövüşsün? Yoruma yaz!")))
     return satirlar
 
 
@@ -3066,7 +3155,16 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
             raise RuntimeError("arena videosu kaydedilemedi")
 
 
-def birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1) -> dict:
+def birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1, dil: str = "en") -> dict:
+    global DIL
+    DIL = dil
+    try:
+        return _birebir_video(cikti, a_id, b_id, tohum, bolum)
+    finally:
+        DIL = "en"
+
+
+def _birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1) -> dict:
     kd = ar.kadro()
     a, b = kd[a_id], kd[b_id]
     seri = a["seri"]
@@ -3078,16 +3176,26 @@ def birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1)
     kaz = adlar[kazanan]
     yazilar = [y for y in yazilar if y[2] != "WHO WILL WIN?"]     # giriş ekranında zaten yazıyor
     yazilar += [(bitis + 1.4, sure + 1, f"{kaz} WINS!", (60, 220, 255), 1640)]
-    plan = [(0.2, f"{a['ad'].title()} versus {b['ad'].title()}!")] + \
+    plan = [(0.2, _L(f"{baslik(a['ad'])} versus {baslik(b['ad'])}!", f"{baslik(a['ad'])} ile {baslik(b['ad'])} karşı karşıya!"))] + \
         _spiker_plani(olaylar, adlar, (a, b), bitis, kaz)
     _yaz_video(cikti, [(k, adlar, f"BATTLE #{bolum}") for k in kareler], olaylar, yazilar, sure, plan, seri,
                ks=(a, b), bitis=bitis, kurban=1 - kazanan)
-    return {"yol": cikti, "kazanan": kaz, "sure": round(sure, 1), "adlar": adlar,
+    return {"yol": cikti, "kazanan": ad_cevir(kaz), "sure": round(sure, 1), "adlar": tuple(ad_cevir(x) for x in adlar),
             "aciklama": f"{a['ad']} vs {b['ad']} ⚔️ Who won? Comment who should fight next 👇 #{bolum} "
                         f"#simulation #battle #satisfying #ballbattle"}
 
 
-def takim_video(cikti: Path, takim_a: list[str], takim_b: list[str], ad_a: str, ad_b: str, tohum: int, bolum: int = 1) -> dict:
+def takim_video(cikti: Path, takim_a: list[str], takim_b: list[str], ad_a: str, ad_b: str, tohum: int, bolum: int = 1,
+                dil: str = "en") -> dict:
+    global DIL
+    DIL = dil
+    try:
+        return _takim_video(cikti, takim_a, takim_b, ad_a, ad_b, tohum, bolum)
+    finally:
+        DIL = "en"
+
+
+def _takim_video(cikti: Path, takim_a: list[str], takim_b: list[str], ad_a: str, ad_b: str, tohum: int, bolum: int = 1) -> dict:
     """3'e 3 takım dövüşü: kazanan kalan canıyla (+15) devam eder, kaybedenin yerine takımdaki sıradaki girer."""
     kd = ar.kadro()
     eski_kat = ar.HASAR_KAT
@@ -3115,7 +3223,7 @@ def _takim_video(cikti, takim_a, takim_b, ad_a, ad_b, tohum, bolum, kd) -> dict:
         yazilar += [(t0 + b_, t0 + e_, m, c, y) for b_, e_, m, c, y in _olay_yazilari(olaylar, adlar, 0, (a, b))
                     if m != "WHO WILL WIN?"]
         yazilar.append((t0 + bitis + 0.1, t0 + bitis + 2.2, f"{adlar[kazanan]} WINS!", (60, 220, 255), 1600))
-        plan.append((t0 + bitis + 0.3, f"{adlar[kazanan].title()} wins!"))
+        plan.append((t0 + bitis + 0.3, _L(f"{baslik(adlar[kazanan])} wins!", f"{baslik(adlar[kazanan])} kazandı!")))
         if kazanan == 0:
             sira_b.pop(0)
             can_a, can_b = min(float(a.get("can", 100)), canlar[0] + 15), None

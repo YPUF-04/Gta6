@@ -648,3 +648,21 @@ def test_arena_isinma_ve_saatler(tmp_path, monkeypatch):
     (k / "bilgi.json").write_text(json.dumps({"puan": 8.8, "surum": "x", "sure": 40, "tur": "arena"}))
     assert u._en_iyi_aday("ARENA1") == k.name
     assert u._en_iyi_aday("EN") != k.name
+
+
+def test_arena_turkce_hesaplar(tmp_path, monkeypatch):
+    from klipci import arena_ciz as ac
+    from klipci.arena import istek_bul
+    u = _app(tmp_path, monkeypatch)
+    d = u._durum_oku(); d["ig_token"] = {"ARENA4": "T", "ARENA2": "T"}; u._durum_yaz(d)
+    h = {x["ad"]: x for x in u._hesaplar(arena=True)}
+    assert h["ARENA4"]["dil"] == "tr" and h["ARENA4"]["arena"] == "top" and h["ARENA2"]["dil"] == "en"
+    assert "ARENA4" in u._sabit_saatler()
+    ac.DIL = "tr"
+    try:
+        assert ac._t("WHO WILL WIN?") == "KİM KAZANIR?" and ac._t("SWORD WINS!") == "KILIÇ KAZANDI!"
+        assert ac.baslik("SPIDER-MAN") == "Spider-Man" and ac.baslik("SWORD") == "Kılıç"
+    finally:
+        ac.DIL = "en"
+    assert ac._t("WHO WILL WIN?") == "WHO WILL WIN?"
+    assert istek_bul(["kılıç vs balta olsun"], "top")[0][:2] == ("axe", "sword")

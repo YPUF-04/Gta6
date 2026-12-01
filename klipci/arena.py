@@ -1588,7 +1588,9 @@ def istek_bul(yorumlar: list[str], seri: str) -> list[tuple[str, str, int]]:
     kd = kadro(seri)
     adlar = []
     for kid, k in kd.items():
-        for ad in {k["ad"], kid, k["ad"].replace("-", " "), k["ad"].replace(" ", "")}:
+        from .arena_ciz import TR_CEVIRI
+        tr = TR_CEVIRI.get(k["ad"], k["ad"])
+        for ad in {k["ad"], kid, k["ad"].replace("-", " "), k["ad"].replace(" ", ""), tr}:
             n = _norm(ad)
             if len(n) >= 3:
                 adlar.append((n, kid))
