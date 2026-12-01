@@ -1,0 +1,28 @@
+{
+ "id": "temizlikcinin_oglu",
+ "dizi": {"tr": "TEMİZLİKÇİNİN OĞLU", "en": "THE CLEANER'S SON"},
+ "stil": "3D animated movie still, Pixar Disney style, expressive faces, cinematic lighting, soft depth of field, vertical composition, highly detailed",
+ "karakterler": {
+  "EMIR": "a 16 year old Turkish boy with short messy black hair and brown eyes, wearing a navy blue school blazer with a white shirt",
+  "ANNE": "a tired kind Turkish woman in her 40s with a light blue cleaning uniform and a white headscarf",
+  "KAAN": "an arrogant rich 16 year old boy with slicked back blond hair, wearing a navy blue school blazer and an expensive gold watch"
+ },
+ "bolumler": {
+  "1": {
+   "sahneler": [
+    {"gorsel": "close up of a homemade lunch box smashed on a shiny cafeteria floor, food spilled everywhere, EMIR kneeling shocked in the background, students laughing", "metin": "Annesinin sabah beşte kalkıp yaptığı yemeği... herkesin önünde yere attılar."},
+    {"gorsel": "ANNE packing a small plastic lunch box in a tiny humble kitchen at dawn, EMIR putting on his school blazer behind her, warm light from a small window", "metin": "Emir, şehrin en pahalı okuluna bursla giren tek öğrenciydi. Annesi ise aynı okulda temizlikçiydi."},
+    {"gorsel": "EMIR walking alone through the gate of a luxurious private school, rich students stepping out of expensive cars around him, he looks nervous", "metin": "Kimse bilmiyordu. Annesi ona tek bir şey söylemişti: Okulda beni tanımıyormuş gibi yap oğlum."},
+    {"gorsel": "EMIR sitting alone at a cafeteria table opening a plastic lunch box, KAAN and his friends standing over him smirking", "metin": "Ama öğle arasında, okulun en zengin çocuğu Kaan, Emir'in plastik sefer tasını gördü."},
+    {"gorsel": "KAAN throwing a plastic lunch box to the floor with a cruel laugh, food flying in the air, students in the cafeteria laughing and filming with phones", "metin": "Bu ne, çöp mü? dedi ve yemeği yere fırlattı. Bütün yemekhane kahkahalarla güldü."},
+    {"gorsel": "ANNE holding a mop in the cafeteria, frozen, looking at the spilled food on the floor, tears in her eyes", "metin": "Tam o anda, yerleri silmeye gelen kadın dökülen yemeği gördü. Kendi elleriyle yaptığı yemeği."},
+    {"gorsel": "KAAN pointing at ANNE and laughing loudly, ANNE looking down sadly holding a mop, students laughing in the background", "metin": "Kaan güldü: Hah, temizlikçi de geldi. Hadi sil bakalım şunu!"},
+    {"gorsel": "extreme close up of EMIR's angry face with tears in his eyes and clenched fist, everyone in the cafeteria staring at him", "metin": "Emir'in yumrukları sıkıldı. Bütün okul ona bakıyordu..."}
+   ],
+   "soru": "Emir ne yapmalı?",
+   "a": "Herkesin önünde bağırsın: O benim annem!",
+   "b": "Sussun, intikamını okul birinciliğiyle alsın.",
+   "kapanis": "Yorumlara A ya da B yaz. Çoğunluk ne derse, ikinci bölüm öyle olacak."
+  }
+ }
+}

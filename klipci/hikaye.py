@@ -1,0 +1,393 @@
+"""HİKAYE videoları ("Sen Karar Ver"): bölüm bölüm dizi, her bölüm A/B sorusuyla biter, yorumlar sonraki bölümü seçer.
+
+Bir bölüm = sahneler (yapay zekâ görseli + anlatım cümlesi). Hepsi ücretsiz:
+- görseller: Pollinations (ücretsiz yapay zekâ), aynı karakter tarifi + aynı tohum ile tutarlı yüzler,
+- anlatım: edge-tts (Microsoft'un ücretsiz sesi), kelime kelime zamanlı -> kelime kelime yanan büyük altyazı,
+- görüntü: yavaş yakınlaşma / kaydırma (Ken Burns), sahne geçişinde kısa flaş, altta hafif duygusal müzik.
+İlk sahne hep en çarpıcı an (ilk 3 saniye kural), son sahne soru kartı: A mı B mi?
+
+Kullanım:  python -m klipci.hikaye temizlikcinin_oglu 1 [tr|en] [cikti.mp4]
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import math
+import os
+import random
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.parse
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+
+from .kayit import _PENCERESIZ, arac
+
+log = logging.getLogger(__name__)
+
+W, H, FPS = 1080, 1920, 30
+SR = 48000
+VERI = Path(__file__).parent / "hikaye_veri"
+GORSEL_KLASOR = Path("hikaye_gorsel")
+SES = {"tr": "tr-TR-AhmetNeural", "en": "en-US-AndrewMultilingualNeural"}
+YAZI = {"tr": {"bolum": "BÖLÜM", "yorum": "YORUMA A YA DA B YAZ", "karar": "SEN KARAR VER"},
+        "en": {"bolum": "EPISODE", "yorum": "COMMENT A OR B", "karar": "YOU DECIDE"}}
+
+
+# ---------------- veri ----------------
+def hikaye_oku(hid: str) -> dict:
+    return json.loads((VERI / f"{hid}.json").read_text(encoding="utf-8"))
+
+
+def hikayeler() -> list[str]:
+    return sorted(p.stem for p in VERI.glob("*.json"))
+
+
+def _istem(h: dict, sahne: dict) -> str:
+    t = sahne["gorsel"]
+    for ad, tarif in h["karakterler"].items():
+        t = t.replace(ad, f"{ad.title()} ({tarif})" if ad in t else ad)
+    return f"{t}, {h['stil']}, no text, no letters, no watermark"
+
+
+# ---------------- görsel ----------------
+def gorsel_al(istem: str, hedef: Path, tohum: int, deneme: int = 6) -> Path | None:
+    """Pollinations'tan dikey görsel. Sağ alttaki küçük logo, alttan kesilerek atılır."""
+    import cv2
+    import httpx
+    if hedef.exists():
+        return hedef
+    hedef.parent.mkdir(parents=True, exist_ok=True)
+    for j in range(deneme):
+        url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(istem) +
+               f"?width=768&height=1365&nologo=true&seed={tohum + j * 101}")
+        try:
+            r = httpx.get(url, timeout=240, follow_redirects=True)
+            if r.status_code == 200 and len(r.content) > 30_000:
+                im = cv2.imdecode(np.frombuffer(r.content, np.uint8), cv2.IMREAD_COLOR)
+                if im is not None:
+                    h = im.shape[0]
+                    cv2.imwrite(str(hedef), im[: int(h * 0.93)])     # logo şeridini at
+                    return hedef
+            if r.status_code in (402, 429):      # ücretsiz sınır: bekle, tekrar dene
+                time.sleep(20 + 10 * j)
+        except Exception as e:  # noqa: BLE001
+            log.debug("görsel alınamadı: %r", e)
+    return None
+
+
+# ---------------- ses ----------------
+async def _tts_kelimeli(metin: str, ses: str, yol: Path) -> list[tuple[float, float, str]]:
+    import edge_tts
+    vekil = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or None
+    c = edge_tts.Communicate(metin, ses, rate="+6%", boundary="WordBoundary", proxy=vekil)
+    kelimeler, ses_b = [], bytearray()
+    async for p in c.stream():
+        if p["type"] == "audio":
+            ses_b += p["data"]
+        elif p["type"] == "WordBoundary":
+            kelimeler.append((p["offset"] / 1e7, (p["offset"] + p["duration"]) / 1e7, p["text"]))
+    yol.write_bytes(bytes(ses_b))
+    return kelimeler
+
+
+def _mp3_oku(yol: Path) -> np.ndarray:
+    ham = subprocess.run([arac("ffmpeg"), "-v", "error", "-i", str(yol), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+                         capture_output=True, timeout=60, creationflags=_PENCERESIZ).stdout
+    return np.frombuffer(ham, np.float32).copy()
+
+
+def _muzik(sure: float, tohum: int) -> np.ndarray:
+    """Hafif duygusal fon: minör akorlar üzerinde yumuşak pad + seyrek piyano notaları."""
+    rnd = random.Random(tohum)
+    n = int(sure * SR)
+    t = np.arange(n) / SR
+    out = np.zeros(n, np.float32)
+    akorlar = [(220.0, 261.63, 329.63), (174.61, 220.0, 261.63), (130.81, 164.81, 196.0), (196.0, 246.94, 293.66)]
+    bar = 4.0
+    for k in range(int(sure / bar) + 1):
+        a = akorlar[k % len(akorlar)]
+        s0, s1 = int(k * bar * SR), min(n, int((k + 1) * bar * SR + 0.5 * SR))
+        if s0 >= n:
+            break
+        tt = t[s0:s1] - k * bar
+        zarf = np.minimum(1, tt / 1.2) * np.minimum(1, np.maximum(0, (bar + 0.5 - tt) / 1.0))
+        for f in a:
+            out[s0:s1] += (0.05 * np.sin(2 * np.pi * f * tt) + 0.02 * np.sin(2 * np.pi * f * 2.001 * tt)) * zarf
+        for _ in range(2):   # piyano
+            b = rnd.uniform(0, bar - 1)
+            f = rnd.choice(a) * 2
+            p0 = s0 + int(b * SR)
+            p1 = min(n, p0 + int(1.6 * SR))
+            if p0 < n:
+                pt = np.arange(p1 - p0) / SR
+                out[p0:p1] += 0.06 * np.sin(2 * np.pi * f * pt) * np.exp(-pt * 2.6)
+    return out
+
+
+def _vus(n: int) -> np.ndarray:
+    """Sahne geçişi 'vuuş' sesi."""
+    x = np.random.default_rng(5).standard_normal(n).astype(np.float32)
+    k = np.ones(40, np.float32) / 40
+    x = np.convolve(x, k, "same")
+    zarf = np.sin(np.linspace(0, np.pi, n)) ** 2
+    return x * zarf * 0.25
+
+
+# ---------------- çizim ----------------
+@lru_cache(maxsize=8)
+def _font(boy: int):
+    from .arena_ciz import _font as f
+    return f(boy)
+
+
+def _kapla(im: np.ndarray) -> np.ndarray:
+    """Görseli 1080x1920'yi tam kaplayacak şekilde büyüt (biraz fazlası: kaydırma payı)."""
+    import cv2
+    h, w = im.shape[:2]
+    o = max(W * 1.14 / w, H * 1.14 / h)
+    return cv2.resize(im, (int(w * o), int(h * o)), interpolation=cv2.INTER_CUBIC)
+
+
+def _ken_burns(im: np.ndarray, u: float, yon: int, vurus: bool = False) -> np.ndarray:
+    import cv2
+    h, w = im.shape[:2]
+    z = 1.0 + 0.07 * u if yon % 2 == 0 else 1.07 - 0.07 * u
+    if vurus:                                     # ilk sahne: sert yakınlaşma ile açılış
+        z += 0.12 * max(0.0, 1 - u * 6)
+    cw, ch = W * 1.0 / z * (w / (W * 1.14)), H * 1.0 / z * (h / (H * 1.14))
+    px = (w - cw) * (0.5 + 0.35 * (u - 0.5) * (1 if yon % 3 == 0 else -1))
+    py = (h - ch) * (0.45 + 0.1 * (u - 0.5))
+    m = np.float32([[W / cw, 0, -px * W / cw], [0, H / ch, -py * H / ch]])
+    return cv2.warpAffine(im, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+
+
+@lru_cache(maxsize=1)
+def _alt_golge() -> np.ndarray:
+    y = np.linspace(0, 1, H, dtype=np.float32)
+    g = np.clip((y - 0.55) / 0.45, 0, 1) ** 1.5 * 0.75 + np.clip((0.12 - y) / 0.12, 0, 1) * 0.55
+    return (1 - g)[:, None, None]
+
+
+def buyuk(metin: str) -> str:
+    """Türkçe büyük harf: i -> İ, ı -> I (Python'un upper()'ı 'i'yi 'I' yapar)."""
+    return metin.replace("i", "İ").replace("ı", "I").upper()
+
+
+def _pil_yaz(img: np.ndarray, parcalar: list[tuple[str, tuple]], y: int, boy: int, kenar: int = 10,
+             max_w: int = 960, cx: float = W / 2) -> None:
+    """Ortalanmış, kenarlı, kelime kelime renkli tek satır yazı (BGR görüntü üzerine)."""
+    from PIL import Image, ImageDraw
+    f = _font(boy)
+    bos = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    genis = sum(bos.textlength(m + " ", font=f) for m, _ in parcalar)
+    while genis > max_w and boy > 40:
+        boy -= 6
+        f = _font(boy)
+        genis = sum(bos.textlength(m + " ", font=f) for m, _ in parcalar)
+    kat = Image.new("RGBA", (W, boy * 2 + 40), (0, 0, 0, 0))
+    d = ImageDraw.Draw(kat)
+    x = cx - genis / 2
+    bb = d.textbbox((0, 0), "".join(m for m, _ in parcalar), font=f, stroke_width=kenar)
+    ty = kat.size[1] / 2 - (bb[1] + bb[3]) / 2        # dikeyde tam ortala
+    for m, renk in parcalar:
+        d.text((x, ty), m, font=f, fill=renk + (255,), stroke_width=kenar, stroke_fill=(0, 0, 0, 255))
+        x += d.textlength(m + " ", font=f)
+    a = np.array(kat)
+    y0 = int(y - a.shape[0] / 2)
+    y1 = min(H, y0 + a.shape[0])
+    if y0 < 0 or y0 >= H:
+        return
+    alfa = a[: y1 - y0, :, 3:4].astype(np.float32) / 255
+    renk = a[: y1 - y0, :, 2::-1].astype(np.float32)
+    img[y0:y1] = (img[y0:y1] * (1 - alfa) + renk * alfa).astype(np.uint8)
+
+
+def _satirlara_bol(kelimeler: list, en_cok: int = 3) -> list[list[int]]:
+    """Kelimeleri 2-3'lük altyazı parçalarına böl (noktalamada bitir)."""
+    gruplar, g = [], []
+    for i, (_b, _e, k) in enumerate(kelimeler):
+        g.append(i)
+        if len(g) >= en_cok or k.endswith((".", "!", "?", ",", ":")) or len("".join(kelimeler[j][2] for j in g)) > 16:
+            gruplar.append(g)
+            g = []
+    if g:
+        gruplar.append(g)
+    return gruplar
+
+
+def _kutu(img, x0, y0, x1, y1, renk, alfa=0.9):
+    import cv2
+    kat = img.copy()
+    cv2.rectangle(kat, (x0, y0), (x1, y1), renk, -1, cv2.LINE_AA)
+    img[:] = cv2.addWeighted(kat, alfa, img, 1 - alfa, 0)
+    cv2.rectangle(img, (x0, y0), (x1, y1), (0, 0, 0), 6, cv2.LINE_AA)
+
+
+def _secenek_satirlari(metin: str, uzun: int = 22) -> list[str]:
+    out, satir = [], ""
+    for k in metin.split():
+        if len(satir) + len(k) + 1 > uzun and satir:
+            out.append(satir)
+            satir = k
+        else:
+            satir = (satir + " " + k).strip()
+    if satir:
+        out.append(satir)
+    return out
+
+
+# ---------------- bölüm videosu ----------------
+def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorsel_klasor: Path | None = None) -> dict:
+    import cv2
+    h = hikaye_oku(hid)
+    b = h["bolumler"][str(bolum)]
+    gk = (gorsel_klasor or GORSEL_KLASOR) / hid
+    tohum0 = sum(map(ord, hid)) * 1000 + int(bolum) * 37
+    # 1) görseller (paralel)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(2) as ex:
+        yollar = list(ex.map(lambda ij: gorsel_al(_istem(h, ij[1]), gk / f"b{bolum}_s{ij[0]}.jpg", tohum0 + ij[0]),
+                             enumerate(b["sahneler"])))
+    if sum(1 for y in yollar if y) < max(3, len(yollar) - 2):
+        raise RuntimeError("hikaye görselleri üretilemedi (internet / görsel servisi)")
+    gorseller = [(_kapla(im) if (im := (cv2.imread(str(y)) if y else None)) is not None else None) for y in yollar]
+    for i in range(len(gorseller)):      # inmeyen görselin yerine en yakın sahnenin görseli
+        if gorseller[i] is None:
+            gorseller[i] = next(g for j in sorted(range(len(gorseller)), key=lambda j: abs(j - i))
+                                if (g := gorseller[j]) is not None)
+    ses_adi = SES.get(dil, SES["tr"])
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        # 2) anlatım (sahne sahne, kelime zamanlı)
+        parcalar = []   # (baş, ses dizisi, kelimeler)
+        t = 0.0
+        for i, s in enumerate(b["sahneler"]):
+            yol = td / f"a{i}.mp3"
+            kel = asyncio.run(_tts_kelimeli(s["metin"], ses_adi, yol))
+            x = _mp3_oku(yol)
+            parcalar.append((t, x, kel))
+            t += len(x) / SR + (0.25 if i else 0.15)
+        kart_bas = t + 0.2
+        kart_metin = f"{b['soru']} A: {b['a']} B: {b['b']} {b['kapanis']}"
+        yol = td / "kart.mp3"
+        kart_kel = asyncio.run(_tts_kelimeli(kart_metin, ses_adi, yol))
+        kart_ses = _mp3_oku(yol)
+        sure = kart_bas + len(kart_ses) / SR + 1.6
+        sahne_bas = [p[0] for p in parcalar] + [kart_bas]
+        # 3) ses karışımı
+        n = int(sure * SR)
+        anlatim = np.zeros(n, np.float32)
+        for bas, x, _k in parcalar + [(kart_bas, kart_ses, None)]:
+            s0 = int(bas * SR)
+            anlatim[s0:s0 + len(x)] += x[: n - s0]
+        muzik = _muzik(sure, tohum0)
+        konusma_var = np.convolve(np.abs(anlatim) > 0.02, np.ones(SR // 5) / (SR // 5), "same")
+        muzik *= 1 - 0.45 * np.clip(konusma_var * 3, 0, 1)
+        for bas in sahne_bas[1:]:
+            s0 = max(0, int((bas - 0.18) * SR))
+            v = _vus(int(0.36 * SR))
+            anlatim[s0:s0 + len(v)] += v[: n - s0]
+        mono = anlatim * 1.0 + muzik * 0.8
+        mono /= max(1.0, float(np.abs(mono).max()) / 0.95)
+        stereo = np.stack([mono, mono], 1).astype(np.float32)
+        (td / "ses.raw").write_bytes(stereo.tobytes())
+        # 4) görüntü
+        kelimeler = []   # (baş, bitiş, kelime, sahne)
+        for i, (bas, _x, kel) in enumerate(parcalar):
+            kelimeler += [(bas + kb, bas + ke, k, i) for kb, ke, k in kel]
+        gruplar = []
+        for i, (bas, _x, kel) in enumerate(parcalar):
+            for g in _satirlara_bol(kel):
+                gruplar.append(([(bas + kel[j][0], bas + kel[j][1], kel[j][2]) for j in g]))
+        ust = f"{h['dizi'].get(dil, h['dizi']['tr'])}  ·  {YAZI[dil]['bolum']} {bolum}"
+        cikti.parent.mkdir(parents=True, exist_ok=True)
+        ff = subprocess.Popen(
+            [arac("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error",
+             "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+             "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(td / "ses.raw"),
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
+             "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", str(Path(cikti).resolve())],
+            stdin=subprocess.PIPE, creationflags=_PENCERESIZ)
+        golge = _alt_golge()
+        son_sahne = len(b["sahneler"]) - 1
+        for f in range(int(sure * FPS)):
+            t = f / FPS
+            si = max(i for i, s in enumerate(sahne_bas) if s <= t + 1e-6)
+            kart = si > son_sahne
+            gi = min(si, son_sahne)
+            s0 = sahne_bas[gi]
+            s1 = sahne_bas[gi + 1] if gi + 1 < len(sahne_bas) else sure
+            if kart:   # soru kartında son görsel yavaşça devam eder
+                s0, s1 = sahne_bas[son_sahne], sure
+            u = min(1.0, (t - s0) / max(0.1, s1 - s0))
+            img = _ken_burns(gorseller[gi], u, gi, vurus=(gi == 0))
+            img = (img.astype(np.float32) * golge).astype(np.uint8)
+            # sahne geçişi: kısa beyaz flaş
+            dt = t - sahne_bas[si]
+            if 0 < si and dt < 0.12:
+                img = cv2.addWeighted(img, 1 - (0.12 - dt) / 0.12 * 0.7, np.full_like(img, 255), (0.12 - dt) / 0.12 * 0.7, 0)
+            # üst şerit: dizi adı + bölüm
+            _kutu(img, 140, 70, W - 140, 160, (40, 20, 200), 0.85)
+            _pil_yaz(img, [(ust, (255, 255, 255))], 112, 44, 4, 760)
+            if not kart:
+                # kelime kelime altyazı: o anki parça, söylenen kelime sarı
+                g = next((g for g in gruplar if g[0][0] - 0.05 <= t <= g[-1][1] + 0.35), None)
+                if g:
+                    parca = [(buyuk(k) if dil == "tr" else k.upper(), (255, 225, 40) if kb - 0.02 <= t <= ke + 0.08 else (255, 255, 255))
+                             for kb, ke, k in g]
+                    _pil_yaz(img, parca, 1380, 92, 11)
+            else:
+                ku = min(1.0, (t - kart_bas) / 0.4)
+                img = cv2.addWeighted(img, 1 - 0.55 * ku, np.zeros_like(img), 0.55 * ku, 0)
+                _pil_yaz(img, [(buyuk(b["soru"]) if dil == "tr" else b["soru"].upper(), (255, 255, 255))], int(560 - 40 * (1 - ku)), 92, 11)
+                for j, (harf, metin, renk) in enumerate((("A", b["a"], (40, 190, 255)), ("B", b["b"], (230, 90, 170)))):
+                    gor = min(1.0, max(0.0, (t - kart_bas - 0.5 - 0.5 * j) / 0.3))
+                    if gor <= 0:
+                        continue
+                    yy = 720 + j * 400                      # kutunun üstü
+                    satir = _secenek_satirlari(metin, 20)
+                    yuk = max(220, 74 * len(satir) + 70)
+                    x_off = int((1 - gor) * (300 if j == 0 else -300))
+                    kat = img.copy()
+                    _kutu(kat, 70 + x_off, yy, W - 70 + x_off, yy + yuk, renk, 0.93)
+                    cv2.circle(kat, (175 + x_off, yy + yuk // 2), 72, (255, 255, 255), -1, cv2.LINE_AA)
+                    cv2.circle(kat, (175 + x_off, yy + yuk // 2), 72, (0, 0, 0), 6, cv2.LINE_AA)
+                    img = cv2.addWeighted(kat, gor, img, 1 - gor, 0)
+                    if gor > 0.6:
+                        _pil_yaz(img, [(harf, renk[::-1])], yy + yuk // 2, 100, 0, 200, 175 + x_off)
+                        for k, s_ in enumerate(satir):
+                            _pil_yaz(img, [(buyuk(s_) if dil == "tr" else s_.upper(), (255, 255, 255))],
+                                     yy + yuk // 2 + int((k - (len(satir) - 1) / 2) * 74), 60, 8, 700, 610 + x_off)
+                nab = 0.5 + 0.5 * math.sin(t * 6)
+                _pil_yaz(img, [(YAZI[dil]["yorum"], (255, int(200 + 55 * nab), 40))], 1620, 70, 10)
+            ff.stdin.write(img.tobytes())
+        ff.stdin.close()
+        ff.wait()
+    return {"yol": cikti, "sure": round(sure, 1), "baslik": h["dizi"].get(dil, h["dizi"]["tr"]), "bolum": int(bolum),
+            "soru": b["soru"], "a": b["a"], "b": b["b"]}
+
+
+def aciklama(sonuc: dict, dil: str = "tr") -> str:
+    if dil == "tr":
+        return (f"{sonuc['baslik'].title()} | Bölüm {sonuc['bolum']} 📖\n{sonuc['soru']}\n"
+                f"🅰️ {sonuc['a']}\n🅱️ {sonuc['b']}\n"
+                "Yorumlara A ya da B yaz 👇 Çoğunluk ne derse sonraki bölüm öyle olacak!\n\n"
+                "#hikaye #dizi #senkararver #keşfet #duygusal #shorts")
+    return (f"{sonuc['baslik'].title()} | Episode {sonuc['bolum']} 📖\n{sonuc['soru']}\n"
+            f"🅰️ {sonuc['a']}\n🅱️ {sonuc['b']}\n"
+            "Comment A or B 👇 The majority decides the next episode!\n\n#story #youdecide #drama #shorts")
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    a = sys.argv[1:]
+    hid, bolum = (a + ["temizlikcinin_oglu", "1"])[:2] if len(a) < 2 else a[:2]
+    dil = a[2] if len(a) > 2 else "tr"
+    out = Path(a[3]) if len(a) > 3 else Path(f"{hid}_b{bolum}_{dil}.mp4")
+    print(bolum_video(hid, bolum, out, dil))

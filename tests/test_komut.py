@@ -635,9 +635,9 @@ def test_arena_isinma_ve_saatler(tmp_path, monkeypatch):
     assert "ARENA1" not in u._sabit_saatler()                     # bağlı değilse saat yok
     d = u._durum_oku(); d["ig_token"] = {"ARENA1": "T"}; u._durum_yaz(d)
     sabit = u._sabit_saatler()
-    assert [s for s, _ in sabit["ARENA1"]] == ["02:00"]           # ilk hafta günde 1
-    assert "youtube" in sabit["ARENA1"][0][1]
-    for gun_once, beklenen in ((8, 2), (20, 3)):
+    assert [s for s, _ in sabit["ARENA1"]] == ["02:00", "15:00", "20:30"]   # ilk hafta günde 3
+    assert all("youtube" in pl for _, pl in sabit["ARENA1"])
+    for gun_once, beklenen in ((3, 3), (8, 6)):
         d = u._durum_oku(); d["arena_baslangic"]["ARENA1"] = (date.today() - timedelta(days=gun_once)).isoformat()
         u._durum_yaz(d)
         assert u._arena_gunluk_adet("ARENA1") == beklenen

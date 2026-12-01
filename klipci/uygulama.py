@@ -451,15 +451,17 @@ class Uygulama:
         for h in self._hesaplar(arena=True):
             if h.get("arena") and h["ad"] not in out:
                 n = self._arena_gunluk_adet(h["ad"])
-                out[h["ad"]] = sorted((s, [self.KISA[k] for k in "ig fb th yt".split()]) for s in self.ARENA_SAATLER[:n])
+                out[h["ad"]] = sorted((s, [self.KISA[k] for k in ("ig fb th yt" if s in self.ARENA_YT else "ig fb th").split()])
+                                      for s in self.ARENA_SAATLER[:n])
         return out
 
-    # Arena (İngilizce, ABD izleyicisi) saatleri, öncelik sırasıyla (Türkiye saati): 02:00 = ABD doğu akşam 18:00,
-    # 20:00 = ABD öğle, 15:30 = ABD sabahı / Avrupa akşamı. Aralarında en az 4,5 saat var.
-    ARENA_SAATLER = ["02:00", "20:00", "15:30"]
+    # Arena saatleri, öncelik sırasıyla (Türkiye saati): 02:00 = ABD doğu akşam 18:00, 20:30 = ABD öğle / TR akşam,
+    # 15:00 = ABD sabahı / Avrupa akşamı, 23:00, 05:00, 18:00. Günde en çok 6, aralarında en az 2,5 saat.
+    ARENA_SAATLER = ["02:00", "20:30", "15:00", "23:00", "05:00", "18:00"]
+    ARENA_YT = {"02:00", "20:30", "15:00"}   # YouTube'a günde 3 (Google'ın ücretsiz yükleme kotası sınırlı)
 
     def _arena_gunluk_adet(self, ad: str) -> int:
-        """Yeni hesap ısınması: ilk 7 gün günde 1, 8-14. gün günde 2, sonra 'arena_gunluk' (varsayılan 3, en çok 3).
+        """Yeni hesap ısınması: ilk 7 gün günde 3, sonra 'arena_gunluk' (varsayılan 6, en çok 6).
         Başlangıç günü, hesabın ilk görüldüğü gün olarak kaydedilir."""
         bugun = zaman.now().date()
         d = self._durum_oku()
@@ -472,10 +474,10 @@ class Uygulama:
             gun = (bugun - tarih.fromisoformat(bas)).days
         except ValueError:
             gun = 99
-        tam = max(1, min(len(self.ARENA_SAATLER), int(self.cfg.get("arena_gunluk", 3))))
+        tam = max(1, min(len(self.ARENA_SAATLER), int(self.cfg.get("arena_gunluk", 6))))
         if not self.cfg.get("arena_isinma", True):
             return tam
-        return min(tam, 1 if gun < 7 else 2 if gun < 14 else tam)
+        return min(tam, 3 if gun < 7 else tam)
 
     def _tam_otomatik(self) -> bool:
         """Saat gelince senin onayını beklemeden en iyi klibi kendisi paylaşsın mı? (varsayılan: evet)"""
