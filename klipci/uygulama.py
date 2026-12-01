@@ -3480,6 +3480,7 @@ class Uygulama:
         if h.get("threads_token") and (sonuc.get("_ig_adres") or sonuc.get("_fb_id")):
             from . import paylas
             adresler = [sonuc.pop("_ig_adres", "")]
+            adresler.append(lambda: paylas.gecici_adres(mp4))   # olmazsa: videonun geçici herkese açık kopyası
             if sonuc.get("_fb_id"):
                 try:
                     adresler.append(paylas.Facebook(h["facebook_token"]).video_adresi(sonuc["_fb_id"]))
@@ -3598,6 +3599,10 @@ class Uygulama:
             elif baglanti:
                 d.setdefault("yt_uyari", {})[hesap] = f"{str(e)[:160]} (bugün {bugun_n} video yüklenmişti)"
                 self._durum_yaz(d)
+                if "invalid_grant" in m or "revoked" in m or "expired" in m:
+                    # en sık sebep: Google Cloud'daki uygulama "Test" durumunda -> bağlantı 7 günde biter
+                    return {"youtube": f"HATA: YouTube bağlantısı bitmiş. Google Cloud → OAuth izin ekranı → "
+                                       f"'Uygulamayı yayınla', sonra /bagla youtube {hesap}"}
             return {"youtube": f"HATA: {e}"[:200]}
 
     async def _paylasim_hatirlat(self, hesap: str, it: dict) -> bool:

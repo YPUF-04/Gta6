@@ -312,3 +312,30 @@ def test_kapak_videonun_basinda(tmp_path):
     once = sure_olc(v)
     assert kapak_basa_ekle(v, jpg)
     assert abs(sure_olc(v) - once - 0.1) < 0.08 and sure_olc(v, "a:0") > 2.9
+
+
+def test_threads_gecici_kopya_sadece_gerekirse(tmp_path):
+    denenen, yuklendi = [], []
+
+    def isle(req):
+        if req.url.path.endswith("/me"):
+            return httpx.Response(200, json={"id": "7", "username": "x"})
+        if req.url.path.endswith("/7/threads"):
+            adres = dict(httpx.QueryParams(req.content.decode()))["video_url"]
+            denenen.append(adres)
+            return httpx.Response(200, json={"id": "OK" if "litter" in adres else "IG"})
+        if req.url.path.endswith("/IG"):
+            return httpx.Response(200, json={"status": "ERROR", "error_message": "UNKNOWN"})
+        if req.url.path.endswith("/OK"):
+            return httpx.Response(200, json={"status": "FINISHED"})
+        if req.url.path.endswith("/threads_publish"):
+            return httpx.Response(200, json={"id": "T1"})
+        return httpx.Response(200, json={"permalink": "https://threads.net/p/1"})
+    th = paylas.Threads("TT", tmp_path / "th.json", httpx.Client(transport=httpx.MockTransport(isle)), bekle=0)
+    gecici = lambda: (yuklendi.append(1), "https://litter.catbox.moe/a.mp4")[1]   # noqa: E731
+    assert th.video(["https://ig/v.mp4", gecici], "x") == "https://threads.net/p/1"
+    assert yuklendi == [1] and denenen[-1] == "https://litter.catbox.moe/a.mp4"
+    yuklendi.clear()
+    th2 = paylas.Threads("TT", tmp_path / "th2.json", httpx.Client(transport=httpx.MockTransport(isle)), bekle=0)
+    th2.video(["https://litter.catbox.moe/b.mp4", gecici], "x")
+    assert yuklendi == []                                    # ilk adres olunca yükleme yapılmaz

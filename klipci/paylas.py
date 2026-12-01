@@ -360,6 +360,14 @@ class Threads:
         uid = self.hesap()["id"]
         son_hata: Exception | None = None
         for adres in adresler:
+            if callable(adres):        # geçici kopya: sadece önceki adresler olmazsa yüklenir
+                try:
+                    adres = adres()
+                except Exception as e:  # noqa: BLE001
+                    log.info("Threads için geçici kopya yüklenemedi: %r", e)
+                    continue
+                if not adres:
+                    continue
             for deneme in range(2):
                 try:
                     return self._video_tek(uid, adres, metin)
@@ -387,6 +395,19 @@ class Threads:
                                                                   "access_token": self.token})).get("permalink", "")
         except Exception:  # noqa: BLE001
             return "paylaşıldı"
+
+
+def gecici_adres(mp4: Path, sure: str = "24h") -> str:
+    """Videoyu ücretsiz geçici dosya servisine (litterbox, 24 saat sonra kendiliğinden silinir) yükleyip doğrudan
+    indirme adresini döndürür. Threads videoyu bir adresten çektiği için, Instagram/Facebook adresi işe yaramazsa."""
+    with open(mp4, "rb") as f:
+        r = httpx.post("https://litterbox.catbox.moe/resources/internals/api.php",
+                       data={"reqtype": "fileupload", "time": sure},
+                       files={"fileToUpload": (Path(mp4).name, f, "video/mp4")}, timeout=httpx.Timeout(600, connect=30))
+    adres = r.text.strip()
+    if r.status_code != 200 or not adres.startswith("http"):
+        raise PaylasimHatasi(f"geçici dosya servisi: {r.status_code} {adres[:80]}")
+    return adres
 
 
 # ============================ YOUTUBE ============================
