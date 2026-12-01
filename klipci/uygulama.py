@@ -451,7 +451,10 @@ class Uygulama:
         for h in self._hesaplar(arena=True):
             if h.get("arena") and h["ad"] not in out:
                 n = self._arena_gunluk_adet(h["ad"])
-                out[h["ad"]] = sorted((s, [self.KISA[k] for k in ("ig fb th yt" if s in self.ARENA_YT else "ig fb th").split()])
+                # hesaba özel Google projesi (client_secret_ARENA4.json) varsa kendi kotası var: her saatte YouTube'a da
+                yt_hep = self._yt_istemci(h["ad"]).name != "client_secret.json"
+                out[h["ad"]] = sorted((s, [self.KISA[k] for k in ("ig fb th yt" if yt_hep or s in self.ARENA_YT
+                                                                   else "ig fb th").split()])
                                       for s in self.ARENA_SAATLER[:n])
         return out
 
