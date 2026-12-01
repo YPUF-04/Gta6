@@ -3311,6 +3311,16 @@ def resim_karakter_ciz(img, k, x, y, r, sars=False, can=None, maxcan=100.0, poz=
     yonu = _resim_yonu(k, yol)
     if (yonu == "sag" and yon_x < 0) or (yonu == "sol" and yon_x > 0):    # hep rakibine baksın
         spr = spr[:, ::-1]
+    if yonu == "on" and abs(yon_x) > 1:     # karşıya bakan resim: rakibe doğru hafif döndür (yakın taraf büyük)
+        h_, w_ = spr.shape[:2]
+        k_ = 0.10
+        if yon_x > 0:      # rakip sağda: sağ kenar uzun, sol kenar kısa
+            hedef = np.float32([[0, h_ * k_ / 2], [w_, 0], [w_, h_], [0, h_ * (1 - k_ / 2)]])
+        else:
+            hedef = np.float32([[0, 0], [w_, h_ * k_ / 2], [w_, h_ * (1 - k_ / 2)], [0, h_]])
+        M_ = cv2.getPerspectiveTransform(np.float32([[0, 0], [w_, 0], [w_, h_], [0, h_]]), hedef)
+        spr = cv2.warpPerspective(spr, M_, (w_, h_), flags=cv2.INTER_LINEAR, borderValue=(0, 0, 0, 0))
+        spr = cv2.resize(spr, (max(2, int(w_ * 0.93)), h_))
     if parilti is not None:     # özel an: karakterin çevresinde renkli parıltı
         a_ = spr[:, :, 3]
         pay = 14
