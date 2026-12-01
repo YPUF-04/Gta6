@@ -260,10 +260,42 @@ def _secenek_satirlari(metin: str, uzun: int = 22) -> list[str]:
     return out
 
 
+def soru_karti(img: np.ndarray, t: float, kart_bas: float, b: dict, dil: str) -> np.ndarray:
+    """Bölüm sonu A/B kartı (karartılmış görüntü üstünde soru + iki seçenek + 'yoruma yaz')."""
+    import cv2
+    ku = min(1.0, (t - kart_bas) / 0.4)
+    img = cv2.addWeighted(img, 1 - 0.55 * ku, np.zeros_like(img), 0.55 * ku, 0)
+    _pil_yaz(img, [(buyuk(b["soru"]) if dil == "tr" else b["soru"].upper(), (255, 255, 255))], int(560 - 40 * (1 - ku)), 92, 11)
+    for j, (harf, metin, renk) in enumerate((("A", b["a"], (40, 190, 255)), ("B", b["b"], (230, 90, 170)))):
+        gor = min(1.0, max(0.0, (t - kart_bas - 0.5 - 0.5 * j) / 0.3))
+        if gor <= 0:
+            continue
+        yy = 720 + j * 400                      # kutunun üstü
+        satir = _secenek_satirlari(metin, 20)
+        yuk = max(220, 74 * len(satir) + 70)
+        x_off = int((1 - gor) * (300 if j == 0 else -300))
+        kat = img.copy()
+        _kutu(kat, 70 + x_off, yy, W - 70 + x_off, yy + yuk, renk, 0.93)
+        cv2.circle(kat, (175 + x_off, yy + yuk // 2), 72, (255, 255, 255), -1, cv2.LINE_AA)
+        cv2.circle(kat, (175 + x_off, yy + yuk // 2), 72, (0, 0, 0), 6, cv2.LINE_AA)
+        img = cv2.addWeighted(kat, gor, img, 1 - gor, 0)
+        if gor > 0.6:
+            _pil_yaz(img, [(harf, renk[::-1])], yy + yuk // 2, 100, 0, 200, 175 + x_off)
+            for k, s_ in enumerate(satir):
+                _pil_yaz(img, [(buyuk(s_) if dil == "tr" else s_.upper(), (255, 255, 255))],
+                         yy + yuk // 2 + int((k - (len(satir) - 1) / 2) * 74), 60, 8, 700, 610 + x_off)
+    nab = 0.5 + 0.5 * math.sin(t * 6)
+    _pil_yaz(img, [(YAZI[dil]["yorum"], (255, int(200 + 55 * nab), 40))], 1620, 70, 10)
+    return img
+
+
 # ---------------- bölüm videosu ----------------
 def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorsel_klasor: Path | None = None) -> dict:
     import cv2
     h = hikaye_oku(hid)
+    if h.get("tarz") == "kafa":          # kodla çizilen "koca kafa" karakterler: her sahnede birebir aynı
+        from . import hikaye_kafa
+        return hikaye_kafa.bolum_video(hid, bolum, cikti, dil)
     b = h["bolumler"][str(bolum)]
     gk = (gorsel_klasor or GORSEL_KLASOR) / hid
     tohum0 = sum(map(ord, hid)) * 1000 + int(bolum) * 37
@@ -362,29 +394,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorsel
                              for kb, ke, k in g]
                     _pil_yaz(img, parca, 1380, 92, 11)
             else:
-                ku = min(1.0, (t - kart_bas) / 0.4)
-                img = cv2.addWeighted(img, 1 - 0.55 * ku, np.zeros_like(img), 0.55 * ku, 0)
-                _pil_yaz(img, [(buyuk(b["soru"]) if dil == "tr" else b["soru"].upper(), (255, 255, 255))], int(560 - 40 * (1 - ku)), 92, 11)
-                for j, (harf, metin, renk) in enumerate((("A", b["a"], (40, 190, 255)), ("B", b["b"], (230, 90, 170)))):
-                    gor = min(1.0, max(0.0, (t - kart_bas - 0.5 - 0.5 * j) / 0.3))
-                    if gor <= 0:
-                        continue
-                    yy = 720 + j * 400                      # kutunun üstü
-                    satir = _secenek_satirlari(metin, 20)
-                    yuk = max(220, 74 * len(satir) + 70)
-                    x_off = int((1 - gor) * (300 if j == 0 else -300))
-                    kat = img.copy()
-                    _kutu(kat, 70 + x_off, yy, W - 70 + x_off, yy + yuk, renk, 0.93)
-                    cv2.circle(kat, (175 + x_off, yy + yuk // 2), 72, (255, 255, 255), -1, cv2.LINE_AA)
-                    cv2.circle(kat, (175 + x_off, yy + yuk // 2), 72, (0, 0, 0), 6, cv2.LINE_AA)
-                    img = cv2.addWeighted(kat, gor, img, 1 - gor, 0)
-                    if gor > 0.6:
-                        _pil_yaz(img, [(harf, renk[::-1])], yy + yuk // 2, 100, 0, 200, 175 + x_off)
-                        for k, s_ in enumerate(satir):
-                            _pil_yaz(img, [(buyuk(s_) if dil == "tr" else s_.upper(), (255, 255, 255))],
-                                     yy + yuk // 2 + int((k - (len(satir) - 1) / 2) * 74), 60, 8, 700, 610 + x_off)
-                nab = 0.5 + 0.5 * math.sin(t * 6)
-                _pil_yaz(img, [(YAZI[dil]["yorum"], (255, int(200 + 55 * nab), 40))], 1620, 70, 10)
+                img = soru_karti(img, t, kart_bas, b, dil)
             ff.stdin.write(img.tobytes())
         ff.stdin.close()
         ff.wait()

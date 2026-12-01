@@ -682,3 +682,12 @@ def test_telegramdan_poz_resmi(tmp_path, monkeypatch):
     cevap = asyncio.run(u._foto_geldi(buf.tobytes(), "/resim bodybuilder saldiri"))
     assert "kaydedildi" in cevap and (tmp_path / "ar" / "bodybuilder_saldiri.png").exists()
     assert "olmalı" in asyncio.run(u._foto_geldi(buf.tobytes(), "/resim bodybuilder uçan"))
+
+
+def test_hikaye_kafa_karakter_ve_sayac():
+    import json
+    from klipci import hikaye_kafa as hk
+    spr = hk.karakter_sprite(json.dumps({"govde": [20, 20, 20], "yaka": "takim", "biyik": True}), "sinsi", "acik", False)
+    assert spr.shape == (1300, 900, 4) and spr[:, :, 3].max() == 255
+    assert hk._sayac_metni("1.000.000 ₺", 1.0) == "1.000.000 ₺" and hk._sayac_metni("100 ₺", 0.0) == "0 ₺"
+    assert hk.arka_plan("ofis").shape == (1920, 1080, 3)
