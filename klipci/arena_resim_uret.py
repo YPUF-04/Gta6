@@ -28,15 +28,20 @@ STIL = ("waist-up portrait, upper body only, three-quarter view, body and face t
         "comic book cartoon illustration, flat bright vivid colors, minimal shading, bold clean black outlines, "
         "single character, centered, isolated on plain pure white background, no text, no watermark")
 
+# Günlük karakterler örnek videolardaki gibi gerçek fotoğraf kesiti (komik "Guy" tarzı)
+STIL_FOTO = ("waist-up photo, upper body only, real photograph, funny meme style, three-quarter view facing right, "
+             "sharp focus, bright natural colors, single person, centered, isolated on plain pure white background, no text")
+
 # Bazı karakterlerin nasıl görüneceğini netleştiren ek tarifler
 TARIF = {
     "hulk": "the Incredible Hulk, bright green skin everywhere, huge muscular male giant, messy black hair, torn purple pants, angry",
     "thunderhammer": "Thor, god of thunder, blond hair, red cape, silver armor, holding Mjolnir hammer with lightning",
     "ironman": "Iron Man, red and gold high-tech armor, glowing arc reactor, palm repulsor glowing",
     "spiderman": "Spider-Man, full red mask covering the entire head with no hair, big white eye lenses, red and blue suit with black web lines, spider emblem",
-    "venom": "Venom, black symbiote monster, huge white eyes, sharp teeth, long tongue",
+    "venom": "Venom, glossy black symbiote monster with huge white angular eyes, wide grin full of sharp white teeth, long red tongue, white spider emblem on chest, muscular",
     "batman": "Batman, adult man, gray suit, black cape, black cowl with two pointed bat ears, yellow oval bat emblem on chest",
     "superman": "Superman, blue suit, red cape, S emblem on chest, black hair",
+    "homelander": "Homelander from The Boys, slicked blond hair, blue suit with gold eagle emblem on chest, American flag cape, creepy smile",
     "doombook": "Light Yagami from Death Note, white shirt, holding a black notebook",
     "baldhero": "Saitama One Punch Man, bald, yellow suit, white cape, red gloves",
     "goku": "Goku, orange and blue gi, spiky black hair",
@@ -49,6 +54,12 @@ TARIF = {
     "loki": "Loki, green and gold armor, golden horned helmet, scepter",
     "aquaman": "Aquaman, long blond hair, beard, orange and green scale armor, trident",
     "cyclops": "Cyclops from X-Men, blue suit, red ruby visor glowing",
+    "trafficguy": "funny traffic police officer man with whistle in mouth, white gloves, raising one hand to stop traffic",
+    "priestguy": "old catholic priest man in black cassock with white collar, praying hands",
+    "drunkguy": "funny drunk middle-aged man in white tank top holding a beer bottle, red cheeks",
+    "knightguy": "medieval knight in shining armor with helmet and sword",
+    "blacksmithguy": "bearded blacksmith man with leather apron holding a big hammer",
+    "ghostguy": "cute spooky white bedsheet ghost with two black eye holes",
 }
 
 
@@ -108,7 +119,8 @@ def uret(k: dict, yeniden: bool = False, deneme: int = 3, poz: str = "", tohum0:
     hedef = KLASOR / (f"{k['id']}_{poz}.png" if poz else f"{k['id']}{ad_ek}.png")
     if hedef.exists() and not yeniden:
         return hedef
-    istem = f"{_ad(k)}, {POZLAR.get(poz) or OZEL_POZ.get(k['id'], {}).get(poz, '')}, {STIL}"
+    stil = STIL_FOTO if k.get("seri") == "gunluk" else STIL
+    istem = f"{_ad(k)}, {POZLAR.get(poz) or OZEL_POZ.get(k['id'], {}).get(poz, '')}, {stil}"
     for j in range(deneme):
         tohum = tohum0 if (tohum0 is not None and j == 0) else random.randint(1, 10 ** 6)
         url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(istem) +

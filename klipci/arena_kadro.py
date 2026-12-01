@@ -562,6 +562,13 @@ UNLU = [
       evreler=E(("LEGEND", 0, 1.0), ("SASQUATCH", 40, 1.5, BRN))),
 ]
 UNLU += [
+    K("ozel", "homelander", "HOMELANDER", (150, 70, 30),
+      [S("goz_lazer", bek=2.2, hasar=4, sure=0.55, sarj=0.3, renk=(40, 40, 255)), S("tut_firlat", bek=4.5, hasar=10, sure=0.6),
+       T(7, itme=140, bek=0.7), S("yalvar")],
+      "Gözlerinden süpüren lazer (duvarda yanık bırakır). Rakibini YAKALAYIP duvara FIRLATIR. Canı azalınca filmdeki gibi "
+      "YALVARIR... sonra öfkeyle güçlenip saldırır.",
+      {"ten": 1, "sac": SARI_SAC, "sac_tip": "geri", "pelerin": True, "agiz": "sirit"}, can=130),
+
     K("ozel", "blackpanther", "BLACK PANTHER", SIYAH, [B(60, 6, "bicak", adet=2, donme=2.0, bek=0.3), T(6, bek=0.6)],
       "Vibranyum pençeler: aldığı hasarı biriktirip geri patlatır (diken).", {"yuz": "yarasa", "yuz_renk": (40, 35, 35)},
       pasif={"diken": 0.35}, evreler=E(("PRINCE", 0, 1.0), ("WAKANDA FOREVER", 40, 1.6, (200, 80, 200)))),
@@ -688,6 +695,26 @@ GUNLUK = [
     K("gunluk", "janitor", "JANITOR", (140, 140, 100), [S("iz", sekil="su", hasar=0.5, sure=4.0, etki="yavas", r=55), B(110, 6, "paspas")],
       "Islak zemin (kaydırır) + paspas.",
       {"ten": 2, "sapka": "kep", "sapka_renk": (100, 100, 60), "biyik": True}, takim="WORKERS"),
+    K("gunluk", "trafficguy", "TRAFFIC CONDUCTOR GUY", (40, 160, 240),
+      [S("yunus", arac="araba", bek=5.0, hasar=12, hiz=1.15), T(5, bek=0.6), S("zaman", bek=9.0, sure=1.0)],
+      "Düdük çalıp rakibini DURDURUR, sonra ARABA ÇAĞIRIR: araba arenanın bir ucundan öbürüne geçip ezer.",
+      {"ten": 1, "sapka": "polis", "sapka_renk": (40, 160, 240)}, takim="SERVICE"),
+    K("gunluk", "priestguy", "PRIEST GUY", (30, 30, 30), [S("dua", bek=4.5, hasar=9, iyi=6), M(4, 1.6, "kart", 1000)],
+      "Durup DUA EDER: kendini iyileştirir, rakibin üstüne gökten KUTSAL IŞIK iner. Kutsal kart fırlatır.",
+      {"ten": 1, "sac": (60, 60, 60), "sac_tip": "kisa"}, takim="SERVICE"),
+    K("gunluk", "drunkguy", "DRUNK GUY", (60, 120, 200), [M(6, 1.3, "sise", 900, etki="patla"), T(6, bek=0.6)],
+      "Yalpalayarak yürür (nereye gideceği belli olmaz), BİRA ŞİŞESİ fırlatır: şişe patlar.",
+      {"ten": 1, "sac": (40, 60, 90), "sac_tip": "dagnik"}, pasif={"sarhos": True}, takim="WORKERS"),
+    K("gunluk", "knightguy", "KNIGHT GUY", (150, 150, 160), [B(130, 9, "kilic", donme=1.0), S("kalkan", yay=1.2)],
+      "Kılıç + kalkan: oklar ve kurşunlar kalkandan seker.", {"ten": 1, "sapka": "asker", "sapka_renk": (150, 150, 160)},
+      pasif={"zirh": 0.15}, takim="SPORTS"),
+    K("gunluk", "blacksmithguy", "BLACKSMITH GUY", (40, 70, 110),
+      [B(110, 7, "cekic", bek=0.45), {"t": "ors", "bek": 2.4, "artis": 0.15, "en_fazla": 3.0}],
+      "Örse vurup silahını güçlendirir (+%15 hasar her CLANG), çekiçle ezer.",
+      {"ten": 2, "sac": (30, 30, 30), "sac_tip": "kisa", "sakal": True}, takim="WORKERS"),
+    K("gunluk", "ghostguy", "GHOST GUY", (240, 240, 240), [T(5, bek=0.5, yavas=1.5), S("isinlan", bek=3.0, hasar=6)],
+      "Hayalet: vuruşların bir kısmı İÇİNDEN GEÇER (ıskalar), aniden yanında belirir, dokunduğunu korkutup yavaşlatır.",
+      {"ten": 8}, pasif={"kacinma": 0.3}, takim="SPORTS"),
     K("gunluk", "beekeeper", "BEEKEEPER", (60, 200, 230), [S("klon", hasar=2, bek=1.0, en_fazla=7, boy=11, hiz=850, can=2, sekil="ari")],
       "Arı sürüsü saldırtır.",
       {"ten": 1, "maske": "ari", "sapka_renk": BEY}, takim="WORKERS"),
@@ -698,7 +725,7 @@ GUNLUK = [
 DONUSEN = {"goku", "vegeta", "naruto", "sasuke", "ichigo", "luffy", "gojo", "sukuna", "broly", "deku", "monkeyking", "eren",
            "thanos", "madara", "allmight", "jinwoo", "thunderhammer", "baldhero", "aang", "itachi", "frieza", "dio"}
 ULTI_VAR = DONUSEN - {"thunderhammer", "baldhero"}
-EVRESIZ = {"spiderman", "venom", "batman", "flash", "superman", "cyclops", "wolverine", "loki", "ironman", "blackwidow", "johnwick", "hawkeye", "mandalorian", "deadpool", "harleyquinn",
+EVRESIZ = {"homelander", "spiderman", "venom", "batman", "flash", "superman", "cyclops", "wolverine", "loki", "ironman", "blackwidow", "johnwick", "hawkeye", "mandalorian", "deadpool", "harleyquinn",
            "joker", "levi", "mikasa", "zoro", "tanjiro", "kakashi"}
 for _k in OZEL:
     if _k["id"] in EVRESIZ:
