@@ -89,6 +89,10 @@ def gorsel_al(istem: str, hedef: Path, tohum: int, deneme: int = 6) -> Path | No
 
 
 # ---------------- ses ----------------
+# Bir ses servis tarafında geçici olarak yanıt vermezse sıradaki benzer ses denenir
+YEDEK_SES = {"en-US": ["en-US-AndrewNeural", "en-US-GuyNeural", "en-US-BrianNeural"],
+             "tr-TR": ["tr-TR-AhmetNeural", "tr-TR-EmelNeural"]}
+
 # Duyguya göre okuma: hız, ses perdesi, ses yüksekliği (korkuda hızlı ve gergin, üzgünken yavaş ve alçak...)
 DUYGU = {"normal": ("+6%", "+0Hz", "+0%"), "korku": ("+14%", "+8Hz", "-12%"), "heyecan": ("+18%", "+12Hz", "+10%"),
          "uzgun": ("-14%", "-10Hz", "-10%"), "sinsi": ("-10%", "-8Hz", "-6%"), "ofke": ("+10%", "-4Hz", "+15%"),
@@ -111,9 +115,10 @@ async def _tts_kelimeli(metin: str, ses: str, yol: Path, deneme: int = 5, duygu:
                         ses_ayar: dict | None = None) -> list[tuple[float, float, str]]:
     """Servis ara sıra boş döner: birkaç kez dener."""
     hiz, perde, guc = _prozodi(duygu, ses_ayar)
+    sesler = [ses] + [x for x in YEDEK_SES.get(ses[:5], []) if x != ses]   # ses yanıt vermezse benzeri
     for i in range(deneme):
         try:
-            return await _tts_kelimeli_tek(metin, ses, yol, hiz, perde, guc)
+            return await _tts_kelimeli_tek(metin, sesler[min(i // 2, len(sesler) - 1)], yol, hiz, perde, guc)
         except Exception:  # noqa: BLE001
             if i == deneme - 1:
                 raise

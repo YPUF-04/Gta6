@@ -2800,20 +2800,23 @@ def _L(en: str, tr: str) -> str:
 
 async def _spiker_tts(metin: str, yol: Path, deneme: int = 4) -> bool:
     """Heyecanlı dövüş spikeri sesi (edge-tts, ücretsiz). Servis ara sıra boş döner: birkaç kez dener."""
+    from .hikaye import YEDEK_SES
+    ana = SPIKER_SES_TR if DIL == "tr" else SPIKER_SES
+    sesler = [ana] + [x for x in YEDEK_SES.get(ana[:5], []) if x != ana]
     for i in range(deneme):
-        if await _spiker_tts_tek(metin, yol, son=i == deneme - 1):
+        if await _spiker_tts_tek(metin, yol, son=i == deneme - 1, ses=sesler[min(i // 2, len(sesler) - 1)]):
             return True
         await asyncio.sleep(1.5 * (i + 1))
     return False
 
 
-async def _spiker_tts_tek(metin: str, yol: Path, son: bool = True) -> bool:
+async def _spiker_tts_tek(metin: str, yol: Path, son: bool = True, ses: str = "") -> bool:
     try:
         import os
         import edge_tts
         vekil = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or None
         heyecan = metin.endswith("!")
-        await edge_tts.Communicate(metin, SPIKER_SES_TR if DIL == "tr" else SPIKER_SES, rate="+8%" if heyecan else "+2%", pitch="+0Hz",
+        await edge_tts.Communicate(metin, ses or (SPIKER_SES_TR if DIL == "tr" else SPIKER_SES), rate="+8%" if heyecan else "+2%", pitch="+0Hz",
                                    volume="+10%" if heyecan else "+0%", proxy=vekil).save(str(yol))
         return yol.exists() and yol.stat().st_size > 1000
     except Exception as e:  # noqa: BLE001
