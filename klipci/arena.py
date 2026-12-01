@@ -710,6 +710,7 @@ class Dovus:
             return
         st["bek"] = s.get("bek", 3.0)
         if sum(1 for m in self.minyon if m["sahip"] == i) < s.get("en_fazla", 3):
+            self.olay.append((self.t, "klon", "cagir", i))
             a = self.rnd.uniform(0, 6.28)
             self.minyon.append({"p": d["p"].copy(), "v": np.array([math.cos(a), math.sin(a)]) * s.get("hiz", 620),
                                 "r": s.get("boy", 20), "hasar": s.get("hasar", 4), "sahip": i, "bek": 0.0,
