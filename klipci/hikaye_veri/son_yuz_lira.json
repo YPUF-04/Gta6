@@ -136,7 +136,8 @@
       }
      ],
      "metin": "Ama yine de parayı adamın eline sıkıştırdı. Tek kelime etmeden yürüyüp gitti.",
-     "metin_en": "But he still pressed the money into the old man's hand, and walked away without a word."
+     "metin_en": "But he still pressed the money into the old man's hand, and walked away without a word.",
+     "nesne": "para"
     },
     {
      "yer": "ev",
@@ -201,7 +202,8 @@
      ],
      "metin": "Seni test ediyordum evlat, dedi. O kapının önünden yüzlerce kişi geçti. Sadece sen durdun.",
      "metin_en": "I was testing you, son, he said. Hundreds of people walked past. Only you stopped.",
-     "konusan": "HASAN_ZENGIN"
+     "konusan": "HASAN_ZENGIN",
+     "nesne": "sozlesme"
     },
     {
      "yer": "ofis",
@@ -221,7 +223,8 @@
       ]
      },
      "metin": "Şimdi sana iki teklifim var. İyi düşün, çünkü ikinci bir şansın olmayacak.",
-     "metin_en": "Now I have two offers for you. Think carefully, there won't be a second chance."
+     "metin_en": "Now I have two offers for you. Think carefully, there won't be a second chance.",
+     "nesne": "canta"
     }
    ],
    "soru": "Kerem hangisini seçmeli?",

@@ -158,8 +158,52 @@ def karakter_sprite(tarif_json: str, ifade: str, agiz: str, goz_kapali: bool) ->
 
 
 # ---------------- arka plan ----------------
+YER_ISTEM = {
+    "sokak": "empty city street at night, neon signs, wet asphalt reflections, street lamps, shop fronts, no people",
+    "ofis": "empty luxury executive office, big window with city skyline at sunset, wooden desk, bookshelves, no people",
+    "ev": "empty small humble apartment hallway with an open front door, warm morning light, no people",
+    "bar": "empty cozy bar interior, glowing shelves full of colorful bottles, warm lamps, wooden counter, no people",
+    "okul": "empty school corridor with lockers, bright daylight, no people",
+    "banka": "empty grand bank lobby, marble floor, gold details, no people",
+}
+YER_STIL = ("stylized 3D animated movie background, Pixar style environment, cinematic warm lighting, rich details, "
+            "depth of field, vertical composition, no characters, no text, no watermark")
+_YER_ONBELLEK: dict[str, np.ndarray] = {}
+
+
+def yer_hazirla(yer: str, istem: str = "", klasor: Path = Path("hikaye_gorsel") / "yerler") -> bool:
+    """Mekânı yapay zekâyla bir kez üret (insansız), diske kaydet. Olmazsa kodla çizilen yedek kullanılır."""
+    from .hikaye import gorsel_al
+    hedef = klasor / f"{yer}.jpg"
+    if hedef.exists():
+        return True
+    p = gorsel_al(f"{istem or YER_ISTEM.get(yer, yer.replace('_', ' ') + ', no people')}, {YER_STIL}", hedef,
+                  sum(map(ord, yer)) * 7, deneme=4)
+    return p is not None
+
+
+def arka_plan(yer: str, klasor: Path = Path("hikaye_gorsel") / "yerler") -> np.ndarray:
+    """Önce yapay zekâ ile üretilmiş mekân resmi (varsa), yoksa kodla çizilen yedek."""
+    import cv2
+    if yer in _YER_ONBELLEK:
+        return _YER_ONBELLEK[yer]
+    yol = klasor / f"{yer}.jpg"
+    im = cv2.imread(str(yol)) if yol.exists() else None
+    if im is not None:
+        h, w = im.shape[:2]
+        o = max(W / w, H / h)
+        im = cv2.resize(im, (int(w * o) + 1, int(h * o) + 1), interpolation=cv2.INTER_CUBIC)
+        y0, x0 = (im.shape[0] - H) // 2, (im.shape[1] - W) // 2
+        im = cv2.GaussianBlur(im[y0:y0 + H, x0:x0 + W], (0, 0), 2.2)              # karakterler öne çıksın
+        im = cv2.convertScaleAbs(im, alpha=0.88, beta=0)
+    else:
+        im = _kod_arka_plan(yer)
+    _YER_ONBELLEK[yer] = im
+    return im
+
+
 @lru_cache(maxsize=8)
-def arka_plan(yer: str) -> np.ndarray:
+def _kod_arka_plan(yer: str) -> np.ndarray:
     import cv2
     rnd = random.Random(sum(map(ord, yer)))
     y = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
@@ -286,6 +330,81 @@ def _ses_efekti(tur: str) -> np.ndarray:
     return (sum(np.sin(2 * np.pi * f * t) for f in (1568, 2093, 2637)) * np.exp(-t * 7) * 0.12).astype(np.float32)
 
 
+def _cekim_plani(sahneler, parcalar, kart_bas):
+    """Her sahneyi cümle/virgüllerden 2-3 sn'lik çekimlere böl, kamera açısını değiştir:
+    geniş -> konuşanın yakını -> diğerinin yakını ... / tek kişide yakın -> çok yakın -> yandan."""
+    out = []
+    for i, (sh, (bas, _x, kel)) in enumerate(zip(sahneler, parcalar)):
+        n = len(sh.get("kisiler", []))
+        sinir = [0.0]
+        son = 0.0
+        for kb, ke, k in kel:
+            if (k.endswith((".", "!", "?", "…", ":")) and ke - son > 1.2) or (k.endswith(",") and ke - son > 2.2) \
+                    or ke - son > 3.4:
+                sinir.append(ke + 0.05)
+                son = ke
+        bitis = (parcalar[i + 1][0] if i + 1 < len(parcalar) else kart_bas) - bas
+        sinir = [x for x in sinir if x < bitis - 0.8]
+        if n <= 1:
+            dongu = [("yakin", 0), ("cok_yakin", 0), ("yakin_kayik", 0)]
+            if sh.get("kamera") == "genis":
+                dongu = [("genis", 0)] + dongu
+        else:
+            ids = [k["id"] for k in sh["kisiler"]]
+            kon = ids.index(sh["konusan"]) if sh.get("konusan") in ids else 0
+            dongu = [("genis", 0), ("yakin", kon), ("genis", 0), ("yakin", (kon + 1) % n)]
+            if sh.get("kamera") == "yakin":
+                dongu = dongu[1:] + dongu[:1]
+        for j, x in enumerate(sinir):
+            out.append((bas + x, i, *dongu[j % len(dongu)]))
+    return out
+
+
+@lru_cache(maxsize=1)
+def _vinyet() -> np.ndarray:
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    d = np.hypot((x - W / 2) / (W * 0.75), (y - H * 0.48) / (H * 0.62))
+    return np.clip(1.08 - 0.45 * d ** 2.2, 0.55, 1.0)[:, :, None]
+
+
+def _yakinlas(img: np.ndarray, z: float) -> np.ndarray:
+    import cv2
+    if z <= 1.001:
+        return img.copy()
+    cw, ch = int(W / z), int(H / z)
+    x0, y0 = (W - cw) // 2, int((H - ch) * 0.45)
+    return cv2.resize(img[y0:y0 + ch, x0:x0 + cw], (W, H), interpolation=cv2.INTER_LINEAR)
+
+
+@lru_cache(maxsize=16)
+def _nesne(tur: str) -> np.ndarray:
+    """Sahneye giren eşya: para destesi, sözleşme, para çantası, telefon."""
+    from PIL import Image, ImageDraw
+    im = Image.new("RGBA", (520, 420), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    if tur == "para":
+        for j in range(5):
+            y = 300 - j * 34
+            d.rounded_rectangle((40, y, 480, y + 90), radius=12, fill=(70, 160, 80, 255), outline=(25, 70, 30, 255), width=6)
+            d.ellipse((215, y + 18, 305, y + 72), outline=(200, 240, 200, 255), width=6)
+        d.rectangle((200, 150, 320, 390), fill=(240, 230, 200, 255), outline=(120, 100, 60, 255), width=5)
+    elif tur == "sozlesme":
+        d.rectangle((90, 20, 430, 410), fill=(250, 250, 245, 255), outline=(60, 60, 60, 255), width=6)
+        for j in range(8):
+            d.line((130, 70 + j * 32, 390 - (j % 3) * 40, 70 + j * 32), fill=(120, 120, 130, 255), width=7)
+        d.line((140, 360, 200, 330, 250, 370, 320, 335), fill=(30, 40, 160, 255), width=8)
+    elif tur == "canta":
+        d.rounded_rectangle((190, 60, 330, 140), radius=30, outline=(20, 20, 24, 255), width=22)
+        d.rounded_rectangle((40, 120, 480, 400), radius=34, fill=(28, 28, 34, 255))
+        d.rectangle((40, 220, 480, 236), fill=(60, 60, 70, 255))
+        d.rounded_rectangle((230, 200, 290, 260), radius=8, fill=(210, 170, 60, 255))
+    else:   # telefon
+        d.rounded_rectangle((170, 20, 350, 400), radius=34, fill=(25, 25, 30, 255))
+        d.rounded_rectangle((185, 50, 335, 360), radius=16, fill=(90, 170, 240, 255))
+    a = np.array(im)
+    return np.dstack([a[:, :, 2], a[:, :, 1], a[:, :, 0], a[:, :, 3]])
+
+
 # ---------------- video ----------------
 def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dict:
     import json
@@ -294,6 +413,11 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
     b = h["bolumler"][str(bolum)]
     ses_adi = SES.get(dil, SES["tr"])
     tarifler = {ad: json.dumps(t, sort_keys=True) for ad, t in h["karakterler"].items()}
+    for yer in dict.fromkeys(sh.get("yer", "sokak") for sh in b["sahneler"]):   # mekânları bir kez üret
+        try:
+            yer_hazirla(yer, (h.get("yerler") or {}).get(yer, ""))
+        except Exception:  # noqa: BLE001
+            pass
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         parcalar, t = [], 0.0
@@ -346,6 +470,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
              "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", str(Path(cikti).resolve())],
             stdin=subprocess.PIPE, creationflags=_PENCERESIZ)
         son = len(b["sahneler"]) - 1
+        cekimler = _cekim_plani(b["sahneler"], parcalar, kart_bas)
+        vin = _vinyet()
         for f in range(int(sure * FPS)):
             t = f / FPS
             si = max(i for i, s in enumerate(sahne_bas) if s <= t + 1e-6)
@@ -353,26 +479,43 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             gi = min(si, son)
             sh = b["sahneler"][gi]
             dt = t - sahne_bas[gi]
-            img = arka_plan(sh.get("yer", "sokak")).copy()
+            c_bas, _ci, mod, odak = max((c for c in cekimler if c[0] <= t + 1e-6), key=lambda c: c[0], default=cekimler[0])
+            if kart:
+                mod, odak, c_bas = "yakin", odak, cekimler[-1][0]
+            cdt = t - c_bas
+            itme = 1 + 0.06 * min(1.0, cdt / 3.5) + 0.07 * max(0.0, 1 - cdt / 0.14)   # yavaş yaklaşma + kesmede vuruş
+            img = _yakinlas(arka_plan(sh.get("yer", "sokak")), 1.0 + (0.05 if mod != "genis" else 0) + 0.02 * min(1, cdt / 3.5))
             konusuyor = any(kb <= t <= ke for kb, ke, _k, i in kelimeler if i == gi)
-            yakin = sh.get("kamera") == "genis" and False or sh.get("kamera") == "yakin"
             kisiler = sh.get("kisiler", [])
+            yakin = mod != "genis"
             for j, ks in enumerate(kisiler):
-                konusan = sh.get("konusan", ks["id"] if yakin else None) == ks["id"]
-                agiz = ("acik" if (f // 3) % 2 == 0 else "yarim") if (konusan and konusuyor and not kart) else ""
+                if yakin and j != odak:
+                    continue
+                konusan_id = sh.get("konusan") or (ks["id"] if len(kisiler) == 1 else None)
+                agiz = ("acik" if (f // 3) % 2 == 0 else "yarim") if (konusan_id == ks["id"] and konusuyor and not kart) else ""
                 goz = (t + j * 1.3) % 3.4 < 0.12
                 spr = karakter_sprite(tarifler[ks["id"]], ks.get("ifade", "normal"), agiz, goz)
-                giris = min(1.0, dt / 0.22)
-                pop = 0.85 + 0.15 * (1 - (1 - giris) ** 3)
+                pop = 0.88 + 0.12 * (1 - (1 - min(1.0, cdt / 0.2)) ** 3)
                 sallan = math.sin(t * 2.2 + j) * 8
-                if yakin:      # yakın çekim: kafa ekranı doldurur, yavaşça yaklaşır
-                    olcek = 1.6 * pop * (1 + 0.05 * min(1.0, dt / 4))
-                    x, y = W / 2, 1230 + sallan
+                aci = 0.0
+                if mod == "yakin":
+                    olcek, x, y = 1.22, W / 2, 1330
+                elif mod == "cok_yakin":       # sadece yüz: kafa ekrandan taşar
+                    olcek, x, y = 1.65, W / 2, 1420
+                elif mod == "yakin_kayik":     # yandan, kafa kenardan taşar, hafif eğik
+                    olcek, x, y, aci = 1.38, W * 0.62, 1360, 4.0
                 else:
-                    olcek = 0.7 * ks.get("olcek", 1.0) * pop
+                    olcek = 0.62 * ks.get("olcek", 1.0)
                     x = W * (0.5 + (ks.get("x", 0.5) - 0.5) * 1.15)
-                    y = 1380 + (1 - ks.get("olcek", 1.0)) * 140 + sallan
-                _yapistir(img, spr, x, y, olcek)
+                    y = 1420 + (1 - ks.get("olcek", 1.0)) * 130
+                _yapistir(img, spr, x, y + sallan, olcek * pop * itme, aci)
+            if sh.get("nesne") and not kart:
+                u = min(1.0, max(0.0, (dt - 0.5) / 0.25))
+                if u > 0:
+                    _yapistir(img, _nesne(sh["nesne"]), W / 2 + (300 if yakin else 0), 1300 if yakin else 1290,
+                              (0.6 + 0.4 * (1 - (1 - u) ** 3)) * (1.25 if yakin else 1.0), -6 if yakin else 0)
+            img = (img.astype(np.float32) * vin).astype(np.uint8)
+            yakin = mod != "genis"
             if not kart:
                 if sh.get("damga") and dt > 0.35:
                     u = min(1.0, (dt - 0.35) / 0.18)
@@ -394,7 +537,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             from .hikaye import _kutu
             _kutu(img, 160, 70, W - 160, 150, (40, 20, 200), 0.85)
             _pil_yaz(img, [(ust, (255, 255, 255))], 108, 40, 4, 720)
-            if 0 < si and t - sahne_bas[si] < 0.08:      # sert kesme + kısa flaş
+            if 0 < si and t - sahne_bas[si] < 0.08:      # yeni sahne: sert kesme + kısa flaş
                 img = cv2.addWeighted(img, 0.6, np.full_like(img, 255), 0.4, 0)
             ff.stdin.write(img.tobytes())
         ff.stdin.close()
