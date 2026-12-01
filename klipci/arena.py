@@ -133,6 +133,7 @@ class Dovus:
             m *= 0.6
         if d["insan"] > 0:     # zırhsız insan formu: daha çok hasar alır
             m *= 1.6
+        m = min(m, 0.35 * d["maxcan"])      # tek vuruş canın %35'inden fazla götürmesin (absürt sayılar olmasın)
         m = round(m, 1)
         if m <= 0:
             return 0.0

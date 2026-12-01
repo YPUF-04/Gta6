@@ -4,9 +4,10 @@ Kullanım (Windows'ta, programın klasöründe):
     python -m klipci.arena_resim_uret                 # resmi olmayan tüm karakterler
     python -m klipci.arena_resim_uret hulk goku       # sadece bunlar
     python -m klipci.arena_resim_uret --yeniden hulk  # var olanı yeniden üret (beğenmediysen)
-    python -m klipci.arena_resim_uret --tekpoz        # sadece duruş resmi (daha hızlı)
+    python -m klipci.arena_resim_uret --pozlar        # ayrıca saldırı/hasar/özel poz resimleri
 
-Her karakter için 4 poz üretilir: duruş, saldırı, hasar alma, özel güç. Dövüşte karakter duruma göre poz değiştirir.
+Her karakter için 3 aday üretilir, en temiz kesilen seçilir. Dövüşte karakter canlandırılır (rakibe döner, atılır,
+sarsılır, eğilir, zıplar); poz resimleri varsa onları da kullanır.
 
 Her resim kendimiz için sıfırdan üretilir (kimsenin çizimi alınmaz). Arka plan düz açık gri istenir; program sonra
 arka planı silip karakteri keser. Beğenmediğin resmi silip komutu tekrar çalıştır: farklı bir tane üretir.
@@ -29,12 +30,12 @@ STIL = ("waist-up portrait, upper body only, three-quarter view, body and face t
 
 # Bazı karakterlerin nasıl görüneceğini netleştiren ek tarifler
 TARIF = {
-    "hulk": "Hulk, huge muscular green giant with torn purple shorts, angry",
+    "hulk": "the Incredible Hulk, bright green skin everywhere, huge muscular male giant, messy black hair, torn purple pants, angry",
     "thunderhammer": "Thor, god of thunder, blond hair, red cape, silver armor, holding Mjolnir hammer with lightning",
     "ironman": "Iron Man, red and gold high-tech armor, glowing arc reactor, palm repulsor glowing",
-    "spiderman": "Spider-Man, red and blue suit with black web pattern, white eyes",
+    "spiderman": "Spider-Man, full red mask covering the entire head with no hair, big white eye lenses, red and blue suit with black web lines, spider emblem",
     "venom": "Venom, black symbiote monster, huge white eyes, sharp teeth, long tongue",
-    "batman": "Batman, dark gray armored suit, black cape and cowl, bat emblem",
+    "batman": "Batman, adult man, gray suit, black cape, black cowl with two pointed bat ears, yellow oval bat emblem on chest",
     "superman": "Superman, blue suit, red cape, S emblem on chest, black hair",
     "doombook": "Light Yagami from Death Note, white shirt, holding a black notebook",
     "baldhero": "Saitama One Punch Man, bald, yellow suit, white cape, red gloves",
@@ -64,10 +65,47 @@ OZEL_POZ = {"spiderman": {"ag": "shooting web from wrist toward the right, arm e
             "venom": {"ag": "shooting black symbiote tendrils toward the right"}}
 
 
-def uret(k: dict, yeniden: bool = False, deneme: int = 3, poz: str = "", tohum0: int | None = None) -> Path | None:
+def kalite(yol: Path) -> float:
+    """Kesilmiş resmin temizliği: dolu ve tek parça karakter, az beyaz leke = yüksek puan."""
+    import cv2
+    import numpy as np
+    x = cv2.imread(str(yol), cv2.IMREAD_UNCHANGED)
+    if x is None or x.ndim < 3 or x.shape[2] < 4:
+        return 0.0
+    a = x[:, :, 3] > 128
+    doluluk = float(a.mean())
+    hsv = cv2.cvtColor(x[:, :, :3], cv2.COLOR_BGR2HSV)
+    beyaz = float(((hsv[:, :, 2] > 200) & (hsv[:, :, 1] < 35) & a).mean()) / max(1e-6, doluluk)
+    oran = x.shape[0] / max(1, x.shape[1])
+    if doluluk > 0.85:      # arka plan hiç silinememiş
+        return 0.1
+    return doluluk * (1 - min(1.0, beyaz * 3)) * (1.0 if 0.8 < oran < 2.2 else 0.5)
+
+
+def uret_en_iyi(k: dict, aday: int = 3, yeniden: bool = False) -> Path | None:
+    """Birkaç aday üret, en temiz kesileni karakterin resmi yap."""
+    hedef = KLASOR / f"{k['id']}.png"
+    if hedef.exists() and not yeniden:
+        return hedef
+    adaylar = []
+    for j in range(aday):
+        p = uret(k, True, poz="", tohum0=random.randint(1, 10 ** 6), ad_ek=f"_aday{j}")
+        if p:
+            adaylar.append((kalite(p), str(p)))
+    if not adaylar:
+        return None
+    adaylar.sort(reverse=True)
+    Path(adaylar[0][1]).replace(hedef)
+    for _q, p in adaylar[1:]:
+        Path(p).unlink(missing_ok=True)
+    return hedef
+
+
+def uret(k: dict, yeniden: bool = False, deneme: int = 3, poz: str = "", tohum0: int | None = None,
+         ad_ek: str = "") -> Path | None:
     """Bir karakterin bir pozunu üret: '' (duruş), 'saldiri', 'hasar', 'ozel'."""
     KLASOR.mkdir(exist_ok=True)
-    hedef = KLASOR / (f"{k['id']}_{poz}.png" if poz else f"{k['id']}.png")
+    hedef = KLASOR / (f"{k['id']}_{poz}.png" if poz else f"{k['id']}{ad_ek}.png")
     if hedef.exists() and not yeniden:
         return hedef
     istem = f"{_ad(k)}, {POZLAR.get(poz) or OZEL_POZ.get(k['id'], {}).get(poz, '')}, {STIL}"
@@ -126,6 +164,15 @@ def _kes_ve_kaydet(kaynak: Path, hedef: Path) -> None:
     if n > 1:
         buyuk = 1 + int(np.argmax(ist[1:, cv2.CC_STAT_AREA]))
         on = np.where(etiket == buyuk, 255, 0).astype(np.uint8)
+    # arka plandan kalan beyazımsı lekeler: saydam bölgeye değen açık/renksiz parçaları sil
+    hsv = cv2.cvtColor(kucuk, cv2.COLOR_BGR2HSV)
+    beyazimsi = ((hsv[:, :, 2] > 185) & (hsv[:, :, 1] < 40) & (on > 0)).astype(np.uint8)
+    n2, et2, _st2, _ = cv2.connectedComponentsWithStats(beyazimsi, 8)
+    dis = cv2.dilate((on == 0).astype(np.uint8), np.ones((3, 3), np.uint8))
+    for j in range(1, n2):
+        bolge = et2 == j
+        if (dis[bolge] > 0).any():
+            on[bolge] = 0
     on = cv2.resize(on, (w0, h0), interpolation=cv2.INTER_LINEAR)
     if (on > 127).mean() < 0.06:      # silme başarısız: olduğu gibi kaydet
         on[:] = 255
@@ -143,12 +190,13 @@ def main(argv: list[str]) -> None:
     kd = kadro()
     hedefler = [kd[i] for i in secili if i in kd] if secili else [k for k in kd.values() if not k["gor"].get("top")]
     print(f"{len(hedefler)} karakter için resim üretilecek -> {KLASOR.resolve()}")
-    tek = "--tekpoz" in argv
+    pozlar = "--pozlar" in argv      # ayrı poz resimleri (ücretsiz modelde tutarsız olabilir; varsayılan kapalı)
     for n, k in enumerate(hedefler, 1):
-        tohum = random.randint(1, 10 ** 6)      # aynı karakterin pozları aynı tohumla: daha tutarlı görünüm
-        for poz in ([""] if tek else list(POZLAR) + list(OZEL_POZ.get(k["id"], {}))):
-            p = uret(k, yeniden, poz=poz, tohum0=tohum)
-            print(f"[{n}/{len(hedefler)}] {k['ad']} {poz or 'durus'}: {'tamam' if p else 'OLMADI (sonra tekrar dene)'}")
+        p = uret_en_iyi(k, 3, yeniden)
+        print(f"[{n}/{len(hedefler)}] {k['ad']}: {'tamam' if p else 'OLMADI (sonra tekrar dene)'}")
+        if pozlar and p:
+            for poz in list(POZLAR)[1:] + list(OZEL_POZ.get(k["id"], {})):
+                uret(k, yeniden, poz=poz)
 
 
 if __name__ == "__main__":

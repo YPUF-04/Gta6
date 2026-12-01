@@ -2021,8 +2021,15 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
             ileri = tuple(yv / max(1e-6, float(np.linalg.norm(yv))) * 14 * f["sars"] / 0.2)
         egim = float(np.clip(f["v"][0] * 9 * (1.6 if f.get("kos", 0) > 0 else 1.0), -16, 16)) + \
             (math.sin(t * 40) * 6 if f["sars"] > 0 else 0.0)
-        resimli = resim_karakter_ciz(img, k, x, yy, r, f["sars"] > 0.12, poz=poz, yon_x=hedef_x, egim=egim,
-                                     sx=sx, sy=sy, ileri=ileri)
+        # canlılık: nefes alma, saldırıda büyüme, koşarken zıplama
+        nefes = 0.035 * math.sin(t * 5 + i * 1.7)
+        pop = 1.0
+        for t_ in (f.get("atis_t", -9), f.get("yumruk_t", -9)):
+            if 0 <= t - t_ < 0.18:
+                pop = max(pop, 1 + 0.14 * math.sin(math.pi * (t - t_) / 0.18))
+        hop = abs(math.sin(t * 9 + i)) * 8 if f.get("kos", 0) > 0 or float(np.linalg.norm(f["v"])) > 0.5 else 0
+        resimli = resim_karakter_ciz(img, k, x, yy - int(hop), r, f["sars"] > 0.12, poz=poz, yon_x=hedef_x, egim=egim,
+                                     sx=sx * (1 - nefes * 0.5) * pop, sy=sy * (1 + nefes) * pop, ileri=ileri)
         if not resimli:
             _dovuscu_ciz(img, k, x, yy, r, f["evre"], goz_kapali, bakis, f["sars"] > 0,
                          f["can"] < 0.4 * f.get("maxcan", 100) or f["ulti"] > 0, sx, sy)
