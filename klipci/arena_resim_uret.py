@@ -26,11 +26,11 @@ KLASOR = Path("arena_resim")
 STIL = ("waist-up portrait, upper body only, three-quarter view, body and face turned toward the right side of the image, "
         "wearing their classic iconic main movie costume, instantly recognizable, clearly visible eyes, "
         "comic book cartoon illustration, flat bright vivid colors, minimal shading, bold clean black outlines, "
-        "single character, centered, isolated on plain pure white background, no text, no watermark")
+        "single character, centered, isolated on a plain solid flat medium gray background, no text, no watermark")
 
 # Günlük karakterler örnek videolardaki gibi gerçek fotoğraf kesiti (komik "Guy" tarzı)
 STIL_FOTO = ("waist-up photo, upper body only, real photograph, funny meme style, three-quarter view facing right, "
-             "sharp focus, bright natural colors, single person, centered, isolated on plain pure white background, no text")
+             "sharp focus, bright natural colors, single person, centered, isolated on a plain solid flat medium gray background, no text")
 
 # Bazı karakterlerin nasıl görüneceğini netleştiren ek tarifler
 TARIF = {
@@ -56,10 +56,10 @@ TARIF = {
     "cyclops": "Cyclops from X-Men, blue suit, red ruby visor glowing",
     "trafficguy": "funny traffic police officer man with whistle in mouth, white gloves, raising one hand to stop traffic",
     "priestguy": "old catholic priest man in black cassock with white collar, praying hands",
-    "drunkguy": "funny drunk middle-aged man in white tank top holding a beer bottle, red cheeks",
+    "drunkguy": "funny drunk middle-aged balding man in a stained white tank top, holding up a green beer bottle, red nose, silly grin",
     "knightguy": "medieval knight in shining armor with helmet and sword",
     "blacksmithguy": "bearded blacksmith man with leather apron holding a big hammer",
-    "ghostguy": "cute spooky white bedsheet ghost with two black eye holes",
+    "ghostguy": "cartoon ghost mascot, a floating white blob-shaped bedsheet ghost with two round black eyes and an open mouth, no person, no face skin",
 }
 
 
@@ -176,9 +176,11 @@ def _kes_ve_kaydet(kaynak: Path, hedef: Path) -> None:
     if n > 1:
         buyuk = 1 + int(np.argmax(ist[1:, cv2.CC_STAT_AREA]))
         on = np.where(etiket == buyuk, 255, 0).astype(np.uint8)
-    # arka plandan kalan beyazımsı lekeler: saydam bölgeye değen açık/renksiz parçaları sil
-    hsv = cv2.cvtColor(kucuk, cv2.COLOR_BGR2HSV)
-    beyazimsi = ((hsv[:, :, 2] > 185) & (hsv[:, :, 1] < 40) & (on > 0)).astype(np.uint8)
+    # arka plandan kalan lekeler: saydam bölgeye değen, ARKA PLAN RENGİNE yakın parçaları sil
+    kenar_px = np.concatenate([kucuk[0], kucuk[:, 0], kucuk[:, -1]])
+    arka_renk = np.median(kenar_px, axis=0)
+    uzak = np.linalg.norm(kucuk.astype(np.float32) - arka_renk, axis=2)
+    beyazimsi = ((uzak < 55) & (on > 0)).astype(np.uint8)
     n2, et2, _st2, _ = cv2.connectedComponentsWithStats(beyazimsi, 8)
     dis = cv2.dilate((on == 0).astype(np.uint8), np.ones((3, 3), np.uint8))
     for j in range(1, n2):
