@@ -1739,7 +1739,17 @@ class Uygulama:
             ust += f"\n💡 {bilgi['neden']}"
         if bilgi.get("altyazi_notu"):
             ust += f"\n📝 {bilgi['altyazi_notu']}"
+        ust += "\n🔎 " + self._arama_etiketleri(bilgi, hid)
         return ust + "\n\n" + metin
+
+    @staticmethod
+    def _arama_etiketleri(bilgi: dict, hid: str) -> str:
+        """Telegram'da dokununca o yayıncının / hesabın / günün bütün videolarını gösteren etiketler."""
+        def tag(x):
+            return re.sub(r"[^0-9a-zA-ZçğıöşüÇĞİÖŞÜ_]", "", str(x).replace(" ", "_"))[:30]
+        gun = hid[:8] if hid[:8].isdigit() else zaman.now().strftime("%Y%m%d")
+        parca = [tag(bilgi.get("yayinci", "")), tag(bilgi.get("hesap", "")), f"g{gun}"]
+        return " ".join("#" + p_ for p_ in parca if p_)
 
     async def _gonder(self, klasor: Path) -> bool:
         """Klibi Telegram'a yolla. Olmazsa klasörde bekler, internet gelince tekrar denenir."""
@@ -1765,10 +1775,18 @@ class Uygulama:
         except (OSError, ValueError):
             bilgi, metin = {}, ""
         try:
-            await self.bot.video_gonder(mp4s[0], self._baslik_metni(bilgi, metin, klasor.name), klasor.name)
+            mid = await self.bot.video_gonder(mp4s[0], self._baslik_metni(bilgi, metin, klasor.name), klasor.name)
         except Exception as e:  # noqa: BLE001
             log.warning("Telegram'a gönderilemedi, sonra tekrar denenecek: %r", e)
             return False
+        try:   # Telegram'daki yeri: /bul ile bulup tekrar getirmek için (video diskten silinse de)
+            with open(self.klasor / "telegram_dizin.jsonl", "a", encoding="utf-8") as f:
+                f.write(json.dumps({"hid": klasor.name, "mid": mid, "t": time.time(),
+                                    "yayinci": bilgi.get("yayinci", ""), "hesap": bilgi.get("hesap", ""),
+                                    "puan": bilgi.get("puan", 0), "neden": str(bilgi.get("neden", ""))[:120]},
+                                   ensure_ascii=False) + "\n")
+        except (OSError, TypeError):
+            pass
         isaret.write_text("1")
         return True
 
@@ -1861,6 +1879,8 @@ class Uygulama:
         "/devam — tekrar başlat\n"
         "/arena [ARENA1..ARENA5] [karakter karakter] — arena dövüş videosu yap\n"
         "/hikaye [HIKAYE_TR|HIKAYE_EN] [dizi] [bölüm] — hikaye bölümü yap\n"
+        "/bul <yayıncı|hesap|tarih> — Telegram'a gelmiş eski videoyu bulup en alta getir\n"
+        "/temizle — bilgisayardaki eski videoları sil (son gün kalır)\n"
         "/resim <karakter> <link> — arena karakterine resim ekle\n"
         "/info — bu liste")
 
@@ -2049,6 +2069,13 @@ class Uygulama:
             self._arka.add(g)
             g.add_done_callback(self._arka.discard)
             return "⚔️ Arena videosu hazırlanıyor (1-3 dk)... Bitince buraya gelecek."
+        if komut in ("/bul", "/ara"):
+            return await self._bul(arg)
+        if komut in ("/temizle", "/disk"):
+            sayi, bayt = await asyncio.to_thread(self.disk_temizle)
+            kalan = await asyncio.to_thread(self._klasor_boyutu, self.klasor)
+            return (f"🧹 {sayi} eski dosya/klasör silindi, {bayt / 1e9:.1f} GB yer açıldı.\n"
+                    f"Klip klasörü şu an {kalan / 1e9:.1f} GB. Eski videolar Telegram'da duruyor: /bul ile bulursun.")
         if komut in ("/hikaye",):    # /hikaye  ·  /hikaye HIKAYE_TR  ·  /hikaye HIKAYE_TR son_yuz_lira 1
             p2 = arg.split()
             hes = p2[0].upper() if p2 and p2[0].upper() in self.HIKAYE_HESAP else ""
@@ -2661,6 +2688,17 @@ class Uygulama:
                     for eski in (self.klasor / "ham").glob("*.mp4"):
                         if eski.stat().st_mtime < time.time() - 3 * 86400:
                             eski.unlink(missing_ok=True)
+                if time.time() - float(self._durum_oku().get("son_disk_temizlik", 0)) > 6 * 3600:
+                    d = self._durum_oku()
+                    d["son_disk_temizlik"] = time.time()
+                    self._durum_yaz(d)
+                    try:
+                        sayi, bayt = await asyncio.to_thread(self.disk_temizle)
+                        if bayt > 1e9:
+                            await self.bot.mesaj(f"🧹 Disk temizlendi: {bayt / 1e9:.1f} GB yer açıldı "
+                                                 "(eski videolar Telegram'da duruyor, /bul ile bulursun).")
+                    except Exception:  # noqa: BLE001
+                        log.exception("disk temizliği")
                 if time.time() - son_surum_kontrol > 6 * 3600:
                     son_surum_kontrol = time.time()
                     from . import guncelle as g
@@ -3143,6 +3181,101 @@ class Uygulama:
         d["kullanilan_meme"] = sorted(kullanilan)[-200:]
         self._durum_yaz(d)
         return yapilan
+
+    # ---------- disk temizliği + Telegram'da bulma ----------
+    def _klasor_boyutu(self, yol: Path) -> int:
+        top = 0
+        for p_ in yol.rglob("*"):
+            try:
+                if p_.is_file():
+                    top += p_.stat().st_size
+            except OSError:
+                pass
+        return top
+
+    def disk_temizle(self) -> tuple[int, int]:
+        """Videolar zaten Telegram'da duruyor: bilgisayarda sadece son günün videoları kalsın.
+        - paylaşılanlar: 'disk_tutma_gun' (varsayılan 1) günden eskilerin VİDEO dosyaları silinir (küçük bilgi
+          dosyaları istatistik için kalır); haftalık derleme için hesap başına haftanın en iyi 6 videosu korunur
+        - düşük puanlılar, ham, geçici: 1 günden eski her şey
+        - bekleyen / sıradakiler: 3 günden eski (zaten paylaşılamaz, bayatladı)
+        -> (silinen dosya sayısı, kazanılan bayt)"""
+        gun = float(self.cfg.get("disk_tutma_gun", 1))
+        simdi = time.time()
+        sayi, bayt = 0, 0
+        video_uz = {".mp4", ".mov", ".mkv", ".ts", ".webm", ".m4a", ".wav", ".aac", ".mp3", ".jpg", ".png"}
+
+        def sil(p_: Path) -> None:
+            nonlocal sayi, bayt
+            try:
+                if p_.is_dir():
+                    b_ = self._klasor_boyutu(p_)
+                    shutil.rmtree(p_, ignore_errors=True)
+                else:
+                    b_ = p_.stat().st_size
+                    p_.unlink(missing_ok=True)
+                sayi += 1
+                bayt += b_
+            except OSError:
+                pass
+
+        def yas(p_: Path) -> float:
+            try:
+                return (simdi - p_.stat().st_mtime) / 86400
+            except OSError:
+                return 0.0
+        # paylaşılanlar
+        kayit = self.performans._oku()
+        for hk in (self.klasor / "paylasildi").glob("*"):
+            if not hk.is_dir():
+                continue
+            hafta = [k for k in hk.glob("*") if k.is_dir() and gun < yas(k) <= 8]
+            def izl(k):
+                return sum(int((v or {}).get("izlenme", 0)) for v in ((kayit.get(k.name) or {}).get("sayilar") or {}).values())
+            koru = {k.name for k in sorted(hafta, key=izl, reverse=True)[: int(self.cfg.get("derleme_koru", 6))]}
+            for k in hk.glob("*"):
+                if k.is_dir() and yas(k) > gun and k.name not in koru:
+                    for f in k.iterdir():
+                        if f.suffix.lower() in video_uz:
+                            sil(f)
+        # geçici / düşük puan / ham
+        for alt, sinir in (("dusuk_puan", 1.0), ("ham", 1.0), ("izleyici_tampon", 1.0), ("_is", 1.0),
+                           ("bekleyen", 3.0)):
+            for k in (self.klasor / alt).glob("*"):
+                if yas(k) > max(sinir, gun if alt != "bekleyen" else sinir):
+                    sil(k)
+        for k in (self.klasor / "hazir").glob("*/*"):
+            if yas(k) > 3.0:
+                sil(k)
+        return sayi, bayt
+
+    async def _bul(self, arg: str) -> str:
+        """/bul wtcn  ·  /bul ARENA5  ·  /bul 20261201 — Telegram'a daha önce gelen videoları bulup en alta getirir."""
+        q = arg.strip().lower()
+        if not q:
+            return ("Ne arayayım? Örnek: /bul wtcn  ·  /bul ARENA5  ·  /bul 20261201\n"
+                    "İpucu: videoların altındaki #etiketlere dokununca da o yayıncının bütün videoları listelenir.")
+        bulunan = []
+        try:
+            for satir in (self.klasor / "telegram_dizin.jsonl").read_text(encoding="utf-8").splitlines():
+                try:
+                    x = json.loads(satir)
+                except ValueError:
+                    continue
+                metin = " ".join(str(x.get(k, "")) for k in ("hid", "yayinci", "hesap", "neden")).lower()
+                if all(p_ in metin for p_ in q.split()) and x.get("mid"):
+                    bulunan.append(x)
+        except OSError:
+            pass
+        if not bulunan:
+            return f"'{arg}' ile eşleşen video bulamadım. (Telegram'ın kendi aramasına da yazabilirsin.)"
+        bulunan.sort(key=lambda x: -float(x.get("t", 0)))
+        for x in bulunan[:5][::-1]:
+            try:
+                await self.bot.ilet(int(x["mid"]))
+            except Exception as e:  # noqa: BLE001
+                log.debug("iletilemedi: %r", e)
+        return f"🔎 {len(bulunan)} video bulundu, en yeni {min(5, len(bulunan))} tanesi yukarıda."
 
     # ---------- HİKAYE (HIKAYE_TR / HIKAYE_EN: "Sen Karar Ver" dizileri, yorumlar sonraki bölümü seçer) ----------
     def _hikaye_dizisi(self) -> str:

@@ -762,3 +762,39 @@ def test_gemini_sesi_ve_yedek(tmp_path, monkeypatch):
     hikaye._GEMINI_DURUM.update(model=None, kapali=False)
     assert hikaye._gemini_cumle("Merhaba.", "normal", None) is None and hikaye._GEMINI_DURUM["kapali"]
     hikaye._GEMINI_DURUM.update(model=None, kapali=False)
+
+
+def test_disk_temizle_ve_bul(tmp_path, monkeypatch):
+    import json
+    import os
+    import time
+    u = _app(tmp_path, monkeypatch)
+    eski = time.time() - 2 * 86400
+
+    def klip(yol, yas=eski):
+        yol.mkdir(parents=True)
+        (yol / "v.mp4").write_bytes(b"0" * 1000)
+        (yol / "bilgi.json").write_text("{}")
+        for p in (yol, yol / "v.mp4", yol / "bilgi.json"):
+            os.utime(p, (yas, yas))
+    klip(u.klasor / "paylasildi" / "TR" / "eski1")
+    klip(u.klasor / "paylasildi" / "TR" / "yeni1", time.time())
+    klip(u.klasor / "dusuk_puan" / "d1")
+    klip(u.klasor / "bekleyen" / "b1")                        # 2 gün: bekleyen 3 güne kadar kalır
+    monkeypatch.setitem(u.cfg, "derleme_koru", 0)
+    sayi, bayt = u.disk_temizle()
+    assert not (u.klasor / "paylasildi" / "TR" / "eski1" / "v.mp4").exists()
+    assert (u.klasor / "paylasildi" / "TR" / "eski1" / "bilgi.json").exists()       # istatistik kalır
+    assert (u.klasor / "paylasildi" / "TR" / "yeni1" / "v.mp4").exists()
+    assert not (u.klasor / "dusuk_puan" / "d1").exists() and (u.klasor / "bekleyen" / "b1").exists()
+    assert bayt >= 2000
+    (u.klasor / "telegram_dizin.jsonl").write_text(
+        json.dumps({"hid": "20261201_wtcn_TR", "mid": 77, "t": 1, "yayinci": "wtcn", "hesap": "TR"}) + "\n")
+    iletilen = []
+
+    async def ilet(mid):
+        iletilen.append(mid)
+    monkeypatch.setattr(u.bot, "ilet", ilet)
+    assert "1 video" in asyncio.run(u._bul("wtcn")) and iletilen == [77]
+    assert "bulamadım" in asyncio.run(u._bul("yokboyle"))
+    assert u._arama_etiketleri({"yayinci": "wtcn", "hesap": "TR"}, "20261201_120000_wtcn_TR") == "#wtcn #TR #g20261201"

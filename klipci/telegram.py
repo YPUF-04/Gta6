@@ -74,7 +74,12 @@ class Bot:
             return
         await self._api("sendMessage", data={"chat_id": self.chat_id, "text": metin[:4000], **ek})
 
-    async def video_gonder(self, yol: Path, aciklama: str, klip_id: str, butonlar: list | None = None) -> None:
+    async def ilet(self, mesaj_id: int) -> None:
+        """Eski bir mesajı (videoyu) sohbetin en altına tekrar getir."""
+        await self._api("forwardMessage", data={"chat_id": self.chat_id, "from_chat_id": self.chat_id,
+                                                "message_id": str(mesaj_id)})
+
+    async def video_gonder(self, yol: Path, aciklama: str, klip_id: str, butonlar: list | None = None) -> int:
         if not self.chat_id:
             raise RuntimeError("Telegram chat_id yok — botuna /start yaz")
         yol = await asyncio.to_thread(telegram_kopyasi, Path(yol))
@@ -86,10 +91,11 @@ class Bot:
              {"text": "👎", "callback_data": f"sil:{klip_id}"[:64]}],
         ]}
         with open(yol, "rb") as f:
-            await self._api("sendVideo", data={
+            sonuc = await self._api("sendVideo", data={
                 "chat_id": self.chat_id, "caption": aciklama[:1024], "supports_streaming": "true",
                 "width": "1080", "height": "1920", "reply_markup": json.dumps(klavye),
             }, files={"video": (yol.name, f, "video/mp4")})
+        return int((sonuc or {}).get("message_id", 0) or 0)
 
     async def foto_gonder(self, yol: Path, aciklama: str = "") -> None:
         if not self.chat_id:
