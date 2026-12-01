@@ -142,8 +142,19 @@ class Dovus:
         if m >= 7:
             d["savrul_t"] = self.t
         if self.kayit:
-            self.yazi.append([d["p"][0] + self.gorsel.uniform(-35, 35), d["p"][1] - d["r"] - 14, f"-{m:g}", self.t,
-                              tur.endswith("!")])
+            onceki = next((y for y in reversed(self.yazi) if self.t - y[3] < 0.25 and y[4] != "iyi"
+                           and abs(y[1] - (d["p"][1] - d["r"] - 14)) < 70 and abs(y[0] - d["p"][0]) < 80
+                           and str(y[2]).startswith("-")), None)
+            if onceki is not None:      # aynı anda gelen vuruşlar tek sayıda toplanır (üst üste binmesin)
+                try:
+                    onceki[2] = f"-{round(float(onceki[2][1:]) + m, 1):g}"
+                    onceki[3] = self.t
+                    onceki[4] = onceki[4] or tur.endswith("!")
+                except ValueError:
+                    onceki = None
+            if onceki is None:
+                self.yazi.append([d["p"][0] + self.gorsel.uniform(-35, 35), d["p"][1] - d["r"] - 14, f"-{m:g}", self.t,
+                                  tur.endswith("!")])
         self.olay.append((self.t, tur.rstrip("!"), m, i))
         if s is not None:
             s["verilen"] += m

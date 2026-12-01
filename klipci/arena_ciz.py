@@ -2199,6 +2199,8 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
             pass
         koy(img, yazi(yz, 54 if ozel is True else 42, renk, 7), x, y - yas * 80, 1.0 + max(0.0, 0.25 - yas),
             alfa=1.0 if yas < 0.6 else max(0.0, 1 - (yas - 0.6) / 0.3))
+        if ozel is True and yas < 0.7:       # kritik vuruş
+            koy(img, yazi("CRIT!", 34, (40, 230, 255), 6), x, y - 48 - yas * 80, 1.0 + max(0.0, 0.3 - yas))
     sars = ek.get("sars", 0.0)
     if sars > 0:
         rnd = np.random.default_rng(int(t * 1000))
@@ -2349,16 +2351,171 @@ def _ses_eski(olaylar, sure, konusmalar) -> np.ndarray:
 
 
 # ================================================================ video
-def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plani, seri) -> None:
-    """kareler_ve_ctx: [(kare, adlar, ust)]"""
+GIRIS_SURE = 1.6
+SPIKER_SES = "en-US-GuyNeural"
+
+
+async def _spiker_tts(metin: str, yol: Path) -> bool:
+    """Heyecanlı dövüş spikeri sesi (edge-tts, ücretsiz)."""
+    try:
+        import os
+        import edge_tts
+        vekil = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or None
+        await edge_tts.Communicate(metin, SPIKER_SES, rate="+14%", pitch="+2Hz", proxy=vekil).save(str(yol))
+        return yol.exists() and yol.stat().st_size > 1000
+    except Exception as e:  # noqa: BLE001
+        log.warning("spiker seslendirmesi yapılamadı: %r", e)
+        return False
+
+
+def _spiker_plani(olaylar, adlar, ks, bitis, kazanan_ad) -> list[tuple[float, str]]:
+    """Spiker anlatımı: önemli anlarda kısa, heyecanlı cümleler (aralarında en az 2.4 sn)."""
+    satirlar = []
+    def ad(i):
+        return adlar[i].title() if i in (0, 1) else ""
+    ikisi_dusuk = False
+    for t, tur, deger, i in olaylar:
+        if t >= bitis:
+            break
+        cumle = None
+        if tur == "evre" and i in (0, 1) and ks:
+            ev = ks[i].get("evreler") or []
+            if 0 < deger < len(ev):
+                cumle = f"{ev[deger]['ad'].title()}!" if deger == len(ev) - 1 else f"{ad(i)} powers up!"
+        elif tur == "ulti" and i in (0, 1):
+            cumle = f"{ad(i)} goes ultimate!"
+        elif tur == "gok":
+            cumle = "Thunder strike from the sky!"
+        elif tur == "araba":
+            cumle = "Here comes the Batmobile!"
+        elif tur == "dirilis":
+            cumle = f"{ad(i)} is back from the dead!"
+        elif tur == "zirh_cikar":
+            cumle = "The suit is off! He is vulnerable!"
+        elif tur == "zirh_giy":
+            cumle = "Suit up! The black armor!"
+        elif tur == "son_oyun":
+            cumle = "Which one is the real Loki?"
+        elif tur == "girdap":
+            cumle = "Super punch incoming!"
+        elif tur == "zaman":
+            cumle = "Time stop!"
+        elif tur == "yunus":
+            cumle = "Dolphin attack!"
+        elif tur == "ani":
+            cumle = "Sudden death! Double damage!"
+        elif tur == "duvar" and deger == 0:
+            cumle = "What a hit! The wall is broken!"
+        if cumle and (not satirlar or t - satirlar[-1][0] > 2.4):
+            satirlar.append((t + 0.1, cumle))
+    satirlar.append((bitis + 0.25, f"K.O.! {kazanan_ad.title()} wins!"))
+    satirlar.append((bitis + 2.4, "Who should fight next? Comment below!"))
+    return satirlar
+
+
+def _zaman_esle(n_sim: int, olaylar, bitis, ko_kurban_p=None, giris=GIRIS_SURE):
+    """Vuruş donması (hit-stop) ve nakavt ağır çekimi için kare tekrar sayıları + simülasyon zamanını video zamanına
+    çeviren fonksiyon."""
+    tekrar = np.ones(n_sim, int)
+    for t, tur, deger, i in olaylar:
+        if isinstance(deger, (int, float)) and not isinstance(deger, bool) and deger >= 11 and \
+                tur not in ("atis", "evre", "joker", "duvar") and t < (bitis or 1e9) - 0.6:
+            n = int(t * FPS)
+            if 0 <= n < n_sim:
+                tekrar[n] = min(4, tekrar[n] + 3)
+    if bitis is not None:
+        for n in range(max(0, int((bitis - 0.55) * FPS)), min(n_sim, int((bitis + 0.45) * FPS))):
+            tekrar[n] = max(tekrar[n], 3)
+    kum = np.concatenate([[0], np.cumsum(tekrar)])
+
+    def esle(t):
+        x = t * FPS
+        n = int(min(max(0, x), n_sim - 1))
+        return giris + (kum[n] + (x - n) * tekrar[n]) / FPS
+    return tekrar, esle, giris + kum[-1] / FPS
+
+
+def _yakinlas(img, merkez, olcek):
+    """Kamera yakınlaşması: sadece arena bölgesi büyütülür (üst panel sabit)."""
+    import cv2
+    if olcek <= 1.005:
+        return img
+    x0, y0, x1, y1 = AX0 - 30, AY0 - 30, AX0 + AS + 30, AY0 + AS + 30
+    w, h = x1 - x0, y1 - y0
+    cw, ch = w / olcek, h / olcek
+    cx = min(max(merkez[0], x0 + cw / 2), x1 - cw / 2)
+    cy = min(max(merkez[1], y0 + ch / 2), y1 - ch / 2)
+    kes = img[int(cy - ch / 2):int(cy + ch / 2), int(cx - cw / 2):int(cx + cw / 2)]
+    img[y0:y1, x0:x1] = cv2.resize(kes, (w, h), interpolation=cv2.INTER_LINEAR)
+    return img
+
+
+@lru_cache(maxsize=1)
+def _kirmizi_kenar() -> np.ndarray:
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    d = np.minimum(np.minimum(x, W - 1 - x) / 160, np.minimum(y, H - 1 - y) / 160)
+    return np.clip(1 - d, 0, 1)[..., None] ** 2
+
+
+def _giris_karesi(taban, ks, adlar, u):
+    """VS girişi: iki karakter iki yandan kayarak gelir, ortada parlayan VS, altlarında isimler."""
+    import cv2
+    img = (taban.astype(np.float32) * 0.35).astype(np.uint8)
+    giris = min(1.0, u / 0.35)
+    kolay = 1 - (1 - giris) ** 3
+    for j, (k, ad) in enumerate(zip(ks, adlar)):
+        sg = -1 if j == 0 else 1
+        hx = W / 2 + sg * 250
+        x = int(hx + sg * (1 - kolay) * 700)
+        y = H // 2 - 40
+        ciz = False
+        yol = _resim_yolu(k)
+        if yol is not None and _resim_yukle(str(yol)) is not None:
+            spr = _resim_boyutlu(str(yol), 620, False)
+            if sg < 0:
+                pass
+            else:
+                spr = spr[:, ::-1]
+            koy(img, spr, x, y)
+            ciz = True
+        if not ciz:
+            karakter_ciz(img, k, x, y, 170)
+        c = tuple(int(v) for v in k["renk"])
+        koy(img, yazi(ad, 70, _acik(c, 0.3), 8), x, y + 380, min(1.0, 420 / max(1, yazi(ad, 70, (255, 255, 255), 8).shape[1])))
+    if u > 0.3:
+        v = min(1.0, (u - 0.3) / 0.15)
+        img = _halka(img, (W // 2, H // 2 - 40), 90 + 260 * v, (80, 220, 255), 10 * (1 - v) + 2, 0.9 * (1 - v))
+        koy(img, yazi("VS", 170, (60, 220, 255), 12), W / 2, H / 2 - 40, 1.6 - 0.6 * v)
+        if u < 0.45:
+            img = _simsek_ciz(img, W // 2 + 30, H // 2 - 80, (u - 0.3) * 2, 77, 1.4)
+    koy(img, yazi("WHO WILL WIN?", 64, (255, 255, 255), 8), W / 2, H - 380, alfa=min(1.0, max(0.0, (u - 0.5) * 3)))
+    return img
+
+
+def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plani, seri, ks=None, bitis=None,
+               kurban=None) -> None:
+    """kareler_ve_ctx: [(kare, adlar, ust)]. ks verilirse başta VS girişi; bitis verilirse nakavtta ağır çekim + yakınlaşma."""
+    import cv2
+    n_sim = len(kareler_ve_ctx)
+    giris = GIRIS_SURE if ks else 0.0
+    tekrar, esle, sure_out = _zaman_esle(n_sim, olaylar, bitis, giris=giris)
+    olay_v = [(esle(t), tur, d, i) for t, tur, d, i in olaylar]
+    yazilar_v = [(esle(b), esle(min(e, sure)) + (e - min(e, sure)), m, c, y) for b, e, m, c, y in yazilar]
+    plan_v = [(t if t < 0.5 else esle(t), m) for t, m in konusma_plani]
+    # vuruş donma anları: hangi kare, kim vuruldu (yakınlaşma merkezi için)
+    donma = {}
+    for t, tur, deger, i in olaylar:
+        n = int(t * FPS)
+        if 0 <= n < n_sim and tekrar[n] > 1 and i in (0, 1):
+            donma[n] = i
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         konusmalar = []
-        for i, (t, metin) in enumerate(konusma_plani):
+        for i, (t, metin) in enumerate(plan_v):
             yol = td / f"s{i}.mp3"
-            if asyncio.run(_tts(metin, "en", yol)):
+            if asyncio.run(_spiker_tts(metin, yol)):
                 konusmalar.append((t, yol))
-        (td / "ses.raw").write_bytes(_ses(olaylar, sure, konusmalar).astype(np.float32).tobytes())
+        (td / "ses.raw").write_bytes(_ses(olay_v, sure_out, konusmalar).astype(np.float32).tobytes())
         cikti.parent.mkdir(parents=True, exist_ok=True)
         ff = subprocess.Popen(
             [arac("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error",
@@ -2372,6 +2529,18 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
         onceki_ad, onceki_tren = None, []
         etkili = [(t_, tur, i) for t_, tur, _d, i in olaylar if tur in ("evre", "ulti", "ko", "defter", "tren", "patlama", "duvar",
                                                                        "inis", "simsek")]
+        cikis_n = 0
+        if ks:      # VS girişi
+            taban = _sahne(kareler_ve_ctx[0][0], kareler_ve_ctx[0][1], seri, ust=kareler_ve_ctx[0][2])
+            for j in range(int(giris * FPS)):
+                u = j / (giris * FPS)
+                img = _giris_karesi(taban, ks, kareler_ve_ctx[0][1], u)
+                if u > 0.85:
+                    a = (u - 0.85) / 0.15
+                    img = cv2.addWeighted(img, 1 - a, taban, a, 0)
+                ff.stdin.write(img.tobytes())
+                cikis_n += 1
+        kirmizi = _kirmizi_kenar()
         for n, (kare, adlar, ust) in enumerate(kareler_ve_ctx):
             t = n / FPS
             if adlar != onceki_ad:   # yeni dövüş (takım maçı): izleri sıfırla
@@ -2402,18 +2571,37 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
                     pass
             ek = {"iz": [list(q) for q in izler], "etki": [(y_, tr_, i_) for y_, tr_, i_ in yakin if tr_ in ("evre", "ulti")],
                   "tren_yon": tren_yon, "sars": sars, "flas": flas}
-            img = _sahne(kare, adlar, seri, ust=ust, ek=ek)
-            aktif = [x for x in yazilar if x[0] <= t < x[1]]
-            if aktif:   # üst üste binmesin: sadece EN YENİ olay yazısı (aynı anda başlayanlardan sonuncusu)
-                b, e, metin, renk, y = max(enumerate(aktif), key=lambda z: (z[1][0], z[0]))[1]
-                yas = t - b
-                olcek = min(1.0, 0.4 + yas * 5) if yas < 0.15 else 1.0 + 0.04 * math.sin(yas * 10)
-                alfa = min(1.0, (e - t) / 0.25)
-                satirlar = metin.split("|")
-                koy(img, yazi(satirlar[0], 62, renk, 8), W / 2, y, olcek, alfa=alfa)
-                for k_, alt in enumerate(satirlar[1:]):
-                    koy(img, yazi(alt, 46, (255, 255, 255), 7), W / 2, y + 80 + k_ * 62, olcek * 0.95, alfa=alfa)
-            ff.stdin.write(img.tobytes())
+            img0 = _sahne(kare, adlar, seri, ust=ust, ek=ek)
+            for r_ in range(int(tekrar[n])):
+                img = img0.copy()
+                to = cikis_n / FPS
+                # kamera: nakavtta kaybedene doğru ağır çekim yakınlaşma; büyük vuruşta kısa "punch"
+                if bitis is not None and kurban is not None and bitis - 0.55 <= t <= bitis + 1.2 and kurban < len(kare["f"]):
+                    u = min(1.0, max(0.0, (t - (bitis - 0.55)) / 0.5))
+                    img = _yakinlas(img, kare["f"][kurban]["p"], 1 + 0.32 * (u * u * (3 - 2 * u)))
+                elif n in donma and donma[n] < len(kare["f"]):
+                    img = _yakinlas(img, kare["f"][donma[n]]["p"], 1.06 - 0.015 * r_)
+                # canı azalanın tarafında kırmızı kenar nabzı
+                dusuk = any(f["can"] < 0.25 * f.get("maxcan", 100) for f in kare["f"][:2])
+                if dusuk and (bitis is None or t < bitis):
+                    a = 0.18 + 0.12 * math.sin(to * 9)
+                    img = (img.astype(np.float32) * (1 - kirmizi * a) + np.array([30, 30, 200], np.float32) * kirmizi * a).astype(np.uint8)
+                aktif = [x for x in yazilar_v if x[0] <= to < x[1]]
+                if aktif:   # üst üste binmesin: sadece EN YENİ olay yazısı
+                    b, e, metin, renk, y = max(enumerate(aktif), key=lambda z: (z[1][0], z[0]))[1]
+                    yas = to - b
+                    olcek = min(1.0, 0.4 + yas * 5) if yas < 0.15 else 1.0 + 0.04 * math.sin(yas * 10)
+                    alfa = min(1.0, (e - to) / 0.25)
+                    satirlar = metin.split("|")
+                    koy(img, yazi(satirlar[0], 62, renk, 8), W / 2, y, olcek, alfa=alfa)
+                    for k_, alt in enumerate(satirlar[1:]):
+                        koy(img, yazi(alt, 46, (255, 255, 255), 7), W / 2, y + 80 + k_ * 62, olcek * 0.95, alfa=alfa)
+                if bitis is not None and 0 <= to - esle(bitis) < 1.6:      # dev K.O. yazısı
+                    yk = to - esle(bitis)
+                    koy(img, yazi("K.O.!", 190, (40, 40, 230), 14, (255, 255, 255)), W / 2, AY0 + AS / 2,
+                        max(1.0, 2.2 - yk * 6), alfa=min(1.0, (1.6 - yk) / 0.3))
+                ff.stdin.write(img.tobytes())
+                cikis_n += 1
         ff.stdin.close()
         if ff.wait(1800) != 0:
             raise RuntimeError("arena videosu kaydedilemedi")
@@ -2429,9 +2617,12 @@ def birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1)
     sure = len(kareler) / FPS
     yazilar = _olay_yazilari(olaylar, adlar, sure, (a, b))
     kaz = adlar[kazanan]
-    yazilar += [(bitis + 0.1, sure + 1, f"{kaz} WINS!|COMMENT: WHO FIGHTS NEXT?", (60, 220, 255), 1600)]
-    plan = [(0.3, f"{a['ad'].title()} versus {b['ad'].title()}! Who will win?"), (bitis + 0.3, f"{kaz.title()} wins!")]
-    _yaz_video(cikti, [(k, adlar, f"BATTLE #{bolum}") for k in kareler], olaylar, yazilar, sure, plan, seri)
+    yazilar = [y for y in yazilar if y[2] != "WHO WILL WIN?"]     # giriş ekranında zaten yazıyor
+    yazilar += [(bitis + 1.4, sure + 1, f"{kaz} WINS!|COMMENT: WHO FIGHTS NEXT?", (60, 220, 255), 1600)]
+    plan = [(0.2, f"{a['ad'].title()} versus {b['ad'].title()}! Who will win?")] + \
+        _spiker_plani(olaylar, adlar, (a, b), bitis, kaz)
+    _yaz_video(cikti, [(k, adlar, f"BATTLE #{bolum}") for k in kareler], olaylar, yazilar, sure, plan, seri,
+               ks=(a, b), bitis=bitis, kurban=1 - kazanan)
     return {"yol": cikti, "kazanan": kaz, "sure": round(sure, 1), "adlar": adlar,
             "aciklama": f"{a['ad']} vs {b['ad']} ⚔️ Who won? Comment who should fight next 👇 #{bolum} "
                         f"#simulation #battle #satisfying #ballbattle"}

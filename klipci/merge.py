@@ -208,7 +208,9 @@ def _ses(olaylar, sure: float, konusmalar: list[tuple[float, Path]]) -> np.ndarr
 async def _tts(metin: str, dil: str, yol: Path) -> bool:
     try:
         import edge_tts
-        await edge_tts.Communicate(metin, SESLER.get(dil, SESLER["en"]), rate="+8%").save(str(yol))
+        import os
+        vekil = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or None   # vekil sunucu varsa onu kullan
+        await edge_tts.Communicate(metin, SESLER.get(dil, SESLER["en"]), rate="+8%", proxy=vekil).save(str(yol))
         return yol.exists() and yol.stat().st_size > 1000
     except Exception as e:  # noqa: BLE001
         log.warning("seslendirme yapılamadı (internet?): %r", e)

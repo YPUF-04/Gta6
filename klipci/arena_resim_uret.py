@@ -136,7 +136,7 @@ def _kes_ve_kaydet(kaynak: Path, hedef: Path) -> None:
     import cv2
     import numpy as np
     bgr = cv2.imread(str(kaynak))
-    bgr = bgr[: int(bgr.shape[0] * 0.95)]            # alttaki logo şeridi
+    bgr = bgr[: int(bgr.shape[0] * 0.92)]            # alttaki logo şeridi
     h0, w0 = bgr.shape[:2]
     olc = 512 / max(h0, w0)
     kucuk = cv2.resize(bgr, (int(w0 * olc), int(h0 * olc)), interpolation=cv2.INTER_AREA)
