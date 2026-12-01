@@ -2857,11 +2857,14 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
     """kareler_ve_ctx: [(kare, adlar, ust)]. ks verilirse başta VS girişi; bitis verilirse nakavtta ağır çekim + yakınlaşma."""
     import cv2
     n_sim = len(kareler_ve_ctx)
-    giris = GIRIS_SURE if ks else 0.0
+    teaser = 1.0 if (ks and bitis is not None) else 0.0     # ilk saniye: maçın en çılgın anı (kaydırmasınlar!)
+    giris = (teaser + 1.2) if ks else 0.0
     tekrar, esle, sure_out = _zaman_esle(n_sim, olaylar, bitis, giris=giris)
     olay_v = [(esle(t), tur, d, i) for t, tur, d, i in olaylar]
+    if teaser:
+        olay_v = [(0.05, "simsek", 0, -1), (0.55, "inis", 0, -1), (teaser + 0.05, "evre", 0, -1)] + olay_v
     yazilar_v = [(esle(b), esle(min(e, sure)) + (e - min(e, sure)), m, c, y) for b, e, m, c, y in yazilar]
-    plan_v = [(t if t < 0.5 else esle(t), m) for t, m in konusma_plani]
+    plan_v = [((teaser + 0.1) if t < 0.5 else esle(t), m) for t, m in konusma_plani]
     # vuruş donma anları: hangi kare, kim vuruldu (yakınlaşma merkezi için)
     donma = {}
     for t, tur, deger, i in olaylar:
@@ -2890,10 +2893,25 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
         etkili = [(t_, tur, i) for t_, tur, _d, i in olaylar if tur in ("evre", "ulti", "ko", "defter", "tren", "patlama", "duvar",
                                                                        "inis", "simsek")]
         cikis_n = 0
+        if teaser:   # FRAGMAN: nakavt anı ağır çekim + yakınlaşma, "WAIT FOR THE ENDING..."
+            n0 = max(0, int((bitis - 0.45) * FPS))
+            for j in range(int(teaser * FPS)):
+                n_ = min(n_sim - 1, n0 + j // 2)
+                kare_, adlar_, ust_ = kareler_ve_ctx[n_]
+                img = _sahne(kare_, adlar_, seri, ust=ust_)
+                if kurban is not None and kurban < len(kare_["f"]):
+                    img = _yakinlas(img, kare_["f"][kurban]["p"], 1.25 + 0.15 * j / (teaser * FPS))
+                koy(img, yazi("WAIT FOR THE ENDING...", 64, (60, 220, 255), 9), W / 2, AY0 + 80,
+                    1.0 + 0.04 * math.sin(j * 0.8))
+                if j < 4:
+                    img = cv2.addWeighted(img, 0.6, np.full_like(img, 255), 0.4, 0)
+                ff.stdin.write(img.tobytes())
+                cikis_n += 1
         if ks:      # VS girişi
             taban = _sahne(kareler_ve_ctx[0][0], kareler_ve_ctx[0][1], seri, ust=kareler_ve_ctx[0][2])
-            for j in range(int(giris * FPS)):
-                u = j / (giris * FPS)
+            vs_sure = giris - teaser
+            for j in range(int(vs_sure * FPS)):
+                u = j / (vs_sure * FPS)
                 img = _giris_karesi(taban, ks, kareler_ve_ctx[0][1], u)
                 if u > 0.85:
                     a = (u - 0.85) / 0.15
@@ -3048,7 +3066,7 @@ def birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1)
     kaz = adlar[kazanan]
     yazilar = [y for y in yazilar if y[2] != "WHO WILL WIN?"]     # giriş ekranında zaten yazıyor
     yazilar += [(bitis + 1.4, sure + 1, f"{kaz} WINS!", (60, 220, 255), 1640)]
-    plan = [(0.2, f"{a['ad'].title()} versus {b['ad'].title()}! Who will win?")] + \
+    plan = [(0.2, f"{a['ad'].title()} versus {b['ad'].title()}!")] + \
         _spiker_plani(olaylar, adlar, (a, b), bitis, kaz)
     _yaz_video(cikti, [(k, adlar, f"BATTLE #{bolum}") for k in kareler], olaylar, yazilar, sure, plan, seri,
                ks=(a, b), bitis=bitis, kurban=1 - kazanan)
