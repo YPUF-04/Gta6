@@ -2935,12 +2935,24 @@ class Uygulama:
                 except Exception as e:  # noqa: BLE001
                     log.debug("arena resmi üretilemedi (%s): %r", kid, e)
 
+    ARENA_VITRIN = {
+        "ozel": [("goku", "naruto"), ("batman", "joker"), ("spiderman", "venom"), ("hulk", "thanos"),
+                 ("superman", "homelander"), ("gojo", "sukuna"), ("thunderhammer", "loki"), ("ironman", "captainamerica"),
+                 ("itachi", "sasuke"), ("wolverine", "deadpool"), ("luffy", "zoro")],
+        "top": [("katana", "axe"), ("sword", "bow"), ("giant", "speed"), ("flail", "dagger"), ("spinner", "shield"),
+                ("titan", "club"), ("blackhole", "bomb"), ("vampire", "poison"), ("trident", "shuriken"), ("laser", "mirror")],
+    }
+
     def _arena_eslesme(self, h: dict, istekler: list, yapilan: set, rnd: random.Random) -> tuple[str, str, bool]:
         from .arena import kadro
         from .arena_ciz import resim_var
         for a, b, _n in istekler:
             if (a, b) not in yapilan:
                 return a, b, True
+        # yeni hesabın ilk videoları: en çok tıklanan, en tanıdık eşleşmeler (ilk izlenim hesabın kaderini belirler)
+        for a, b in self.ARENA_VITRIN.get(h["arena"], []):
+            if tuple(sorted((a, b))) not in yapilan:
+                return a, b, False
         kd = kadro(h["arena"])
         ids = list(kd)
         if h["arena"] == "ozel":       # önce gerçek resmi olan (tanınan) karakterler

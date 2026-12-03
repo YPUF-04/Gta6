@@ -586,7 +586,8 @@ class Dovus:
     # ---------------------------------------------------- yapı taşları
     def _s_bicak(self, i, s, st, dt):
         d, o = self.f[i], self.f[1 - i]
-        st["aci"] += (3.0 + st["uzun"] / 220) * s.get("donme", 1.0) * dt * (1.3 if d["ulti"] > 0 else 1.0)
+        st["aci"] += ((3.0 + st["uzun"] / 220) * s.get("donme", 1.0) * (1 + st.get("isabet", 0) * s.get("donme_artis", 0))
+                      * dt * (1.3 if d["ulti"] > 0 else 1.0))
         if st["vur"] > 0:
             return
         n = s.get("adet", 1)
@@ -599,7 +600,9 @@ class Dovus:
                 st["vur"] = s.get("bek", 0.45)
                 if s.get("buyu"):
                     st["uzun"] = min(s.get("en_uzun", 420), st["uzun"] + s["buyu"])
-                self.hasar(1 - i, s.get("hasar", 8), "bicak", i)
+                # her isabette güçlenme (hasar +X / dönüş hızı): ekranda canlı sayaç olarak görünür
+                self.hasar(1 - i, s.get("hasar", 8) + st.get("isabet", 0) * s.get("hasar_artis", 0), "bicak", i)
+                st["isabet"] = st.get("isabet", 0) + 1
                 if s.get("emme"):
                     d["can"] = min(d["maxcan"], d["can"] + s["hasar"] * s["emme"])
                 if s.get("yavas"):
@@ -1453,6 +1456,22 @@ class Dovus:
                 kalan.append(tr)
         self.tren = kalan
 
+    def _stat(self, d) -> tuple[str, str] | None:
+        """Her vuruşta büyüyen güç (ekranda canlı sayaç): ('DAMAGE', '12'), ('LENGTH', '240'), ('ARROWS', 'x3')..."""
+        for sv, st in zip(d["saldiri"], d["durum"]):
+            t, n = sv.get("t"), st.get("isabet", 0)
+            if t == "bicak" and sv.get("hasar_artis"):
+                return "DAMAGE", f"{sv.get('hasar', 8) + n * sv['hasar_artis']:.0f}"
+            if t == "bicak" and sv.get("buyu"):
+                return "LENGTH", f"{st['uzun']:.0f}"
+            if t == "bicak" and sv.get("donme_artis"):
+                return "SPIN", f"x{1 + n * sv['donme_artis']:.1f}"
+            if t == "mermi" and sv.get("artis"):
+                return "ARROWS", f"x{int(st.get('sayi', 1))}"
+            if t == "temas" and sv.get("buyu"):
+                return "SIZE", f"x{d['r'] / (R0 * d['k'].get('boy', 1.0)):.1f}"
+        return None
+
     def durum(self):
         return {"f": [{"k": d["k"], "p": d["p"].copy(), "v": d["v"].copy(), "r": d["r"], "can": d["can"],
                        "maxcan": d["maxcan"], "sars": d["sars"], "ulti": d["ulti"], "zehir": d["zehir"], "yavas": d["yavas"], "donuk": d["donuk"],
@@ -1464,7 +1483,7 @@ class Dovus:
                        "carp_eksen": d["carp_eksen"], "kanama": d["kanama"], "vahsi": d["vahsi"], "girdap": d["girdap"],
                        "harley": d["harley"], "harley_aci": d["harley_aci"], "donus_k": d["donus_k"], "versiyon": d["versiyon"], "insan": d["insan"],
                        "poz": d["poz"], "poz_t": d["poz_t"], "tut": d["tut"], "tutan": d["tutan"], "yalvar": d["yalvar"],
-                       "carpan": self.carpan(d), "saldiri": d["saldiri"],
+                       "carpan": self.carpan(d), "saldiri": d["saldiri"], "stat": self._stat(d),
                        "durum": [{"aci": st["aci"], "uzun": st["uzun"], "hedef": st["hedef"] is not None,
                                   "sayac": st["sayac"], "gor": st.get("gor")} for st in d["durum"]]} for d in self.f],
                 "mermi": [(m["p"].copy(), m["v"].copy(), m["sekil"], m["r"], m["renk"]) for m in self.mermi],

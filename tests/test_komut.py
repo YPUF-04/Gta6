@@ -798,3 +798,23 @@ def test_disk_temizle_ve_bul(tmp_path, monkeypatch):
     assert "1 video" in asyncio.run(u._bul("wtcn")) and iletilen == [77]
     assert "bulamadım" in asyncio.run(u._bul("yokboyle"))
     assert u._arama_etiketleri({"yayinci": "wtcn", "hesap": "TR"}, "20261201_120000_wtcn_TR") == "#wtcn #TR #g20261201"
+
+
+def test_top_guclenme_sayaci_ve_kanca():
+    from klipci import arena as ar
+    from klipci import arena_ciz as ac
+    k = ar.kadro("top")
+    import random
+    d = ar.Dovus(k["katana"], k["axe"], random.Random(3))
+    for _ in range(600):
+        d.adim(1 / 30)
+    st = d._stat(d.f[0])
+    assert st and st[0] == "DAMAGE" and int(st[1]) >= 3
+    assert ac._guclenen(k["katana"]) and not ac._guclenen(k["club"])
+    kare = {"f": [{"can": 50, "maxcan": 100}, {"can": 0, "maxcan": 100}]}
+    ac.DIL = "tr"
+    try:
+        m = ac.kanca_metni([(kare, ("A", "B"), "")] * 10, [], (k["katana"], k["club"]), 1.0, 1)
+        assert "HER VURUŞTA" in m
+    finally:
+        ac.DIL = "en"

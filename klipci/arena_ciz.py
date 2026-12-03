@@ -61,8 +61,11 @@ TR_CEVIRI = {
     "CALL A CAR": "ARABA ÇAĞIR", "WHISTLE STOP": "DÜDÜKLE DURDUR", "DOLPHIN CALL": "YUNUS ÇAĞIR",
     "SEA BEAST": "DENİZ CANAVARI", "SHARK ATTACK": "KÖPEKBALIĞI", "WEB SHOT": "AĞ AT", "MICRO MISSILES": "MİNİ FÜZELER",
     "MELEE": "YAKIN DÖVÜŞ", "RANGED": "UZAKTAN", "AREA BLAST": "ALAN PATLAMASI", "SHIELD": "KALKAN",
+    # canlı güç sayacı
+    "DAMAGE": "HASAR", "LENGTH": "UZUNLUK", "SPIN": "HIZ", "ARROWS": "OK", "SIZE": "BOY",
     # top adları
-    "SWORD": "KILIÇ", "DAGGER": "HANÇER", "SPEAR": "MIZRAK", "SCYTHE": "TIRPAN", "AXE": "BALTA", "HAMMER": "ÇEKİÇ",
+    "KATANA": "KATANA", "RAPIER": "EPE", "FLAIL": "GÜRZ", "CLUB": "SOPA", "TRIDENT": "ÜÇ DİŞLİ", "SHURIKEN": "SHURİKEN",
+    "SPINNER": "FIRFIR", "TITAN": "DEV TOP", "SPLITTER": "BÖLÜNEN", "SWORD": "KILIÇ", "DAGGER": "HANÇER", "SPEAR": "MIZRAK", "SCYTHE": "TIRPAN", "AXE": "BALTA", "HAMMER": "ÇEKİÇ",
     "BOW": "YAY", "CROSSBOW": "ARBALET", "PISTOL": "TABANCA", "SNIPER": "KESKİN NİŞANCI", "LASER": "LAZER",
     "LIGHTNING": "YILDIRIM", "BOMB": "BOMBA", "MINE": "MAYIN", "GRENADE": "EL BOMBASI", "FIRE": "ATEŞ", "ICE": "BUZ",
     "POISON": "ZEHİR", "ACID": "ASİT", "MAGNET": "MIKNATIS", "BLACK HOLE": "KARA DELİK", "MIRROR": "AYNA",
@@ -2617,6 +2620,8 @@ def _ust_panel(img, kare, adlar, seri, ust, ek=None) -> None:
             ana = next((x.get("t") for x in sal if x.get("t") not in ("mermi", "temas", "bicak")), sal[0].get("t", ""))
             alt = ETIKET.get(ana, "")
         bonus = int(round((f["carpan"] - 1) * 100))
+        if f.get("stat"):      # her vuruşta büyüyen güç: canlı sayaç (izleyici sayının büyümesini izler)
+            alt = f"{_t(f['stat'][0])} {f['stat'][1]}"
         metin = alt + (f"  +{bonus}%" if bonus > 0 else "")
         if metin:
             hy = yazi(metin, 24, (255, 255, 255), 4)
@@ -2953,6 +2958,41 @@ def _giris_karesi(taban, ks, adlar, u):
     return img
 
 
+def _guclenen(k: dict) -> bool:
+    return any(sv.get(x) for sv in (k.get("saldiri") or []) for x in ("hasar_artis", "buyu", "donme_artis", "artis"))
+
+
+def kanca_metni(kareler_ve_ctx, olaylar, ks, bitis, kurban) -> str:
+    """İlk saniyenin kancası: maçın gerçek olayına göre (sonucu söylemeden) merak uyandıran tek cümle.
+    Öncelik: son saniye geri dönüş > son vuruşa kadar > her vuruşta güçlenen > dev tek vuruş > bahis."""
+    try:
+        kaz = 1 - kurban if kurban in (0, 1) else None
+        n_bit = min(len(kareler_ve_ctx) - 1, int(bitis * FPS)) if bitis else len(kareler_ve_ctx) - 1
+        oranlar = []
+        for kare, _a, _u in kareler_ve_ctx[: n_bit + 1: 3]:
+            f = kare["f"]
+            oranlar.append([max(0.0, x["can"]) / max(1.0, x["maxcan"]) for x in f[:2]])
+        maxcan = max(1.0, max(float(x["maxcan"]) for x in kareler_ve_ctx[0][0]["f"][:2]))
+        en_buyuk = max((float(d_) / maxcan for t_, tur, d_, i_ in olaylar if tur not in ("atis", "evre", "joker", "duvar")
+                        and isinstance(d_, (int, float)) and not isinstance(d_, bool)), default=0)
+        if kaz is not None and oranlar:
+            en_dusuk = min(o[kaz] for o in oranlar)
+            son = oranlar[-1][kaz]
+            if en_dusuk < 0.2 and son > en_dusuk + 0.1:
+                return _L("THIS COMEBACK IS INSANE", "BU GERİ DÖNÜŞ ÇILGINCA")
+            if son < 0.1:
+                return _L("IT CAME DOWN TO THE LAST HIT", "SON VURUŞA KADAR GİTTİ")
+        guc = [k for k in ks if _guclenen(k)]
+        if guc:
+            ad = guc[0]["ad"]
+            return _L(f"{ad} GETS STRONGER EVERY HIT", f"{ad_cevir(ad)} HER VURUŞTA GÜÇLENİYOR")
+        if en_buyuk >= 0.25:
+            return _L(f"ONE HIT = {int(min(99, en_buyuk * 100))}% HP", f"TEK VURUŞ = CANIN %{int(min(99, en_buyuk * 100))}'İ")
+    except Exception:  # noqa: BLE001
+        pass
+    return _L("BET IN THE COMMENTS NOW", "BAHSİNİ ŞİMDİ YORUMA YAZ")
+
+
 def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plani, seri, ks=None, bitis=None,
                kurban=None) -> None:
     """kareler_ve_ctx: [(kare, adlar, ust)]. ks verilirse başta VS girişi; bitis verilirse nakavtta ağır çekim + yakınlaşma."""
@@ -3007,6 +3047,7 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
                 if puan_:
                     aday.append((puan_, t_, i_ if tur in OZEL_AN else 1 - i_ if i_ in (0, 1) else -1))
             t_an, odak = (max(aday)[1], max(aday)[2]) if aday else (bitis * 0.5, -1)
+            kanca = kanca_metni(kareler_ve_ctx, olaylar, ks, bitis, kurban)
             n0 = max(0, int((t_an - 0.25) * FPS))
             for j in range(int(teaser * FPS)):
                 n_ = min(n_sim - 1, n0 + j // 2)
@@ -3014,8 +3055,12 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
                 img = _sahne(kare_, adlar_, seri, ust=ust_)
                 if odak in (0, 1) and odak < len(kare_["f"]):
                     img = _yakinlas(img, kare_["f"][odak]["p"], 1.2 + 0.15 * j / (teaser * FPS))
-                koy(img, yazi("WHO WINS THIS?", 70, (60, 220, 255), 9), W / 2, AY0 + 80,
-                    1.0 + 0.04 * math.sin(j * 0.8))
+                kat = img.copy()                       # kancanın arkasına koyu şerit: her arka planda okunur
+                cv2.rectangle(kat, (0, AY0 + 10), (W, AY0 + 205), (25, 15, 10), -1)
+                img = cv2.addWeighted(kat, 0.6, img, 0.4, 0)
+                ky = yazi(kanca, 76, (40, 230, 255), 10)
+                koy(img, ky, W / 2, AY0 + 70, min(1.0, (W - 60) / max(1, ky.shape[1])) * (1.0 + 0.05 * math.sin(j * 0.8)))
+                koy(img, yazi("WHO WINS THIS?", 52, (255, 255, 255), 8), W / 2, AY0 + 160)
                 if j < 4:
                     img = cv2.addWeighted(img, 0.6, np.full_like(img, 255), 0.4, 0)
                 ff.stdin.write(img.tobytes())

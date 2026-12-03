@@ -52,7 +52,8 @@ ALT, BRN, LAC, CAM, TEAL = (40, 190, 240), (40, 80, 130), (120, 40, 40), (200, 2
 # ================================================================ 1) TOPLAR (sade, silahlı)
 TOPLAR = [
     K("top", "sword", "SWORD", KIR, [B(110, 9, buyu=22, en_uzun=400)], "Dönen kılıç. Her isabette kılıç UZAR.", kovala=1.0),
-    K("top", "dagger", "DAGGER", (200, 200, 120), [B(60, 5, "bicak", donme=2.2, bek=0.25)], "Kısa ve çok hızlı dönen hançer.",
+    K("top", "dagger", "DAGGER", (200, 200, 120), [B(60, 5, "bicak", donme=2.2, bek=0.25, donme_artis=0.1)],
+      "Kısa hançer; her isabette daha da hızlı döner.",
       kovala=1.6, hiz=1.15),
     K("top", "spear", "SPEAR", (40, 120, 220), [B(230, 11, "mizrak", donme=0.6, bek=0.6)], "Çok uzun, ağır dönen mızrak.", hiz=0.85),
     K("top", "scythe", "SCYTHE", (140, 40, 110), [B(170, 8, "tirpan", donme=0.9, emme=0.4)], "Tırpan: vurdukça can emer.", kovala=0.8),
@@ -109,6 +110,23 @@ TOPLAR = [
     K("top", "healer", "HEALER", (120, 220, 120), [S("iyiles", bek=3.5, miktar=7), T(5)], "Kendini iyileştirir.",
       pasif={"yenilen": 0.3}),
     K("top", "shotgun", "SHOTGUN", (60, 110, 170), [M(3, 1.8, "kursun", 1300, sayi=5, acilim=0.22)], "Saçma: 5 kurşun birden."),
+    # ---- her vuruşta güçlenenler (izleyici sayacın büyümesini izler) ----
+    K("top", "katana", "KATANA", (180, 255, 130), [B(120, 3, "kilic", donme=1.5, bek=0.35, hasar_artis=1)],
+      "Her isabette HASARI +1 artar. Başta zayıf, sonra durdurulamaz."),
+    K("top", "spinner", "SPINNER", (240, 90, 200), [B(90, 6, "bicak", donme=0.8, bek=0.4, donme_artis=0.18, adet=2)],
+      "Çift bıçak; her isabette daha HIZLI döner.", kovala=1.3),
+    K("top", "flail", "FLAIL", (120, 150, 230), [B(130, 7, "balta", donme=1.2, bek=0.5, buyu=14, en_uzun=360, hasar_artis=0.5)],
+      "Gürz: her isabette hem UZAR hem sertleşir.", kovala=0.9),
+    K("top", "club", "CLUB", (40, 90, 150), [B(95, 19, "balta", donme=0.45, bek=0.9)],
+      "Dev sopa: çok yavaş ama tek vuruşta ezer.", hiz=0.9, boy=1.1),
+    K("top", "rapier", "RAPIER", (230, 230, 245), [B(160, 6, "mizrak", donme=1.3, bek=0.35)],
+      "İnce kılıç: rakibin üstüne hamle yapar.", kovala=2.3, hiz=1.15),
+    K("top", "trident", "TRIDENT", (230, 200, 40), [B(200, 7, "mizrak", donme=0.7, bek=0.6), M(5, 2.6, "ok", 1100, sayi=3, acilim=0.18)],
+      "Üç dişli: hem dürter hem 3 diken fırlatır."),
+    K("top", "shuriken", "SHURIKEN", (20, 140, 140), [M(4, 0.9, "yildiz", 1300, sekme=3)],
+      "Duvardan 3 kez seken ninja yıldızları."),
+    K("top", "titan", "TITAN", (90, 60, 160), [T(8, buyu=9, itme=60, bek=0.5)], "Her vuruşta BÜYÜR ve iter.",
+      kovala=1.1, hiz=0.85),
 ]
 for _k in TOPLAR:
     _k["gor"] = {"top": True}
