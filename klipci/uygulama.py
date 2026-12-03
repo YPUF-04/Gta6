@@ -2072,10 +2072,10 @@ class Uygulama:
         if komut in ("/bul", "/ara"):
             return await self._bul(arg)
         if komut in ("/temizle", "/disk"):
-            sayi, bayt = await asyncio.to_thread(self.disk_temizle)
-            kalan = await asyncio.to_thread(self._klasor_boyutu, self.klasor)
-            return (f"🧹 {sayi} eski dosya/klasör silindi, {bayt / 1e9:.1f} GB yer açıldı.\n"
-                    f"Klip klasörü şu an {kalan / 1e9:.1f} GB. Eski videolar Telegram'da duruyor: /bul ile bulursun.")
+            if not self._temizligi_baslat(sessiz=False):
+                return "🧹 Temizlik zaten çalışıyor, bitince haber vereceğim."
+            return ("🧹 Temizlik arka planda başladı (çok dosya varsa birkaç dakika sürebilir). "
+                    "Bu sırada her şey normal çalışmaya devam eder; bitince kaç GB açıldığını yazacağım.")
         if komut in ("/hikaye",):    # /hikaye  ·  /hikaye HIKAYE_TR  ·  /hikaye HIKAYE_TR son_yuz_lira 1
             p2 = arg.split()
             hes = p2[0].upper() if p2 and p2[0].upper() in self.HIKAYE_HESAP else ""
@@ -2692,13 +2692,7 @@ class Uygulama:
                     d = self._durum_oku()
                     d["son_disk_temizlik"] = time.time()
                     self._durum_yaz(d)
-                    try:
-                        sayi, bayt = await asyncio.to_thread(self.disk_temizle)
-                        if bayt > 1e9:
-                            await self.bot.mesaj(f"🧹 Disk temizlendi: {bayt / 1e9:.1f} GB yer açıldı "
-                                                 "(eski videolar Telegram'da duruyor, /bul ile bulursun).")
-                    except Exception:  # noqa: BLE001
-                        log.exception("disk temizliği")
+                    self._temizligi_baslat(sessiz=True)    # arka planda: paylaşımlar hiç beklemez
                 if time.time() - son_surum_kontrol > 6 * 3600:
                     son_surum_kontrol = time.time()
                     from . import guncelle as g
@@ -3192,6 +3186,24 @@ class Uygulama:
             except OSError:
                 pass
         return top
+
+    def _temizligi_baslat(self, sessiz: bool) -> bool:
+        """Disk temizliğini arka planda başlat (aynı anda tek temizlik). Bitince Telegram'a sonuç."""
+        if getattr(self, "_temizlik_gorevi", None) and not self._temizlik_gorevi.done():
+            return False
+
+        async def calis():
+            try:
+                sayi, bayt = await asyncio.to_thread(self.disk_temizle)
+                if not sessiz or bayt > 1e9:
+                    kalan = await asyncio.to_thread(self._klasor_boyutu, self.klasor)
+                    await self.bot.mesaj(f"🧹 Temizlik bitti: {sayi} eski dosya/klasör silindi, {bayt / 1e9:.1f} GB yer "
+                                         f"açıldı. Klip klasörü şu an {kalan / 1e9:.1f} GB.\n"
+                                         "Eski videolar Telegram'da duruyor: /bul ile bulursun.")
+            except Exception:  # noqa: BLE001
+                log.exception("disk temizliği")
+        self._temizlik_gorevi = asyncio.create_task(calis())
+        return True
 
     def disk_temizle(self) -> tuple[int, int]:
         """Videolar zaten Telegram'da duruyor: bilgisayarda sadece son günün videoları kalsın.

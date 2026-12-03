@@ -544,7 +544,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         kelimeler = []
         for i, (bas, _x, kel) in enumerate(parcalar):
             kelimeler += [(bas + kb, bas + ke, k, i) for kb, ke, k in kel]
-        ust = f"{h['dizi'].get(dil, h['dizi']['tr'])}  ·  {YAZI[dil]['bolum']} {re.match(r'\d+', str(bolum)).group()}"
+        bolum_no = re.match(r"\d+", str(bolum)).group()
+        ust = f"{h['dizi'].get(dil, h['dizi']['tr'])}  ·  {YAZI[dil]['bolum']} {bolum_no}"
         ff = subprocess.Popen(
             [arac("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error",
              "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
