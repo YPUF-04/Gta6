@@ -339,3 +339,43 @@ def test_threads_gecici_kopya_sadece_gerekirse(tmp_path):
     th2 = paylas.Threads("TT", tmp_path / "th2.json", httpx.Client(transport=httpx.MockTransport(isle)), bekle=0)
     th2.video(["https://litter.catbox.moe/b.mp4", gecici], "x")
     assert yuklendi == []                                    # ilk adres olunca yükleme yapılmaz
+
+
+def test_fb_ve_threads_istatistik(tmp_path):
+    def isle(req: httpx.Request) -> httpx.Response:
+        p, m = req.url.path, req.url.params.get("metric", "")
+        if p.endswith("/me/accounts"):
+            return httpx.Response(200, json={"data": [{"id": "P1", "name": "Sayfa", "access_token": "PT"}]})
+        if p.endswith("/V1/video_insights"):
+            if m == "fb_reels_total_plays":
+                return httpx.Response(400, json={"error": {"message": "geçersiz metrik"}})
+            if m == "blue_reels_play_count":
+                return httpx.Response(200, json={"data": [{"name": m, "values": [{"value": 1500}]}]})
+            if m == "post_video_likes_by_reaction_type":
+                return httpx.Response(200, json={"data": [{"name": m, "values": [{"value": {"like": 7, "love": 3}}]}]})
+        if p.endswith("/T1/insights"):
+            return httpx.Response(200, json={"data": [{"name": "views", "values": [{"value": 420}]},
+                                                      {"name": "likes", "total_value": {"value": 9}}]})
+        return httpx.Response(404, json={"error": {"message": "yok"}})
+
+    h = httpx.Client(transport=httpx.MockTransport(isle))
+    assert paylas.fb_istatistik(paylas.Facebook("UT", h), "V1") == {"izlenme": 1500, "begeni": 10}
+    th = paylas.Threads("TT", tmp_path / "th.json", h)
+    assert paylas.th_istatistik(th, "T1")["izlenme"] == 420
+
+
+def test_hesap_raporu_gunluk_fark(tmp_path):
+    from klipci.performans import Performans
+    p = Performans(tmp_path / "ist.json")
+    p.kaydet("k1", "ARENA1", "x", {"instagram": "I1", "facebook": "F1", "threads": "T1", "youtube": "Y1"})
+    p.kaydet("k2", "TR", "y", {"instagram": "I2"})
+    sayi = {"I1": 1000, "F1": 200, "T1": 50, "Y1": 300, "I2": 80}
+    p.guncelle(lambda plat, k, h: {"izlenme": sayi[k]})
+    ilk = p.hesap_raporu({"ARENA1": "Brawlverse Balls", "TR": "Gearly TR"}, kaydet=True, gun="2026-12-03")
+    assert "Şimdiye kadar" in ilk and "Brawlverse Balls — 👁 1.6K" in ilk and "Gearly TR — 👁 80" in ilk
+    sayi.update(I1=1500, F1=260, I2=80)
+    p.guncelle(lambda plat, k, h: {"izlenme": sayi[k]})
+    dun = p.hesap_raporu({"ARENA1": "Brawlverse Balls", "TR": "Gearly TR"}, kaydet=True, gun="2026-12-04")
+    assert "Dün kaç izlenme" in dun
+    assert "Brawlverse Balls — 👁 560" in dun and "📸 Instagram 500" in dun and "📘 Facebook 60" in dun
+    assert "🧵 Threads 0" in dun and "Gearly TR — 👁 0" in dun and "TOPLAM: 👁 560" in dun

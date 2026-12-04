@@ -254,6 +254,57 @@ def ig_istatistik(ig: "Instagram", medya_id: str) -> dict:
     return {}
 
 
+def _metrik_degeri(m: dict) -> int:
+    v = (m.get("total_value") or {}).get("value")
+    if v is None and m.get("values"):
+        v = m["values"][0].get("value")
+    if isinstance(v, dict):          # ör. tepki türlerine göre beğeni: {"like": 3, "love": 1}
+        v = sum(int(x or 0) for x in v.values())
+    return int(v or 0)
+
+
+def fb_istatistik(fb: "Facebook", video_id: str) -> dict:
+    """Facebook videosunun (Reels ya da normal video) izlenme ve beğeni sayısı."""
+    if not getattr(fb, "_sayfa_bilgi", None):
+        fb._sayfa_bilgi = fb.sayfa()
+    tok = fb._sayfa_bilgi["token"]
+    izlenme = None
+    for metrik in ("fb_reels_total_plays", "blue_reels_play_count", "total_video_views"):
+        try:
+            j = _json(fb.http.get(f"{FB_API}/{video_id}/video_insights",
+                                  params={"metric": metrik, "access_token": tok}))
+        except PaylasimHatasi:
+            continue
+        veri = j.get("data") or []
+        if veri:
+            izlenme = _metrik_degeri(veri[0])
+            break
+    if izlenme is None:
+        return {}
+    begeni = 0
+    try:
+        j = _json(fb.http.get(f"{FB_API}/{video_id}/video_insights",
+                              params={"metric": "post_video_likes_by_reaction_type", "access_token": tok}))
+        begeni = sum(_metrik_degeri(m) for m in j.get("data") or [])
+    except PaylasimHatasi:
+        pass
+    return {"izlenme": izlenme, "begeni": begeni}
+
+
+def th_istatistik(th: "Threads", medya_id: str) -> dict:
+    """Threads gönderisinin izlenme / beğeni / yanıt sayısı."""
+    for metrikler in ("views,likes,replies,reposts", "views"):
+        try:
+            j = _json(th.http.get(f"{TH_API}/{medya_id}/insights",
+                                  params={"metric": metrikler, "access_token": th.token}))
+        except PaylasimHatasi:
+            continue
+        s = {m.get("name"): _metrik_degeri(m) for m in j.get("data") or []}
+        return {"izlenme": s.get("views", 0), "begeni": s.get("likes", 0), "yorum": s.get("replies", 0),
+                "paylasim": s.get("reposts", 0)}
+    return {}
+
+
 # ============================ FACEBOOK REELS ============================
 
 class Facebook:
@@ -342,6 +393,7 @@ class Threads:
 
     def __init__(self, token: str, kayit: Path, http: httpx.Client | None = None, bekle: float = 5.0):
         self.kayit = kayit
+        self.son_id = ""
         self.http = http or httpx.Client(timeout=httpx.Timeout(120, connect=20))
         self.bekle = bekle
         try:
@@ -411,6 +463,7 @@ class Threads:
             time.sleep(self.bekle)
         mid = _json(self.http.post(f"{TH_API}/{uid}/threads_publish",
                                    data={"creation_id": cid, "access_token": self.token}))["id"]
+        self.son_id = str(mid)
         try:
             return _json(self.http.get(f"{TH_API}/{mid}", params={"fields": "permalink",
                                                                   "access_token": self.token})).get("permalink", "")

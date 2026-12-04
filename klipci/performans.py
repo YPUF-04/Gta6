@@ -187,3 +187,60 @@ class Performans:
             satir.append("\n⏰ En iyi giden paylaşım saatleri: "
                          + ", ".join(f"{h:02d}:00 (x{v[0]:.2f})" for h, v in iyi_s))
         return "\n".join(satir)
+
+    # ---------- hesap hesap, platform platform günlük izlenme ----------
+
+    PLATFORM_AD = (("instagram", "📸 Instagram"), ("facebook", "📘 Facebook"), ("threads", "🧵 Threads"),
+                   ("youtube", "▶️ YouTube"))
+
+    def platform_toplam(self) -> dict[str, dict[str, int]]:
+        """{hesap: {platform: o hesabın o platformdaki bütün videolarının toplam izlenmesi}}"""
+        out: dict[str, dict[str, int]] = {}
+        for r in self._oku().values():
+            h = out.setdefault(r.get("hesap", "?"), {})
+            for plat, s in (r.get("sayilar") or {}).items():
+                h[plat] = h.get(plat, 0) + int((s or {}).get("izlenme", 0) or 0)
+        return out
+
+    def hesap_raporu(self, isimler: dict | None = None, kaydet: bool = False, gun: str = "") -> str:
+        """Son rapordan (genelde dün sabah) bu yana her hesabın her platformda aldığı izlenme.
+        kaydet=True: bu anın toplamı 'bugünün başlangıcı' olarak saklanır (her sabah bir kez)."""
+        isimler = isimler or {}
+        gun = gun or time.strftime("%Y-%m-%d")
+        yol = self.yol.with_name("istatistik_gun.json")
+        try:
+            gecmis = json.loads(yol.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            gecmis = []
+        onceki = next((x for x in reversed(gecmis) if x.get("gun") != gun), None)
+        simdi = self.platform_toplam()
+        ilk = onceki is None
+        once = (onceki or {}).get("toplam") or {}
+        if ilk:
+            baslik = "📊 Şimdiye kadar kaç izlenme aldık (yarından itibaren her sabah 'dün' olarak gelir)"
+        else:
+            baslik = f"📊 Dün kaç izlenme aldık ({time.strftime('%d.%m', time.localtime(onceki.get('t', 0)))} → bugün)"
+        satir = [baslik]
+        genel = 0
+        hesaplar = [h for h in isimler if h in simdi] + sorted(h for h in simdi if h not in isimler)
+        for hesap in hesaplar:
+            parca, top = [], 0
+            for plat, ad in self.PLATFORM_AD:
+                if plat not in simdi[hesap]:
+                    continue
+                fark = max(0, simdi[hesap][plat] - int((once.get(hesap) or {}).get(plat, 0)))
+                top += fark
+                parca.append(f"{ad} {_k(fark)}")
+            if not parca:
+                continue
+            genel += top
+            satir += ["", f"🔹 {isimler.get(hesap, hesap)} — 👁 {_k(top)}", "   " + " · ".join(parca)]
+        if len(satir) == 1:
+            return "📊 Henüz izlenme bilgisi yok (videolar paylaşıldıktan birkaç saat sonra gelir)."
+        satir += ["", f"TOPLAM: 👁 {_k(genel)}",
+                  "ℹ️ TikTok'u bot göremiyor (elle yüklüyorsun), onu TikTok uygulamasından bak."]
+        if kaydet:
+            gecmis = [x for x in gecmis if x.get("gun") != gun] + [{"gun": gun, "t": time.time(), "toplam": simdi}]
+            yol.parent.mkdir(parents=True, exist_ok=True)
+            yol.write_text(json.dumps(gecmis[-40:], ensure_ascii=False), encoding="utf-8")
+        return "\n".join(satir)

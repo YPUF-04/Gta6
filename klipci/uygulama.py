@@ -208,7 +208,10 @@ class Uygulama:
         k = metin.split()[0].lower().split("@")[0] if metin.split() else ""
         if k in ("/bugun", "/bugün", "/paylasilanlar", "/paylaşılanlar"):
             return self._paylasim_ozeti(zaman.now().date(), "Bugün")
-        if k in ("/istatistik", "/performans", "/izlenme"):
+        if k in ("/izlenme", "/izlenmeler"):
+            await asyncio.to_thread(self.performans.guncelle, self._istatistik_cek)
+            return self._hesap_izlenme()
+        if k in ("/istatistik", "/performans"):
             await asyncio.to_thread(self.performans.guncelle, self._istatistik_cek)
             return self.performans.rapor()
         if k in ("/dun", "/dün"):
@@ -218,7 +221,8 @@ class Uygulama:
         if k in ("/plan", "/stok", "/paylasim", "/paylaşım"):
             return await self._komut(metin)
         return ("📤 PAYLAŞIM KANALI\nBuraya paylaşılan videolar, TikTok hatırlatmaları ve her sabah 10:00'da özet gelir.\n"
-                "/bugun — bugün paylaşılanlar · /dun — dün · /istatistik — izlenmeler ve öneri\n"
+                "/bugun — bugün paylaşılanlar · /dun — dün · /izlenme — her hesap kaç izlenme aldı\n"
+                "/istatistik — en çok izlenenler ve öneri\n"
                 "/plan — paylaşım saatleri · /stok")
 
     def _istatistik_cek(self, plat: str, kimlik: str, hesap: str) -> dict | None:
@@ -230,7 +234,27 @@ class Uygulama:
         if plat == "youtube":
             yt = paylas.YouTube(self._yt_istemci(hesap), self.kok / "youtube" / f"{hesap}.json")
             return yt.istatistik(kimlik) if yt.bagli_mi() else None
+        # aynı hesabın istemcisini bir saat sakla: Facebook her seferinde sayfa anahtarını tekrar sormasın
+        onbellek = self.__dict__.setdefault("_ist_istemci", {})
+        anahtar = (plat, hesap)
+        ist, t = onbellek.get(anahtar, (None, 0.0))
+        if plat == "facebook" and h.get("facebook_token"):
+            if ist is None or time.time() - t > 3600:
+                ist = paylas.Facebook(h["facebook_token"])
+                onbellek[anahtar] = (ist, time.time())
+            return paylas.fb_istatistik(ist, kimlik)
+        if plat == "threads" and h.get("threads_token"):
+            if ist is None or time.time() - t > 3600:
+                ist = paylas.Threads(h["threads_token"], self.kok / "threads" / f"{hesap}.json")
+                onbellek[anahtar] = (ist, time.time())
+            return paylas.th_istatistik(ist, kimlik)
         return None
+
+    def _hesap_izlenme(self, kaydet: bool = False) -> str:
+        """Her hesap, her platform: dün (ya da son rapordan beri) kaç izlenme geldi."""
+        from .profil_bilgi import HESAP_PROFIL
+        isimler = {p_["hesap"]: p_["isim"] for p_ in HESAP_PROFIL}
+        return self.performans.hesap_raporu(isimler, kaydet=kaydet, gun=zaman.now().date().isoformat())
 
     def _paylasim_ozeti(self, gun, baslik: str) -> str:
         g = self.plan.gun_plani(gun)
@@ -1938,6 +1962,7 @@ class Uygulama:
         "/kayit — her yayının kaydı çalışıyor mu (sorun ararken)\n"
         "/plan — bugünün paylaşım saatleri\n"
         "/stok — hesaplarda kaç video hazır\n"
+        "/izlenme — her hesap dün kaç izlenme aldı (Instagram, Facebook, Threads, YouTube)\n"
         "/istatistik — neyi sevdiğini ne kadar öğrendim\n\n"
         "🎮 YAYINCILAR\n"
         "/yayinlar — şu an açık yayınlar, dokunarak seç ⭐ / ⛔\n"
@@ -2150,7 +2175,10 @@ class Uygulama:
             return f"✅ Artık {n:g} saatte bir paylaşılacak (günde ~{self._gunluk()} video, hesap başına)."
         if komut in ("/bugun", "/bugün", "/paylasilanlar", "/paylaşılanlar"):
             return self._paylasim_ozeti(zaman.now().date(), "Bugün")
-        if komut in ("/performans", "/izlenme"):
+        if komut in ("/izlenme", "/izlenmeler"):
+            await asyncio.to_thread(self.performans.guncelle, self._istatistik_cek)
+            return self._hesap_izlenme()
+        if komut == "/performans":
             await asyncio.to_thread(self.performans.guncelle, self._istatistik_cek)
             return self.performans.rapor()
         if komut in ("/arena",):    # /arena  ·  /arena ARENA2  ·  /arena ARENA2 goku naruto
@@ -2717,6 +2745,7 @@ class Uygulama:
                     self._durum_yaz(d)
                     try:
                         await asyncio.to_thread(self.performans.guncelle, self._istatistik_cek)
+                        await self._paylas_botu().mesaj(self._hesap_izlenme(kaydet=True))
                         await self._paylas_botu().mesaj(self._paylasim_ozeti(simdi.date() - timedelta(days=1), "Dün")
                                                         + "\n\n" + self.performans.rapor())
                     except Exception as e:  # noqa: BLE001
@@ -3711,6 +3740,14 @@ class Uygulama:
         return True
 
     # ---------- paylaşılamayanları tekrar dene ----------
+    @staticmethod
+    def _kimlikler(oto: dict) -> dict:
+        """Paylaşım sonucundan her platformdaki video kimliği (istatistik için). Gizli alanları sonuçtan çıkarır."""
+        yt = str(oto.get("youtube", ""))
+        return {"instagram": oto.pop("_instagram_id", ""), "facebook": oto.pop("_facebook_id", "") or oto.pop("_fb_id", ""),
+                "threads": oto.pop("_threads_id", ""),
+                "youtube": yt.rsplit("/", 1)[-1] if yt.startswith("http") else ""}
+
     def _tekrar_ekle(self, hid: str, hesap: str, plat: str) -> None:
         d = self._durum_oku()
         kuyruk = d.setdefault("tekrar", [])
@@ -3760,6 +3797,9 @@ class Uygulama:
                     meta_engelli = True
                 continue
             self.plan.platform_isaretle(k["hid"], k["plat"], v)
+            kimlik = {p_: x for p_, x in self._kimlikler(dict(sonuc)).items() if x and p_ == k["plat"]}
+            if kimlik:
+                self.performans.kaydet(k["hid"], k["hesap"], planmod.yayinci_adi(k["hid"]), kimlik)
             basarili.append((k, v))
         d = self._durum_oku()
         d["tekrar"] = kalan
@@ -3968,12 +4008,14 @@ class Uygulama:
             try:
                 th = paylas.Threads(h["threads_token"], self.kok / "threads" / f"{hesap}.json", bekle=3)
                 sonuc["threads"] = th.video(adresler, pm.get("instagram", ""))
+                sonuc["_threads_id"] = th.son_id
                 log.info("🧵 Threads'e paylaşıldı (%s): %s", hesap, sonuc["threads"])
             except Exception as e:  # noqa: BLE001
                 log.warning("Threads paylaşımı olmadı (%s): %r", hesap, e)
                 sonuc["threads"] = f"HATA: {e}"[:200]
         sonuc.pop("_ig_adres", None)
-        sonuc.pop("_fb_id", None)
+        if sonuc.get("_fb_id"):
+            sonuc["_facebook_id"] = sonuc.pop("_fb_id")
         for p_, v in sonuc.items():
             if p_ in self.GUNLUK_SINIR and str(v).startswith("http"):
                 self._platform_sayi(hesap, p_, artir=True)
@@ -4096,8 +4138,7 @@ class Uygulama:
             pm = {}
         izinli = it.get("platformlar") if isinstance(it.get("platformlar"), list) else None
         oto = await asyncio.to_thread(self._otomatik_paylas, hesap, mp4, pm, izinli)
-        kimlik = {"instagram": oto.pop("_instagram_id", ""),
-                  "youtube": oto["youtube"].rsplit("/", 1)[-1] if str(oto.get("youtube", "")).startswith("http") else ""}
+        kimlik = self._kimlikler(oto)
         if any(kimlik.values()):
             try:
                 deney = json.loads((mp4.parent / "bilgi.json").read_text(encoding="utf-8")).get("deney")
