@@ -3765,6 +3765,9 @@ class Uygulama:
         satir = ["🤖 OTOMATİK PAYLAŞIM\n"]
         for h in self._hesaplar(hepsi=True):
             ad = h["ad"]
+            if ad == "ARENA3" and not (h.get("instagram_token") or h.get("facebook_token") or h.get("threads_token")
+                                       or (self.kok / "youtube" / f"{ad}.json").exists()):
+                continue      # açılmamış yedek hesap: listede kafa karıştırmasın
             if h.get("instagram_token"):
                 try:
                     k = paylas.Instagram(h["instagram_token"], self.kok / "instagram" / f"{ad}.json").hesap()
