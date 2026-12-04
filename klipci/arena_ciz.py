@@ -1587,6 +1587,35 @@ def _ag_ciz(img, a, b, kaynak, yas, kalan, renk):
         cv2.circle(img, tuple(uc.astype(int)), 4, c, -1, LA)
 
 
+def _dalga_ciz(img, x_, t):
+    import cv2
+    LA = cv2.LINE_AA
+    u = x_["yas"] / max(0.05, x_.get("omur", 0.9))
+    if u >= 1:
+        return img
+    gor = min(1.0, x_["yas"] / 0.06) * (1 - max(0.0, (u - 0.6) / 0.4))      # hızlı açılır, sonda söner
+    pa, pb = np.array(x_["a"], float), np.array(x_["b"], float)
+    k = x_["kalin"] * (0.85 + 0.15 * math.sin(t * 40))                           # titreşen kalınlık
+    renk = tuple(int(c) for c in x_["renk"])
+    hale = np.zeros_like(img)
+    cv2.line(hale, tuple(pa.astype(int)), tuple(pb.astype(int)), renk, int(k * 1.6), LA)
+    cv2.circle(hale, tuple(pb.astype(int)), int(k * 1.1), renk, -1, LA)
+    hale = cv2.GaussianBlur(hale, (0, 0), 26)
+    img = cv2.add(img, (hale.astype(np.float32) * 0.9 * gor).astype(np.uint8))
+    kat = img.copy()
+    cv2.line(kat, tuple(pa.astype(int)), tuple(pb.astype(int)), _acik(renk, 0.35), int(k), LA)
+    cv2.line(kat, tuple(pa.astype(int)), tuple(pb.astype(int)), (255, 255, 255), max(4, int(k * 0.45)), LA)
+    cv2.circle(kat, tuple(pa.astype(int)), int(k * 0.75), (255, 255, 255), -1, LA)          # çıkış küresi
+    cv2.circle(kat, tuple(pb.astype(int)), int(k * (0.7 + 0.3 * math.sin(t * 25))), (255, 255, 255), -1, LA)
+    rnd = np.random.default_rng(int(t * 60))
+    yon = (pb - pa) / max(1e-6, float(np.linalg.norm(pb - pa)))
+    dik = np.array([-yon[1], yon[0]])
+    for _ in range(14):                          # kenarlardan saçılan kıvılcımlar
+        q = pa + (pb - pa) * rnd.uniform(0, 1) + dik * rnd.choice([-1, 1]) * k * rnd.uniform(0.5, 0.9)
+        cv2.line(kat, tuple(q.astype(int)), tuple((q + yon * rnd.uniform(30, 90)).astype(int)), (255, 255, 255), 3, LA)
+    return cv2.addWeighted(kat, gor, img, 1 - gor, 0)
+
+
 def _leke_ciz(img, lk, t):
     """Zemindeki kalıcı izler: çatlak (iniş), yanık (patlama/yıldırım). Yavaşça solar."""
     import cv2
@@ -2102,6 +2131,25 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
         f = kare["f"][i]
         c = tuple(int(v) for v in f["k"]["renk"])
         r = f["r"] * (0.6 if f["kucuk"] > 0 else 1.0)
+        if f.get("kos", 0) > 0 and len(iz) >= 3 and not f["k"].get("gor", {}).get("top"):
+            # DASH: arkada solan karakter kopyaları (renge boyanmış) + hız çizgileri
+            son = np.array(iz[-1], float)
+            yon = son - np.array(iz[0], float)
+            yon = yon / max(1e-6, float(np.linalg.norm(yon)))
+            dik = np.array([-yon[1], yon[0]])
+            for j, q in enumerate(iz[1:-1:2]):
+                kat = img.copy()
+                if resim_karakter_ciz(kat, f["k"], int(q[0]), int(q[1]), int(r), yon_x=yon[0] or 1.0):
+                    boya = np.full_like(kat, c)
+                    kat = cv2.addWeighted(kat, 0.55, boya, 0.45, 0)
+                    a_ = 0.18 + 0.12 * j
+                    fark = np.any(kat != img, axis=2)
+                    img[fark] = cv2.addWeighted(kat, a_, img, 1 - a_, 0)[fark]
+            for j in range(-2, 3):
+                bas_ = son - yon * (r * 1.1) + dik * j * r * 0.35
+                cv2.line(img, tuple(bas_.astype(int)), tuple((bas_ - yon * r * (1.6 + 0.4 * (2 - abs(j)))).astype(int)),
+                         (255, 255, 255), 4 if j == 0 else 2, LA)
+            continue
         for j, q in enumerate(iz[:-1]):
             oran = (j + 1) / len(iz)
             img = _halka(img, q, r * (0.35 + 0.5 * oran) / 2, c, r * (0.35 + 0.5 * oran), 0.22 * oran)
@@ -2124,6 +2172,9 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
         yon = (ek.get("tren_yon") or {}).get(j_t, (1.0, 0.0))
         _tren_ciz(img, p, yon, tuple(int(c) for c in kare["f"][sahip]["k"]["renk"]))
     for x_ in kare["isin"]:
+        if x_.get("dalga"):          # dev enerji dalgası (Kamehameha): parlayan hale + titreyen beyaz çekirdek
+            img = _dalga_ciz(img, x_, t)
+            continue
         a = max(0.0, 1 - x_["yas"] / 0.25)
         kat = img.copy()
         pa, pb = tuple(int(v) for v in x_["a"]), tuple(int(v) for v in x_["b"])
@@ -2138,7 +2189,20 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
         img = _halka(img, p_, 16, (60, 140, 255), -1, 0.8 * a_)
     for p, sahip, dalis in kare.get("karga", []):
         _karga_ciz(img, p, t, dalis)
-    for p, r, sahip, sk in kare["minyon"]:
+    for p, r, sahip, sk, hp in kare["minyon"]:
+        if sk == "klon" and hp is not None:     # gerçek gölge klon: tam boy, hafif saydam, kendi can barı
+            kk = kare["f"][sahip]["k"]
+            kat = img.copy()
+            if not resim_karakter_ciz(kat, kk, int(p[0]), int(p[1]), int(r), yon_x=kare["f"][1 - sahip]["p"][0] - p[0]
+                                      if len(kare["f"]) > 1 else 1.0):
+                karakter_ciz(kat, kk, int(p[0]), int(p[1]), int(r * 1.5), kare["f"][sahip]["evre"])
+            img = cv2.addWeighted(kat, 0.82, img, 0.18, 0)
+            bw = int(r * 1.6)
+            bx, by = int(p[0] - bw / 2), int(p[1] - r - 34)
+            cv2.rectangle(img, (bx, by), (bx + bw, by + 12), (25, 25, 25), -1)
+            cv2.rectangle(img, (bx, by), (bx + int(bw * max(0.0, hp)), by + 12), (60, 210, 90), -1)
+            cv2.rectangle(img, (bx, by), (bx + bw, by + 12), (255, 255, 255), 2)
+            continue
         if sk == "klon":   # klonlar sahibinin küçük kopyası (Naruto gölge klonu, Maymun Kral...)
             kk = kare["f"][sahip]["k"]
             if not resim_karakter_ciz(img, kk, int(p[0]), int(p[1]), int(r * 0.95), yon_x=kare["f"][1 - sahip]["p"][0] - p[0]
@@ -2348,6 +2412,14 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
                     rr = r + 60 * (1 - ((u * 2 + j / 3) % 1))
                     img = _halka(img, (x, yy), rr, c, 5, 0.7)
                 img = _halka(img, (x, yy), r + 8, (255, 255, 255), -1, 0.25 * u)
+            elif g_["tur"] == "muhur":     # el mühürü: dönen duman halkaları + "puf" bulutları
+                u = g_.get("u", 0)
+                c = tuple(int(v) for v in _acik(tuple(int(v) for v in k["renk"]), 0.5))
+                for j in range(6):
+                    aci = t * 5 + j * 1.047
+                    q = (int(x + math.cos(aci) * (r + 30)), int(yy + math.sin(aci) * (r + 30)))
+                    img = _halka(img, q, 16 + 18 * u, (235, 235, 235), -1, 0.55)
+                img = _halka(img, (x, yy), r + 20 + 40 * u, c, 6, 0.8)
             elif g_["tur"] == "kutu":
                 ust_k = (resim_ust if resimli and resim_ust is not None else yy - r) - 40
                 _kutu_ciz(img, x, int(ust_k), t, g_.get("secim"), g_.get("t", -9), g_.get("bek", 9.0))
@@ -2759,9 +2831,10 @@ YETENEK_GENEL = {"hucum": "CHARGE ATTACK", "sicra": "LEAP SMASH", "gok": "THUNDE
                  "defter": "NAME WRITTEN", "isinlan": "TELEPORT", "isin": "ENERGY BEAM", "nefes": "FREEZE BREATH", "yalvar": "BEGGING...",
                  "ors": "FORGE UP", "klon:cagir": "SUMMON CLONES", "kopya": "COPY POWER", "zar": "ROLL THE DICE"}
 YETENEK_OZEL = {
-    "goku": {"isin": "KAMEHAMEHA", "hucum": "INSTANT TRANSMISSION", "atis:enerji": "KI BLAST"},
+    "goku": {"isin": "KI BEAM", "hucum": "INSTANT TRANSMISSION", "atis:enerji": "KI BLAST",
+             "dalga_sarj": "KA-ME-HA-ME...", "dalga": "HAAAAA!!"},
     "vegeta": {"isin": "FINAL FLASH", "hucum": "GALICK RUSH", "atis:enerji": "KI BARRAGE"},
-    "naruto": {"atis:enerji": "RASENGAN", "klon:cagir": "SHADOW CLONE JUTSU", "hucum": "NINE TAILS RUSH"},
+    "naruto": {"atis:enerji": "RASENGAN", "muhur": "SHADOW CLONE JUTSU!", "hucum": "NINE TAILS RUSH"},
     "sasuke": {"isin": "CHIDORI"}, "kakashi": {"isin": "RAIKIRI", "kopya": "SHARINGAN COPY"},
     "itachi": {"zaman": "TSUKUYOMI", "atis:ates": "FIREBALL JUTSU", "klon:cagir": "CROW CLONES"},
     "luffy": {"hucum": "GUM-GUM BAZOOKA"}, "zoro": {"hucum": "ONI GIRI"},
@@ -2866,10 +2939,8 @@ def _spiker_plani(olaylar, adlar, ks, bitis, kazanan_ad) -> list[tuple[float, st
             cumle = _L("Dolphin attack!", "Yunus saldırısı!")
         elif tur == "ani":
             cumle = _L("Sudden death! Double damage!", "Ani ölüm! Hasar iki katı!")
-        elif tur == "duvar" and not duvar_dendi:
-            cumle, duvar_dendi = _L("What a hit! The wall is broken!", "Ne darbe! Duvar göçtü!"), True
-        elif tur == "firlat":
-            cumle = _L("Thrown into the wall!", "Duvara fırlattı!")
+        elif tur == "dalga":
+            cumle = _L("Kamehameha!", "Kamehameha!")
         elif tur == "yalvar":
             cumle = _L("He is begging for mercy!", "Merhamet için yalvarıyor!")
         if cumle and (not satirlar or t - satirlar[-1][0] > 4.0):
@@ -3233,8 +3304,7 @@ def _birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1
     kaz = adlar[kazanan]
     yazilar = [y for y in yazilar if y[2] != "WHO WILL WIN?"]     # giriş ekranında zaten yazıyor
     yazilar += [(bitis + 1.4, sure + 1, f"{kaz} WINS!", (60, 220, 255), 1640)]
-    plan = [(0.2, _L(f"{baslik(a['ad'])} versus {baslik(b['ad'])}!", f"{baslik(a['ad'])} ile {baslik(b['ad'])} karşı karşıya!"))] + \
-        _spiker_plani(olaylar, adlar, (a, b), bitis, kaz)
+    plan = _spiker_plani(olaylar, adlar, (a, b), bitis, kaz)   # spiker karakterleri tanıtmaz, sadece önemli anlarda konuşur
     _yaz_video(cikti, [(k, adlar, f"BATTLE #{bolum}") for k in kareler], olaylar, yazilar, sure, plan, seri,
                ks=(a, b), bitis=bitis, kurban=1 - kazanan)
     return {"yol": cikti, "kazanan": ad_cevir(kaz), "sure": round(sure, 1), "adlar": tuple(ad_cevir(x) for x in adlar),

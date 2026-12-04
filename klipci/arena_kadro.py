@@ -743,12 +743,13 @@ _H = lambda **kw: S("hucum", **kw)                       # güç topla -> atıl 
 _D = lambda ad, renk, **kw: S("alan_genis", ad=ad, renk=renk, **kw)   # domain (bir kez)
 GUNCEL = {
     "goku": ([M(6, 1.4, "enerji", 1250, boy=14, renk=(255, 200, 80)), S("isin", hasar=15, bek=5.0, kalin=64, sarj=1.0, renk=(255, 200, 90)),
+              S("dalga", esik=0.45, hasar=32, kalin=170, sarj=1.3, renk=(255, 190, 70)),
               _H(hasar=11, bek=4.5, yazi="KA-POW!")],
              "Ki topları, KAMEHAMEHA (dev mavi ışın, önce şarj olur) ve ışık hızında hücum. 4 evre: Süper Saiyan'dan Ultra Instinct'e."),
     "vegeta": ([M(4, 0.5, "enerji", 1300, boy=10, renk=(150, 255, 255)), S("isin", hasar=16, bek=6.0, kalin=70, sarj=1.1, renk=(120, 240, 255)),
                 _H(hasar=10, bek=4.0, yazi="PRIDE!")],
                "Enerji yağmuru + FINAL FLASH (sarı dev ışın) + gururlu hücum."),
-    "naruto": ([S("klon", hasar=4, bek=2.4, en_fazla=4), M(9, 3.0, "enerji", 900, boy=20, renk=(255, 200, 120)),
+    "naruto": ([S("klon", tam=True, hazirlik=1.0, klon_can=10, hasar=5, bek=6.0, en_fazla=2), M(9, 3.0, "enerji", 900, boy=20, renk=(255, 200, 120)),
                 _H(hasar=10, bek=5.0, yazi="DATTEBAYO!")],
                "GÖLGE KLONLARI saldırır, RASENGAN fırlatır, son evrede Dokuz Kuyruk hücumu."),
     "sasuke": ([B(110, 8, "katana"), S("isin", hasar=9, bek=2.2, kalin=22, sarj=0.3, renk=(255, 220, 150)),
