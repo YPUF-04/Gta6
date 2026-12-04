@@ -213,14 +213,22 @@ async def _bir_cumle(c: str, ses: str, yol: Path, hiz: str, perde: str, guc: str
 # ---------------- Gemini sesi (isteğe bağlı, ücretsiz anahtar: aistudio.google.com) ----------------
 # Gerçek seslendirme sanatçısı gibi, tarif edilen duyguyla okur. Anahtar yoksa / çalışmazsa Microsoft sesi kullanılır.
 GEMINI_ANAHTAR_DOSYA = Path("gemini_anahtar.txt")
-GEMINI_MODELLER = ["gemini-2.5-flash-preview-tts", "gemini-2.5-flash-tts", "gemini-2.5-pro-preview-tts"]
+# Model adları zamanla değişiyor: sırayla denenir, çalışan hatırlanır. Ücretsiz kota modele göre günde ~100 istek;
+# biten model o gün atlanır, hepsi biterse Microsoft sesine dönülür (para çekilmez: faturalandırma yoksa ücretli
+# kullanım zaten mümkün değil).
+GEMINI_MODELLER = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview",
+                   "gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"]
 GEMINI_DUYGU = {"normal": "like a gripping storyteller narrating a short drama, natural and warm",
                 "korku": "in a scared, tense, trembling voice, breathing nervously",
                 "heyecan": "excitedly, with high energy", "uzgun": "in a sad, heavy, slow voice, almost crying",
                 "sinsi": "in a sly, quiet, sinister voice", "ofke": "angrily, raising the voice",
                 "merak": "with curiosity and suspense, slowly", "sok": "in shock, stunned and surprised",
                 "fisilti": "in a soft whisper", "mutlu": "warmly and happily, smiling"}
-_GEMINI_DURUM = {"model": None, "kapali": False}
+GEMINI_ONBELLEK = Path("ses_onbellek")
+# model/bicim: çalışan model ve istek biçimi · kapali: bu zamana kadar deneme (0 = açık) · biten: {model: gün}
+# hata: son hatanın kısa açıklaması (/sesdene gösterir) · kullanildi/dustu: bölüm içinde ses karıştı mı
+_GEMINI_DURUM = {"model": None, "bicim": None, "kapali": False, "biten": {}, "hata": "",
+                 "kullanildi": False, "dustu": False}
 
 
 def gemini_anahtari() -> str:
@@ -233,6 +241,11 @@ def gemini_anahtari() -> str:
     return a
 
 
+def gemini_acik() -> bool:
+    k = _GEMINI_DURUM.get("kapali")
+    return bool(gemini_anahtari()) and not (k and (k is True or time.time() < float(k)))
+
+
 def _gemini_ses_adi(ses_ayar: dict | None) -> str:
     a = ses_ayar or {}
     if a.get("gemini"):
@@ -241,43 +254,115 @@ def _gemini_ses_adi(ses_ayar: dict | None) -> str:
     return "Algenib" if perde <= -10 else "Puck" if perde >= 5 else "Charon" if not a else "Orus"
 
 
+def _gemini_govde(c: str, stil: str, ses: str, bicim: str) -> dict:
+    if bicim == "yeni":     # 3.x modelleri: metin aynen okunur, duygu ayrı alanda
+        return {"contents": [{"role": "user", "parts": [{"text": c, "speechMetadata": {"style": stil}}]}],
+                "generationConfig": {"responseModalities": ["AUDIO"],
+                                     "speechConfig": {"voiceConfig": {"voice": ses}}}}
+    return {"contents": [{"parts": [{"text": f"Say {stil}: {c}"}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {
+                "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": ses}}}}}
+
+
+def _gemini_coz(veri: bytes, mime: str = "") -> np.ndarray:
+    """Gemini sesi (WAV ya da başlıksız 16 bit PCM) -> 48 kHz float."""
+    if veri[:4] == b"RIFF":
+        giris = ["-i", "-"]
+    else:
+        hz = re.search(r"rate=(\d+)", mime or "")
+        giris = ["-f", "s16le", "-ar", hz.group(1) if hz else "24000", "-ac", "1", "-i", "-"]
+    ham = subprocess.run([arac("ffmpeg"), "-v", "error", *giris, "-f", "f32le", "-ar", str(SR), "-ac", "1", "-"],
+                         input=veri, capture_output=True, timeout=60, creationflags=_PENCERESIZ).stdout
+    return np.frombuffer(ham, np.float32).copy()
+
+
+def _gemini_gun() -> str:
+    """Google'ın günlük kotası Pasifik gece yarısı sıfırlanır (UTC-8 yeterince yakın)."""
+    return time.strftime("%Y-%m-%d", time.gmtime(time.time() - 8 * 3600))
+
+
 def _gemini_cumle(c: str, duygu: str, ses_ayar: dict | None) -> np.ndarray | None:
-    """Tek cümle -> 48 kHz float ses (ya da None). 429'da kısa bekleyip tekrar dener."""
+    """Metin (bir ya da birkaç cümle) -> 48 kHz float ses, olmazsa None. Aynı metin önbellekten gelir (kota harcamaz)."""
     import base64
+    import hashlib
     import httpx
+    D = _GEMINI_DURUM
     anahtar = gemini_anahtari()
-    if not anahtar or _GEMINI_DURUM["kapali"]:
+    if not anahtar or not gemini_acik():
         return None
-    govde = {"contents": [{"parts": [{"text": f"Say {GEMINI_DUYGU.get(duygu, GEMINI_DUYGU['normal'])}: {c}"}]}],
-             "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {
-                 "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": _gemini_ses_adi(ses_ayar)}}}}}
-    modeller = [_GEMINI_DURUM["model"]] if _GEMINI_DURUM["model"] else GEMINI_MODELLER
+    stil, ses = GEMINI_DUYGU.get(duygu, GEMINI_DUYGU["normal"]), _gemini_ses_adi(ses_ayar)
+    ob = GEMINI_ONBELLEK / (hashlib.sha1(f"{c}|{stil}|{ses}".encode()).hexdigest() + ".ses")
+    try:
+        if ob.exists():
+            x = _gemini_coz(ob.read_bytes(), "")
+            if len(x) > SR // 5:
+                return x
+    except OSError:
+        pass
+    gun = _gemini_gun()
+    modeller = ([D["model"]] if D["model"] else []) + [m for m in GEMINI_MODELLER if m != D["model"]]
     for m in modeller:
-        for deneme in range(3):
-            try:
-                r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
-                               params={"key": anahtar}, json=govde, timeout=120)
-            except httpx.HTTPError:
-                continue
-            if r.status_code == 429:
-                time.sleep(20 * (deneme + 1))
-                continue
-            if r.status_code == 404:
-                break                                     # bu model yok: sıradakini dene
-            if r.status_code != 200:
-                log.warning("Gemini sesi olmadı (%s): %s", r.status_code, r.text[:200])
+        if D["biten"].get(m) == gun:
+            continue
+        bicimler = ([D["bicim"]] if D["model"] == m and D["bicim"] else
+                    ["yeni", "eski"] if m.startswith("gemini-3") else ["eski", "yeni"])
+        sonraki_model = False
+        for bicim in bicimler:
+            if sonraki_model:
                 break
-            try:
-                veri = base64.b64decode(r.json()["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
-            except (KeyError, IndexError, ValueError):
-                break
-            _GEMINI_DURUM["model"] = m
-            ham = subprocess.run([arac("ffmpeg"), "-v", "error", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "-",
-                                  "-f", "f32le", "-ar", str(SR), "-ac", "1", "-"], input=veri, capture_output=True,
-                                 timeout=60, creationflags=_PENCERESIZ).stdout
-            return np.frombuffer(ham, np.float32).copy()
-    _GEMINI_DURUM["kapali"] = True            # bu çalıştırmada bir daha deneme, Microsoft sesiyle devam
-    log.warning("Gemini sesi kullanılamadı, Microsoft sesine geçildi")
+            for deneme in range(3):
+                try:
+                    r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
+                                   params={"key": anahtar}, json=_gemini_govde(c, stil, ses, bicim), timeout=120)
+                except httpx.HTTPError as e:
+                    D["hata"] = f"bağlantı: {e!r}"[:160]
+                    time.sleep(3)
+                    continue
+                metin = r.text[:400]
+                if r.status_code == 429:
+                    if "PerDay" in metin or "per day" in metin.lower() or "limit: 0" in metin:
+                        D["biten"][m] = gun            # bu modelin bugünkü ücretsiz kotası bitti: sıradaki model
+                        D["hata"] = f"{m}: bugünkü ücretsiz kota doldu"
+                        sonraki_model = True
+                        break
+                    D["hata"] = f"{m}: dakikalık sınır, bekleniyor"
+                    time.sleep(15 * (deneme + 1))
+                    continue
+                if r.status_code == 404:
+                    D["hata"] = f"{m}: model yok"
+                    sonraki_model = True
+                    break
+                if r.status_code in (401, 403):
+                    D["hata"] = f"anahtar kabul edilmedi ({r.status_code}): {metin[:200]}"
+                    log.warning("Gemini anahtarı kabul edilmedi (%s): %s", r.status_code, metin[:300])
+                    D["kapali"] = time.time() + 3600
+                    return None
+                if r.status_code != 200:
+                    D["hata"] = f"{m} ({r.status_code}): {metin[:200]}"
+                    log.info("Gemini %s/%s olmadı (%s): %s", m, bicim, r.status_code, metin[:200])
+                    break                              # 400 vb.: diğer istek biçimini dene
+                try:
+                    parca = r.json()["candidates"][0]["content"]["parts"][0]["inlineData"]
+                    veri = base64.b64decode(parca["data"])
+                except (KeyError, IndexError, ValueError, TypeError):
+                    D["hata"] = f"{m}: ses gelmedi ({metin[:120]})"
+                    break
+                x = _gemini_coz(veri, parca.get("mimeType", ""))
+                if len(x) < SR // 5:
+                    D["hata"] = f"{m}: ses çözülemedi"
+                    break
+                D["model"], D["bicim"], D["hata"] = m, bicim, ""
+                try:
+                    GEMINI_ONBELLEK.mkdir(exist_ok=True)
+                    for eski in GEMINI_ONBELLEK.glob("*.ses"):      # 3 günden eskiyi sil
+                        if time.time() - eski.stat().st_mtime > 3 * 86400:
+                            eski.unlink(missing_ok=True)
+                    ob.write_bytes(veri)
+                except OSError:
+                    pass
+                return x
+    D["kapali"] = time.time() + 3600            # 1 saat Microsoft sesiyle devam, sonra tekrar dener
+    log.warning("Gemini sesi kullanılamadı (%s), Microsoft sesine geçildi", D["hata"] or "bilinmiyor")
     return None
 
 
@@ -286,7 +371,9 @@ def _tahmini_kelimeler(c: str, sure: float) -> list[tuple[float, float, str]]:
     kel = c.split()
     if not kel:
         return []
-    agirlik = np.array([len(re.sub(r"\W", "", k)) + 2 for k in kel], float)
+    # cümle sonu / virgülden sonra okuyucu durur: o kelimeye biraz daha süre ver
+    agirlik = np.array([len(re.sub(r"\W", "", k)) + 2 + (4 if k.endswith((".", "!", "?", "…")) else
+                                                          2 if k.endswith((",", ":", ";")) else 0) for k in kel], float)
     sinir = np.concatenate([[0], np.cumsum(agirlik) / agirlik.sum() * sure])
     return [(float(sinir[i]), float(sinir[i + 1]) - 0.03, k.strip(".,!?…:;\"'")) for i, k in enumerate(kel)]
 
@@ -297,6 +384,14 @@ def seslendir(metin: str, ses: str, td: Path, ad: str, duygu: str = "normal",
     Soru cümlesi soru tonuyla biter; sahnenin son cümlesi biraz daha yavaş ve vurgulu; '...' sonrası daha uzun es."""
     def sayi(v):
         return int(str(v).rstrip("%Hz").replace("+", "") or 0)
+    if gemini_anahtari():
+        # Gemini: sahnenin tamamı tek istekte (doğal akış + günlük kotayı az harcar)
+        g = _gemini_cumle(metin, duygu, ses_ayar)
+        if g is not None and len(g) > SR // 5:
+            _GEMINI_DURUM["kullanildi"] = True
+            x, _k = _sessizligi_kirp(g)
+            return ses_guzellestir(x), _tahmini_kelimeler(metin, len(x) / SR)
+        _GEMINI_DURUM["dustu"] = True
     hiz0, perde0, guc0 = _prozodi(duygu, ses_ayar)
     cumleler = cumlelere_bol(metin) or [metin]
     parcalar, kelimeler, t = [], [], 0.0
@@ -309,15 +404,10 @@ def seslendir(metin: str, ses: str, td: Path, ad: str, duygu: str = "normal",
             hz += 4
         if len(cumleler) > 1 and j == len(cumleler) - 1:
             hz -= 6                       # son cümle: yavaş, vurgulu
-        g = _gemini_cumle(c, duygu, ses_ayar) if gemini_anahtari() else None
-        if g is not None and len(g) > SR // 5:
-            x, _k = _sessizligi_kirp(g)
-            kelimeler += [(t + kb, t + ke, k) for kb, ke, k in _tahmini_kelimeler(c, len(x) / SR)]
-        else:
-            yol = td / f"{ad}_{j}.mp3"
-            kel = asyncio.run(_bir_cumle(c, ses, yol, f"{hz:+d}%", f"{pr:+d}Hz", f"{gc:+d}%"))
-            x, kirp = _sessizligi_kirp(_mp3_oku(yol))
-            kelimeler += [(t + kb - kirp, t + ke - kirp, k) for kb, ke, k in kel]
+        yol = td / f"{ad}_{j}.mp3"
+        kel = asyncio.run(_bir_cumle(c, ses, yol, f"{hz:+d}%", f"{pr:+d}Hz", f"{gc:+d}%"))
+        x, kirp = _sessizligi_kirp(_mp3_oku(yol))
+        kelimeler += [(t + kb - kirp, t + ke - kirp, k) for kb, ke, k in kel]
         parcalar.append(x)
         es = 0.42 if c.endswith(("...", "…")) else 0.26 if j < len(cumleler) - 1 else 0.0
         if es:
@@ -503,6 +593,22 @@ def soru_karti(img: np.ndarray, t: float, kart_bas: float, b: dict, dil: str) ->
 
 # ---------------- bölüm videosu ----------------
 def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorsel_klasor: Path | None = None) -> dict:
+    """Bölüm videosu. Gemini sesi bölümün ortasında biterse (kota) bölüm tek ses olsun diye Microsoft sesiyle baştan yapılır."""
+    D = _GEMINI_DURUM
+    D.update(kullanildi=False, dustu=False)
+    sonuc = _bolum_video(hid, bolum, cikti, dil, gorsel_klasor)
+    if D["kullanildi"] and D["dustu"]:
+        log.info("Gemini sesi bölümün ortasında bitti: bölüm tek sesle (Microsoft) yeniden yapılıyor")
+        eski = D["kapali"]
+        D["kapali"] = time.time() + 3600 if not eski else eski
+        try:
+            sonuc = _bolum_video(hid, bolum, cikti, dil, gorsel_klasor)
+        finally:
+            D.update(kullanildi=False, dustu=False)
+    return sonuc
+
+
+def _bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorsel_klasor: Path | None = None) -> dict:
     import cv2
     h = hikaye_oku(hid)
     if h.get("tarz") == "kafa":          # kodla çizilen "koca kafa" karakterler: her sahnede birebir aynı

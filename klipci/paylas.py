@@ -196,8 +196,18 @@ class Instagram:
         cid = j["id"]
         adres = j.get("uri") or IG_YUKLEME.format(cid=cid)
         veri = Path(mp4).read_bytes()
-        _json(self.http.post(adres, content=veri, headers={
-            "Authorization": f"OAuth {self.token}", "offset": "0", "file_size": str(len(veri))}))
+        try:
+            _json(self.http.post(adres, content=veri, headers={
+                "Authorization": f"OAuth {self.token}", "offset": "0", "file_size": str(len(veri))}))
+        except PaylasimHatasi as e:
+            if "ProcessingFailed" not in str(e):
+                raise
+            # Instagram'ın dosya yükleme servisi bazen hesabı/dosyayı reddediyor: videoyu geçici bir adrese koyup
+            # Instagram'ın oradan kendisinin çekmesini iste (başka yol, genelde çalışır)
+            log.info("Instagram dosya yüklemesini reddetti, video adresten verilerek tekrar deneniyor")
+            veri_.pop("upload_type", None)
+            veri_["video_url"] = gecici_adres(Path(mp4))
+            cid = _json(self.http.post(f"{api}/{uid}/media", data=veri_))["id"]
         # Instagram videoyu işlerken bekle (genelde 20-60 sn)
         for _ in range(120):
             d = _json(self.http.get(f"{api}/{cid}", params={"fields": "status_code,status",

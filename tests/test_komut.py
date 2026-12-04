@@ -1,3 +1,4 @@
+import subprocess
 import asyncio
 
 from klipci import kesif
@@ -744,24 +745,39 @@ def test_gemini_sesi_ve_yedek(tmp_path, monkeypatch):
     pcm = (np.sin(np.arange(24000) / 24000 * 2 * np.pi * 200) * 8000).astype(np.int16).tobytes()
     istekler = []
 
+    import json as _j
+
     def sahte_post(url, params=None, json=None, timeout=None):
-        istekler.append((url, json["contents"][0]["parts"][0]["text"]))
-        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"inlineData": {
-            "data": base64.b64encode(pcm).decode()}}]}}]})
+        istekler.append((url, _j.dumps(json)))
+        if "3.8-flash-tts" in url:                       # ilk model: bugünkü kota bitmiş
+            return httpx.Response(429, text='{"error": "quotaId GenerateRequestsPerDayPerProjectPerModel"}')
+        if "3.8-flash-lite" in url:
+            return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"inlineData": {
+                "mimeType": "audio/L16;codec=pcm;rate=24000", "data": base64.b64encode(pcm).decode()}}]}}]})
+        return httpx.Response(404, text="yok")
     monkeypatch.setattr(httpx, "post", sahte_post)
     monkeypatch.setenv("GEMINI_API_KEY", "x" * 30)
-    hikaye._GEMINI_DURUM.update(model=None, kapali=False)
+    monkeypatch.setattr(hikaye, "GEMINI_ONBELLEK", tmp_path / "onb")
+    hikaye._GEMINI_DURUM.update(model=None, bicim=None, kapali=False, biten={})
     x = hikaye._gemini_cumle("Kapı çaldı.", "korku", None)
-    assert x is not None and 40000 < len(x) < 56000 and "scared" in istekler[0][1]
+    assert x is not None and 40000 < len(x) < 56000 and "scared" in istekler[-1][1]
+    assert hikaye._GEMINI_DURUM["model"] == "gemini-3.8-flash-lite-tts"
+    assert '"speechMetadata"' in istekler[-1][1]                 # yeni istek biçimi
+    n = len(istekler)
+    assert hikaye._gemini_cumle("Kapı çaldı.", "korku", None) is not None and len(istekler) == n   # önbellek
+    wav = tmp_path / "a.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=f=300:d=1", "-ar", "24000", str(wav)], check=True)
+    assert 40000 < len(hikaye._gemini_coz(wav.read_bytes())) < 56000
     kel = hikaye._tahmini_kelimeler("Kapı yavaşça çaldı.", 2.0)
     assert [k for _, _, k in kel] == ["Kapı", "yavaşça", "çaldı"] and kel[-1][1] <= 2.0
 
     def hata(*a, **k):
         return httpx.Response(403, json={"error": "yok"})
     monkeypatch.setattr(httpx, "post", hata)
-    hikaye._GEMINI_DURUM.update(model=None, kapali=False)
+    hikaye._GEMINI_DURUM.update(model=None, bicim=None, kapali=False, biten={})
     assert hikaye._gemini_cumle("Merhaba.", "normal", None) is None and hikaye._GEMINI_DURUM["kapali"]
-    hikaye._GEMINI_DURUM.update(model=None, kapali=False)
+    assert "anahtar" in hikaye._GEMINI_DURUM["hata"] and not hikaye.gemini_acik()
+    hikaye._GEMINI_DURUM.update(model=None, bicim=None, kapali=False, biten={}, hata="")
 
 
 def test_disk_temizle_ve_bul(tmp_path, monkeypatch):

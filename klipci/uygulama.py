@@ -643,7 +643,7 @@ class Uygulama:
                           "Kerem'in kalbi deli gibi atıyordu. Bu adam kimdi?")
         with tempfile.TemporaryDirectory() as td:
             td = Path(td)
-            hikaye._GEMINI_DURUM.update(model=None, kapali=False)
+            hikaye._GEMINI_DURUM.update(model=None, bicim=None, kapali=False, hata="")
             sonuc = []
             for ad, gemini in (("gemini", True), ("normal", False)):
                 if gemini and not hikaye.gemini_anahtari():
@@ -657,7 +657,8 @@ class Uygulama:
                 finally:
                     hikaye.gemini_anahtari = eski
                 if gemini and hikaye._GEMINI_DURUM.get("kapali"):
-                    sonuc.append("Gemini: ÇALIŞMADI (anahtar / kota sorunu) — eski ses kullanılacak")
+                    sonuc.append("Gemini: ÇALIŞMADI — eski ses kullanılacak. Sebep: "
+                                 + (hikaye._GEMINI_DURUM.get("hata") or "bilinmiyor"))
                     continue
                 yol = td / f"{ad}.mp3"
                 raw = td / f"{ad}.raw"
@@ -666,7 +667,8 @@ class Uygulama:
                                 "-i", str(raw), "-b:a", "128k", str(yol)], creationflags=_PENCERESIZ, timeout=120)
                 try:
                     await self.bot.ses_gonder(yol, "🎙 " + ("GEMİNİ sesi (yeni, duygulu)" if gemini else "NORMAL ses (eski)"))
-                    sonuc.append(("Gemini" if gemini else "Normal") + ": ✅ gönderildi")
+                    sonuc.append(("Gemini (" + str(hikaye._GEMINI_DURUM.get("model")) + ")" if gemini else "Normal")
+                                 + ": ✅ gönderildi")
                 except Exception as e:  # noqa: BLE001
                     sonuc.append(f"{ad}: gönderilemedi {e!r}"[:120])
         await self.bot.mesaj("Ses denemesi: " + " · ".join(sonuc) + "\nİkisini dinleyip karşılaştır.")
