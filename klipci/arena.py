@@ -246,8 +246,8 @@ class Dovus:
             if abs(u[k]) > 1e-6:
                 for sinir in ((AX0, AX0 + AS) if k == 0 else (AY0, AY0 + AS)):
                     ts.append((sinir - q[k]) / u[k])
-        on = min(t for t in ts if t > 0)
-        arka = max(t for t in ts if t < 0)
+        on = min((t for t in ts if t > 0), default=0.0)      # nokta tam kenardaysa bir taraf boş kalabilir
+        arka = max((t for t in ts if t < 0), default=0.0)
         return self._kirp(q + u * arka, 1), self._kirp(q + u * on, 1)
 
     def _inis(self, i):
@@ -770,7 +770,7 @@ class Dovus:
                                             "maxhp": float(s.get("klon_can", 10)), "vur_bek": 0.0})
                         self._fx("isinlan", a=d["p"].copy(), b=q.copy(), renk=d["k"]["renk"])
                         self._fx("pow", p=q.copy(), yazi="POOF!")
-                    self.olay.append((self.t, "klon", "cagir", i))
+                    self.olay.append((self.t, "klon", "tam", i))     # (yazı zaten mühürde çıktı)
                 return
             if st["bek"] > 0 or sum(1 for m in self.minyon if m["sahip"] == i) >= s.get("en_fazla", 2):
                 return
