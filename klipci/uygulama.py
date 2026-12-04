@@ -3552,7 +3552,7 @@ class Uygulama:
         hedef.parent.mkdir(parents=True, exist_ok=True)
         hedef.write_bytes(icerik)
         return (f"✅ Google anahtar dosyası kaydedildi{' (' + hesap + ')' if hesap else ''}.\n"
-                "Şimdi yaz:  /bagla youtube TR   (EN için /bagla youtube EN)")
+                + (f"Şimdi yaz:  /bagla youtube {hesap}" if hesap else "Şimdi yaz:  /bagla youtube TR   (EN için /bagla youtube EN)"))
 
     # ---------- anında paylaşım (çok yüksek puan) ----------
     def _kapak(self, mp4: Path, baslik: str, an: float, sure: float, etiket: str, dil: str) -> None:
