@@ -3089,8 +3089,14 @@ class Uygulama:
         if not arena_resim_uret.pol_basliklar():
             log.info("arena karakter resimleri: görsel anahtarı yok (/gorselanahtar), resmi görseli olmayanlar çizimle görünür")
             return
+        if arena_resim_uret.servis_kapali():
+            log.info("arena karakter resimleri: görsel servisinin bugünkü ücretsiz hakkı bitti, yarın denenecek")
+            return
         basarisiz = 0
         for kid, k in kadro("ozel").items():
+            if arena_resim_uret.servis_kapali():
+                log.info("arena karakter resimleri: görsel servisi 402 dedi (bugünkü hak bitti), yarın devam edilecek")
+                return
             if not (arena_resim_uret.KLASOR / f"{kid}.png").exists():
                 try:
                     if arena_resim_uret.uret_en_iyi(k, 2):

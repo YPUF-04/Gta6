@@ -24,6 +24,29 @@ import httpx
 
 KLASOR = Path("arena_resim")
 ANAHTAR_DOSYA = Path("pollinations_anahtar.txt")
+KAPALI_DOSYA = Path("pollinations_kapali.txt")   # 402 (ücretsiz hak bitti) gelen gün: o gün bir daha deneme
+
+
+def _bugun() -> str:
+    import datetime
+    return datetime.date.today().isoformat()
+
+
+def servis_kapali() -> bool:
+    """Bugün servis 402 (ödeme/sınır) dediyse True: o gün hiç istek atılmaz (ekran '402' yazısıyla dolmasın)."""
+    try:
+        return KAPALI_DOSYA.read_text(encoding="utf-8").strip() == _bugun()
+    except OSError:
+        return False
+
+
+def _servisi_kapat() -> None:
+    if not servis_kapali():
+        print("  görsel servisi 402 dedi (bugünkü ücretsiz hak bitti): yarına kadar karakter resmi üretilmeyecek")
+    try:
+        KAPALI_DOSYA.write_text(_bugun(), encoding="utf-8")
+    except OSError:
+        pass
 
 
 def pol_basliklar() -> dict:
@@ -114,6 +137,8 @@ def uret_en_iyi(k: dict, aday: int = 3, yeniden: bool = False) -> Path | None:
         return hedef
     adaylar = []
     for j in range(aday):
+        if servis_kapali():
+            break
         p = uret(k, True, poz="", tohum0=random.randint(1, 10 ** 6), ad_ek=f"_aday{j}")
         if p:
             adaylar.append((kalite(p), str(p)))
@@ -136,6 +161,8 @@ def uret(k: dict, yeniden: bool = False, deneme: int = 3, poz: str = "", tohum0:
     stil = STIL_FOTO if k.get("seri") == "gunluk" else STIL
     istem = f"{_ad(k)}, {POZLAR.get(poz) or OZEL_POZ.get(k['id'], {}).get(poz, '')}, {stil}"
     for j in range(deneme):
+        if servis_kapali():
+            return None
         tohum = tohum0 if (tohum0 is not None and j == 0) else random.randint(1, 10 ** 6)
         url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(istem) +
                f"?width=768&height=896&nologo=true&seed={tohum}")
@@ -147,8 +174,11 @@ def uret(k: dict, yeniden: bool = False, deneme: int = 3, poz: str = "", tohum0:
                 _kes_ve_kaydet(gecici, hedef)
                 gecici.unlink(missing_ok=True)
                 return hedef
+            if r.status_code == 402:            # ücretsiz hak bitti: tekrar denemek boşuna, bugünlük bırak
+                _servisi_kapat()
+                return None
             print(f"  {k['id']}: servis {r.status_code} döndü, tekrar deneniyor...")
-            if r.status_code in (402, 429):     # ücretsiz sınır: biraz bekle
+            if r.status_code == 429:            # çok sık istek: biraz bekle
                 time.sleep(20)
         except httpx.HTTPError as e:
             print(f"  {k['id']}: bağlantı hatası ({e!r}), tekrar deneniyor...")
@@ -283,6 +313,8 @@ def poz_seti_uret(k: dict, yeniden: bool = False, deneme: int = 6) -> bool:
     istem = poz_seti_istem(k, k.get("seri") == "gunluk")
     KLASOR.mkdir(exist_ok=True)
     for j in range(deneme):
+        if servis_kapali():
+            return False
         url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(istem) +
                f"?width=1600&height=640&nologo=true&seed={random.randint(1, 10 ** 6)}")
         try:
@@ -290,8 +322,11 @@ def poz_seti_uret(k: dict, yeniden: bool = False, deneme: int = 6) -> bool:
         except httpx.HTTPError:
             time.sleep(15)
             continue
+        if r.status_code == 402:
+            _servisi_kapat()
+            return False
         if r.status_code != 200 or len(r.content) < 20_000:
-            time.sleep(20 if r.status_code in (402, 429, 503) else 5)
+            time.sleep(20 if r.status_code in (429, 503) else 5)
             continue
         with tempfile.TemporaryDirectory() as td:
             ham = Path(td) / "set.jpg"

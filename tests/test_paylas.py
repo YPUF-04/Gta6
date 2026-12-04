@@ -379,3 +379,26 @@ def test_hesap_raporu_gunluk_fark(tmp_path):
     assert "Dün kaç izlenme" in dun
     assert "Brawlverse Balls — 👁 560" in dun and "📸 Instagram 500" in dun and "📘 Facebook 60" in dun
     assert "🧵 Threads 0" in dun and "Gearly TR — 👁 0" in dun and "TOPLAM: 👁 560" in dun
+
+
+def test_pollinations_402_bugunluk_durur(tmp_path, monkeypatch):
+    from klipci import arena_resim_uret as aru
+    monkeypatch.setattr(aru, "KLASOR", tmp_path / "r")
+    monkeypatch.setattr(aru, "KAPALI_DOSYA", tmp_path / "kapali.txt")
+    monkeypatch.setattr(aru.time, "sleep", lambda s: None)
+    sayac = []
+
+    class C:
+        status_code = 402
+        content = b""
+
+    def sahte_get(*a, **k):
+        sayac.append(1)
+        return C()
+
+    monkeypatch.setattr(aru.httpx, "get", sahte_get)
+    assert aru.uret_en_iyi({"id": "hulk", "ad": "Hulk"}, 3) is None
+    assert len(sayac) == 1           # tek 402'den sonra hiç tekrar denemedi
+    assert aru.servis_kapali()
+    assert aru.uret_en_iyi({"id": "goku", "ad": "Goku"}, 3) is None
+    assert len(sayac) == 1           # bugün başka karakter için de istek atılmadı
