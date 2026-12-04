@@ -183,7 +183,7 @@ class Bot:
                 try:
                     cevap = await self.on_komut(metin)
                 except Exception as e:  # noqa: BLE001
-                    cevap = f"Hata: {e}"
+                    cevap = f"Hata: {e or repr(e)}"
                 if cevap:
                     await self.mesaj(cevap)
                 if metin.lower().startswith(("/bagla instagram", "/bağla instagram", "/ikinci_bot ", "/bagla facebook ",

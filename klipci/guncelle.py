@@ -61,7 +61,7 @@ def yeni_var_mi() -> tuple[bool, str, str | None]:
 def _indir(url: str) -> bytes:
     import httpx
     parca = bytearray()
-    with httpx.stream("GET", url, follow_redirects=True, timeout=60) as r:
+    with httpx.stream("GET", url, follow_redirects=True, timeout=httpx.Timeout(120, connect=30)) as r:
         r.raise_for_status()
         toplam = int(r.headers.get("content-length") or 0)
         for blok in r.iter_bytes(65536):

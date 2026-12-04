@@ -2304,7 +2304,10 @@ class Uygulama:
                 return "GitHub'a ulaşılamadı, sonra tekrar dene."
             if not var and arg.strip() != "zorla":
                 return f"✅ En güncel sürüm kurulu ({yerel})."
-            await self.bot.mesaj(f"⬇️ Yeni sürüm indiriliyor: {yerel} → {uzak} ...")
+            try:   # haber mesajı gitmese de güncelleme yapılsın
+                await self.bot.mesaj(f"⬇️ Yeni sürüm indiriliyor: {yerel} → {uzak} ...")
+            except Exception as e:  # noqa: BLE001
+                log.warning("güncelleme mesajı gönderilemedi: %r", e)
             try:
                 n = await asyncio.to_thread(g.guncelle, {"baslat.bat"})
                 await asyncio.to_thread(g.paketleri_kur)
