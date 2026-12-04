@@ -134,3 +134,8 @@ TikTok'a bot otomatik yükleyemiyor (TikTok ücretsiz izin vermiyor). Videolar T
 - **Arena hesapları:** ilk 7 gün günde 3 video, sonra günde 6. Videolar arasında en az 2,5 saat var. YouTube'a günde 3 video gider (ücretsiz kota).
 - **Hikaye hesapları:** bölüm yazıldıkça günde 1-2 bölüm. Hikaye her gün yeni bölüm ister, o yüzden 6 olmaz.
 - **İlk günler:** hesaplarla elle biraz gez (beğen, takip et, birkaç dakika video izle). Bunu bot yapamaz, aşağıda neden yazıyor.
+
+---
+
+## Kurulum sonrası yapılacaklar
+- [ ] **Kullanılmayan Meta işletme portföylerini sil** (business.facebook.com/settings → portföyü seç → İşletme bilgileri → en alttaki "İşletmeyi kalıcı olarak sil"): Katy, LRyank615461r9, Nicholas, Smooth Spanish, Tidy Oblong, Tracy. Brawlverse uygulaması şimdilik **OTTO STORE** portföyüne bağlı; istersen sonra yeni bir "Brawlverse" portföyüne taşınır (anahtarlar bozulmaz).
