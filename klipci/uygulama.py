@@ -1974,6 +1974,7 @@ class Uygulama:
         "/hesap — TR / EN hesaplarını aç-kapat\n\n"
         "⚙️ PROGRAM\n"
         "/guncelle — yeni sürüm varsa indirip kur\n"
+        "/profiller — hesapların profil resimlerini ve kapaklarını telefona gönder\n"
         "/duraklat — kliplemeyi durdur\n"
         "/devam — tekrar başlat\n"
         "/arena [ARENA1..ARENA5] [karakter karakter] — arena dövüş videosu yap\n"
@@ -2207,6 +2208,23 @@ class Uygulama:
             adlar = list({iz.kanal.gorunen or iz.kanal.ad for iz in self.izleyiciler.values()})
             adlar += [planmod.yayinci_adi(x.name) for x in (self.klasor / "bekleyen").glob("*")][:50]
             return self.trend.ozet(list(dict.fromkeys(adlar)))
+        if komut in ("/profiller", "/profil_resimleri"):   # hazır profil resimleri + kapaklar telefona gelsin
+            klasor = Path(__file__).resolve().parent.parent / "profil_resimleri"
+            adlar = {"brawlverse_balls": "ARENA1 · Brawlverse Balls", "brawlverse_toplar": "ARENA4 · Brawlverse Toplar",
+                     "brawlverse_heroes": "ARENA2 · Brawlverse Heroes",
+                     "brawlverse_kahramanlar": "ARENA5 · Brawlverse Kahramanlar",
+                     "sen_karar_ver": "HIKAYE_TR · Sen Karar Ver", "you_decide": "HIKAYE_EN · You Decide",
+                     "gearly_tr": "TR · Gearly TR", "gearly_en": "EN · Gearly EN"}
+            gonderilen = 0
+            for ad, baslik in adlar.items():
+                for tur, ack in (("profil", "profil resmi (Instagram, TikTok, YouTube, Facebook, Threads)"),
+                                 ("kapak", "kapak / banner (YouTube kanal kapağı, Facebook kapak fotoğrafı)")):
+                    yol = next(iter(klasor.glob(f"{ad}_{tur}.*")), None)
+                    if yol:
+                        await self.bot.foto_gonder(yol, f"{baslik} — {ack}")
+                        gonderilen += 1
+            return (f"🖼 {gonderilen} resim gönderildi. Telefonda resme dokun → kaydet, sonra hesabın profilinde "
+                    "'Profil resmini değiştir' → galeriden seç." if gonderilen else "Profil resimleri bulunamadı (/guncelle).")
         if komut in ("/sesdene",):     # hikaye sesini dene: video yapmadan, paylaşmadan, sadece ses dosyası gelir
             g = asyncio.create_task(self._ses_dene(arg.strip()))
             self._arka.add(g)
