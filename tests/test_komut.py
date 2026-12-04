@@ -901,7 +901,7 @@ def test_profiller_resim_banner_aciklama(tmp_path, monkeypatch):
     cevap = asyncio.run(u._komut("/profiller ARENA4"))
     assert giden[0] == ("foto", "brawlverse_toplar_profil.png")
     assert giden[1] == ("belge", "brawlverse_toplar_kapak.jpg")
-    assert "Silahlı toplar" in giden[2][1] and "brawlverse.toplar" in giden[2][1] and "Hepsi gönderildi" in cevap
+    assert "silahlı toplar" in giden[2][1] and "brawlverse.toplar" in giden[2][1] and "Hepsi gönderildi" in cevap
     giden.clear()
     asyncio.run(u._komut("/profiller"))
     assert len([g for g in giden if g[0] == "yazi"]) == 8 and len(giden) == 24
