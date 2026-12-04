@@ -218,7 +218,9 @@ GEMINI_ANAHTAR_DOSYA = Path("gemini_anahtar.txt")
 GEMINI_MODELLER = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview",
                    "gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"]
 # Duygu HAFİF olsun: doğal anlatıcı, abartı yok (izleyici "fazla bastırıyor" demesin)
-_DOGAL = ", keep it natural and understated, like a real person telling a story, never theatrical or over-acted"
+_DOGAL = (", natural and understated, never theatrical or over-acted. Read the text EXACTLY as written, word for word "
+          "and in the same order: do not add, remove, repeat or reorder any words, and do not add sounds like "
+          "'ah', 'uh', 'um', 'oh', sighs, breaths, laughs or gasps")
 GEMINI_DUYGU = {"normal": "in a calm, natural, conversational storytelling voice" + _DOGAL,
                 "korku": "with a little tension in the voice" + _DOGAL,
                 "heyecan": "with a bit more energy than usual" + _DOGAL,
@@ -264,7 +266,7 @@ def _gemini_govde(c: str, stil: str, ses: str, bicim: str) -> dict:
         return {"contents": [{"role": "user", "parts": [{"text": c, "speechMetadata": {"style": stil}}]}],
                 "generationConfig": {"responseModalities": ["AUDIO"],
                                      "speechConfig": {"voiceConfig": {"voice": ses}}}}
-    return {"contents": [{"parts": [{"text": f"Say {stil}: {c}"}]}],
+    return {"contents": [{"parts": [{"text": f"Read the following text aloud {stil}.\nTEXT: {c}"}]}],
             "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {
                 "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": ses}}}}}
 
@@ -284,6 +286,13 @@ def _gemini_coz(veri: bytes, mime: str = "") -> np.ndarray:
 def _gemini_gun() -> str:
     """Google'ın günlük kotası Pasifik gece yarısı sıfırlanır (UTC-8 yeterince yakın)."""
     return time.strftime("%Y-%m-%d", time.gmtime(time.time() - 8 * 3600))
+
+
+def _gemini_en_uzun(c: str) -> float:
+    """Bu metin en fazla kaç saniye sürmeli? (yavaş okumada ~1.7 kelime/sn + cümle araları + pay)"""
+    kelime = max(1, len(c.split()))
+    cumle = max(1, len(re.findall(r"[.!?…]+", c)))
+    return kelime / 1.7 + cumle * 0.6 + 2.0
 
 
 def _gemini_cumle(c: str, duygu: str, ses_ayar: dict | None) -> np.ndarray | None:
@@ -356,6 +365,11 @@ def _gemini_cumle(c: str, duygu: str, ses_ayar: dict | None) -> np.ndarray | Non
                 if len(x) < SR // 5:
                     D["hata"] = f"{m}: ses çözülemedi"
                     break
+                if len(x) / SR > _gemini_en_uzun(c) and deneme < 2:
+                    # beklenenden çok uzun: büyük ihtimalle araya "ah/uh", nefes ya da fazladan kelime eklemiş -> tekrar iste
+                    log.info("Gemini sesi metne göre fazla uzun (%.1f sn), tekrar isteniyor", len(x) / SR)
+                    D["hata"] = f"{m}: metne fazladan ses ekledi, tekrar denendi"
+                    continue
                 D["model"], D["bicim"], D["hata"] = m, bicim, ""
                 try:
                     GEMINI_ONBELLEK.mkdir(exist_ok=True)
