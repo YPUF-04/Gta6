@@ -28,7 +28,7 @@ log = logging.getLogger("arena")
 AX0, AY0, AS = 90, 600, 900            # arena: sol üst köşe + kenar
 R0 = 60
 HIZ = 520.0
-HASAR_KAT = 0.62                        # dövüşler 30-50 sn sürsün
+HASAR_KAT = 0.52                        # dövüşler ~35-60 sn sürsün
 DENGE_YOL = Path(__file__).with_name("arena_denge.json")
 _ASCII = str.maketrans("İIıŞşĞğÜüÖöÇç", "IIiSsGgUuOoCc")
 
@@ -1167,6 +1167,12 @@ class Dovus:
         if float(np.linalg.norm(o["p"] - d["p"])) < d["r"] + o["r"] + s.get("menzil", 160):
             st["bek"] = s.get("bek", 1.4)
             self.hasar(1 - i, s.get("hasar", 5), "dil", i)
+            if s.get("emme") and d["can"] < d["maxcan"] * s.get("emme_esik", 0.5):
+                # canı azaldıysa dille rakipten biraz can çeker
+                al = s.get("hasar", 5) * s["emme"]
+                d["can"] = min(d["maxcan"], d["can"] + al)
+                if self.kayit:
+                    self.yazi.append([d["p"][0], d["p"][1] - d["r"] - 14, f"+{al:g}", self.t, "iyi"])
             o["p"] = self._kirp(o["p"] + self._yon(o["p"], d["p"]) * s.get("cek", 40), o["r"])   # dil rakibi çeker
             self._fx("dil", i=i)
             self.olay.append((self.t, "dil", 0, i))
@@ -1628,7 +1634,8 @@ ZAR_HAVUZU = [
 ]
 
 
-def dovus(a, b, tohum, kayit=True, can_a=None, can_b=None, en_uzun=58.0):
+def dovus(a, b, tohum, kayit=True, can_a=None, can_b=None, en_uzun=66.0, kuyruk=5.2):
+    """kuyruk: nakavttan sonra kaç saniye daha kayıt (kazanan yazısı + "sırada kim dövüşsün?" cümlesi sığsın)."""
     rnd = random.Random(tohum)
     d = Dovus(a, b, rnd, can_a, can_b, kayit, ani_t=en_uzun - 14)
     kareler = []
@@ -1641,12 +1648,12 @@ def dovus(a, b, tohum, kayit=True, can_a=None, can_b=None, en_uzun=58.0):
             d.kazanan = 0 if d.f[0]["can"] / d.f[0]["maxcan"] >= d.f[1]["can"] / d.f[1]["maxcan"] else 1
             d.bitis = d.t
             d.olay.append((d.t, "ko", 0, d.kazanan))
-        if d.kazanan is not None and (not kayit or d.t - d.bitis >= 2.4):
+        if d.kazanan is not None and (not kayit or d.t - d.bitis >= kuyruk):
             break
     return kareler, d.olay, d.kazanan, d.bitis, [x["can"] for x in d.f]
 
 
-def yakin_tohum(a, b, tohum, deneme: int = 24, can_a=None, can_b=None, en_uzun=58.0, en_kisa=22.0) -> int:
+def yakin_tohum(a, b, tohum, deneme: int = 24, can_a=None, can_b=None, en_uzun=66.0, en_kisa=30.0) -> int:
     """Kapışması YAKIN biten tohumu seç: kazananın kalan canı en az olan (ölümüne dövüş, son saniyeye kadar heyecan).
     Çok kısa biten ya da süreye kalan maçlar cezalı."""
     en_iyi, puan_en = tohum, 1e9

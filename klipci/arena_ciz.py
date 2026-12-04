@@ -2131,25 +2131,8 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
         f = kare["f"][i]
         c = tuple(int(v) for v in f["k"]["renk"])
         r = f["r"] * (0.6 if f["kucuk"] > 0 else 1.0)
-        if f.get("kos", 0) > 0 and len(iz) >= 3 and not f["k"].get("gor", {}).get("top"):
-            # DASH: arkada solan karakter kopyaları (renge boyanmış) + hız çizgileri
-            son = np.array(iz[-1], float)
-            yon = son - np.array(iz[0], float)
-            yon = yon / max(1e-6, float(np.linalg.norm(yon)))
-            dik = np.array([-yon[1], yon[0]])
-            for j, q in enumerate(iz[1:-1:2]):
-                kat = img.copy()
-                if resim_karakter_ciz(kat, f["k"], int(q[0]), int(q[1]), int(r), yon_x=yon[0] or 1.0):
-                    boya = np.full_like(kat, c)
-                    kat = cv2.addWeighted(kat, 0.55, boya, 0.45, 0)
-                    a_ = 0.18 + 0.12 * j
-                    fark = np.any(kat != img, axis=2)
-                    img[fark] = cv2.addWeighted(kat, a_, img, 1 - a_, 0)[fark]
-            for j in range(-2, 3):
-                bas_ = son - yon * (r * 1.1) + dik * j * r * 0.35
-                cv2.line(img, tuple(bas_.astype(int)), tuple((bas_ - yon * r * (1.6 + 0.4 * (2 - abs(j)))).astype(int)),
-                         (255, 255, 255), 4 if j == 0 else 2, LA)
-            continue
+        if f.get("kos", 0) > 0 and not f["k"].get("gor", {}).get("top"):
+            continue   # dash: arkasında iz/kopya yok (gereksiz kalabalık yapıyordu)
         for j, q in enumerate(iz[:-1]):
             oran = (j + 1) / len(iz)
             img = _halka(img, q, r * (0.35 + 0.5 * oran) / 2, c, r * (0.35 + 0.5 * oran), 0.22 * oran)
@@ -2946,7 +2929,7 @@ def _spiker_plani(olaylar, adlar, ks, bitis, kazanan_ad) -> list[tuple[float, st
         if cumle and (not satirlar or t - satirlar[-1][0] > 4.0):
             satirlar.append((t + 0.1, cumle))
     satirlar.append((bitis + 0.25, _L(f"K.O.! {baslik(kazanan_ad)} wins!", f"Nakavt! {baslik(kazanan_ad)} kazandı!")))
-    satirlar.append((bitis + 2.4, _L("Who should fight next? Comment below!", "Sırada kim dövüşsün? Yoruma yaz!")))
+    satirlar.append((bitis + 2.0, _L("Who should fight next? Comment below!", "Sırada kim dövüşsün? Yoruma yaz!")))
     return satirlar
 
 
@@ -3034,8 +3017,9 @@ def _guclenen(k: dict) -> bool:
 
 
 def kanca_metni(kareler_ve_ctx, olaylar, ks, bitis, kurban) -> str:
-    """İlk saniyenin kancası: maçın gerçek olayına göre (sonucu söylemeden) merak uyandıran tek cümle.
-    Öncelik: son saniye geri dönüş > son vuruşa kadar > her vuruşta güçlenen > dev tek vuruş > bahis."""
+    """İlk saniyenin kancası: maçın GERÇEK olayına göre (sonucu söylemeden) merak uyandıran tek cümle.
+    Uyan bütün cümleler puanlanır; en iyilerden biri seçilir (hep aynı cümle çıkmasın)."""
+    aday: list[tuple[int, str]] = []
     try:
         kaz = 1 - kurban if kurban in (0, 1) else None
         n_bit = min(len(kareler_ve_ctx) - 1, int(bitis * FPS)) if bitis else len(kareler_ve_ctx) - 1
@@ -3046,22 +3030,47 @@ def kanca_metni(kareler_ve_ctx, olaylar, ks, bitis, kurban) -> str:
         maxcan = max(1.0, max(float(x["maxcan"]) for x in kareler_ve_ctx[0][0]["f"][:2]))
         en_buyuk = max((float(d_) / maxcan for t_, tur, d_, i_ in olaylar if tur not in ("atis", "evre", "joker", "duvar")
                         and isinstance(d_, (int, float)) and not isinstance(d_, bool)), default=0)
+        adlar = [k["ad"] for k in (ks or [])][:2]
         if kaz is not None and oranlar:
             en_dusuk = min(o[kaz] for o in oranlar)
             son = oranlar[-1][kaz]
             if en_dusuk < 0.2 and son > en_dusuk + 0.1:
-                return _L("THIS COMEBACK IS INSANE", "BU GERİ DÖNÜŞ ÇILGINCA")
+                aday += [(100, _L("THIS COMEBACK IS INSANE", "BU GERİ DÖNÜŞ ÇILGINCA")),
+                         (95, _L("IT LOOKED OVER... IT WASN'T", "BİTTİ SANDIK... BİTMEMİŞ"))]
             if son < 0.1:
-                return _L("IT CAME DOWN TO THE LAST HIT", "SON VURUŞA KADAR GİTTİ")
-        guc = [k for k in ks if _guclenen(k)]
+                aday += [(90, _L("IT CAME DOWN TO THE LAST HIT", "SON VURUŞA KADAR GİTTİ")),
+                         (88, _L("DECIDED BY 1 HIT", "TEK VURUŞLA BİTTİ"))]
+        turler = {tur for _t, tur, _d, _i in olaylar}
+        if "dirilis" in turler:
+            aday.append((85, _L("DEATH IS NOT THE END HERE", "BURADA ÖLMEK SON DEĞİL")))
+        evre_kim = [i_ for _t, tur, _d, i_ in olaylar if tur == "evre" and i_ in (0, 1)]
+        if evre_kim and len(adlar) == 2:
+            ad = adlar[evre_kim[-1]]
+            aday.append((72, _L(f"WAIT FOR {ad}'S FINAL FORM", f"{ad_cevir(ad)} SON FORMUNU BEKLE")))
+        guc = [k for k in (ks or []) if _guclenen(k)]
         if guc:
             ad = guc[0]["ad"]
-            return _L(f"{ad} GETS STRONGER EVERY HIT", f"{ad_cevir(ad)} HER VURUŞTA GÜÇLENİYOR")
+            aday.append((65, _L(f"{ad} GETS STRONGER EVERY HIT", f"{ad_cevir(ad)} HER VURUŞTA GÜÇLENİYOR")))
         if en_buyuk >= 0.25:
-            return _L(f"ONE HIT = {int(min(99, en_buyuk * 100))}% HP", f"TEK VURUŞ = CANIN %{int(min(99, en_buyuk * 100))}'İ")
+            yuzde = int(min(99, en_buyuk * 100))
+            aday.append((65, _L(f"ONE HIT = {yuzde}% HP", f"TEK VURUŞ = CANIN %{yuzde}'İ")))
+        if bitis and bitis < 28:
+            aday.append((60, _L(f"OVER IN {int(bitis)} SECONDS", f"{int(bitis)} SANİYEDE BİTTİ")))
+        if len(ks or []) == 2:
+            c0, c1 = float(ks[0].get("can", 100)), float(ks[1].get("can", 100))
+            if max(c0, c1) >= 1.4 * min(c0, c1):
+                az = adlar[0] if c0 < c1 else adlar[1]
+                kat = max(c0, c1) / min(c0, c1)
+                aday.append((55, _L(f"{az} HAS {kat:.1f}X LESS HP", f"{ad_cevir(az)} {kat:.1f} KAT AZ CANLI")))
     except Exception:  # noqa: BLE001
         pass
-    return _L("BET IN THE COMMENTS NOW", "BAHSİNİ ŞİMDİ YORUMA YAZ")
+    aday += [(10, _L("BET IN THE COMMENTS NOW", "BAHSİNİ ŞİMDİ YORUMA YAZ")),
+             (10, _L("PICK A SIDE BEFORE IT STARTS", "BAŞLAMADAN TARAFINI SEÇ")),
+             (10, _L("WATCH UNTIL THE END", "SONUNA KADAR İZLE"))]
+    en_iyi = max(p_ for p_, _m in aday)
+    secim = [m for p_, m in aday if p_ >= en_iyi - 12]
+    tohum = sum(ord(c) for c in "".join(k.get("ad", "") for k in (ks or []))) + int((bitis or 0) * 10)
+    return secim[tohum % len(secim)]
 
 
 def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plani, seri, ks=None, bitis=None,
@@ -3342,7 +3351,7 @@ def _takim_video(cikti, takim_a, takim_b, ad_a, ad_b, tohum, bolum, kd) -> dict:
     while sira_a and sira_b:
         a, b = kd[sira_a[0]], kd[sira_b[0]]
         th = ar.yakin_tohum(a, b, tohum + j * 97, 10, can_a, can_b, en_uzun=22.0, en_kisa=10.0)
-        kareler, olaylar, kazanan, bitis, canlar = ar.dovus(a, b, th, True, can_a, can_b, en_uzun=22.0)
+        kareler, olaylar, kazanan, bitis, canlar = ar.dovus(a, b, th, True, can_a, can_b, en_uzun=22.0, kuyruk=2.4)
         adlar = (a["ad"], b["ad"])
         ust = f"{ad_a} {len(sira_a)}  vs  {len(sira_b)} {ad_b}"
         tum += [(k, adlar, ust) for k in kareler]
@@ -3360,10 +3369,13 @@ def _takim_video(cikti, takim_a, takim_b, ad_a, ad_b, tohum, bolum, kd) -> dict:
         t0 += len(kareler) / FPS
         j += 1
     kazanan_takim = ad_a if sira_a else ad_b
+    son = len(tum) / FPS
+    tum += [tum[-1]] * int(2.8 * FPS)    # sonda biraz bekle: "sırada kim?" cümlesi kesilmesin
     sure = len(tum) / FPS
     yazilar = [(0.2, 3.2, "3v3 BATTLE: WHO WINS?", (255, 255, 255), 1640)] + yazilar
-    yazilar.append((sure - 2.2, sure + 1, f"{kazanan_takim} WIN!", (60, 220, 255), 1600))
-    plan.append((sure - 2.0, f"{kazanan_takim.title()} win!"))
+    yazilar.append((son - 2.2, sure + 1, f"{kazanan_takim} WIN!", (60, 220, 255), 1600))
+    plan.append((son - 2.0, _L(f"{kazanan_takim.title()} win!", f"{kazanan_takim.title()} kazandı!")))
+    plan.append((son + 0.2, _L("Which teams should fight next? Comment below!", "Sırada hangi takımlar dövüşsün? Yoruma yaz!")))
     _yaz_video(cikti, tum, olay_top, yazilar, sure, plan, "gunluk")
     return {"yol": cikti, "kazanan": kazanan_takim, "sure": round(sure, 1),
             "aciklama": f"{ad_a} vs {ad_b} — 3v3 BATTLE ⚔️ Which team won? Pick the next teams in the comments 👇 #{bolum} "

@@ -830,7 +830,7 @@ def test_top_guclenme_sayaci_ve_kanca():
     kare = {"f": [{"can": 50, "maxcan": 100}, {"can": 0, "maxcan": 100}]}
     ac.DIL = "tr"
     try:
-        m = ac.kanca_metni([(kare, ("A", "B"), "")] * 10, [], (k["katana"], k["club"]), 1.0, 1)
+        m = ac.kanca_metni([(kare, ("A", "B"), "")] * 10, [], (k["katana"], k["club"]), 40.0, 1)
         assert "HER VURUŞTA" in m
     finally:
         ac.DIL = "en"
