@@ -3468,10 +3468,19 @@ class Uygulama:
                         "boşluksuz, 150+ karakterlik bir yazıdır. 'Generate token' penceresindeki kopyala butonunu kullan.")
             token = ham + (f"|{p[3].strip()}" if len(p) > 3 else "")
             try:
-                k = await asyncio.to_thread(
-                    lambda: paylas.Instagram(token, self.kok / "instagram" / f"{hesap}.json").hesap())
+                ig = paylas.Instagram(token, self.kok / "instagram" / f"{hesap}.json")
+                k = await asyncio.to_thread(ig.hesap)
             except Exception as e:  # noqa: BLE001
                 return f"⚠️ Bu anahtar çalışmadı: {e}"[:300]
+            if ig.api == paylas.FB_API:
+                # Facebook anahtarı (Graph Explorer): süresi 60 gün. Instagram'a bağlı Facebook SAYFASININ anahtarı ise
+                # hiç bitmez -> onu sakla (aynı yetkiyle Reels paylaşır)
+                try:
+                    sayfa_tok = await asyncio.to_thread(paylas.ig_sayfa_anahtari, ham, k["id"])
+                    if sayfa_tok:
+                        token = f"{sayfa_tok}|{k['id']}"
+                except Exception as e:  # noqa: BLE001
+                    log.debug("sayfa anahtarı alınamadı: %r", e)
             d = self._durum_oku()
             d.setdefault("ig_token", {})[hesap] = token
             self._durum_yaz(d)

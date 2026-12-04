@@ -48,6 +48,17 @@ def _json(r: httpx.Response) -> dict:
 
 # ============================ INSTAGRAM ============================
 
+def ig_sayfa_anahtari(kullanici_anahtari: str, ig_id: str, http: httpx.Client | None = None) -> str:
+    """Instagram hesabının bağlı olduğu Facebook sayfasının (süresiz) anahtarı; yoksa ''."""
+    http = http or httpx.Client(timeout=httpx.Timeout(60, connect=20))
+    j = _json(http.get(f"{FB_API}/me/accounts", params={"fields": "access_token,instagram_business_account{id}",
+                                                         "limit": 100, "access_token": kullanici_anahtari}))
+    for x in j.get("data") or []:
+        if str((x.get("instagram_business_account") or {}).get("id", "")) == str(ig_id):
+            return x.get("access_token", "")
+    return ""
+
+
 class Instagram:
     """Instagram Reels'e doğrudan bilgisayardan yükler (video herkese açık bir adrese konmadan)."""
 
