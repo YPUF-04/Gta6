@@ -569,7 +569,7 @@ class Uygulama:
         bugun.sort(key=lambda it: it.get("saat", ""))
         giden = [planmod.yayinci_adi(it["hid"]) for it in bugun]
         yerler = [(k, True) for k in (self.klasor / "hazir" / hesap).glob("*")]
-        yerler += [(k, False) for k in (self.klasor / "bekleyen").glob(f"*_{hesap}")]
+        yerler += [(k, False) for k in self._bekleyen(hesap)]
         for k, onayli in yerler:
             if not k.is_dir() or not list(k.glob("*.mp4")) or self.plan.planli_mi(k.name):
                 continue
@@ -634,11 +634,15 @@ class Uygulama:
         en = max(adaylar)
         return (en[1], f"{en[0]:.1f} — " + en[2]) if neden_dondur else en[1]
 
+    def _bekleyen(self, hesap: str) -> list:
+        """Bu hesaba ait bekleyen klip klasörleri (HIKAYE_TR'nin klipleri TR'ye karışmaz)."""
+        return [k for k in (self.klasor / "bekleyen").glob(f"*_{hesap}") if planmod.hid_hesap(k.name) == hesap]
+
     def _hazira_al(self, kid: str) -> None:
         """Onay beklemeden seçilen klibi paylaşılacaklar klasörüne taşı."""
         yer = self._klip_yeri(kid)
         if yer and yer[0] == "bekleyen":
-            hedef = self.klasor / "hazir" / kid.rsplit("_", 1)[-1] / kid
+            hedef = self.klasor / "hazir" / planmod.hid_hesap(kid) / kid
             hedef.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(yer[1]), str(hedef))
 
@@ -1858,7 +1862,7 @@ class Uygulama:
     # ---------- telegram geri bildirim ----------
     def _klip_yeri(self, kid: str) -> tuple[str, Path] | None:
         """Klibin şu an nerede olduğu: bekleyen / hazir / paylasildi / dusuk_puan."""
-        hesap = kid.rsplit("_", 1)[-1]
+        hesap = planmod.hid_hesap(kid)
         for yer, yol in (("bekleyen", self.klasor / "bekleyen" / kid),
                          ("hazir", self.klasor / "hazir" / hesap / kid),
                          ("paylasildi", self.klasor / "paylasildi" / hesap / kid),
@@ -1872,7 +1876,7 @@ class Uygulama:
         yer = self._klip_yeri(kid)
         if not yer:
             raise RuntimeError("bu klibin dosyası artık yok (silinmiş ya da çok eski) — yeni gelen kliplerde dene")
-        hesap = kid.rsplit("_", 1)[-1]
+        hesap = planmod.hid_hesap(kid)
         hedef = self.klasor / "hazir" / hesap / kid
         if yer[0] == "paylasildi":
             return "Bu klip zaten paylaşılmış ✅"
@@ -2542,7 +2546,7 @@ class Uygulama:
             return ("🎵 TikTok ✅", None, [[{"text": "🎵 TikTok'a paylaşıldı ✅", "callback_data": "x:"}]])
         if tur in ("pd", "pa"):
             hid = kalan
-            hesap = hid.rsplit("_", 1)[-1]
+            hesap = planmod.hid_hesap(hid)
             if tur == "pd":
                 await asyncio.to_thread(self.plan.paylasildi, hesap, hid)
                 return ("Süper, paylaşıldı olarak işaretlendi ✅", None,
@@ -2860,7 +2864,7 @@ class Uygulama:
 
     def _duello_adaylari(self, hesap: str) -> list[tuple[float, Path, dict]]:
         """Son 36 saatte bu hesap için yapılmış en iyi yayın klipleri (her aşamadan), en yüksek puan önce."""
-        yerler = list((self.klasor / "bekleyen").glob(f"*_{hesap}")) + list((self.klasor / "hazir" / hesap).glob("*"))
+        yerler = list(self._bekleyen(hesap)) + list((self.klasor / "hazir" / hesap).glob("*"))
         yerler += list((self.klasor / "paylasildi" / hesap).glob("*"))
         out = []
         for k in yerler:
@@ -2984,12 +2988,25 @@ class Uygulama:
             self._arena_ai_calisiyor = False
 
     def _arena_ai_uret(self, arena_resim_uret, kadro) -> None:
+        # Ücretsiz görsel servisi anahtarsız istekleri çoğu zaman reddediyor (402): anahtar yoksa hiç deneme
+        # (ekranı "servis 402" yazılarıyla doldurmasın); /gorselanahtar girilince kendisi başlar
+        if not arena_resim_uret.pol_basliklar():
+            log.info("arena karakter resimleri: görsel anahtarı yok (/gorselanahtar), resmi görseli olmayanlar çizimle görünür")
+            return
+        basarisiz = 0
         for kid, k in kadro("ozel").items():
             if not (arena_resim_uret.KLASOR / f"{kid}.png").exists():
                 try:
-                    arena_resim_uret.uret_en_iyi(k, 2)
+                    if arena_resim_uret.uret_en_iyi(k, 2):
+                        basarisiz = 0
+                    else:
+                        basarisiz += 1
                 except Exception as e:  # noqa: BLE001
+                    basarisiz += 1
                     log.debug("arena resmi üretilemedi (%s): %r", kid, e)
+                if basarisiz >= 3:
+                    log.info("arena karakter resimleri: görsel servisi şu an cevap vermiyor, sonra tekrar denenecek")
+                    return
 
     ARENA_VITRIN = {
         "ozel": [("goku", "naruto"), ("batman", "joker"), ("spiderman", "venom"), ("hulk", "thanos"),
@@ -4071,7 +4088,7 @@ class Uygulama:
     def _tiktok_adaylari(self, hesap: str, saat: float = 24) -> list[tuple[float, str, Path]]:
         """Son 24 saatte bu hesap için yapılmış klipler (her aşamadan), en iyi önce: (puan, hid, klasör)."""
         out = []
-        yerler = list((self.klasor / "bekleyen").glob(f"*_{hesap}")) + list((self.klasor / "hazir" / hesap).glob("*"))
+        yerler = list(self._bekleyen(hesap)) + list((self.klasor / "hazir" / hesap).glob("*"))
         yerler += list((self.klasor / "paylasildi" / hesap).glob("*"))
         for k in yerler:
             try:
@@ -4124,7 +4141,7 @@ class Uygulama:
 
     async def _hemen_paylas(self, kid: str) -> str:
         """📤 Hemen paylaş: sırayı beklemeden şimdi Instagram/YouTube'a yükle, TikTok için paylaşım kanalına gönder."""
-        hesap = kid.rsplit("_", 1)[-1]
+        hesap = planmod.hid_hesap(kid)
         self._hazira_al(kid)   # klip hâlâ "bekleyen"deyse (anında paylaşım) paylaşılacaklar klasörüne al
         simdi = zaman.now()
         it = {"hid": kid, "saat": simdi.strftime("%H:%M"), "durum": "gonderildi"}

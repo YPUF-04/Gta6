@@ -49,9 +49,23 @@ def aralikli_saatler(aralik_saat: float, gun: date, simdi: datetime | None = Non
     return [f"{d // 60:02d}:{d % 60:02d}" for d in sorted(set(secilen))]
 
 
+# hesap adında alt çizgi olanlar (HIKAYE_TR): klip adının sonundaki hesabı bulurken önce bunlara bakılır,
+# yoksa "..._HIKAYE_TR" yanlışlıkla Gearly "TR" hesabına ait sanılır
+ALT_CIZGILI_HESAPLAR = ("HIKAYE_TR", "HIKAYE_EN")
+
+
+def hid_hesap(hid: str) -> str:
+    """20261204_124603_hikaye_HIKAYE_TR -> HIKAYE_TR ;  20261119_184652_kaicenat_TR -> TR"""
+    for h in ALT_CIZGILI_HESAPLAR:
+        if hid.endswith("_" + h):
+            return h
+    return hid.rsplit("_", 1)[-1]
+
+
 def yayinci_adi(hid: str) -> str:
     """20261119_184652_kaicenat_TR -> kaicenat"""
-    return hid.split("_", 2)[-1].rsplit("_", 1)[0]
+    h = hid_hesap(hid)
+    return hid.split("_", 2)[-1][: -(len(h) + 1)] if hid.endswith("_" + h) else hid.split("_", 2)[-1].rsplit("_", 1)[0]
 
 
 def sirala_karisik(kl: list[Path]) -> list[Path]:

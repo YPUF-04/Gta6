@@ -411,14 +411,29 @@ class Threads:
 def gecici_adres(mp4: Path, sure: str = "24h") -> str:
     """Videoyu ücretsiz geçici dosya servisine (litterbox, 24 saat sonra kendiliğinden silinir) yükleyip doğrudan
     indirme adresini döndürür. Threads videoyu bir adresten çektiği için, Instagram/Facebook adresi işe yaramazsa."""
-    with open(mp4, "rb") as f:
-        r = httpx.post("https://litterbox.catbox.moe/resources/internals/api.php",
-                       data={"reqtype": "fileupload", "time": sure},
-                       files={"fileToUpload": (Path(mp4).name, f, "video/mp4")}, timeout=httpx.Timeout(600, connect=30))
-    adres = r.text.strip()
-    if r.status_code != 200 or not adres.startswith("http"):
-        raise PaylasimHatasi(f"geçici dosya servisi: {r.status_code} {adres[:80]}")
-    return adres
+    hatalar = []
+    try:
+        with open(mp4, "rb") as f:
+            r = httpx.post("https://litterbox.catbox.moe/resources/internals/api.php",
+                           data={"reqtype": "fileupload", "time": sure},
+                           files={"fileToUpload": (Path(mp4).name, f, "video/mp4")}, timeout=httpx.Timeout(600, connect=30))
+        adres = r.text.strip()
+        if r.status_code == 200 and adres.startswith("http"):
+            return adres
+        hatalar.append(f"litterbox {r.status_code}")
+    except httpx.HTTPError as e:
+        hatalar.append(f"litterbox {e!r}"[:80])
+    try:   # yedek: tmpfiles.org (60 dk tutar; Threads o sürede çeker)
+        with open(mp4, "rb") as f:
+            r = httpx.post("https://tmpfiles.org/api/v1/upload", files={"file": (Path(mp4).name, f, "video/mp4")},
+                           timeout=httpx.Timeout(600, connect=30))
+        u = ((r.json() or {}).get("data") or {}).get("url", "") if r.status_code == 200 else ""
+        if u.startswith("http"):
+            return u.replace("tmpfiles.org/", "tmpfiles.org/dl/", 1).replace("http://", "https://", 1)
+        hatalar.append(f"tmpfiles {r.status_code}")
+    except (httpx.HTTPError, ValueError) as e:
+        hatalar.append(f"tmpfiles {e!r}"[:80])
+    raise PaylasimHatasi("geçici dosya servisi: " + "; ".join(hatalar))
 
 
 # ============================ YOUTUBE ============================

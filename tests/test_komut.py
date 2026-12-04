@@ -831,3 +831,17 @@ def test_durum_bozulsa_da_kaybolmaz(tmp_path, monkeypatch):
     import json
     j = json.loads(u.durum_yolu.read_text(encoding="utf-8"))
     assert j["chat_id"] == "42" and j["ig_token"] == {"TR": "T"} and j["yeni"] == 1
+
+
+def test_hikaye_klibi_gearly_tr_ye_karismaz(tmp_path, monkeypatch):
+    import json
+    from klipci.plan import hid_hesap
+    assert hid_hesap("20261204_124603_hikaye_HIKAYE_TR") == "HIKAYE_TR"
+    assert hid_hesap("20261204_124603_kaicenat_TR") == "TR"
+    u = _app(tmp_path, monkeypatch)
+    k = u.klasor / "bekleyen" / "20261204_124603_hikaye_HIKAYE_TR"
+    k.mkdir(parents=True)
+    (k / "v.mp4").write_bytes(b"0")
+    (k / "bilgi.json").write_text(json.dumps({"puan": 9, "surum": "x", "sure": 60, "tur": "hikaye"}))
+    assert u._en_iyi_aday("TR") != k.name
+    assert u._en_iyi_aday("HIKAYE_TR") == k.name
