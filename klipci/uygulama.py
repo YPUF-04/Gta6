@@ -509,24 +509,26 @@ class Uygulama:
         # arena hesapları: ısınma sınırına göre günde 1-2-3 saat (yeni hesap çok paylaşınca kısıtlanabiliyor)
         for h in self._hesaplar(arena=True):
             if h.get("arena") == "hikaye" and h["ad"] not in out:
-                saatler = self.HIKAYE_SAATLER[h["dil"]][: max(1, min(3, int(self.cfg.get("hikaye_gunluk", 2))))]
+                saatler = self.HIKAYE_SAATLER[h["dil"]][: max(1, min(4, int(self.cfg.get("hikaye_gunluk", 4))))]
                 out[h["ad"]] = sorted((x, [self.KISA[k] for k in "ig fb th yt".split()]) for x in saatler)
                 continue
             if h.get("arena") and h["ad"] not in out:
                 n = self._arena_gunluk_adet(h["ad"])
                 # hesaba özel Google projesi (client_secret_ARENA4.json) varsa kendi kotası var: her saatte YouTube'a da
                 yt_hep = self._yt_istemci(h["ad"]).name != "client_secret.json"
+                liste = self.ARENA_SAATLER.get(h["dil"], self.ARENA_SAATLER["en"])
                 out[h["ad"]] = sorted((s, [self.KISA[k] for k in ("ig fb th yt" if yt_hep or s in self.ARENA_YT
                                                                    else "ig fb th").split()])
-                                      for s in self.ARENA_SAATLER[:n])
+                                      for s in liste[:n])
         return out
 
     # Arena saatleri, öncelik sırasıyla (Türkiye saati): 02:00 = ABD doğu akşam 18:00, 20:30 = ABD öğle / TR akşam,
     # 15:00 = ABD sabahı / Avrupa akşamı, 23:00, 05:00, 18:00. Günde en çok 6, aralarında en az 2,5 saat.
-    ARENA_SAATLER = ["02:00", "20:30", "15:00", "23:00", "05:00", "18:00"]
-    ARENA_YT = {"02:00", "20:30", "15:00"}
-    # hikaye: günde 1-2 bölüm (Türkiye saati). TR öğle + akşam, EN ABD öğle + akşam
-    HIKAYE_SAATLER = {"tr": ["20:00", "13:00", "17:30"], "en": ["02:30", "21:00", "23:30"]}   # YouTube'a günde 3 (Google'ın ücretsiz yükleme kotası sınırlı)
+    # Her gün AYNI saatlerde 4 paylaşım (Türkiye saati). Türkçe hesaplar Türkiye'nin en aktif saatlerinde,
+    # İngilizce hesaplar ABD'nin (doğu) öğle-akşam saatlerinde: 20:00=ABD 12:00, 23:00=15:00, 02:00=18:00, 05:00=21:00
+    ARENA_SAATLER = {"tr": ["12:30", "16:30", "19:30", "22:30"], "en": ["20:00", "23:00", "02:00", "05:00"]}
+    ARENA_YT = {"12:30", "16:30", "19:30", "22:30", "20:00", "23:00", "02:00", "05:00"}
+    HIKAYE_SAATLER = {"tr": ["13:00", "17:00", "20:00", "23:00"], "en": ["20:30", "23:30", "02:30", "05:30"]}
 
     def _arena_gunluk_adet(self, ad: str) -> int:
         """Yeni hesap ısınması: ilk 7 gün günde 3, sonra 'arena_gunluk' (varsayılan 6, en çok 6).
@@ -542,8 +544,8 @@ class Uygulama:
             gun = (bugun - tarih.fromisoformat(bas)).days
         except ValueError:
             gun = 99
-        tam = max(1, min(len(self.ARENA_SAATLER), int(self.cfg.get("arena_gunluk", 6))))
-        if not self.cfg.get("arena_isinma", True):
+        tam = max(1, min(4, int(self.cfg.get("arena_gunluk", 4))))      # her gün sabit 4 video
+        if not self.cfg.get("arena_isinma", False):
             return tam
         return min(tam, 3 if gun < 7 else tam)
 
