@@ -3454,6 +3454,9 @@ class Uygulama:
         if len(p) < 2:
             return self.BAGLA_YARDIM
         plat, hesap = p[0].lower(), p[1].upper()
+        # örnekteki "anahtar" kelimesi yanlışlıkla bırakıldıysa atla (asıl anahtar arkasında)
+        while len(p) > 3 and p[2].strip("<>`'\"").lower() in ("anahtar", "token", "key", "anahtarı", "kod"):
+            p.pop(2)
         if hesap not in {h["ad"] for h in self._hesaplar(hepsi=True)}:
             return f"Hesap adı TR, EN, ARENA1-ARENA5, HIKAYE_TR ya da HIKAYE_EN olmalı (yazdığın: {hesap})"
         if plat == "instagram":
