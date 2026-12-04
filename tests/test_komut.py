@@ -881,3 +881,27 @@ def test_ses_dene_paylasmadan_ses_gonderir(tmp_path, monkeypatch):
     monkeypatch.setattr(u.bot, "mesaj", m)
     asyncio.run(u._ses_dene("Merhaba."))
     assert giden == [(True, "🎙 NORMAL ses (eski)")] and "anahtar yok" in mesaj[0]
+
+
+def test_profiller_resim_banner_aciklama(tmp_path, monkeypatch):
+    u = _app(tmp_path, monkeypatch)
+    giden = []
+
+    async def foto(yol, ac=""):
+        giden.append(("foto", yol.name))
+
+    async def belge(yol, ac=""):
+        giden.append(("belge", yol.name))
+
+    async def html(x, butonlar=None):
+        giden.append(("yazi", x))
+    monkeypatch.setattr(u.bot, "foto_gonder", foto)
+    monkeypatch.setattr(u.bot, "belge_gonder", belge)
+    monkeypatch.setattr(u.bot, "html", html)
+    cevap = asyncio.run(u._komut("/profiller ARENA4"))
+    assert giden[0] == ("foto", "brawlverse_toplar_profil.png")
+    assert giden[1] == ("belge", "brawlverse_toplar_kapak.jpg")
+    assert "Silahlı toplar" in giden[2][1] and "brawlverse.toplar" in giden[2][1] and "Hepsi gönderildi" in cevap
+    giden.clear()
+    asyncio.run(u._komut("/profiller"))
+    assert len([g for g in giden if g[0] == "yazi"]) == 8 and len(giden) == 24

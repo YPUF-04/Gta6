@@ -1974,7 +1974,7 @@ class Uygulama:
         "/hesap — TR / EN hesaplarını aç-kapat\n\n"
         "⚙️ PROGRAM\n"
         "/guncelle — yeni sürüm varsa indirip kur\n"
-        "/profiller — hesapların profil resimlerini ve kapaklarını telefona gönder\n"
+        "/profiller — her hesabın profil resmi, banner ve açıklama yazıları (tek hesap: /profiller ARENA1)\n"
         "/duraklat — kliplemeyi durdur\n"
         "/devam — tekrar başlat\n"
         "/arena [ARENA1..ARENA5] [karakter karakter] — arena dövüş videosu yap\n"
@@ -2208,23 +2208,24 @@ class Uygulama:
             adlar = list({iz.kanal.gorunen or iz.kanal.ad for iz in self.izleyiciler.values()})
             adlar += [planmod.yayinci_adi(x.name) for x in (self.klasor / "bekleyen").glob("*")][:50]
             return self.trend.ozet(list(dict.fromkeys(adlar)))
-        if komut in ("/profiller", "/profil_resimleri"):   # hazır profil resimleri + kapaklar telefona gelsin
+        if komut in ("/profiller", "/profil_resimleri"):   # profil resmi + banner + açıklamalar telefona gelsin
+            from .profil_bilgi import HESAP_PROFIL, aciklama_html
             klasor = Path(__file__).resolve().parent.parent / "profil_resimleri"
-            adlar = {"brawlverse_balls": "ARENA1 · Brawlverse Balls", "brawlverse_toplar": "ARENA4 · Brawlverse Toplar",
-                     "brawlverse_heroes": "ARENA2 · Brawlverse Heroes",
-                     "brawlverse_kahramanlar": "ARENA5 · Brawlverse Kahramanlar",
-                     "sen_karar_ver": "HIKAYE_TR · Sen Karar Ver", "you_decide": "HIKAYE_EN · You Decide",
-                     "gearly_tr": "TR · Gearly TR", "gearly_en": "EN · Gearly EN"}
-            gonderilen = 0
-            for ad, baslik in adlar.items():
-                for tur, ack in (("profil", "profil resmi (Instagram, TikTok, YouTube, Facebook, Threads)"),
-                                 ("kapak", "kapak / banner (YouTube kanal kapağı, Facebook kapak fotoğrafı)")):
-                    yol = next(iter(klasor.glob(f"{ad}_{tur}.*")), None)
-                    if yol:
-                        await self.bot.foto_gonder(yol, f"{baslik} — {ack}")
-                        gonderilen += 1
-            return (f"🖼 {gonderilen} resim gönderildi. Telefonda resme dokun → kaydet, sonra hesabın profilinde "
-                    "'Profil resmini değiştir' → galeriden seç." if gonderilen else "Profil resimleri bulunamadı (/guncelle).")
+            secim = arg.strip().upper()
+            liste = [p_ for p_ in HESAP_PROFIL if not secim or p_["hesap"] == secim]
+            if not liste:
+                return "Hesap bulunamadı. Örnek: /profiller ARENA1  (hepsi için sadece /profiller)"
+            for p_ in liste:
+                pr = next(iter(klasor.glob(f"{p_['dosya']}_profil.*")), None)
+                kp = next(iter(klasor.glob(f"{p_['dosya']}_kapak.*")), None)
+                if pr:
+                    await self.bot.foto_gonder(pr, f"🖼 {p_['isim']} — PROFİL RESMİ (Instagram, TikTok, YouTube, Facebook)")
+                if kp:   # banner dosya olarak: Telegram fotoğrafı küçültür, YouTube en az 2048 px ister
+                    await self.bot.belge_gonder(kp, f"🏞 {p_['isim']} — BANNER / KAPAK (YouTube kanal kapağı, "
+                                                    "Facebook kapak fotoğrafı)")
+                await self.bot.html(aciklama_html(p_))
+            return ("✅ Hepsi gönderildi. Resme basılı tut → Kaydet. Yazılara dokununca kopyalanır, "
+                    "hesabın 'Profili düzenle' kısmına yapıştır.")
         if komut in ("/sesdene",):     # hikaye sesini dene: video yapmadan, paylaşmadan, sadece ses dosyası gelir
             g = asyncio.create_task(self._ses_dene(arg.strip()))
             self._arka.add(g)

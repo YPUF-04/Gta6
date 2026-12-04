@@ -111,6 +111,14 @@ class Bot:
             await self._api("sendPhoto", data={"chat_id": self.chat_id, "caption": aciklama[:1024]},
                             files={"photo": (Path(yol).name, f, "image/jpeg")})
 
+    async def belge_gonder(self, yol: Path, aciklama: str = "") -> None:
+        """Dosyayı sıkıştırmadan gönder (tam çözünürlük)."""
+        if not self.chat_id:
+            return
+        with open(yol, "rb") as f:
+            await self._api("sendDocument", data={"chat_id": self.chat_id, "caption": aciklama[:1024]},
+                            files={"document": (Path(yol).name, f, "application/octet-stream")})
+
     async def komut_menusu(self) -> None:
         """Telegram'da / yazınca çıkan komut listesi."""
         komutlar = [("info", "📋 Tüm komutların listesi"), ("durum", "Neler izleniyor, kaç klip çıktı"), ("sira", "Hazırlanan klipler, hangi aşamada"), ("kayit", "Her yayının kayıt durumu"), ("yayinlar", "Şu an açık yayınlar — dokun, seç"),
