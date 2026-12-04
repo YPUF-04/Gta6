@@ -97,6 +97,13 @@ class Bot:
             }, files={"video": (yol.name, f, "video/mp4")})
         return int((sonuc or {}).get("message_id", 0) or 0)
 
+    async def ses_gonder(self, yol: Path, aciklama: str = "") -> None:
+        if not self.chat_id:
+            return
+        with open(yol, "rb") as f:
+            await self._api("sendAudio", data={"chat_id": self.chat_id, "caption": aciklama[:1024]},
+                            files={"audio": (Path(yol).name, f, "audio/mpeg")})
+
     async def foto_gonder(self, yol: Path, aciklama: str = "") -> None:
         if not self.chat_id:
             return

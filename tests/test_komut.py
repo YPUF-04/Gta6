@@ -845,3 +845,23 @@ def test_hikaye_klibi_gearly_tr_ye_karismaz(tmp_path, monkeypatch):
     (k / "bilgi.json").write_text(json.dumps({"puan": 9, "surum": "x", "sure": 60, "tur": "hikaye"}))
     assert u._en_iyi_aday("TR") != k.name
     assert u._en_iyi_aday("HIKAYE_TR") == k.name
+
+
+def test_ses_dene_paylasmadan_ses_gonderir(tmp_path, monkeypatch):
+    import numpy as np
+    from klipci import hikaye
+    u = _app(tmp_path, monkeypatch)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(hikaye, "GEMINI_ANAHTAR_DOSYA", tmp_path / "yok.txt")
+    monkeypatch.setattr(hikaye, "seslendir", lambda *a, **k: (np.zeros(48000, np.float32), []))
+    giden, mesaj = [], []
+
+    async def ses(yol, ac=""):
+        giden.append((yol.exists(), ac))
+
+    async def m(x, **k):
+        mesaj.append(x)
+    monkeypatch.setattr(u.bot, "ses_gonder", ses)
+    monkeypatch.setattr(u.bot, "mesaj", m)
+    asyncio.run(u._ses_dene("Merhaba."))
+    assert giden == [(True, "🎙 NORMAL ses (eski)")] and "anahtar yok" in mesaj[0]

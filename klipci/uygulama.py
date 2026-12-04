@@ -634,6 +634,43 @@ class Uygulama:
         en = max(adaylar)
         return (en[1], f"{en[0]:.1f} — " + en[2]) if neden_dondur else en[1]
 
+    async def _ses_dene(self, metin: str = "") -> None:
+        """Gemini (anahtar varsa) ve normal ses ile aynı kısa metni okutup Telegram'a gönder."""
+        import tempfile
+        import numpy as np
+        from . import hikaye
+        metin = metin or ("Ertesi sabah kapısı çaldı... Karşısında siyah takım elbiseli bir adam duruyordu. "
+                          "Kerem'in kalbi deli gibi atıyordu. Bu adam kimdi?")
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            hikaye._GEMINI_DURUM.update(model=None, kapali=False)
+            sonuc = []
+            for ad, gemini in (("gemini", True), ("normal", False)):
+                if gemini and not hikaye.gemini_anahtari():
+                    sonuc.append("Gemini: anahtar yok (/sesanahtar)")
+                    continue
+                eski = hikaye.gemini_anahtari
+                try:
+                    if not gemini:
+                        hikaye.gemini_anahtari = lambda: ""
+                    x, _ = await asyncio.to_thread(hikaye.seslendir, metin, hikaye.SES["tr"], td, ad, "korku")
+                finally:
+                    hikaye.gemini_anahtari = eski
+                if gemini and hikaye._GEMINI_DURUM.get("kapali"):
+                    sonuc.append("Gemini: ÇALIŞMADI (anahtar / kota sorunu) — eski ses kullanılacak")
+                    continue
+                yol = td / f"{ad}.mp3"
+                raw = td / f"{ad}.raw"
+                raw.write_bytes(np.asarray(x, np.float32).tobytes())
+                subprocess.run([arac("ffmpeg"), "-y", "-v", "error", "-f", "f32le", "-ar", str(hikaye.SR), "-ac", "1",
+                                "-i", str(raw), "-b:a", "128k", str(yol)], creationflags=_PENCERESIZ, timeout=120)
+                try:
+                    await self.bot.ses_gonder(yol, "🎙 " + ("GEMİNİ sesi (yeni, duygulu)" if gemini else "NORMAL ses (eski)"))
+                    sonuc.append(("Gemini" if gemini else "Normal") + ": ✅ gönderildi")
+                except Exception as e:  # noqa: BLE001
+                    sonuc.append(f"{ad}: gönderilemedi {e!r}"[:120])
+        await self.bot.mesaj("Ses denemesi: " + " · ".join(sonuc) + "\nİkisini dinleyip karşılaştır.")
+
     def _bekleyen(self, hesap: str) -> list:
         """Bu hesaba ait bekleyen klip klasörleri (HIKAYE_TR'nin klipleri TR'ye karışmaz)."""
         return [k for k in (self.klasor / "bekleyen").glob(f"*_{hesap}") if planmod.hid_hesap(k.name) == hesap]
@@ -1941,6 +1978,7 @@ class Uygulama:
         "/hikaye [HIKAYE_TR|HIKAYE_EN] [dizi] [bölüm] — hikaye bölümü yap\n"
         "/bul <yayıncı|hesap|tarih> — Telegram'a gelmiş eski videoyu bulup en alta getir\n"
         "/temizle — bilgisayardaki eski videoları sil (son gün kalır)\n"
+        "/sesdene — hikaye sesini dene (Gemini ve normal ses, paylaşmadan)\n"
         "/resim <karakter> <link> — arena karakterine resim ekle\n"
         "/info — bu liste")
 
@@ -2167,6 +2205,11 @@ class Uygulama:
             adlar = list({iz.kanal.gorunen or iz.kanal.ad for iz in self.izleyiciler.values()})
             adlar += [planmod.yayinci_adi(x.name) for x in (self.klasor / "bekleyen").glob("*")][:50]
             return self.trend.ozet(list(dict.fromkeys(adlar)))
+        if komut in ("/sesdene",):     # hikaye sesini dene: video yapmadan, paylaşmadan, sadece ses dosyası gelir
+            g = asyncio.create_task(self._ses_dene(arg.strip()))
+            self._arka.add(g)
+            g.add_done_callback(self._arka.discard)
+            return "🎙 Deneme sesi hazırlanıyor (yarım dakika)... Hiçbir hesapta paylaşılmaz, sadece buraya gelir."
         if komut in ("/sesanahtar",):   # ücretsiz Gemini anahtarı: hikaye seslendirmesi duygulu, oyuncu gibi
             from .hikaye import GEMINI_ANAHTAR_DOSYA
             a = arg.strip().strip('"\'<>`')
