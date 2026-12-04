@@ -295,6 +295,60 @@ def _gemini_en_uzun(c: str) -> float:
     return kelime / 1.7 + cumle * 0.6 + 2.0
 
 
+# Gemini bazen metni değiştiriyor ("naber ahmet" -> "ah uh ahmet naber"). Program açılınca altyazı modeli buraya
+# bağlanır: gelen ses yazıya dökülüp metinle karşılaştırılır; tutmazsa tekrar istenir, yine tutmazsa normal ses okur.
+SES_YAZIYA = None          # (ses_16k_float32) -> str ; yoksa kontrol yapılmaz
+_DOLGU = {"ah", "aah", "ahh", "uh", "uhh", "um", "umm", "hmm", "hm", "eh", "ehh", "oh", "ooh", "ıı", "ııı", "ii",
+          "aa", "aaa", "ee", "eee", "mm", "mmm", "huh", "ha", "haha"}
+
+
+def _kelimeler(t: str) -> list[str]:
+    t = t.replace("İ", "i").replace("I", "ı").lower()
+    return re.findall(r"[0-9a-zçğıöşüâîû']+", t)
+
+
+def metin_uyumu(beklenen: str, duyulan: str) -> tuple[bool, str]:
+    """Okunan ses metne sadık mı? (araya 'ah/uh', eksik/fazla ya da yeri değişmiş kelime -> False)
+    Kelimeler yaklaşık eşleşir (Whisper Türkçede ek/harf kaçırabilir), sıra önemlidir (en uzun ortak sıra)."""
+    import difflib
+    b, d = _kelimeler(beklenen), _kelimeler(duyulan)
+    if not b:
+        return True, ""
+    dolgu = [w for w in d if w in _DOLGU and w not in b]
+    if dolgu:
+        return False, "araya ses ekledi: " + " ".join(dolgu[:3])
+
+    def ayni(x: str, y: str) -> bool:
+        return x == y or (min(len(x), len(y)) >= 3 and difflib.SequenceMatcher(None, x, y).ratio() >= 0.7)
+    # sıralı yaklaşık eşleşme (LCS)
+    L = [[0] * (len(d) + 1) for _ in range(len(b) + 1)]
+    for i in range(len(b) - 1, -1, -1):
+        for j in range(len(d) - 1, -1, -1):
+            L[i][j] = L[i + 1][j + 1] + 1 if ayni(b[i], d[j]) else max(L[i + 1][j], L[i][j + 1])
+    esles = L[0][0]
+    hata = (len(b) - esles) + (len(d) - esles)      # eksik + fazla/yeri değişmiş kelime
+    izin = max(1, round(len(b) * 0.15)) if len(b) >= 4 else 0
+    if hata > izin:
+        return False, f"metni değiştirdi: {' '.join(d[:12])}"
+    return True, ""
+
+
+def _gemini_dogru_mu(c: str, x: np.ndarray) -> tuple[bool, str]:
+    if SES_YAZIYA is None:
+        return True, ""
+    try:
+        a = np.asarray(x, np.float32)
+        k = max(1, SR // 16000)
+        ses16 = a[: len(a) // k * k].reshape(-1, k).mean(axis=1)     # 48 kHz -> 16 kHz
+        duyulan = SES_YAZIYA(ses16)
+    except Exception as e:  # noqa: BLE001
+        log.debug("Gemini sesi kontrol edilemedi: %r", e)
+        return True, ""
+    if not duyulan:
+        return True, ""
+    return metin_uyumu(c, duyulan)
+
+
 def _gemini_cumle(c: str, duygu: str, ses_ayar: dict | None) -> np.ndarray | None:
     """Metin (bir ya da birkaç cümle) -> 48 kHz float ses, olmazsa None. Aynı metin önbellekten gelir (kota harcamaz)."""
     import base64
@@ -370,6 +424,15 @@ def _gemini_cumle(c: str, duygu: str, ses_ayar: dict | None) -> np.ndarray | Non
                     log.info("Gemini sesi metne göre fazla uzun (%.1f sn), tekrar isteniyor", len(x) / SR)
                     D["hata"] = f"{m}: metne fazladan ses ekledi, tekrar denendi"
                     continue
+                dogru, neden = _gemini_dogru_mu(c, x)
+                if not dogru:
+                    log.info("Gemini metni aynen okumadı (%s), %s", neden,
+                             "tekrar isteniyor" if deneme < 2 else "bu sahne normal sesle okunacak")
+                    D["hata"] = f"{m}: {neden}"
+                    if deneme < 2:
+                        continue
+                    D["sadakatsiz"] = D.get("sadakatsiz", 0) + 1
+                    return None                    # sadece bu sahne normal ses; Gemini kapanmaz
                 D["model"], D["bicim"], D["hata"] = m, bicim, ""
                 try:
                     GEMINI_ONBELLEK.mkdir(exist_ok=True)

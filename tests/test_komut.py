@@ -905,3 +905,44 @@ def test_profiller_resim_banner_aciklama(tmp_path, monkeypatch):
     giden.clear()
     asyncio.run(u._komut("/profiller"))
     assert len([g for g in giden if g[0] == "yazi"]) == 8 and len(giden) == 24
+
+
+def test_gemini_metne_sadakat():
+    from klipci.hikaye import metin_uyumu
+    assert not metin_uyumu("naber ahmet", "ah uh ahmet naber")[0]
+    assert not metin_uyumu("naber ahmet", "ahmet naber")[0]
+    assert metin_uyumu("naber ahmet", "Naber Ahmet.")[0]
+    uzun = "Ertesi sabah kapısı çaldı... Karşısında siyah takım elbiseli bir adam duruyordu. Bu adam kimdi?"
+    assert metin_uyumu(uzun, "Ertesi sabah kapısı çaldı. Karşısında siyah takım elbiseli bir adam duruyordu. Bu adam kimdi?")[0]
+    assert not metin_uyumu(uzun, "Sabah ertesi kapı çaldı. Karşısında bir adam siyah takım duruyordu. Kimdi bu adam?")[0]
+
+
+def test_gemini_sadakatsizse_tekrar_ister_sonra_birakir(tmp_path, monkeypatch):
+    import base64
+    import numpy as np
+    from klipci import hikaye
+    monkeypatch.setattr(hikaye, "gemini_anahtari", lambda: "x" * 30)
+    monkeypatch.setattr(hikaye, "GEMINI_ONBELLEK", tmp_path)
+    hikaye._GEMINI_DURUM.update(model=None, bicim=None, kapali=False, hata="", biten={})
+    istek = []
+
+    class R:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            veri = (np.ones(24000 * 2, np.int16) * 1000).tobytes()
+            return {"candidates": [{"content": {"parts": [{"inlineData": {
+                "data": base64.b64encode(veri).decode(), "mimeType": "audio/L16;rate=24000"}}]}}]}
+
+    import httpx
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: (istek.append(1), R())[1])
+    monkeypatch.setattr(hikaye, "SES_YAZIYA", lambda s: "ah uh ahmet naber")
+    assert hikaye._gemini_cumle("naber ahmet", "normal", None) is None
+    assert len(istek) == 3                       # 2 kez tekrar istedi
+    assert not hikaye._GEMINI_DURUM["kapali"]     # Gemini kapanmadı, sadece bu sahne normal ses
+    istek.clear()
+    monkeypatch.setattr(hikaye, "SES_YAZIYA", lambda s: "Naber Ahmet")
+    assert hikaye._gemini_cumle("naber ahmet", "normal", None) is not None
+    assert len(istek) == 1
+    monkeypatch.setattr(hikaye, "SES_YAZIYA", None)

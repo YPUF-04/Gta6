@@ -109,6 +109,16 @@ class Yaziya:
         log.info("altyazı modeli hazır (işlemci ile)")
         return self._model
 
+    def duz_yaz(self, ses16) -> str:
+        """Kısa bir sesi (16 kHz float) ipucusuz düz yazıya dök: seslendirme metne sadık mı kontrolü için.
+        Model henüz hazır değilse beklemez, boş döner (kontrol atlanır)."""
+        if self._model is None:
+            return ""
+        with self._kilit:
+            segs, _info = self._model.transcribe(ses16, beam_size=3, condition_on_previous_text=False,
+                                                 vad_filter=False)
+            return " ".join(s.text for s in segs).strip()
+
     @property
     def hazir(self) -> bool:
         return self._model is not None

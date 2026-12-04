@@ -104,6 +104,9 @@ class Uygulama:
         self.yazar = Yazar(cfg.get("anthropic_api_key", ""), cfg.get("claude_model", "claude-opus-5-5"))
         a = cfg.get("altyazi") or {}
         self.yaziya = Yaziya(a.get("whisper_model", "small"), a.get("cihaz", "auto")) if a.get("acik", True) else None
+        if self.yaziya is not None:      # Gemini seslendirmesi metni aynen okudu mu? (altyazı modeliyle kontrol)
+            from . import hikaye as _hk
+            _hk.SES_YAZIYA = self.yaziya.duz_yaz
         eski = (cfg.get("kanallar") or {}).get("twitch_otomatik_kesif") or {}   # eski ayar dosyası uyumu
         ob = cfg.get("otomatik_bul") or {}
         self.oto_acik = bool(ob.get("acik", eski.get("acik", True)))
@@ -667,7 +670,7 @@ class Uygulama:
                           "Kerem'in kalbi deli gibi atıyordu. Bu adam kimdi?")
         with tempfile.TemporaryDirectory() as td:
             td = Path(td)
-            hikaye._GEMINI_DURUM.update(model=None, bicim=None, kapali=False, hata="")
+            hikaye._GEMINI_DURUM.update(model=None, bicim=None, kapali=False, hata="", dustu=False)
             sonuc = []
             for ad, gemini in (("gemini", True), ("normal", False)):
                 if gemini and not hikaye.gemini_anahtari():
@@ -680,7 +683,7 @@ class Uygulama:
                     x, _ = await asyncio.to_thread(hikaye.seslendir, metin, hikaye.SES["tr"], td, ad, "korku")
                 finally:
                     hikaye.gemini_anahtari = eski
-                if gemini and hikaye._GEMINI_DURUM.get("kapali"):
+                if gemini and (hikaye._GEMINI_DURUM.get("kapali") or hikaye._GEMINI_DURUM.get("dustu")):
                     sonuc.append("Gemini: ÇALIŞMADI — eski ses kullanılacak. Sebep: "
                                  + (hikaye._GEMINI_DURUM.get("hata") or "bilinmiyor"))
                     continue
