@@ -818,3 +818,16 @@ def test_top_guclenme_sayaci_ve_kanca():
         assert "HER VURUŞTA" in m
     finally:
         ac.DIL = "en"
+
+
+def test_durum_bozulsa_da_kaybolmaz(tmp_path, monkeypatch):
+    u = _app(tmp_path, monkeypatch)
+    d = u._durum_oku(); d["chat_id"] = "42"; d["ig_token"] = {"TR": "T"}; u._durum_yaz(d)
+    u.durum_yolu.write_text('{"chat_id": "4', encoding="utf-8")      # yarım yazılmış dosya
+    d2 = u._durum_oku()
+    assert d2.get("chat_id") == "42"                                   # son sağlam kopya
+    d2.pop("chat_id"); d2["yeni"] = 1
+    u._durum_yaz(d2)                                                   # önemli anahtar düşmez
+    import json
+    j = json.loads(u.durum_yolu.read_text(encoding="utf-8"))
+    assert j["chat_id"] == "42" and j["ig_token"] == {"TR": "T"} and j["yeni"] == 1

@@ -153,10 +153,38 @@ class Uygulama:
         self._kapali: dict[str, float] = {}   # yakın zamanda kapalı bulunan kanallar
 
     # ---------- durum ----------
+    # durum.json: bağlantı anahtarları, Telegram sohbeti, ayarlar. Aynı anda okunup yazılınca bozulmasın diye:
+    # yazma önce geçici dosyaya yapılıp tek hamlede değiştirilir; okuma bozuk görürse tekrar dener, yine olmazsa
+    # son sağlam kopyayı kullanır (asla "boş" sanıp üstüne yazmaz); önemli anahtarlar kaybolmaz; günlük yedek tutulur.
+    KORUNAN_DURUM = ("chat_id", "bot2_chat", "ig_token", "fb_token", "th_token", "imza", "hesap_kapali",
+                     "arena_baslangic", "hikaye_sira", "favori", "uretim_kapali")
+
     def _durum_oku(self) -> dict:
-        try:
-            return json.loads(self.durum_yolu.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+        import threading
+        if not hasattr(self, "_durum_kilit"):
+            self._durum_kilit = threading.RLock()
+        with self._durum_kilit:
+            for deneme in range(5):
+                try:
+                    d = json.loads(self.durum_yolu.read_text(encoding="utf-8"))
+                    if isinstance(d, dict):
+                        self._durum_son = dict(d)
+                        return d
+                except FileNotFoundError:
+                    break
+                except (OSError, ValueError):
+                    time.sleep(0.05 * (deneme + 1))
+            if getattr(self, "_durum_son", None) is not None:
+                return dict(self._durum_son)
+            yedek = self.durum_yolu.with_name(self.durum_yolu.name + ".yedek")
+            try:
+                d = json.loads(yedek.read_text(encoding="utf-8"))
+                if isinstance(d, dict):
+                    log.warning("durum.json okunamadı, yedekten yüklendi")
+                    self._durum_son = dict(d)
+                    return d
+            except (OSError, ValueError):
+                pass
             return {}
 
     def _bot2_kur(self, token: str) -> None:
@@ -318,7 +346,33 @@ class Uygulama:
                 "profil_yol": profil if (profil.exists() and ad) else None}
 
     def _durum_yaz(self, d: dict) -> None:
-        self.durum_yolu.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+        import os
+        import threading
+        if not hasattr(self, "_durum_kilit"):
+            self._durum_kilit = threading.RLock()
+        with self._durum_kilit:
+            son = getattr(self, "_durum_son", None) or {}
+            for k in self.KORUNAN_DURUM:          # önemli bir anahtar yanlışlıkla düşmesin
+                if k not in d and k in son:
+                    d[k] = son[k]
+            metin = json.dumps(d, ensure_ascii=False, indent=1)
+            gecici = self.durum_yolu.with_name(self.durum_yolu.name + ".tmp")
+            gecici.write_text(metin, encoding="utf-8")
+            for deneme in range(10):
+                try:
+                    os.replace(gecici, self.durum_yolu)      # tek hamlede: yarım dosya hiç görünmez
+                    break
+                except PermissionError:                     # Windows: o an başka biri okuyor
+                    time.sleep(0.05 * (deneme + 1))
+            else:
+                self.durum_yolu.write_text(metin, encoding="utf-8")
+            self._durum_son = dict(d)
+            try:   # günde bir yedek
+                yedek = self.durum_yolu.with_name(self.durum_yolu.name + ".yedek")
+                if (not yedek.exists() or time.time() - yedek.stat().st_mtime > 86400) and d.get("chat_id"):
+                    yedek.write_text(metin, encoding="utf-8")
+            except OSError:
+                pass
 
     def _adaylar_elle(self) -> list[kesif.Kanal]:
         return [k for k in (kesif.Kanal(p, a) for p in ("twitch", "kick") if self._platform_acik_mi(p)
