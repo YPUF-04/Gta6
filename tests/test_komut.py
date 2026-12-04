@@ -760,7 +760,7 @@ def test_gemini_sesi_ve_yedek(tmp_path, monkeypatch):
     monkeypatch.setattr(hikaye, "GEMINI_ONBELLEK", tmp_path / "onb")
     hikaye._GEMINI_DURUM.update(model=None, bicim=None, kapali=False, biten={})
     x = hikaye._gemini_cumle("Kapı çaldı.", "korku", None)
-    assert x is not None and 40000 < len(x) < 56000 and "scared" in istekler[-1][1]
+    assert x is not None and 40000 < len(x) < 56000 and "tension" in istekler[-1][1]
     assert hikaye._GEMINI_DURUM["model"] == "gemini-3.8-flash-lite-tts"
     assert '"speechMetadata"' in istekler[-1][1]                 # yeni istek biçimi
     n = len(istekler)

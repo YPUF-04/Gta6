@@ -94,10 +94,10 @@ YEDEK_SES = {"en-US": ["en-US-AndrewNeural", "en-US-GuyNeural", "en-US-BrianNeur
              "tr-TR": ["tr-TR-AhmetNeural", "tr-TR-EmelNeural"]}
 
 # Duyguya göre okuma: hız, ses perdesi, ses yüksekliği (korkuda hızlı ve gergin, üzgünken yavaş ve alçak...)
-DUYGU = {"normal": ("+6%", "+0Hz", "+0%"), "korku": ("+14%", "+8Hz", "-12%"), "heyecan": ("+18%", "+12Hz", "+10%"),
-         "uzgun": ("-14%", "-10Hz", "-10%"), "sinsi": ("-10%", "-8Hz", "-6%"), "ofke": ("+10%", "-4Hz", "+15%"),
-         "merak": ("-4%", "+5Hz", "-4%"), "sok": ("-6%", "+10Hz", "+6%"), "fisilti": ("-8%", "-2Hz", "-25%"),
-         "mutlu": ("+10%", "+8Hz", "+6%")}
+DUYGU = {"normal": ("+4%", "+0Hz", "+0%"), "korku": ("+7%", "+3Hz", "-5%"), "heyecan": ("+9%", "+5Hz", "+4%"),
+         "uzgun": ("-7%", "-4Hz", "-4%"), "sinsi": ("-5%", "-3Hz", "-3%"), "ofke": ("+5%", "-2Hz", "+6%"),
+         "merak": ("-2%", "+2Hz", "-2%"), "sok": ("-3%", "+4Hz", "+3%"), "fisilti": ("-4%", "-1Hz", "-10%"),
+         "mutlu": ("+5%", "+3Hz", "+3%")}   # hafif duygu: doğal okuma, abartı yok
 
 
 def _prozodi(duygu: str, ses_ayar: dict | None = None) -> tuple[str, str, str]:
@@ -144,10 +144,9 @@ async def _tts_kelimeli_tek(metin: str, ses: str, yol: Path, hiz: str = "+6%", p
 # ---------------- daha güzel seslendirme ----------------
 # Radyo/podcast işlemesi: gürültü altını kes, göğüs sesini ısıt, netliği aç, "s" seslerini yumuşat, dinamiği sıkıştır,
 # çok hafif oda yankısı (kuru, robotik olmasın)
-SES_ZINCIRI = ("highpass=f=75,equalizer=f=170:t=q:w=1.1:g=2.5,equalizer=f=3200:t=q:w=1.3:g=2.5,"
-               "equalizer=f=9000:t=q:w=1.5:g=1.5,deesser=i=0.35,"
-               "acompressor=threshold=-21dB:ratio=3:attack=6:release=140:makeup=3,"
-               "aecho=0.85:0.5:28|46:0.10|0.06")
+SES_ZINCIRI = ("highpass=f=75,equalizer=f=170:t=q:w=1.1:g=1.5,equalizer=f=3200:t=q:w=1.3:g=1.2,"
+               "deesser=i=0.3,acompressor=threshold=-20dB:ratio=2:attack=10:release=180:makeup=1.5,"
+               "aecho=0.9:0.4:28:0.05")   # hafif işlem: doğal ses, bastırma/parlatma az
 
 
 def ses_guzellestir(x: np.ndarray, sr: int = SR) -> np.ndarray:
@@ -218,12 +217,18 @@ GEMINI_ANAHTAR_DOSYA = Path("gemini_anahtar.txt")
 # kullanım zaten mümkün değil).
 GEMINI_MODELLER = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview",
                    "gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"]
-GEMINI_DUYGU = {"normal": "like a gripping storyteller narrating a short drama, natural and warm",
-                "korku": "in a scared, tense, trembling voice, breathing nervously",
-                "heyecan": "excitedly, with high energy", "uzgun": "in a sad, heavy, slow voice, almost crying",
-                "sinsi": "in a sly, quiet, sinister voice", "ofke": "angrily, raising the voice",
-                "merak": "with curiosity and suspense, slowly", "sok": "in shock, stunned and surprised",
-                "fisilti": "in a soft whisper", "mutlu": "warmly and happily, smiling"}
+# Duygu HAFİF olsun: doğal anlatıcı, abartı yok (izleyici "fazla bastırıyor" demesin)
+_DOGAL = ", keep it natural and understated, like a real person telling a story, never theatrical or over-acted"
+GEMINI_DUYGU = {"normal": "in a calm, natural, conversational storytelling voice" + _DOGAL,
+                "korku": "with a little tension in the voice" + _DOGAL,
+                "heyecan": "with a bit more energy than usual" + _DOGAL,
+                "uzgun": "slightly sad and a little slower" + _DOGAL,
+                "sinsi": "a little quieter, with a hint of mischief" + _DOGAL,
+                "ofke": "with mild irritation" + _DOGAL,
+                "merak": "with light curiosity" + _DOGAL,
+                "sok": "a little surprised" + _DOGAL,
+                "fisilti": "softly, a bit quieter" + _DOGAL,
+                "mutlu": "warmly, with a slight smile" + _DOGAL}
 GEMINI_ONBELLEK = Path("ses_onbellek")
 # model/bicim: çalışan model ve istek biçimi · kapali: bu zamana kadar deneme (0 = açık) · biten: {model: gün}
 # hata: son hatanın kısa açıklaması (/sesdene gösterir) · kullanildi/dustu: bölüm içinde ses karıştı mı
