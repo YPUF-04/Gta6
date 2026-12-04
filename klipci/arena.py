@@ -555,8 +555,8 @@ class Dovus:
             hs = sv.get("hasar", 5) * (s["r"] / (R0 * s["k"].get("boy", 1.0)) if sv.get("buyu") else 1.0)
             vurdu = self.hasar(1 - i, round(hs, 1), sv.get("ad", "temas"), i)
             s["yumruk_t"] = self.t
-            if vurdu >= 5 or sv.get("pow"):
-                self._fx("pow", p=(s["p"] + o["p"]) / 2, yazi=sv.get("pow", self.gorsel.choice(["POW!", "BAM!", "WHAM!"])))
+            if sv.get("pow"):   # sade: her sert vuruşta POW!/BAM! yazısı yok, sadece karaktere özel olanlar
+                self._fx("pow", p=(s["p"] + o["p"]) / 2, yazi=sv["pow"])
             if sv.get("buyu"):
                 s["r"] = min(R0 * 2.4, s["r"] + sv["buyu"])
             if sv.get("hizlan"):
