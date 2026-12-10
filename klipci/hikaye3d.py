@@ -164,6 +164,29 @@ def ciz(plan: dict, klasor: Path, komut: list[str] | None = None) -> bool:
     return True
 
 
+_LUT = None
+
+
+def renk_ayari(img):
+    """Sinema tadında renk: hafif S eğrisi (kontrast), daha canlı renk, gölgeler hafif soğuk, ışıklar sıcak."""
+    import cv2
+    import numpy as np
+    global _LUT
+    if _LUT is None:
+        x = np.arange(256, dtype=np.float32) / 255.0
+        s = x + 0.35 * (x - 0.5) * (1 - np.abs(2 * x - 1))      # S eğrisi
+        s = np.clip(s, 0, 1)
+        tablo = []
+        for kanal, sicak in ((0, -0.025), (1, 0.0), (2, 0.035)):      # B, G, R
+            t = np.clip(s + sicak * x - (sicak * 0.5) * (1 - x), 0, 1)
+            tablo.append((t * 255).astype(np.uint8))
+        _LUT = np.stack(tablo, 1).reshape(256, 1, 3)
+    img = cv2.LUT(img, _LUT)
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    hsv[:, :, 1] = cv2.convertScaleAbs(hsv[:, :, 1], alpha=1.18)
+    return cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+
+
 class Kareler:
     """Çizilmiş karelerden istenen zamandakini (W x H boyutunda) verir; atlanan kareler için en yakın öncekini."""
 
@@ -181,7 +204,7 @@ class Kareler:
             img = cv2.imread(str(self.klasor / f"{k:05d}.jpg"))
             if img.shape[1] != self.W:
                 img = cv2.resize(img, (self.W, self.H), interpolation=cv2.INTER_CUBIC)
-            self._son = (k, img)
+            self._son = (k, renk_ayari(img))
         return self._son[1].copy()
 
 

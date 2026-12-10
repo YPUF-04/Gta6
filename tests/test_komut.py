@@ -969,6 +969,6 @@ def test_hikaye3d_plan_ve_kareler(tmp_path, monkeypatch):
     for f in (0, 2):
         cv2.imwrite(str(tmp_path / f"{f:05d}.jpg"), np.full((640, 360, 3), f * 50, np.uint8))
     k = hikaye3d.Kareler(tmp_path, {"kareler": [0, 2]}, 1080, 1920)
-    assert k.al(1).shape == (1920, 1080, 3) and int(k.al(1).mean()) == 0 and int(k.al(3).mean()) in (99, 100, 101)
+    assert k.al(1).shape == (1920, 1080, 3) and k.al(1).mean() < 5 and 70 < k.al(3).mean() < 130
     monkeypatch.setitem(hikaye3d.AYAR, "etkin", False)
     assert hikaye3d.hazir_mi() is None

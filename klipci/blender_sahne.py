@@ -206,11 +206,11 @@ def _sil_me(r1, r2, h, seg):
     return _ME[k]
 
 
-def kure(ad, konum, r, renk, ebeveyn=None, olcek=(1, 1, 1), don=None, puruz=0.5, isik=0.0, seg=32, malz=None):
+def kure(ad, konum, r, renk, ebeveyn=None, olcek=(1, 1, 1), don=None, puruz=0.5, isik=0.0, seg=32, malz=None, doku=0.0):
     if isinstance(ebeveyn, tuple):      # ebeveynsiz çağrıda 5. değer ölçektir
         ebeveyn, olcek = None, ebeveyn
     ob = _nesne(ad, _kure_me(seg), konum, ebeveyn, don, (r * olcek[0], r * olcek[1], r * olcek[2]))
-    return _boya(ob, malz or mat(renk, puruz, isik=isik))
+    return _boya(ob, malz or mat(renk, puruz, isik=isik, doku=doku, olcek=40.0 if doku else 6.0))
 
 
 def kutu(ad, konum, boyut, renk, ebeveyn=None, don=None, pah=0.03, puruz=0.6, isik=0.0, metal=0.0, malz=None, doku=0.0):
@@ -218,7 +218,7 @@ def kutu(ad, konum, boyut, renk, ebeveyn=None, don=None, pah=0.03, puruz=0.6, is
     return _boya(ob, malz or mat(renk, puruz, metal, isik, doku))
 
 
-def silindir(ad, konum, r, h, renk, ebeveyn=None, don=None, r2=None, seg=24, puruz=0.55, isik=0.0, metal=0.0):
+def silindir(ad, konum, r, h, renk, ebeveyn=None, don=None, r2=None, seg=24, puruz=0.55, isik=0.0, metal=0.0, doku=0.0):
     me = _sil_me(r, r if r2 is None else r2, h, seg)
     ob = bpy.data.objects.new(ad, me)
     bpy.context.scene.collection.objects.link(ob)
@@ -227,7 +227,7 @@ def silindir(ad, konum, r, h, renk, ebeveyn=None, don=None, r2=None, seg=24, pur
         ob.rotation_euler = Euler(don)
     if ebeveyn is not None:
         ob.parent = ebeveyn
-    return _boya(ob, mat(renk, puruz, metal, isik))
+    return _boya(ob, mat(renk, puruz, metal, isik, doku, 40.0 if doku else 6.0))
 
 
 def yay(ad, noktalar, kalin, renk, ebeveyn=None):
@@ -304,14 +304,19 @@ def karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
     cerceveler = []
     # bacaklar + ayakkabılar
     for s in (-1, 1):
-        cerceveler.append(silindir(f"{ad}_bacak", (s * 0.12, 0, 0.24), 0.095, 0.44, pantolon, kok))
+        cerceveler.append(silindir(f"{ad}_bacak", (s * 0.12, 0, 0.24), 0.095, 0.44, pantolon, kok, puruz=0.8, doku=0.18))
         cerceveler.append(kure(f"{ad}_ayak", (s * 0.12, -0.06, 0.05), 0.11, (30, 28, 30), kok, (1, 1.45, 0.55)))
     # gövde (aşağı doğru genişleyen)
     alt = 0.62 if yaka == "palto" else 0.42
     boy = 0.98 - alt
-    g = silindir(f"{ad}_govde", (0, 0, alt + boy / 2), 0.31 * kalin, boy, govde, kok, r2=0.25 * kalin, seg=32)
+    g = silindir(f"{ad}_govde", (0, 0, alt + boy / 2), 0.31 * kalin, boy, govde, kok, r2=0.25 * kalin, seg=32,
+                 puruz=0.8, doku=0.18)
     cerceveler.append(g)
-    cerceveler.append(kure(f"{ad}_omuz", (0, 0, 0.96), 0.25 * kalin, govde, kok, (1.1, 0.95, 0.35)))
+    cerceveler.append(kure(f"{ad}_omuz", (0, 0, 0.96), 0.25 * kalin, govde, kok, (1.1, 0.95, 0.35), puruz=0.8, doku=0.18))
+    if yaka not in ("palto",):      # kemer + toka
+        silindir(f"{ad}_kemer", (0, 0, alt + 0.03), 0.312 * kalin, 0.06, (35, 28, 24), kok, seg=32, puruz=0.4)
+        kutu(f"{ad}_toka", (0, -0.31 * kalin, alt + 0.03), (0.07, 0.02, 0.05), (210, 180, 90), kok, pah=0.008,
+             puruz=0.3, metal=0.8)
     if yaka == "palto":
         cerceveler.append(silindir(f"{ad}_etek", (0, 0, 0.42), 0.34 * kalin, 0.42, govde, kok, r2=0.31 * kalin, seg=32))
         for zz in (0.85, 0.72, 0.59, 0.46):
@@ -342,7 +347,7 @@ def karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
         el = Vector((s * 0.4 * kalin, -0.06, 0.5))
         orta = (omuz + el) / 2
         yon = el - omuz
-        kol = silindir(f"{ad}_kol", orta, 0.075 * kalin, yon.length, govde, kok)
+        kol = silindir(f"{ad}_kol", orta, 0.075 * kalin, yon.length, govde, kok, puruz=0.8, doku=0.18)
         kol.rotation_euler = yon.to_track_quat("Z", "Y").to_euler()
         cerceveler.append(kol)
         cerceveler.append(kure(f"{ad}_el", el, 0.085, (250, 248, 244), kok))
@@ -350,6 +355,7 @@ def karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
     kafa = bos(f"{ad}_kafa", (0, 0, KAFA_Z), kok)
     ten = tuple(tarif.get("ten", [248, 244, 238]))
     cerceveler.append(kure(f"{ad}_bas", (0, 0, 0), KAFA_R, ten, kafa, (1, 1, 0.97), puruz=0.45, seg=48, isik=0.12))
+    kure(f"{ad}_burun", _yuz(0.0, -0.04, -0.02), 0.05, ten, kafa, (1.0, 0.8, 0.85), puruz=0.45, isik=0.12)
     kaslar, goz_r, egri, gen = IFADE.get(ifade, IFADE["normal"])
     gozler = []
     for s in (-1, 1):
@@ -385,7 +391,7 @@ def karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
     if tarif.get("biyik"):
         renk = (150, 150, 150) if tarif.get("sac") == "beyaz" else tuple(tarif.get("sac_renk", [45, 32, 25]))
         for s in (-1, 1):
-            kure(f"{ad}_biyik", _yuz(s * 0.07, -0.1, 0.0), 0.075, renk, kafa, (1.0, 0.45, 0.42),
+            kure(f"{ad}_biyik", _yuz(s * 0.075, -0.115, 0.01), 0.075, renk, kafa, (1.0, 0.45, 0.42),
                  don=(0, s * math.radians(14), 0))
     gz = tarif.get("gozluk")
     if gz:
@@ -435,6 +441,25 @@ def karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
 # ----------------------------------------------------------------------------------------------- mekânlar
 def _zemin(O, renk, boyut=(40, 40), puruz=0.8, doku=0.25):
     return kutu("zemin", O + Vector((0, 6, -0.05)), (boyut[0], boyut[1], 0.1), renk, puruz=puruz, pah=0, doku=doku)
+
+
+def _dokuntu(O, alan=(-7, 7, -1.5, 3.5), adet=70, tohum=3, cimen=True):
+    """Yerde taş, çakıl, çimen öbekleri: sahneyi 'yaşanmış' gösterir."""
+    import random
+    r = random.Random(tohum)
+    for _ in range(adet):
+        x, y = r.uniform(alan[0], alan[1]), r.uniform(alan[2], alan[3])
+        if abs(x) < 1.6 and -0.6 < y < 0.6:      # karakterlerin ayak dibi boş kalsın
+            continue
+        if cimen and r.random() < 0.45:
+            for k in range(3):
+                kure("cimen", O + Vector((x + r.uniform(-0.08, 0.08), y + r.uniform(-0.08, 0.08), 0.06)),
+                     r.uniform(0.04, 0.07), (90, 150, 60), olcek=(0.5, 0.5, 2.2), seg=8, puruz=0.9,
+                     don=(r.uniform(-0.4, 0.4), r.uniform(-0.4, 0.4), 0))
+        else:
+            g = r.randint(115, 175)
+            kure("tas", O + Vector((x, y, 0.02)), r.uniform(0.04, 0.13), (g, g - 5, g - 15),
+                 olcek=(1.0, r.uniform(0.7, 1.2), 0.55), seg=8, puruz=0.9, don=(0, 0, r.uniform(0, 3)))
 
 
 def _bulutlar(O):
@@ -542,6 +567,7 @@ def m_sokak(O):
     for i, (x, h_) in enumerate(((-18, 16), (-10, 20), (-3, 14), (5, 22), (12, 17), (19, 19))):
         kutu("uzak", O + Vector((x, 24, h_ / 2)), (6, 4, h_), (175 + i * 8, 190, 205), pah=0, puruz=1.0)
     _cop(O, -6.2, 1.2)
+    _dokuntu(O, (-8, 8, -0.6, 4.8), 60, 5, cimen=True)
     _yangin_muslugu(O, 3.9, 0.0)
     _tabela(O, -1.6, -0.4, (40, 90, 180))
     _bitki(O, 6.4, 2.6, 1.1)
@@ -686,7 +712,8 @@ def m_banka(O):
 
 
 def m_park(O):
-    _zemin(O, (110, 170, 85))
+    _zemin(O, (110, 170, 85), doku=0.35)
+    _dokuntu(O, (-8, 8, -2, 6), 140, 7, cimen=True)
     kutu("patika", O + Vector((0, -1, 0.01)), (3.0, 30, 0.02), (215, 195, 160), pah=0)
     for x, y, s in ((-4, 3, 1.3), (4.5, 4, 1.5), (-7, 6, 1.7), (8, 7, 1.6), (0.5, 9, 1.8), (-2, 6, 1.1)):
         _agac(O, x, y, s)
@@ -795,7 +822,8 @@ def _motor(sc, ornek):
             continue
     ee = sc.eevee
     for ozellik, deger in (("taa_render_samples", ornek), ("use_gtao", True), ("use_soft_shadows", True),
-                           ("shadow_ray_count", 2), ("use_shadows", True), ("gtao_distance", 0.6)):
+                           ("shadow_ray_count", 2), ("use_shadows", True), ("gtao_distance", 0.6),
+                           ("use_raytracing", True), ("fast_gi_distance", 2.0)):
         try:
             setattr(ee, ozellik, deger)
         except Exception:  # noqa: BLE001
@@ -901,7 +929,7 @@ def calistir(plan, cikti):
             cx = sum(c["x"] for c in ks) / len(ks) if ks else 0.0
             hedef = O + Vector((cx, 0, 1.15))
             uz = (4.7 if len(ks) > 1 else 4.0) - 0.5 * hareket
-            cam.location = hedef + Vector((0.3 + 0.25 * hareket, -uz, 0.45)) + el
+            cam.location = hedef + Vector((0.3 + 0.25 * hareket, -uz, 0.05)) + el
             cam_d.lens = 22
             cam_d.dof.aperture_fstop = 4.0
         else:
@@ -917,7 +945,7 @@ def calistir(plan, cikti):
                 cam_d.lens = 36
             else:
                 hedef = kafa_m + Vector((0, 0, -0.28))
-                cam.location = kafa_m + Vector((0.3, -2.6 + 0.25 * hareket, 0.08)) + el
+                cam.location = kafa_m + Vector((0.3, -2.6 + 0.25 * hareket, -0.22)) + el
                 cam_d.lens = 36
             cam_d.dof.aperture_fstop = 1.8
         _bak(cam, hedef)
