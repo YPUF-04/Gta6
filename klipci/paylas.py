@@ -283,6 +283,36 @@ def ig_istatistik(ig: "Instagram", medya_id: str) -> dict:
     return {}
 
 
+def _yorum(kim, metin, begeni=0, t="", kimlik="") -> dict:
+    return {"kim": str(kim or "?"), "metin": str(metin or "").strip(), "begeni": int(begeni or 0), "t": str(t or ""),
+            "id": str(kimlik or "")}
+
+
+def ig_yorumlar(ig: "Instagram", medya_id: str, adet: int = 50) -> list[dict]:
+    """Bir Reels'in yorumları: kim, ne yazdı, kaç beğeni."""
+    ig.hesap()
+    j = _json(ig.http.get(f"{ig.api}/{medya_id}/comments", params={
+        "fields": "id,text,username,like_count,timestamp", "limit": adet, "access_token": ig.token}))
+    return [_yorum(x.get("username"), x.get("text"), x.get("like_count"), x.get("timestamp"), x.get("id"))
+            for x in j.get("data") or []]
+
+
+def fb_yorumlar(fb: "Facebook", video_id: str, adet: int = 50) -> list[dict]:
+    if not getattr(fb, "_sayfa_bilgi", None):
+        fb._sayfa_bilgi = fb.sayfa()
+    j = _json(fb.http.get(f"{FB_API}/{video_id}/comments", params={
+        "fields": "id,message,from,like_count,created_time", "limit": adet, "order": "reverse_chronological",
+        "access_token": fb._sayfa_bilgi["token"]}))
+    return [_yorum((x.get("from") or {}).get("name", "biri"), x.get("message"), x.get("like_count"),
+                   x.get("created_time"), x.get("id")) for x in j.get("data") or []]
+
+
+def th_yorumlar(th: "Threads", medya_id: str, adet: int = 50) -> list[dict]:
+    j = _json(th.http.get(f"{TH_API}/{medya_id}/replies", params={
+        "fields": "id,text,username,timestamp", "limit": adet, "access_token": th.token}))
+    return [_yorum(x.get("username"), x.get("text"), 0, x.get("timestamp"), x.get("id")) for x in j.get("data") or []]
+
+
 def _metrik_degeri(m: dict) -> int:
     v = (m.get("total_value") or {}).get("value")
     if v is None and m.get("values"):
@@ -667,6 +697,18 @@ class YouTube:
                                 headers={"Authorization": f"Bearer {self._erisim()}"}))
         return [((x.get("snippet") or {}).get("topLevelComment") or {}).get("snippet", {}).get("textDisplay", "")
                 for x in j.get("items") or []]
+
+    def yorum_detay(self, video_id: str, adet: int = 50) -> list[dict]:
+        j = _json(self.http.get("https://www.googleapis.com/youtube/v3/commentThreads",
+                                params={"part": "snippet", "videoId": video_id, "maxResults": adet,
+                                        "textFormat": "plainText", "order": "time"},
+                                headers={"Authorization": f"Bearer {self._erisim()}"}))
+        out = []
+        for x in j.get("items") or []:
+            sn = ((x.get("snippet") or {}).get("topLevelComment") or {}).get("snippet", {})
+            out.append(_yorum(sn.get("authorDisplayName"), sn.get("textDisplay"), sn.get("likeCount"),
+                              sn.get("publishedAt"), x.get("id")))
+        return out
 
     def istatistik(self, video_id: str) -> dict:
         j = _json(self.http.get("https://www.googleapis.com/youtube/v3/videos",

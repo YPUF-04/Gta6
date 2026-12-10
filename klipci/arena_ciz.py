@@ -1376,13 +1376,45 @@ GOSTER_KAT = 10       # ekranda canlar ve hasarlar 10 katı gösterilir (1000 HP
 MAVI = (208, 143, 30)
 
 
+def _yuvarlak_maske(h: int, w: int, x0: int, y0: int, x1: int, y1: int, yc: int) -> np.ndarray:
+    """Yumuşak kenarlı yuvarlak köşeli dikdörtgen maskesi (0..1, float)."""
+    import cv2
+    k = 3
+    m = np.zeros((h * k, w * k), np.uint8)
+    X0, Y0, X1, Y1, R = x0 * k, y0 * k, x1 * k, y1 * k, yc * k
+    cv2.rectangle(m, (X0 + R, Y0), (X1 - R, Y1), 255, -1)
+    cv2.rectangle(m, (X0, Y0 + R), (X1, Y1 - R), 255, -1)
+    for cx, cy in ((X0 + R, Y0 + R), (X1 - R, Y0 + R), (X0 + R, Y1 - R), (X1 - R, Y1 - R)):
+        cv2.circle(m, (cx, cy), R, 255, -1)
+    return cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+
+
 @lru_cache(maxsize=2)
 def _parlak_zemin() -> np.ndarray:
+    """Sade, temiz zemin: koyu lacivertten maviye yumuşak geçiş, ortada yuvarlak köşeli parlak mavi arena,
+    ince beyaz kenar ve altında yumuşak gölge (eski kalın siyah çerçeve yerine)."""
     import cv2
-    img = np.zeros((H, W, 3), np.uint8)
-    img[:] = MAVI
-    cv2.rectangle(img, (AX0 - 9, AY0 - 9), (AX0 + AS + 9, AY0 + AS + 9), (12, 12, 12), 18)
-    return img
+    yy = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
+    ust, alt = np.array([92, 52, 22], np.float32), np.array([150, 92, 34], np.float32)
+    img = (ust + (alt - ust) * yy) * np.ones((1, W, 1), np.float32)
+    x0, y0, x1, y1, rc = AX0, AY0, AX0 + AS, AY0 + AS, 34
+    # yumuşak gölge
+    gol = _yuvarlak_maske(H, W, x0 - 6, y0 + 10, x1 + 6, y1 + 22, rc)
+    gol = cv2.GaussianBlur(gol, (0, 0), 18)[..., None]
+    img = img * (1 - 0.45 * gol)
+    # kenar (beyaza yakın) + arena içi
+    kenar = _yuvarlak_maske(H, W, x0 - 9, y0 - 9, x1 + 9, y1 + 9, rc + 9)[..., None]
+    img = img * (1 - kenar) + np.array([245, 238, 230], np.float32) * kenar
+    ic = _yuvarlak_maske(H, W, x0, y0, x1, y1, rc)[..., None]
+    yv, xv = np.mgrid[0:H, 0:W].astype(np.float32)
+    d = np.hypot((xv - (x0 + x1) / 2) / AS, (yv - (y0 + y1) / 2) / AS)
+    orta, dis = np.array([226, 160, 46], np.float32), np.array([196, 128, 28], np.float32)
+    zem = orta + (dis - orta) * np.clip(d / 0.7, 0, 1)[..., None]
+    # çok hafif nokta deseni (boş görünmesin, göz yormasın)
+    nokta = (((xv - x0) % 60 < 4) & ((yv - y0) % 60 < 4)).astype(np.float32)[..., None]
+    zem = zem + nokta * 14
+    img = img * (1 - ic) + zem * ic
+    return np.clip(img, 0, 255).astype(np.uint8)
 
 
 @lru_cache(maxsize=4)
@@ -3465,6 +3497,8 @@ RESIM_KLASORLERI = [Path("arena_resim"), Path(__file__).resolve().parent.parent 
 
 def _resim_yolu(k: dict, poz: str = "") -> Path | None:
     """Karakter resmi; poz verilirse önce '<id>_<poz>.png' (saldiri / hasar / ozel), yoksa düz resim."""
+    if not RESIM_KULLAN:
+        return None
     adlar = [k["id"], k["ad"].lower(), k["ad"].lower().replace(" ", ""), k["ad"].lower().replace(" ", "_"),
              k["ad"].lower().replace("-", "")]
     for kl in RESIM_KLASORLERI:
@@ -3519,6 +3553,9 @@ def _yonler(klasor: str) -> dict:
 def _resim_yonu(k: dict, yol: Path) -> str:
     """Resmin baktığı yön: 'sag', 'sol' ya da 'on' (karşıya). arena_resim/yonler.json'dan; yoksa 'on' (hiç çevrilmez)."""
     return _yonler(str(yol.parent)).get(k["id"], "on")
+
+
+RESIM_KULLAN = False    # False: kahramanlar kendi çizimimiz (yuvarlak top kafalar); fotoğraf/AI resimleri kullanılmaz
 
 
 def resim_var(k: dict) -> bool:

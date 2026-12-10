@@ -217,6 +217,8 @@ class Uygulama:
         if k in ("/istatistik", "/performans"):
             await asyncio.to_thread(self.performans.guncelle, self._istatistik_cek)
             return self.performans.rapor()
+        if k in ("/yorumlar", "/yorum"):
+            return await asyncio.to_thread(self._yorum_raporu, False)
         if k in ("/dun", "/dün"):
             return self._paylasim_ozeti(zaman.now().date() - timedelta(days=1), "Dün")
         if k in ("/tiktok", "/tt"):
@@ -225,7 +227,7 @@ class Uygulama:
             return await self._komut(metin)
         return ("📤 PAYLAŞIM KANALI\nBuraya paylaşılan videolar, TikTok hatırlatmaları ve her sabah 10:00'da özet gelir.\n"
                 "/bugun — bugün paylaşılanlar · /dun — dün · /izlenme — her hesap kaç izlenme aldı\n"
-                "/istatistik — en çok izlenenler ve öneri\n"
+                "/istatistik — en çok izlenenler ve öneri · /yorumlar — videolara gelen yorumlar\n"
                 "/plan — paylaşım saatleri · /stok")
 
     def _istatistik_cek(self, plat: str, kimlik: str, hesap: str) -> dict | None:
@@ -252,6 +254,91 @@ class Uygulama:
                 onbellek[anahtar] = (ist, time.time())
             return paylas.th_istatistik(ist, kimlik)
         return None
+
+    def _yorum_cek(self, plat: str, kimlik: str, hesap: str) -> list[dict]:
+        from . import paylas
+        h = next((x for x in self._hesaplar(hepsi=True) if x["ad"] == hesap), {})
+        onbellek = self.__dict__.setdefault("_ist_istemci", {})
+        ist, t = onbellek.get((plat, hesap), (None, 0.0))
+        taze = ist is None or time.time() - t > 3600
+        if plat == "instagram" and h.get("instagram_token"):
+            return paylas.ig_yorumlar(paylas.Instagram(h["instagram_token"], self.kok / "instagram" / f"{hesap}.json"),
+                                      kimlik)
+        if plat == "youtube":
+            yt = paylas.YouTube(self._yt_istemci(hesap), self.kok / "youtube" / f"{hesap}.json")
+            return yt.yorum_detay(kimlik) if yt.bagli_mi() else []
+        if plat == "facebook" and h.get("facebook_token"):
+            if taze:
+                ist = paylas.Facebook(h["facebook_token"])
+                onbellek[(plat, hesap)] = (ist, time.time())
+            return paylas.fb_yorumlar(ist, kimlik)
+        if plat == "threads" and h.get("threads_token"):
+            if taze:
+                ist = paylas.Threads(h["threads_token"], self.kok / "threads" / f"{hesap}.json")
+                onbellek[(plat, hesap)] = (ist, time.time())
+            return paylas.th_yorumlar(ist, kimlik)
+        return []
+
+    def _yorum_raporu(self, sadece_yeni: bool = True, gun: int = 3) -> str:
+        """Son günlerde paylaşılan videolara gelen yorumlar: hangi hesap, hangi video, kim ne yazdı, kaç beğeni.
+        sadece_yeni: daha önce bildirilenleri tekrar yazma (otomatik bildirim için). Yorum yoksa ''."""
+        from .profil_bilgi import HESAP_PROFIL
+        isimler = {p_["hesap"]: p_["isim"] for p_ in HESAP_PROFIL}
+        ikon = {"instagram": "📸", "facebook": "📘", "threads": "🧵", "youtube": "▶️"}
+        gorulen_yol = self.kok / "yorum_gorulen.json"
+        try:
+            gorulen = set(json.loads(gorulen_yol.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            gorulen = set()
+        kayit = self.performans._oku()
+        gruplar: dict = {}
+        izinsiz: set = set()
+        for hid, r in sorted(kayit.items(), key=lambda x: -x[1].get("t", 0)):
+            if time.time() - r.get("t", 0) > gun * 86400:
+                continue
+            hesap = r.get("hesap", "")
+            for plat, kimlik in (r.get("kimlik") or {}).items():
+                if not kimlik or plat not in ikon:
+                    continue
+                try:
+                    yorumlar = self._yorum_cek(plat, str(kimlik), hesap)
+                except Exception as e:  # noqa: BLE001
+                    m = str(e).lower()
+                    if any(x in m for x in ("permission", "(#10)", "(#200)", "scope", "not authorized", "403")):
+                        izinsiz.add(plat)
+                    log.debug("yorumlar alınamadı (%s %s): %r", plat, kimlik, e)
+                    continue
+                for y in yorumlar:
+                    anahtar = f"{plat}:{y['id'] or y['kim'] + y['metin'][:30]}"
+                    if not y["metin"] or (sadece_yeni and anahtar in gorulen):
+                        continue
+                    gorulen.add(anahtar)
+                    baslik = str(r.get("yayinci") or planmod.yayinci_adi(hid) or hid)
+                    gruplar.setdefault((hesap, baslik), []).append((plat, y))
+        try:
+            gorulen_yol.write_text(json.dumps(sorted(gorulen)[-5000:]), encoding="utf-8")
+        except OSError:
+            pass
+        if not gruplar:
+            if sadece_yeni:
+                return ""
+            ek = ("\n\n(" + ", ".join(sorted(izinsiz)) + " yorumları okunamadı: bağlantıda yorum okuma izni yok, "
+                  "/bagla ile yeniden bağlarken yorum iznini de ver)") if izinsiz else ""
+            return f"💬 Son {gun} günde videolara yorum gelmemiş." + ek
+        satir = ["💬 YENİ YORUMLAR" if sadece_yeni else f"💬 Son {gun} günün yorumları"]
+        toplam = 0
+        for (hesap, baslik), lst in gruplar.items():
+            lst.sort(key=lambda x: -x[1]["begeni"])
+            satir.append(f"\n🔹 {isimler.get(hesap, hesap)} — {baslik}")
+            for plat, y in lst[:8]:
+                beg = f"  ❤️ {y['begeni']}" if y["begeni"] else ""
+                satir.append(f"   {ikon[plat]} {y['kim']}: “{y['metin'][:160]}”{beg}")
+                toplam += 1
+            if len(lst) > 8:
+                satir.append(f"   … ve {len(lst) - 8} yorum daha")
+        if izinsiz:
+            satir.append("\n(" + ", ".join(sorted(izinsiz)) + " yorumları okunamadı: yorum okuma izni yok)")
+        return "\n".join(satir)
 
     def _hesap_izlenme(self, kaydet: bool = False) -> str:
         """Her hesap, her platform: dün (ya da son rapordan beri) kaç izlenme geldi."""
@@ -1966,6 +2053,7 @@ class Uygulama:
         "/plan — bugünün paylaşım saatleri\n"
         "/stok — hesaplarda kaç video hazır\n"
         "/izlenme — her hesap dün kaç izlenme aldı (Instagram, Facebook, Threads, YouTube)\n"
+        "/yorumlar — videolara gelen yorumlar: kim ne yazdı, kaç beğeni (yenileri 3 saatte bir kendisi de gelir)\n"
         "/istatistik — neyi sevdiğini ne kadar öğrendim\n\n"
         "🎮 YAYINCILAR\n"
         "/yayinlar — şu an açık yayınlar, dokunarak seç ⭐ / ⛔\n"
@@ -2178,6 +2266,8 @@ class Uygulama:
             return f"✅ Artık {n:g} saatte bir paylaşılacak (günde ~{self._gunluk()} video, hesap başına)."
         if komut in ("/bugun", "/bugün", "/paylasilanlar", "/paylaşılanlar"):
             return self._paylasim_ozeti(zaman.now().date(), "Bugün")
+        if komut in ("/yorumlar", "/yorum"):
+            return await asyncio.to_thread(self._yorum_raporu, False)
         if komut in ("/izlenme", "/izlenmeler"):
             await asyncio.to_thread(self.performans.guncelle, self._istatistik_cek)
             return self._hesap_izlenme()
@@ -2777,6 +2867,14 @@ class Uygulama:
                 if time.time() - self._son_tekrar > 20 * 60:
                     self._son_tekrar = time.time()
                     await self._tekrar_dene()
+                if self.cfg.get("yorum_bildir", True) and time.time() - getattr(self, "_son_yorum", 0) > 3 * 3600:
+                    self._son_yorum = time.time()
+                    try:
+                        yr = await asyncio.to_thread(self._yorum_raporu, True)
+                        if yr:
+                            await self._paylas_botu().mesaj(yr)
+                    except Exception as e:  # noqa: BLE001
+                        log.warning("yorum bildirimi olmadı: %r", e)
                 if time.time() - self._son_istatistik > 6 * 3600:
                     self._son_istatistik = time.time()
                     n = await asyncio.to_thread(self.performans.guncelle, self._istatistik_cek)
@@ -3066,8 +3164,10 @@ class Uygulama:
     def _arena_resimleri_hazirla(self) -> None:
         """Resmi görselleri indir (hızlı); ünlü serisinde resmi olmayanları yapay zekâyla üretmeyi ayrı bir iş parçacığında
         başlat (yavaş; videoları bekletmez)."""
-        from . import arena_resim_ekle
+        from . import arena_resim_ekle, arena_ciz
         import threading
+        if not arena_ciz.RESIM_KULLAN:      # kahramanlar kendi çizimimiz (top kafalar): resim indirme/üretme yok
+            return
         try:
             n = arena_resim_ekle.resmi_indir()
             if n:

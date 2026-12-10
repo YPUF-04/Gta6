@@ -430,3 +430,21 @@ def test_instagram_story_ve_yayin_tekrari(tmp_path):
     assert ig.story(mp4) == "S1"
     assert len(yayin) == 2
     assert any("STORIES" in g for m, p, g in istekler if p.endswith("/123/media"))
+
+
+def test_yorum_okuma(tmp_path):
+    def isle(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/me"):
+            return httpx.Response(200, json={"user_id": "123", "username": "x"})
+        if req.url.path.endswith("/M1/comments"):
+            return httpx.Response(200, json={"data": [{"id": "c1", "text": "venom kazanırdı", "username": "ali",
+                                                       "like_count": 4}]})
+        if req.url.path.endswith("/T1/replies"):
+            return httpx.Response(200, json={"data": [{"id": "r1", "text": "goku vs naruto yap", "username": "ayse"}]})
+        return httpx.Response(404, json={"error": {"message": "yok"}})
+    c = httpx.Client(transport=httpx.MockTransport(isle))
+    ig = paylas.Instagram("TOK", tmp_path / "ig.json", c, bekle=0)
+    y = paylas.ig_yorumlar(ig, "M1")
+    assert y[0]["kim"] == "ali" and y[0]["begeni"] == 4 and "venom" in y[0]["metin"]
+    th = paylas.Threads("TOK", tmp_path / "th.json", c, bekle=0)
+    assert paylas.th_yorumlar(th, "T1")[0]["kim"] == "ayse"
