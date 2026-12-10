@@ -36,8 +36,54 @@ def _lin(c):
 _MAT = {}
 
 
+_TOON = [False]      # karakter kurulurken True: düz, çizgi film gölgelemesi
+
+
+def _toon_mat(renk, isik=0.0):
+    """Çizgi film gölgelemesi: ışık iki-üç kademe (aydınlık / gölge), üstüne hafif parlaklık."""
+    m = bpy.data.materials.new("toon")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    dif = nt.nodes.new("ShaderNodeBsdfDiffuse")
+    dif.inputs["Color"].default_value = (1, 1, 1, 1)
+    s2r = nt.nodes.new("ShaderNodeShaderToRGB")
+    rmp = nt.nodes.new("ShaderNodeValToRGB")
+    rmp.color_ramp.interpolation = "CONSTANT"
+    e = rmp.color_ramp.elements
+    e[0].position, e[0].color = 0.0, (0.52, 0.5, 0.58, 1)
+    e[1].position, e[1].color = 0.5, (0.8, 0.79, 0.84, 1)
+    e3 = e.new(1.6)
+    e3.color = (1.0, 1.0, 1.0, 1)
+    e3.position = 0.95
+    mx = nt.nodes.new("ShaderNodeMix")
+    mx.data_type = "RGBA"
+    mx.blend_type = "MULTIPLY"
+    mx.inputs[0].default_value = 1.0
+    renkli = [i for i in mx.inputs if i.type == "RGBA"]
+    renkli[0].default_value = _lin(renk)
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Strength"].default_value = 1.2 + isik
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(dif.outputs[0], s2r.inputs[0])
+    nt.links.new(s2r.outputs["Color"], rmp.inputs[0])
+    nt.links.new(rmp.outputs[0], renkli[1])
+    nt.links.new([o for o in mx.outputs if o.type == "RGBA"][0], em.inputs["Color"])
+    nt.links.new(em.outputs[0], out.inputs[0])
+    return m
+
+
 def mat(renk, puruz=0.55, metal=0.0, isik=0.0, doku=0.0, olcek=6.0):
     """doku > 0: yüzeyde hafif renk dalgalanması (asfalt, duvar, tahta gibi dursun diye)."""
+    if _TOON[0] and not metal:
+        anahtar = ("toon", tuple(int(x) for x in renk), isik)
+        if anahtar not in _MAT:
+            try:
+                _MAT[anahtar] = _toon_mat(renk, isik if isik >= 1 else 0.0)
+            except Exception:  # noqa: BLE001
+                _TOON[0] = False
+                return mat(renk, puruz, metal, isik, doku, olcek)
+        return _MAT[anahtar]
     anahtar = (tuple(int(x) for x in renk), round(puruz, 2), metal, isik, doku, olcek)
     if anahtar in _MAT:
         return _MAT[anahtar]
@@ -173,6 +219,51 @@ def kabuk(ad, tur, renk, ebeveyn, r, olcek=(1, 1, 1), kalin=0.03):
     return ob
 
 
+def _yarimdisk_me():
+    """Üstü düz, altı yuvarlak 'D' ağız şekli (XZ düzleminde, -Y'ye bakar)."""
+    if ("d",) not in _ME:
+        me = bpy.data.meshes.new("dagiz")
+        bm = bmesh.new()
+        bmesh.ops.create_circle(bm, cap_ends=True, segments=32, radius=1.0)
+        for v in bm.verts:
+            v.co.y, v.co.z = 0.0, v.co.y
+        geo = list(bm.verts) + list(bm.edges) + list(bm.faces)
+        bmesh.ops.bisect_plane(bm, geom=geo, plane_co=(0, 0, 0), plane_no=(0, 0, 1), clear_outer=True)
+        bm.to_mesh(me)
+        bm.free()
+        _ME[("d",)] = me
+    return _ME[("d",)]
+
+
+def _yarimkure_me():
+    if ("yk",) not in _ME:
+        me = bpy.data.meshes.new("yarimkure")
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=12, radius=1.0)
+        geo = list(bm.verts) + list(bm.edges) + list(bm.faces)
+        bmesh.ops.bisect_plane(bm, geom=geo, plane_co=(0, 0, 0), plane_no=(0, 0, 1), clear_outer=True)
+        bm.to_mesh(me)
+        bm.free()
+        for p_ in me.polygons:
+            p_.use_smooth = True
+        me["yum"] = 1
+        _ME[("yk",)] = me
+    return _ME[("yk",)]
+
+
+def d_agiz(ad, kafa, konum, gen, derin):
+    """Kocaman açık gülen ağız: koyu kırmızı iç + pembe dil; konum kafa yüzeyinde."""
+    n = Vector(konum).normalized()
+    ob = _nesne(ad, _yarimdisk_me(), konum, kafa, None, (gen, 1.0, derin), yumusak=False)
+    ob.rotation_euler = n.to_track_quat("-Y", "Z").to_euler()
+    _boya(ob, mat((95, 18, 30), 0.5))
+    dil = _nesne(ad + "_dil", _yarimdisk_me(), (0, -0.002, -0.55), ob, None, (0.6, 1.0, 0.42), yumusak=False)
+    dil.rotation_euler = Euler((math.pi, 0, 0))
+    _boya(dil, mat((225, 95, 105), 0.5))
+    cerceve(ob, 0.012)
+    return ob
+
+
 def _kutu_me(x, y, z, pah):
     k = ("b", round(x, 3), round(y, 3), round(z, 3), round(pah, 3))
     if k not in _ME:
@@ -293,9 +384,28 @@ def _yuz(x, z, ileri=0.0):
 
 
 def karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
-    kok = bos(ad, konum, ebeveyn_sahne)
-    kok.rotation_euler = Euler((0, 0, don_z))
-    kok.scale = (olcek, olcek, olcek)
+    """Tarzlar (tarif["stil"]): kafa (beyaz yuvarlak kafa), sevimli (ten rengi kafa, kocaman renkli gözler),
+    cubuk (siyah top kafa, çubuk gövde), blok (köşeli oyuncak karakter)."""
+    _TOON[0] = tarif.get("golge", "toon") == "toon"
+    try:
+        return _karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek, don_z)
+    finally:
+        _TOON[0] = False
+
+
+def _karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
+    stil = tarif.get("stil", "kafa")
+    if stil == "blok":
+        return karakter_blok(ad, tarif, ifade, konum, ebeveyn_sahne, olcek, don_z)
+    if stil == "cubuk":
+        return karakter_cubuk(ad, tarif, ifade, konum, ebeveyn_sahne, olcek, don_z)
+    kok_ana = bos(ad, konum, ebeveyn_sahne)
+    kok_ana.rotation_euler = Euler((0, 0, don_z))
+    kok_ana.scale = (olcek, olcek, olcek)
+    uz = 1.0 if tarif.get("boy") == "kisa" else 1.45     # uzun, ince gövde (kafanın altında boylu poslu)
+    kok = bos(f"{ad}_govdekok", (0, 0, 0), kok_ana)
+    kok.scale = (0.84 if uz > 1 else 1.0, 0.84 if uz > 1 else 1.0, uz)
+    kz = 0.98 * uz + 0.44
     govde = tuple(tarif.get("govde", [40, 40, 48]))
     koyu = tuple(int(c * 0.62) for c in govde)
     yaka = tarif.get("yaka", "takim")
@@ -339,6 +449,16 @@ def karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
         kutu(f"{ad}_cep", (0, -0.3 * kalin, 0.56), (0.26, 0.03, 0.12), koyu, kok, (math.radians(-6), 0, 0), 0.02)
     else:
         kure(f"{ad}_yaka", (0, -0.2, 0.96), 0.08, (245, 245, 245), kok, (1.4, 0.6, 0.5))
+    if tarif.get("atki"):           # boyuna dolanan, önden sarkan atkı
+        at = tuple(tarif["atki"])
+        cerceveler.append(silindir(f"{ad}_atki", (0, 0, 0.99), 0.27 * kalin, 0.12, at, kok, r2=0.24 * kalin, seg=32,
+                                   puruz=0.9, doku=0.2))
+        u = kutu(f"{ad}_atkiuc", (0.12, -0.27 * kalin, 0.7), (0.13, 0.04, 0.5), at, kok,
+                 (math.radians(-10), 0, math.radians(-6)), pah=0.03, doku=0.2)
+        cerceveler.append(u)
+        for i in range(3):
+            kutu(f"{ad}_atkicizgi", (0.12, -0.3 * kalin, 0.85 - i * 0.14), (0.135, 0.01, 0.03),
+                 tuple(int(c * 0.7) for c in at), kok, (math.radians(-10), 0, math.radians(-6)), pah=0)
     if tarif.get("onluk"):
         kutu(f"{ad}_onluk", (0, -0.29, 0.62), (0.34, 0.02, 0.42), tuple(tarif["onluk"]), kok, (math.radians(-7), 0, 0), 0.02)
     # kollar (omuzdan aşağı, hafif açık) + beyaz eller
@@ -352,40 +472,75 @@ def karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
         cerceveler.append(kol)
         cerceveler.append(kure(f"{ad}_el", el, 0.085, (250, 248, 244), kok))
     # kafa
-    kafa = bos(f"{ad}_kafa", (0, 0, KAFA_Z), kok)
-    ten = tuple(tarif.get("ten", [248, 244, 238]))
-    cerceveler.append(kure(f"{ad}_bas", (0, 0, 0), KAFA_R, ten, kafa, (1, 1, 0.97), puruz=0.45, seg=48, isik=0.12))
+    kafa = bos(f"{ad}_kafa", (0, 0, kz), kok_ana)
+    sevimli = stil == "sevimli"
+    ten = tuple(tarif.get("ten", [240, 198, 165] if sevimli else [248, 244, 238]))
+    cerceveler.append(kure(f"{ad}_bas", (0, 0, 0), KAFA_R, ten, kafa, (1, 1, 0.97), puruz=0.45, seg=48,
+                           isik=0.05 if sevimli else 0.12))
     kaslar, goz_r, egri, gen = IFADE.get(ifade, IFADE["normal"])
     gozler = []
+    if sevimli:       # yanaklar + küçük burun
+        kure(f"{ad}_burun", _yuz(0.0, -0.05, -0.015), 0.045, tuple(int(c * 0.93) for c in ten), kafa, (1.0, 0.8, 0.8))
+        for s in (-1, 1):
+            kure(f"{ad}_yanak", _yuz(s * 0.25, -0.1, -0.03), 0.07, (240, 140, 130), kafa, (1.0, 0.3, 0.6), puruz=0.7)
     for s in (-1, 1):
-        gx = s * 0.16
+        gx = s * (0.18 if sevimli else 0.16)
         dusun = 0.04 if ifade == "dusunceli" else 0.0
-        gz = kure(f"{ad}_goz", _yuz(gx + dusun, 0.06, -0.035), 0.055, (12, 12, 14), kafa,
-                  (1.0, 0.55, 1.3 * goz_r), puruz=0.15)
-        gozler.append(gz)
-        kure(f"{ad}_parilti", (0.3, -0.8, 0.3), 0.17, (255, 255, 255), gz, isik=2.0, seg=12)
+        if sevimli:       # beyaz göz + renkli iris + bebek + parıltı
+            gz = kure(f"{ad}_goz", _yuz(gx + dusun, 0.05, -0.05), 0.11, (252, 252, 250), kafa,
+                      (1.0, 0.5, 1.15 * goz_r), puruz=0.2)
+            gozler.append((gz, gz.scale.z))
+            iris = kure(f"{ad}_iris", (0.05 * s * 0 + (0.08 if dusun else 0), -0.72, 0), 0.62,
+                        tuple(tarif.get("goz_renk", [70, 130, 90])), gz, (1.0, 0.5, 1.0), puruz=0.2)
+            kure(f"{ad}_bebek", (0, -0.4, 0), 0.55, (10, 10, 12), iris, (1.0, 0.5, 1.0), puruz=0.1)
+            kure(f"{ad}_parilti", (0.35, -0.9, 0.35), 0.28, (255, 255, 255), iris, isik=2.0, seg=12)
+            cerceve(gz, 0.01)
+        elif ifade == "mutlu":       # mutlu: kapalı, yukarı kıvrık gözler  ^ ^
+            yay(f"{ad}_goz", [_yuz(gx + dx, 0.04 + 0.05 * (1 - (dx / 0.075) ** 2), 0.01)
+                              for dx in (-0.075, -0.05, -0.025, 0, 0.025, 0.05, 0.075)], 0.02, (15, 15, 18), kafa)
+        else:
+            if ifade not in ("saskin", "korku"):   # yarı kapalı göz: üstü düz kapak çizgisi, altı yarım daire
+                pz = _yuz(gx + dusun, 0.075, -0.02)
+                gz = _nesne(f"{ad}_goz", _yarimkure_me(), pz, kafa, None, (0.075, 0.04, 0.06 * goz_r))
+                gz.rotation_euler = (Vector(pz).normalized().to_track_quat("-Y", "Z").to_euler())
+                _boya(gz, mat((12, 12, 14), 0.2))
+                gozler.append((gz, gz.scale.z))
+                yay(f"{ad}_kapakcizgi", [_yuz(gx + dusun + dx, 0.078 + 0.008 * (1 - (dx / 0.095) ** 2), 0.014)
+                                         for dx in (-0.095, -0.05, 0, 0.05, 0.095)], 0.019, (15, 15, 18), kafa)
+            else:
+                gz = kure(f"{ad}_goz", _yuz(gx + dusun, 0.05, -0.03), 0.07, (12, 12, 14), kafa,
+                          (1.0, 0.5, 1.15 * goz_r), puruz=0.15)
+                gozler.append((gz, gz.scale.z))
+                kure(f"{ad}_parilti", (0.3, -0.8, 0.3), 0.17, (255, 255, 255), gz, isik=2.0, seg=12)
         # kaş: iç uç / dış uç yüksekliği ifadeye göre
         ic, dis = kaslar
         if ifade == "dusunceli" and s > 0:
             ic, dis = 0.09, 0.07
+        if not sevimli and ifade in ("normal", "mutlu", "sinsi") and not tarif.get("kas_hep"):
+            continue
         p1 = _yuz(s * 0.07, 0.23 + ic, 0.012)
         p2 = _yuz(s * 0.24, 0.23 + dis, 0.012)
         yay(f"{ad}_kas", [p1, p2], 0.024 * (1.25 if tarif.get("kalin_kas") or tarif.get("biyik") else 1.0),
             tuple(tarif.get("kas_renk", [25, 22, 22])), kafa)
     # ağız (kapalı hâli ifadeye göre; açık hâli ayrı nesne, konuşurken büyür)
     kapali = None
-    if egri is None:     # şaşkın: küçük yuvarlak ağız
-        kapali = kure(f"{ad}_agiz", _yuz(0.0, -0.2, -0.02), 0.05, (60, 20, 25), kafa, (1.0, 0.5, 1.25), puruz=0.4)
+    if not sevimli and ifade in ("normal", "mutlu", "sinsi", "saskin", "korku", "kizgin"):
+        olc = {"normal": (0.12, 0.1), "mutlu": (0.15, 0.13), "sinsi": (0.11, 0.08), "saskin": (0.08, 0.12),
+               "korku": (0.1, 0.11), "kizgin": (0.13, 0.11)}[ifade]
+        kapali = d_agiz(f"{ad}_agiz", kafa, _yuz(0.0, -0.16, 0.004), olc[0], olc[1])
+        acik = d_agiz(f"{ad}_agizacik", kafa, _yuz(0.0, -0.16, 0.006), olc[0], olc[1] * 1.45)
     else:
-        n = []
-        for i in range(9):
-            u = i / 8 * 2 - 1
-            x = u * gen
-            zz = -0.19 - egri * 0.045 * (1 - u * u) + (0.012 * u if ifade == "sinsi" else 0)
-            n.append(_yuz(x, zz, 0.008))
-        kapali = yay(f"{ad}_agiz", n, 0.017, (40, 18, 22), kafa)
-    acik = kure(f"{ad}_agizacik", _yuz(0.0, -0.21, -0.03), 0.075, (70, 18, 26), kafa, (1.0, 0.5, 0.85), puruz=0.4)
-    dil = kure(f"{ad}_dil", (0, -0.35, -0.35), 1.0, (220, 90, 100), acik, (0.6, 0.6, 0.5))
+        if egri is None:
+            kapali = kure(f"{ad}_agiz", _yuz(0.0, -0.2, -0.02), 0.05, (60, 20, 25), kafa, (1.0, 0.5, 1.25), puruz=0.4)
+        else:
+            n = []
+            for i in range(9):
+                u = i / 8 * 2 - 1
+                zz = -0.19 - egri * 0.045 * (1 - u * u) + (0.012 * u if ifade == "sinsi" else 0)
+                n.append(_yuz(u * gen, zz, 0.008))
+            kapali = yay(f"{ad}_agiz", n, 0.017, (40, 18, 22), kafa)
+        acik = d_agiz(f"{ad}_agizacik", kafa, _yuz(0.0, -0.17, 0.006), 0.1, 0.12)
+    acik_olcek = tuple(acik.scale)
     acik.scale = (0.0, 0.0, 0.0)
     if tarif.get("biyik"):
         renk = (150, 150, 150) if tarif.get("sac") == "beyaz" else tuple(tarif.get("sac_renk", [45, 32, 25]))
@@ -429,12 +584,141 @@ def karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
         elif sp == "kep":
             cerceveler.append(kure(f"{ad}_kep", (0, 0.02, 0.22), KAFA_R * 1.02, sr, kafa, (1.0, 1.0, 0.6)))
             kutu(f"{ad}_kepsiper", (0, -0.5, 0.25), (0.42, 0.3, 0.03), sr, kafa, (math.radians(-8), 0, 0), 0.02)
+        elif sp == "pilot":        # deri pilot başlığı + kulaklık + alında pilot gözlüğü
+            deri = tuple(tarif.get("sapka_renk", [120, 75, 40]))
+            cerceveler.append(kabuk(f"{ad}_pilot", "sac", deri, kafa, KAFA_R * 1.07, (1.0, 1.0, 1.0), 0.05))
+            for s_ in (-1, 1):
+                cerceveler.append(kure(f"{ad}_kulak", (s_ * 0.5, 0.02, -0.02), 0.13, deri, kafa, (0.45, 1.0, 1.2)))
+            yay(f"{ad}_gbant", [_yuz(-0.48 + i * 0.12, 0.3 + 0.03 * math.sin(i * 0.4), 0.06) for i in range(9)],
+                0.022, (60, 45, 35), kafa)
+            for s_ in (-1, 1):
+                c_ = _yuz(s_ * 0.13, 0.3, 0.1)
+                cer_ = silindir(f"{ad}_gcer", c_, 0.1, 0.07, (190, 150, 70), kafa, (math.radians(75), 0, 0), seg=24,
+                                metal=0.7, puruz=0.3)
+                silindir(f"{ad}_gcam", (c_[0], c_[1] - 0.035, c_[2] + 0.01), 0.075, 0.02, (90, 160, 150), kafa,
+                         (math.radians(75), 0, 0), seg=24, puruz=0.05)
+                cerceveler.append(cer_)
+        elif sp == "brodie":       # 1. Dünya Savaşı İngiliz miğferi: yayvan kenar, basık kubbe
+            sr = tuple(tarif.get("sapka_renk", [105, 100, 60]))
+            cerceveler.append(kure(f"{ad}_kubbe", (0, 0, 0.3), KAFA_R * 0.9, sr, kafa, (1.0, 1.0, 0.55)))
+            cerceveler.append(silindir(f"{ad}_kenar", (0, 0, 0.3), KAFA_R * 1.45, 0.035, sr, kafa, seg=40))
+        elif sp == "silindir":     # yüksek silindir şapka
+            silindir(f"{ad}_skenar", (0, 0, 0.4), 0.5, 0.04, sr, kafa)
+            cerceveler.append(silindir(f"{ad}_sust", (0, 0, 0.72), 0.3, 0.62, sr, kafa))
+            silindir(f"{ad}_sbant", (0, 0, 0.47), 0.305, 0.09, tuple(tarif.get("bant", [150, 30, 40])), kafa)
         elif sp == "fotr":
             silindir(f"{ad}_fkenar", (0, 0, 0.36), 0.62, 0.04, sr, kafa)
             cerceveler.append(silindir(f"{ad}_fust", (0, 0, 0.5), 0.36, 0.28, sr, kafa, r2=0.32))
     for ob in cerceveler:
-        cerceve(ob, 0.014)
-    return {"kok": kok, "kafa": kafa, "gozler": gozler, "kapali": kapali, "acik": acik, "goz_olcek": goz_r}
+        cerceve(ob, 0.024)
+    return {"kok": kok_ana, "kafa": kafa, "gozler": gozler, "kapali": kapali, "acik": acik, "goz_olcek": goz_r,
+            "kafa_z": kz, "acik_olcek": tuple(acik_olcek)}
+
+
+def _yuz_ozellikleri(ad, kafa, ifade, yuzf, renk, goz_tip, goz_r_carp=1.0, ten=(248, 244, 238)):
+    """Kaş, göz, ağız: yuzf(x, z, ileri) yüzey noktasını verir. goz_tip: 'nokta' ya da 'buyuk' (beyaz + bebek)."""
+    kaslar, goz_r, egri, gen = IFADE.get(ifade, IFADE["normal"])
+    gozler = []
+    for s in (-1, 1):
+        if goz_tip == "buyuk":
+            gz = kure(f"{ad}_goz", yuzf(s * 0.15, 0.06, -0.05), 0.12 * goz_r_carp, (252, 252, 250), kafa,
+                      (1.0, 0.45, 1.1 * goz_r), puruz=0.2)
+            kure(f"{ad}_bebek", (0.1 * s * -1, -0.75, -0.05), 0.45, (10, 10, 12), gz, (1.0, 0.5, 1.0), puruz=0.1)
+        else:
+            gz = kure(f"{ad}_goz", yuzf(s * 0.13, 0.05, -0.02), 0.05 * goz_r_carp, renk, kafa,
+                      (1.0, 0.45, 1.3 * goz_r), puruz=0.15)
+        gozler.append((gz, gz.scale.z))
+        ic, dis = kaslar
+        yay(f"{ad}_kas", [yuzf(s * 0.06, 0.22 + ic, 0.012), yuzf(s * 0.22, 0.22 + dis, 0.012)], 0.022, renk, kafa)
+    if egri is None:
+        kapali = kure(f"{ad}_agiz", yuzf(0.0, -0.17, -0.01), 0.045, (60, 20, 25), kafa, (1.0, 0.4, 1.2), puruz=0.4)
+    else:
+        n = [yuzf(u * gen, -0.16 - egri * 0.04 * (1 - u * u), 0.008) for u in [i / 8 * 2 - 1 for i in range(9)]]
+        kapali = yay(f"{ad}_agiz", n, 0.016, renk, kafa)
+    acik = kure(f"{ad}_agizacik", yuzf(0.0, -0.18, -0.02), 0.07, (70, 18, 26), kafa, (1.0, 0.4, 0.8), puruz=0.4)
+    olc = tuple(acik.scale)
+    acik.scale = (0, 0, 0)
+    return gozler, kapali, acik, olc, goz_r
+
+
+def karakter_cubuk(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
+    """'What if' tarzı: siyah parlak top kafa, kocaman beyaz gözler, çubuk gibi ince renkli gövde."""
+    kok = bos(ad, konum, ebeveyn_sahne)
+    kok.rotation_euler = Euler((0, 0, don_z))
+    kok.scale = (olcek, olcek, olcek)
+    govde = tuple(tarif.get("govde", [210, 40, 40]))
+    ten = tuple(tarif.get("ten", [26, 26, 30]))
+    cer = []
+    for s in (-1, 1):
+        cer.append(silindir(f"{ad}_bacak", (s * 0.09, 0, 0.3), 0.045, 0.6, govde, kok, puruz=0.5))
+        cer.append(kure(f"{ad}_ayak", (s * 0.09, -0.05, 0.03), 0.06, govde, kok, (1, 1.6, 0.6)))
+    cer.append(silindir(f"{ad}_govde", (0, 0, 0.8), 0.07, 0.42, govde, kok, puruz=0.5))
+    cer.append(kure(f"{ad}_kalca", (0, 0, 0.6), 0.1, govde, kok, (1.0, 0.8, 0.6)))
+    for s in (-1, 1):
+        omuz = Vector((s * 0.08, 0, 0.98))
+        el = Vector((s * 0.36, -0.05, 0.62))
+        yon = el - omuz
+        kol = silindir(f"{ad}_kol", (omuz + el) / 2, 0.04, yon.length, govde, kok)
+        kol.rotation_euler = yon.to_track_quat("Z", "Y").to_euler()
+        cer.append(kol)
+        cer.append(kure(f"{ad}_el", el, 0.055, govde, kok))
+    kz = 1.38
+    kafa = bos(f"{ad}_kafa", (0, 0, kz), kok)
+    R = 0.42
+    cer.append(kure(f"{ad}_bas", (0, 0, 0), R, ten, kafa, puruz=0.18, seg=48))
+
+    def yuzf(x, z, ileri=0.0):
+        r = R + ileri
+        return (x, -math.sqrt(max(1e-6, r * r - x * x - z * z)), z)
+    gozler, kapali, acik, olc, gr = _yuz_ozellikleri(ad, kafa, ifade, yuzf, (235, 235, 235), "buyuk", 1.0, ten)
+    for ob in cer:
+        cerceve(ob, 0.02)
+    return {"kok": kok, "kafa": kafa, "gozler": gozler, "kapali": kapali, "acik": acik, "goz_olcek": gr,
+            "kafa_z": kz, "acik_olcek": olc}
+
+
+def karakter_blok(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
+    """Köşeli oyuncak karakter: kare kafa, kutu gövde, kutu kol ve bacaklar; yüz düz ön yüzeye çizilir."""
+    kok = bos(ad, konum, ebeveyn_sahne)
+    kok.rotation_euler = Euler((0, 0, don_z))
+    kok.scale = (olcek, olcek, olcek)
+    govde = tuple(tarif.get("govde", [240, 200, 40]))
+    ten = tuple(tarif.get("ten", [150, 100, 65]))
+    pantolon = tuple(tarif.get("pantolon", [40, 60, 120]))
+    cer = []
+    for s in (-1, 1):
+        cer.append(kutu(f"{ad}_bacak", (s * 0.12, 0, 0.25), (0.22, 0.24, 0.5), pantolon, kok, pah=0.03, doku=0.12))
+        kutu(f"{ad}_ayak", (s * 0.12, -0.02, 0.03), (0.23, 0.27, 0.07), (240, 240, 240), kok, pah=0.02)
+    cer.append(kutu(f"{ad}_govde", (0, 0, 0.78), (0.52, 0.28, 0.56), govde, kok, pah=0.04, doku=0.12))
+    if tarif.get("yaka") == "kapusonlu":
+        for s in (-1, 1):
+            kutu(f"{ad}_ip", (s * 0.06, -0.15, 0.9), (0.02, 0.02, 0.18), (240, 240, 240), kok, pah=0)
+    for s in (-1, 1):
+        k = bos(f"{ad}_kolk", (s * 0.37, 0, 1.03), kok)
+        k.rotation_euler = Euler((0, s * math.radians(-6), 0))
+        cer.append(kutu(f"{ad}_kol", (0, 0, -0.22), (0.2, 0.24, 0.44), govde, k, pah=0.03, doku=0.12))
+        kutu(f"{ad}_el", (0, 0, -0.5), (0.18, 0.2, 0.12), ten, k, pah=0.03)
+    kz = 1.31
+    kafa = bos(f"{ad}_kafa", (0, 0, kz), kok)
+    cer.append(kutu(f"{ad}_bas", (0, 0, 0), (0.46, 0.44, 0.46), ten, kafa, pah=0.07, puruz=0.5))
+
+    def yuzf(x, z, ileri=0.0):
+        return (x * 0.9, -0.222 - max(0.0, ileri) - (0.004 if ileri < 0 else 0), z * 0.9)
+    gozler, kapali, acik, olc, gr = _yuz_ozellikleri(ad, kafa, ifade, yuzf, (18, 18, 20), "nokta", 1.2, ten)
+    sac = tarif.get("sac")
+    if sac:
+        renkler = {"siyah": (30, 26, 24), "kahve": (90, 58, 35), "sari": (225, 185, 90), "kizil": (175, 70, 35)}
+        sr = renkler.get(sac, tuple(sac) if isinstance(sac, list) else (40, 32, 28))
+        cer.append(kutu(f"{ad}_sac", (0, 0.03, 0.2), (0.5, 0.5, 0.14), sr, kafa, pah=0.05))
+        kutu(f"{ad}_sacarka", (0, 0.2, 0.0), (0.5, 0.1, 0.4), sr, kafa, pah=0.03)
+    if tarif.get("sapka") == "kep":
+        sr = tuple(tarif.get("sapka_renk", [40, 60, 90]))
+        cer.append(kutu(f"{ad}_kep", (0, 0.02, 0.27), (0.5, 0.48, 0.12), sr, kafa, pah=0.04))
+        kutu(f"{ad}_siper", (0, -0.3, 0.23), (0.44, 0.22, 0.03), sr, kafa, pah=0.01)
+    for ob in cer:
+        cerceve(ob, 0.012)
+    return {"kok": kok, "kafa": kafa, "gozler": gozler, "kapali": kapali, "acik": acik, "goz_olcek": gr,
+            "kafa_z": kz, "acik_olcek": olc}
 
 
 # ----------------------------------------------------------------------------------------------- mekânlar
@@ -459,6 +743,27 @@ def _dokuntu(O, alan=(-7, 7, -1.5, 3.5), adet=70, tohum=3, cimen=True):
             g = r.randint(115, 175)
             kure("tas", O + Vector((x, y, 0.02)), r.uniform(0.04, 0.13), (g, g - 5, g - 15),
                  olcek=(1.0, r.uniform(0.7, 1.2), 0.55), seg=8, puruz=0.9, don=(0, 0, r.uniform(0, 3)))
+
+
+def _gelincikler(O, alan, adet=40, tohum=4):
+    import random
+    r = random.Random(tohum)
+    for _ in range(adet):
+        x, y = r.uniform(alan[0], alan[1]), r.uniform(alan[2], alan[3])
+        if abs(x) < 1.6 and -0.6 < y < 0.6:
+            continue
+        h = r.uniform(0.25, 0.55)
+        silindir("sap", O + Vector((x, y, h / 2)), 0.012, h, (70, 120, 50), seg=6)
+        kure("gelincik", O + Vector((x, y, h)), r.uniform(0.07, 0.1), (215, 35, 30), olcek=(1, 1, 0.45), seg=10,
+             puruz=0.6)
+        kure("gobek", O + Vector((x, y, h + 0.03)), 0.025, (25, 20, 20), seg=8)
+
+
+def _bayrak(O, x, y, z, renkler=((200, 30, 40), (245, 245, 245), (200, 30, 40))):
+    silindir("bdirek", O + Vector((x, y, z / 2)), 0.04, z, (90, 70, 50))
+    for i, c in enumerate(renkler):
+        kutu("bez", O + Vector((x + 0.65, y, z - 0.15 - i * 0.22)), (1.2, 0.02, 0.22), c, pah=0,
+             don=(0, 0, math.radians(8 * math.sin(i))), doku=0.15)
 
 
 def _bulutlar(O):
@@ -506,9 +811,10 @@ def _cerceve_resim(O, x, z, gen, yuk, renk):
     kutu("rimg", O + Vector((x, 2.84, z)), (gen * 0.84, 0.02, yuk * 0.84), renk, pah=0, doku=0.4, )
 
 
-def _parke(O, gen=14):
+def _parke(O, gen=14, renk=(0, 0, 0)):
+    koyu = tuple(int(c * 0.72) for c in renk)
     for i in range(int(gen / 0.6) + 8):
-        kutu("parke", O + Vector((-gen / 2 - 2 + i * 0.6, 0.5, 0.002)), (0.015, 7, 0.005), (0, 0, 0), pah=0, puruz=1.0)
+        kutu("parke", O + Vector((-gen / 2 - 2 + i * 0.6, 0.5, 0.002)), (0.015, 7, 0.005), koyu, pah=0, puruz=1.0)
 
 
 def _agac(O, x, y, olcek=1.0):
@@ -555,7 +861,7 @@ def _lamba(O, x, y):
     kure("lamba", O + Vector((x, y, 3.85)), 0.16, (255, 235, 180), isik=4.0)
 
 
-def m_sokak(O):
+def m_sokak(O, agac=True):
     _zemin(O, (120, 120, 125))
     kutu("kaldirim", O + Vector((0, 2.2, 0.06)), (40, 6, 0.14), (200, 192, 178), pah=0.02, puruz=0.9, doku=0.2)
     for i in range(-20, 21):
@@ -570,7 +876,8 @@ def m_sokak(O):
     _yangin_muslugu(O, 3.9, 0.0)
     _tabela(O, -1.6, -0.4, (40, 90, 180))
     _bitki(O, 6.4, 2.6, 1.1)
-    _bitki(O, -3.2, 2.7, 0.9)
+    if agac:
+        _bitki(O, -3.2, 2.7, 0.9)
     for i in range(-8, 9):
         kutu("serit", O + Vector((i * 3.0, -6, 0.03)), (1.4, 0.18, 0.02), (240, 240, 235), pah=0)
     renkler = [(230, 170, 120), (180, 210, 230), (240, 220, 150), (210, 140, 130), (170, 200, 160), (235, 200, 190)]
@@ -581,19 +888,20 @@ def m_sokak(O):
         _bina(O, x + gen / 2, 5.2, gen, [6.5, 8.5, 5.5, 10.0, 7.5][i % 5], renkler[i % len(renkler)])
         x += gen
         i += 1
-    for xx in (-4.5, 4.8):
+    for xx in ((-4.5, 4.8) if agac else ()):
         _agac(O, xx, 3.4, 1.0)
     for xx in (-7.5, 1.8, 9):
         _lamba(O, xx, 0.6)
     _araba(O, -2.6, -4.5, (200, 60, 50), math.radians(90))
     _araba(O, 6.5, -7.5, (60, 110, 190), math.radians(90))
-    kutu("bank", O + Vector((2.8, 1.8, 0.45)), (1.6, 0.5, 0.1), (140, 95, 60), pah=0.03)
+    if agac:
+        kutu("bank", O + Vector((2.8, 1.8, 0.45)), (1.6, 0.5, 0.1), (140, 95, 60), pah=0.03)
 
 
 def _oda(O, duvar, zemin, yuk=4.2, gen=14):
     _zemin(O, zemin, (gen + 6, 20), 0.5)
     kutu("duvar", O + Vector((0, 3.0, yuk / 2)), (gen, 0.2, yuk), duvar, pah=0, puruz=0.9, doku=0.08)
-    _parke(O, gen)
+    _parke(O, gen, zemin)
     kutu("supurgelik", O + Vector((0, 2.88, 0.08)), (gen, 0.06, 0.16), tuple(int(c * 0.6) for c in duvar), pah=0.01)
     for s in (-1, 1):
         kutu("yan", O + Vector((s * gen / 2, -1, yuk / 2)), (0.2, 8, yuk), tuple(int(c * 0.92) for c in duvar), pah=0)
@@ -713,6 +1021,7 @@ def m_banka(O):
 def m_park(O):
     _zemin(O, (110, 170, 85), doku=0.35)
     _dokuntu(O, (-8, 8, -2, 6), 140, 7, cimen=True)
+    _gelincikler(O, (-8, 8, 1, 7), 30, 2)
     kutu("patika", O + Vector((0, -1, 0.01)), (3.0, 30, 0.02), (215, 195, 160), pah=0)
     for x, y, s in ((-4, 3, 1.3), (4.5, 4, 1.5), (-7, 6, 1.7), (8, 7, 1.6), (0.5, 9, 1.8), (-2, 6, 1.1)):
         _agac(O, x, y, s)
@@ -732,12 +1041,122 @@ def m_hastane(O):
     kutu("perde", O + Vector((0.6, 1.5, 1.6)), (0.05, 2, 3.2), (170, 210, 220), pah=0)
 
 
+def _kum_torbasi(O, x, y, z, don=0.0):
+    kure("torba", O + Vector((x, y, z)), 0.3, (175, 155, 110), olcek=(1.0, 0.55, 0.42), seg=16, puruz=0.95,
+         don=(0, 0, don), doku=0.25)
+
+
+def m_siper(O):
+    """Birinci Dünya Savaşı siperi: toprak duvarlar, kum torbaları, tahta zemin, dikenli tel; zikzak dönüşler."""
+    toprak = (120, 90, 60)
+    _zemin(O, (105, 80, 55), doku=0.45)
+    for s in (-1, 1):       # arka duvar + dönüş (traverse) çıkıntısı
+        pass
+    kutu("arkaduvar", O + Vector((0, 2.2, 1.0)), (16, 1.2, 2.0), toprak, pah=0.2, puruz=1.0, doku=0.45)
+    kutu("traverse_sol", O + Vector((-3.6, 0.6, 1.0)), (1.4, 3.6, 2.0), toprak, pah=0.25, puruz=1.0, doku=0.45)
+    kutu("traverse_sag", O + Vector((3.8, 0.9, 1.0)), (1.4, 3.0, 2.0), toprak, pah=0.25, puruz=1.0, doku=0.45)
+    for i in range(-12, 13):       # tahta zemin (duckboard)
+        kutu("tahta", O + Vector((i * 0.32, 0.2, 0.03)), (0.26, 1.4, 0.05), (140, 105, 70), pah=0.01, doku=0.2)
+    for i in range(14):            # kum torbaları üstte iki sıra
+        _kum_torbasi(O, -6.5 + i * 0.55, 1.75, 2.1, (i % 3) * 0.1)
+        _kum_torbasi(O, -6.2 + i * 0.55, 1.85, 2.4, (i % 2) * 0.15)
+    for i in range(6):             # ön duvar desteği: kalaslar
+        kutu("kalas", O + Vector((-2.6 + i * 1.05, 1.6, 0.9)), (0.12, 0.08, 1.8), (110, 80, 50), pah=0.01)
+    for i in range(8):             # dikenli tel kazıkları ve tel
+        x = -6 + i * 1.7
+        silindir("kazik", O + Vector((x, 4.0, 2.4)), 0.04, 1.0, (90, 70, 50))
+    yay("tel", [O + Vector((-6 + i * 0.4, 4.0, 2.55 + 0.08 * math.sin(i * 2.1))) for i in range(31)], 0.012, (70, 70, 72))
+    yay("tel2", [O + Vector((-6 + i * 0.4, 4.0, 2.75 + 0.06 * math.cos(i * 1.7))) for i in range(31)], 0.012, (70, 70, 72))
+    kutu("sandik", O + Vector((2.4, 1.2, 0.3)), (0.8, 0.5, 0.5), (130, 100, 60), pah=0.03, doku=0.2)
+    silindir("kova", O + Vector((-2.2, 1.3, 0.2)), 0.18, 0.4, (110, 115, 105), r2=0.15, metal=0.5)
+    _dokuntu(O, (-6, 6, 2.6, 6), 50, 9, cimen=False)
+    _gelincikler(O, (-8, 8, 2.6, 7), 60, 4)
+    _gelincikler(O, (-6, 6, -1.5, 1.4), 18, 8)
+    _bayrak(O, -2.5, 3.2, 4.2)
+    for i in range(5):            # uzakta kırık ağaç gövdeleri
+        silindir("kutuk", O + Vector((-8 + i * 4.2, 10 + (i % 2) * 3, 1.6)), 0.15, 3.2, (80, 65, 50),
+                 don=(0, math.radians(8 * (i - 2)), 0))
+    _bulutlar(O)
+
+
+def _ucak(O, x, y, z, olcek=1.0, renk=(245, 245, 248)):
+    k = bos("ucak", O + Vector((x, y, z)))
+    k.scale = (olcek, olcek, olcek)
+    silindir("gövde", (0, 0, 0), 1.0, 14, renk, k, don=(0, math.radians(90), 0), seg=32, puruz=0.3)
+    kure("burun", (7, 0, 0), 1.0, renk, k, (1.6, 1.0, 1.0), puruz=0.3)
+    kure("kuyruk", (-7, 0, 0.2), 1.0, renk, k, (1.8, 0.7, 0.8), puruz=0.3)
+    kutu("kanat", (0.5, 0, -0.3), (3.0, 16, 0.18), renk, k, pah=0.06, puruz=0.3)
+    kutu("dikey", (-7.6, 0, 1.6), (1.8, 0.18, 2.6), (200, 40, 50), k, pah=0.06, puruz=0.3)
+    kutu("yatay", (-7.6, 0, 0.6), (1.4, 5.2, 0.14), renk, k, pah=0.05)
+    for sy in (-3.2, 3.2):
+        silindir("motor", (0.9, sy, -0.95), 0.55, 2.0, (200, 205, 210), k, don=(0, math.radians(90), 0), metal=0.6, puruz=0.3)
+    for i in range(16):
+        kutu("pencere", (5 - i * 0.7, -0.98, 0.25), (0.25, 0.05, 0.3), (40, 55, 75), k, pah=0.05, puruz=0.1)
+    kutu("serit", (0, -0.99, -0.15), (13, 0.03, 0.12), (40, 90, 180), k, pah=0)
+    return k
+
+
+def m_havaalani(O):
+    _zemin(O, (95, 95, 100), doku=0.25)
+    kutu("pist", O + Vector((0, 8, 0.0)), (60, 9, 0.03), (70, 70, 75), pah=0, doku=0.3)
+    for i in range(-10, 11):
+        kutu("pistserit", O + Vector((i * 4.0, 8, 0.03)), (2.0, 0.3, 0.02), (245, 245, 240), pah=0)
+    _ucak(O, 2.5, 7.5, 2.0, 0.55)
+    kutu("terminal", O + Vector((-10, 16, 3)), (16, 6, 6), (200, 210, 220), pah=0.1)
+    kutu("terminalcam", O + Vector((-10, 12.95, 3)), (15, 0.1, 3.5), (120, 170, 210), pah=0, puruz=0.1)
+    silindir("kule", O + Vector((12, 18, 5)), 0.9, 10, (230, 230, 230))
+    kutu("kulecam", O + Vector((12, 18, 10.5)), (2.6, 2.6, 1.2), (120, 170, 210), pah=0.1, puruz=0.1)
+    for i, x in enumerate((-4, -2.5, 4.5)):
+        kure("koni", O + Vector((x, 1.5, 0.25)), 0.22, (240, 110, 30), olcek=(1, 1, 1.5), seg=12)
+    kutu("merdiven", O + Vector((-1.2, 4.5, 0.9)), (1.0, 3.0, 0.15), (230, 230, 235), don=(math.radians(28), 0, 0), pah=0.03)
+    _bulutlar(O)
+
+
+def m_ameliyathane(O):
+    _oda(O, (150, 200, 180), (190, 205, 200))
+    kutu("masa", O + Vector((1.8, 1.6, 0.85)), (2.2, 0.8, 0.12), (220, 225, 230), pah=0.04, metal=0.4)
+    silindir("masaayak", O + Vector((1.8, 1.6, 0.4)), 0.12, 0.8, (170, 175, 180), metal=0.6)
+    kutu("ortu", O + Vector((1.8, 1.6, 0.93)), (2.0, 0.75, 0.04), (90, 160, 140), pah=0.01)
+    silindir("lambakol", O + Vector((1.8, 1.6, 3.5)), 0.05, 1.4, (200, 200, 205), metal=0.6)
+    silindir("lamba", O + Vector((1.8, 1.6, 2.8)), 0.7, 0.25, (235, 235, 240), r2=0.45, metal=0.3)
+    silindir("lambaisik", O + Vector((1.8, 1.6, 2.66)), 0.55, 0.03, (255, 255, 245), isik=12.0)
+    kutu("tepsi", O + Vector((-1.6, 1.8, 0.95)), (0.9, 0.5, 0.04), (200, 205, 210), pah=0.01, metal=0.7, puruz=0.25)
+    for i in range(4):
+        kutu("alet", O + Vector((-1.9 + i * 0.2, 1.8, 0.99)), (0.04, 0.35, 0.02), (215, 215, 220), metal=0.9, puruz=0.2, pah=0)
+    silindir("tepsiayak", O + Vector((-1.6, 1.8, 0.47)), 0.04, 0.94, (170, 175, 180), metal=0.6)
+    kutu("monitor", O + Vector((-4, 2.6, 1.7)), (1.0, 0.12, 0.7), (30, 30, 35), pah=0.03)
+    yay("nabiz", [O + Vector((-4.4 + i * 0.07, 2.53, 1.7 + (0.2 if i % 6 == 3 else -0.1 if i % 6 == 4 else 0))) for i in range(12)],
+        0.013, (90, 240, 120))
+
+
+def m_otobus(O):
+    """Okul otobüsü durağı: sokak + sarı okul otobüsü."""
+    m_sokak(O, agac=False)
+    k = bos("otobus", O + Vector((-1.0, 3.1, 0.12)))
+    sari = (245, 175, 20)
+    kutu("kasa", (0, 0, 1.45), (9.5, 2.5, 2.3), sari, k, pah=0.2, puruz=0.35)
+    kutu("motor", (5.3, 0, 0.95), (1.6, 2.3, 1.3), sari, k, pah=0.25, puruz=0.35)
+    kutu("tampon", (6.1, 0, 0.45), (0.2, 2.5, 0.3), (30, 30, 30), k, pah=0.05)
+    for i in range(8):
+        kutu("cam", (3.6 - i * 1.05, -1.26, 1.95), (0.85, 0.04, 0.75), (60, 80, 100), k, pah=0.05, puruz=0.1)
+    for zz in (1.25, 1.55):
+        kutu("siyahserit", (0, -1.27, zz), (9.4, 0.03, 0.08), (25, 25, 25), k, pah=0)
+    kutu("yazilevha", (0, -1.28, 2.45), (3.4, 0.03, 0.35), (25, 25, 25), k, pah=0)
+    for sx in (-3.3, 4.6):
+        for sy in (-1.2, 1.2):
+            silindir("teker", (sx, sy, 0.5), 0.5, 0.35, (25, 25, 28), k, (math.radians(90), 0, 0))
+    kutu("dur", (1.0, -1.35, 1.5), (0.5, 0.05, 0.5), (200, 30, 30), k, pah=0.15)
+
+
 MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar": m_kafe, "okul": m_okul,
-            "sinif": m_okul, "banka": m_banka, "park": m_park, "hastane": m_hastane}
+            "sinif": m_okul, "banka": m_banka, "park": m_park, "hastane": m_hastane,
+            "siper": m_siper, "havaalani": m_havaalani, "ameliyathane": m_ameliyathane, "otobus": m_otobus}
 BENZER = {"cadde": "sokak", "dis": "sokak", "mahalle": "sokak", "pazar": "sokak", "sirket": "ofis", "patron": "ofis",
           "toplanti": "ofis", "salon": "ev", "mutfak": "ev", "oda": "ev", "restoran": "kafe", "lokanta": "kafe",
           "kahve": "kafe", "kantin": "kafe", "koridor": "okul", "universite": "okul", "bahce": "park",
-          "orman": "park", "doktor": "hastane", "klinik": "hastane"}
+          "orman": "park", "doktor": "hastane", "klinik": "hastane",
+          "savas": "siper", "cephe": "siper", "ucak": "havaalani", "havalimani": "havaalani", "pist": "havaalani",
+          "ameliyat": "ameliyathane", "durak": "otobus"}
 
 
 def mekan_kur(yer, O):
@@ -746,12 +1165,12 @@ def mekan_kur(yer, O):
     if f is None:
         f = next((MEKANLAR[v] for k, v in BENZER.items() if k in yer), m_ev)
     f(O)
-    return "dis" if f in (m_sokak, m_park) else "ic"
+    return "dis" if f in (m_sokak, m_park, m_siper, m_havaalani, m_otobus) else "ic"
 
 
 # ----------------------------------------------------------------------------------------------- eşyalar
 def esya(tur, kok):
-    k = bos("esya", (0.42, -0.18, 0.62), kok)
+    k = bos("esya", (0.42, -0.2, 0.8), kok)
     if tur == "para":
         for i in range(3):
             kutu("deste", (0, 0, i * 0.045), (0.34, 0.16, 0.04), (110, 175, 100), k, pah=0.008)
@@ -763,6 +1182,10 @@ def esya(tur, kok):
     elif tur == "canta":
         kutu("canta", (0, 0, 0), (0.5, 0.16, 0.36), (95, 60, 35), k, pah=0.03)
         yay("kulp", [(-0.1, 0, 0.18), (-0.08, 0, 0.26), (0.08, 0, 0.26), (0.1, 0, 0.18)], 0.018, (60, 40, 25), k)
+    elif tur == "kalem":         # altıgen kurşun kalem
+        silindir("kalem", (0, 0, 0.12), 0.035, 0.42, (245, 190, 40), k, (0, math.radians(20), 0), seg=6, puruz=0.4)
+        silindir("uc", (0.075, 0, 0.32), 0.035, 0.08, (230, 200, 160), k, (0, math.radians(20), 0), r2=0.004, seg=6)
+        silindir("silgi", (-0.075, 0, -0.08), 0.036, 0.06, (230, 120, 140), k, (0, math.radians(20), 0), seg=12)
     elif tur == "telefon":
         kutu("tel", (0, 0, 0.1), (0.13, 0.02, 0.26), (25, 25, 30), k, pah=0.02)
         kutu("telekran", (0, -0.012, 0.1), (0.11, 0.005, 0.22), (90, 170, 240), k, pah=0, isik=1.5)
@@ -786,10 +1209,10 @@ def ortam_isik(sc):
         rmp = nt.nodes.new("ShaderNodeValToRGB")
         nt.links.new(tc.outputs["Generated"], sep.inputs[0])
         nt.links.new(sep.outputs["Z"], rmp.inputs[0])
-        rmp.color_ramp.elements[0].position = 0.5
-        rmp.color_ramp.elements[0].color = (0.85, 0.78, 0.7, 1)
-        rmp.color_ramp.elements[1].position = 0.85
-        rmp.color_ramp.elements[1].color = (0.25, 0.48, 0.9, 1)
+        rmp.color_ramp.elements[0].position = 0.15
+        rmp.color_ramp.elements[0].color = (0.25, 0.48, 0.9, 1)
+        rmp.color_ramp.elements[1].position = 0.5
+        rmp.color_ramp.elements[1].color = (0.85, 0.78, 0.7, 1)
         nt.links.new(rmp.outputs[0], bg.inputs[0])
     except Exception:  # noqa: BLE001
         bg.inputs[0].default_value = (0.62, 0.75, 0.95, 1)
@@ -866,6 +1289,7 @@ def calistir(plan, cikti):
             olc = float(k.get("olcek", 1.0))
             c = karakter(f"s{i}_{k['id']}", tarifler.get(k["id"], {}), k.get("ifade", "normal"),
                          (x, 0, 0), kok, olc, don)
+            c.setdefault("kafa_z", KAFA_Z)
             c["id"] = k["id"]
             c["x"] = x
             c["olcek"] = olc
@@ -904,12 +1328,13 @@ def calistir(plan, cikti):
                                          math.sin(t * 0.9 + j) * 0.05))
             c["kok"].scale.z = c["olcek"] * (1 + 0.012 * math.sin(t * 2.6 + j))
             kirp = ((t + j * 1.3) % 3.4) < 0.12
-            for g in c["gozler"]:
-                g.scale.z = 0.055 * (0.12 if kirp else 1.3 * c["goz_olcek"])
+            for g, taban in c["gozler"]:
+                g.scale.z = taban * (0.1 if kirp else 1.0)
             acik = any(a <= t <= b for a, b in sh["agiz"].get(c["id"], []))
             if acik:
                 ac = 0.45 + 0.55 * abs(math.sin(t * 17 + j))
-                c["acik"].scale = (0.075, 0.0375, 0.075 * 0.85 * ac)
+                ax, ay, az = c["acik_olcek"]
+                c["acik"].scale = (ax, ay, az * ac)
                 c["kapali"].hide_render = True
                 kafa.rotation_euler.x += math.sin(t * 9) * 0.04
             else:
@@ -932,7 +1357,7 @@ def calistir(plan, cikti):
             cam_d.lens = 22
             cam_d.dof.aperture_fstop = 4.0
         else:
-            kafa_m = O + Vector((odak["x"], 0, KAFA_Z * odak["olcek"]))
+            kafa_m = O + Vector((odak["x"], 0, odak["kafa_z"] * odak["olcek"]))
             if mod == "cok_yakin":
                 hedef = kafa_m + Vector((0, 0, 0.02))
                 cam.location = kafa_m + Vector((0.12, -2.4 + 0.15 * hareket, -0.05)) + el

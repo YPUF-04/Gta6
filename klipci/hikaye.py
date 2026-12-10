@@ -34,6 +34,7 @@ log = logging.getLogger(__name__)
 W, H, FPS = 1080, 1920, 30
 SR = 48000
 VERI = Path(__file__).parent / "hikaye_veri"
+BILGI = Path(__file__).parent / "bilgi_veri"        # "Neden...?" bilgi videoları (aynı biçim, tek bölüm)
 GORSEL_KLASOR = Path("hikaye_gorsel")
 SES = {"tr": "tr-TR-AhmetNeural", "en": "en-US-AndrewMultilingualNeural"}
 YAZI = {"tr": {"bolum": "BÖLÜM", "yorum": "YORUMA A YA DA B YAZ", "karar": "SEN KARAR VER"},
@@ -42,7 +43,25 @@ YAZI = {"tr": {"bolum": "BÖLÜM", "yorum": "YORUMA A YA DA B YAZ", "karar": "SE
 
 # ---------------- veri ----------------
 def hikaye_oku(hid: str) -> dict:
-    return json.loads((VERI / f"{hid}.json").read_text(encoding="utf-8"))
+    yol = VERI / f"{hid}.json"
+    if not yol.exists() and (BILGI / f"{hid}.json").exists():
+        yol = BILGI / f"{hid}.json"
+    return json.loads(yol.read_text(encoding="utf-8"))
+
+
+def bilgiler() -> list[str]:
+    return sorted(p.stem for p in BILGI.glob("*.json"))
+
+
+def bilgi_aciklama(sonuc: dict, h: dict, dil: str = "tr") -> str:
+    kay = ", ".join(h.get("kaynak_adlari", [])[:3])
+    if dil == "tr":
+        return (f"{sonuc['baslik']} 🤔\n{sonuc['soru']} Yorumlara yaz 👇\n"
+                + (f"\nKaynak: {kay}\n" if kay else "\n")
+                + "#bilgi #tarih #nedenböyle #öğren #keşfet #shorts")
+    return (f"{sonuc['baslik']} 🤔\n{sonuc['soru']} Tell us in the comments 👇\n"
+            + (f"\nSources: {kay}\n" if kay else "\n")
+            + "#didyouknow #history #learnontiktok #facts #shorts")
 
 
 def hikayeler() -> list[str]:

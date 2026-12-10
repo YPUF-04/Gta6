@@ -1,0 +1,285 @@
+{
+ "id": "siper_zikzak",
+ "tur": "bilgi",
+ "tarz": "kafa",
+ "dizi": {
+  "tr": "SİPERLER NEDEN ZİKZAKTI?",
+  "en": "WHY WERE TRENCHES ZIGZAG?"
+ },
+ "kaynaklar": [
+  "https://histclo.com/essay/war/ww1/trench/ww1-trench.html"
+ ],
+ "kaynak_adlari": [
+  "HistClo – WW1 trench warfare"
+ ],
+ "karakterler": {
+  "PILOT": {
+   "govde": [
+    40,
+    110,
+    160
+   ],
+   "yaka": "duz",
+   "sapka": "pilot",
+   "atki": [
+    240,
+    190,
+    40
+   ],
+   "pantolon": [
+    90,
+    80,
+    60
+   ],
+   "ses": {
+    "perde": "+0Hz"
+   }
+  },
+  "CAVUS": {
+   "govde": [
+    110,
+    100,
+    65
+   ],
+   "yaka": "palto",
+   "biyik": true,
+   "ten": [
+    235,
+    170,
+    150
+   ],
+   "sapka": "brodie",
+   "ses": {
+    "perde": "-18Hz",
+    "hiz": "-5%"
+   }
+  },
+  "ASKER": {
+   "govde": [
+    120,
+    110,
+    70
+   ],
+   "yaka": "palto",
+   "sapka": "brodie",
+   "sapka_renk": [
+    95,
+    95,
+    60
+   ],
+   "gozluk": "normal"
+  }
+ },
+ "bolumler": {
+  "1": {
+   "sahneler": [
+    {
+     "yer": "siper",
+     "kamera": "yakin",
+     "kisiler": [
+      {
+       "id": "PILOT",
+       "ifade": "sinsi"
+      }
+     ],
+     "damga": {
+      "metin": "NEDEN ZİKZAK?",
+      "renk": [
+       30,
+       160,
+       240
+      ]
+     },
+     "metin": "Birinci Dünya Savaşı'nda siperler neden hiç dümdüz kazılmazdı?",
+     "metin_en": "Why were World War One trenches never dug in a straight line?",
+     "duygu": "merak"
+    },
+    {
+     "yer": "siper",
+     "kamera": "genis",
+     "kisiler": [
+      {
+       "id": "PILOT",
+       "ifade": "normal",
+       "x": 0.3
+      },
+      {
+       "id": "ASKER",
+       "ifade": "dusunceli",
+       "x": 0.72
+      }
+     ],
+     "metin": "Cephe hattı yüzlerce kilometre uzanıyordu. Ama yukarıdan bakınca siperler testere dişi gibi kıvrım kıvrımdı.",
+     "metin_en": "The front line ran for hundreds of kilometres. But from above, the trenches looked like the teeth of a saw.",
+     "duygu": "normal"
+    },
+    {
+     "yer": "siper",
+     "kamera": "yakin",
+     "kisiler": [
+      {
+       "id": "ASKER",
+       "ifade": "korku"
+      }
+     ],
+     "damga": {
+      "metin": "BOOM!",
+      "renk": [
+       40,
+       40,
+       220
+      ]
+     },
+     "metin": "İlk sebep: top mermileri. Düz bir siperin içine düşen tek bir mermi...",
+     "metin_en": "Reason one: artillery. A single shell landing in a straight trench...",
+     "duygu": "korku",
+     "efekt": "nefes"
+    },
+    {
+     "yer": "siper",
+     "kamera": "yakin",
+     "kisiler": [
+      {
+       "id": "ASKER",
+       "ifade": "saskin"
+      }
+     ],
+     "metin": "...patlamanın gücünü ve şarapnel parçalarını hendek boyunca metrelerce taşırdı.",
+     "metin_en": "...would send the blast and the shrapnel flying down the trench for many metres.",
+     "duygu": "sok"
+    },
+    {
+     "yer": "siper",
+     "kamera": "genis",
+     "kisiler": [
+      {
+       "id": "PILOT",
+       "ifade": "sinsi",
+       "x": 0.3
+      },
+      {
+       "id": "ASKER",
+       "ifade": "normal",
+       "x": 0.72
+      }
+     ],
+     "damga": {
+      "metin": "TRAVERS",
+      "renk": [
+       40,
+       170,
+       90
+      ]
+     },
+     "metin": "Zikzaktaki her dönüş, yani travers denen kalın toprak duvar, patlamayı tek bir bölmede hapsediyordu.",
+     "metin_en": "Every turn of the zigzag, a thick wall of earth called a traverse, trapped the blast inside one bay.",
+     "duygu": "merak"
+    },
+    {
+     "yer": "siper",
+     "kamera": "yakin",
+     "kisiler": [
+      {
+       "id": "CAVUS",
+       "ifade": "kizgin"
+      }
+     ],
+     "metin": "İkinci sebep daha da korkunç. Düşman askerleri bir şekilde sipere girmeyi başarırsa...",
+     "metin_en": "Reason two is even scarier. If enemy soldiers ever made it into the trench...",
+     "duygu": "korku"
+    },
+    {
+     "yer": "siper",
+     "kamera": "yakin",
+     "kisiler": [
+      {
+       "id": "CAVUS",
+       "ifade": "korku"
+      }
+     ],
+     "metin": "...düz bir siperi tek bir makineli tüfekle boydan boya tarayabilirlerdi. Buna enfilade ateşi denir.",
+     "metin_en": "...one machine gun could sweep the whole straight line from end to end. That is called enfilade fire.",
+     "duygu": "sok"
+    },
+    {
+     "yer": "siper",
+     "kamera": "genis",
+     "kisiler": [
+      {
+       "id": "CAVUS",
+       "ifade": "kizgin",
+       "x": 0.3
+      },
+      {
+       "id": "ASKER",
+       "ifade": "saskin",
+       "x": 0.72
+      }
+     ],
+     "konusan": "CAVUS",
+     "replik": true,
+     "metin": "Herkes kendi bölmesini savunsun! Köşeyi kimse geçemez!",
+     "metin_en": "Everyone hold your own bay! Nobody gets past that corner!",
+     "duygu": "ofke"
+    },
+    {
+     "yer": "siper",
+     "kamera": "yakin",
+     "kisiler": [
+      {
+       "id": "PILOT",
+       "ifade": "sinsi"
+      }
+     ],
+     "metin": "Kıvrımlar yüzünden düşman, köşeyi dönmeden birkaç metreden fazlasını göremiyordu.",
+     "metin_en": "Because of the bends, an attacker could not see more than a few metres ahead without turning a corner.",
+     "duygu": "normal"
+    },
+    {
+     "yer": "siper",
+     "kamera": "genis",
+     "kisiler": [
+      {
+       "id": "PILOT",
+       "ifade": "normal",
+       "x": 0.3
+      },
+      {
+       "id": "CAVUS",
+       "ifade": "ciddi",
+       "x": 0.72
+      }
+     ],
+     "sayac": {
+      "metin": "3 HAT",
+      "renk": [
+       60,
+       200,
+       90
+      ]
+     },
+     "metin": "Üstelik tek bir siper yoktu: ön hat, destek hattı, yedek hat ve bunları bağlayan ulaşım siperleri vardı.",
+     "metin_en": "And there was never just one trench: a front line, a support line, a reserve line, and communication trenches linking them.",
+     "duygu": "merak"
+    },
+    {
+     "yer": "siper",
+     "kamera": "yakin",
+     "kisiler": [
+      {
+       "id": "PILOT",
+       "ifade": "mutlu"
+      }
+     ],
+     "metin": "Yani o yamuk çizgiler bir hata değildi. Binlerce askerin hayatını kurtaran bir tasarımdı.",
+     "metin_en": "So those crooked lines were not a mistake. They were a design that saved thousands of lives.",
+     "duygu": "mutlu"
+    }
+   ],
+   "soru": "Sence savaşın en zekice icadı neydi?",
+   "kapanis": "Yorumlara yaz, en çok beğenileni anlatalım!",
+   "soru_en": "What do you think was the smartest invention of the war?",
+   "kapanis_en": "Comment below, we'll explain the most liked one!"
+  }
+ }
+}

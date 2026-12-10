@@ -972,3 +972,18 @@ def test_hikaye3d_plan_ve_kareler(tmp_path, monkeypatch):
     assert k.al(1).shape == (1920, 1080, 3) and k.al(1).mean() < 5 and 70 < k.al(3).mean() < 130
     monkeypatch.setitem(hikaye3d.AYAR, "etkin", False)
     assert hikaye3d.hazir_mi() is None
+
+
+def test_bilgi_videosu_verisi_ve_altyazi_gruplari():
+    """Bilgi konuları ayrı klasörden okunur; altyazı 2-3 kelimelik gruplara bölünür, noktalama grubu bitirir."""
+    from klipci import hikaye
+    from klipci.hikaye_kafa import _kelime_gruplari
+    assert "siper_zikzak" in hikaye.bilgiler()
+    h = hikaye.hikaye_oku("siper_zikzak")
+    assert h["tur"] == "bilgi" and h["kaynaklar"] and len(h["bolumler"]["1"]["sahneler"]) >= 9
+    for sh in h["bolumler"]["1"]["sahneler"]:
+        assert sh["metin"] and sh["metin_en"] and all(k["id"] in h["karakterler"] for k in sh["kisiler"])
+    g = _kelime_gruplari([(0, .2, "Neden", 0), (.3, .5, "siperler", 0), (.6, .8, "zikzak?", 0), (1, 1.2, "Çünkü", 1)])
+    assert [[k for _a, _b, k in x[2]] for x in g] == [["Neden", "siperler"], ["zikzak?"], ["Çünkü"]]
+    a = hikaye.bilgi_aciklama({"baslik": "X?", "soru": "Sence?"}, h, "tr")
+    assert "Kaynak:" in a and "#shorts" in a

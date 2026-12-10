@@ -23,6 +23,7 @@ from .hikaye import (seslendir, ses_seviyele, SES, SR, YAZI, H, W, FPS, _m, _mp3
 from .kayit import _PENCERESIZ, arac
 
 SIYAH = (22, 22, 26)
+SARI = (255, 212, 40)
 BILDIR = None     # uygulama atar: kısa bilgi mesajı (ör. "Blender indiriliyor") Telegram'a gider
 
 
@@ -421,6 +422,50 @@ def _cekim_plani(sahneler, parcalar, kart_bas):
     return out
 
 
+def bilgi_karti(img, t: float, kart_bas: float, b: dict, dil: str):
+    """Bilgi videosu sonu: soru büyük, altında 'yorumlara yaz' ve 'takip et'."""
+    import cv2
+    ku = min(1.0, (t - kart_bas) / 0.4)
+    img = cv2.addWeighted(img, 1 - 0.55 * ku, np.zeros_like(img), 0.55 * ku, 0)
+    satirlar = _satirlara_bol(buyuk(b["soru"]) if dil == "tr" else b["soru"].upper(), 16)
+    for j, st in enumerate(satirlar):
+        _pil_yaz(img, [(st, (255, 255, 255))], int(640 + j * 120 - 40 * (1 - ku)), 100, 12)
+    if t - kart_bas > 0.8:
+        y = 700 + len(satirlar) * 120
+        _pil_yaz(img, [("YORUMLARA YAZ" if dil == "tr" else "COMMENT BELOW", SARI)], y, 92, 11)
+        if t - kart_bas > 1.6:
+            _pil_yaz(img, [("+ TAKİP ET, YARIN YENİSİ" if dil == "tr" else "+ FOLLOW FOR MORE", (255, 255, 255))],
+                     y + 150, 70, 9)
+    return img
+
+
+def _satirlara_bol(metin: str, n: int) -> list:
+    out, cur = [], ""
+    for k in metin.split():
+        if cur and len(cur) + 1 + len(k) > n:
+            out.append(cur)
+            cur = k
+        else:
+            cur = (cur + " " + k).strip()
+    return out + ([cur] if cur else [])
+
+
+def _kelime_gruplari(kelimeler: list) -> list:
+    """Altyazı grupları: en fazla 3 kelime (ya da ~14 harf); noktalama grubu bitirir."""
+    out, cur = [], []
+    for kb, ke, k, i in kelimeler:
+        if cur and (cur[-1][3] != i or len(cur) >= 3 or sum(len(x[2]) for x in cur) + len(k) > 14):
+            out.append(cur)
+            cur = []
+        cur.append((kb, ke, k, i))
+        if k.endswith((".", "!", "?", ",", "…", ":")):
+            out.append(cur)
+            cur = []
+    if cur:
+        out.append(cur)
+    return [(g[0][0], g[-1][1], [(kb, ke, k) for kb, ke, k, _i in g], g[0][3]) for g in out]
+
+
 @lru_cache(maxsize=1)
 def _vinyet() -> np.ndarray:
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -492,9 +537,16 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             parcalar.append((t, x, kel))
             t += len(x) / SR + 0.3
         kart_bas = t + 0.2
+        if h.get("tur") == "bilgi":        # bilgi videosunda A/B yok
+            b = {"a": "", "b": "", **b}
         b = {**b, **{k: _m(b, k, dil) for k in ("soru", "a", "b", "kapanis")}}
         yol = td / "kart.mp3"
-        kart_ses, _ = seslendir(f"{b['soru']} A: {b['a']}. B: {b['b']}. {b['kapanis']}", ses_adi, td, "kart", "merak")
+        bilgi = h.get("tur") == "bilgi"
+        if bilgi:
+            b = {**b, "a": "", "b": ""}
+            kart_ses, _ = seslendir(f"{b['soru']} {b['kapanis']}", ses_adi, td, "kart", "merak")
+        else:
+            kart_ses, _ = seslendir(f"{b['soru']} A: {b['a']}. B: {b['b']}. {b['kapanis']}", ses_adi, td, "kart", "merak")
         sure = kart_bas + len(kart_ses) / SR + 1.6
         sahne_bas = [p[0] for p in parcalar] + [kart_bas]
         # ses
@@ -546,8 +598,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         for i, (bas, _x, kel) in enumerate(parcalar):
             kelimeler += [(bas + kb, bas + ke, k, i) for kb, ke, k in kel]
         bolum_no = re.match(r"\d+", str(bolum)).group()
-        ust = f"{h['dizi'].get(dil, h['dizi']['tr'])}  ·  {YAZI[dil]['bolum']} {bolum_no}"
+        ust = (h['dizi'].get(dil, h['dizi']['tr']) if bilgi
+               else f"{h['dizi'].get(dil, h['dizi']['tr'])}  ·  {YAZI[dil]['bolum']} {bolum_no}")
         cekimler = _cekim_plani(b["sahneler"], parcalar, kart_bas)
+        gruplar = _kelime_gruplari(kelimeler)
         # 3D görüntü (Blender): yoksa ya da hata verirse aşağıdaki 2D çizim kullanılır
         kareler3d = None
         try:
@@ -628,11 +682,18 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                                                 tuple(sh["sayac"].get("renk", [60, 200, 90]))),
                               W / 2, 420, 0.8 + 0.2 * min(1.0, dt / 0.15))
                 # tek kelime altyazı (söylenen kelime, büyük)
-                kel = next((k for kb, ke, k, i in kelimeler if kb - 0.03 <= t <= ke + 0.12 and i == gi), None)
-                if kel:
-                    _pil_yaz(img, [(kel, (255, 255, 255))], 1560 if kareler3d is None else 1380, 104, 12)
+                if kareler3d is None:
+                    kel = next((k for kb, ke, k, i in kelimeler if kb - 0.03 <= t <= ke + 0.12 and i == gi), None)
+                    if kel:
+                        _pil_yaz(img, [(kel, (255, 255, 255))], 1560, 104, 12)
+                else:      # 3D: 2-3 kelimelik grup, söylenen kelime sarı
+                    grp = next((g for g in gruplar if g[0] - 0.03 <= t <= g[1] + 0.15 and g[3] == gi), None)
+                    if grp:
+                        su_an = max((j for j, (kb, _ke, _k) in enumerate(grp[2]) if kb - 0.03 <= t), default=0)
+                        _pil_yaz(img, [(k, SARI if j == su_an else (255, 255, 255)) for j, (_kb, _ke, k) in enumerate(grp[2])],
+                                 1300, 112, 13)
             else:
-                img = soru_karti(img, t, kart_bas, b, dil)
+                img = bilgi_karti(img, t, kart_bas, b, dil) if bilgi else soru_karti(img, t, kart_bas, b, dil)
             # üst şerit
             from .hikaye import _kutu
             _kutu(img, 160, 70, W - 160, 150, (40, 20, 200), 0.85)

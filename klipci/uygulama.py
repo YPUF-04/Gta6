@@ -45,7 +45,8 @@ YENI_KALITE = "720p,720p60,best"
 URETIM_TURLERI = {"merge": "MERGE (birleşen toplar)", "sekme": "SEKME / BOUNCE (top)", "sarkac": "SARKAÇ",
                   "meme": "Meme videoları", "duello": "'1 mi 2 mi?' etkileşimli video",
                   "derleme": "Haftanın en iyi 5 anı (pazar)", "arena": "Arena dövüş videoları (ARENA1-5 hesapları)",
-                  "hikaye": "Hikaye dizileri (HIKAYE_TR / HIKAYE_EN hesapları)"}
+                  "hikaye": "Hikaye dizileri (HIKAYE_TR / HIKAYE_EN hesapları)",
+                  "bilgi": "Bilgi videoları ('Neden...?' — hikaye hesaplarına, günde 1)"}
 
 
 @dataclass
@@ -2099,6 +2100,7 @@ class Uygulama:
         "/devam — tekrar başlat\n"
         "/arena [ARENA1..ARENA5] [karakter karakter] — arena dövüş videosu yap\n"
         "/hikaye [HIKAYE_TR|HIKAYE_EN] [dizi] [bölüm] — hikaye bölümü yap\n"
+        "/bilgi [HIKAYE_TR|HIKAYE_EN] [konu] — 'Neden...?' bilgi videosu yap\n"
         "/bul <yayıncı|hesap|tarih> — Telegram'a gelmiş eski videoyu bulup en alta getir\n"
         "/temizle — bilgisayardaki eski videoları sil (son gün kalır)\n"
         "/sesdene — hikaye sesini dene (Gemini ve normal ses, paylaşmadan)\n"
@@ -2314,6 +2316,14 @@ class Uygulama:
             self._arka.add(g)
             g.add_done_callback(self._arka.discard)
             return "📖 Hikaye bölümü hazırlanıyor (2-4 dk)... Bitince buraya gelecek."
+        if komut in ("/bilgi",):    # /bilgi  ·  /bilgi HIKAYE_TR  ·  /bilgi HIKAYE_TR siper_zikzak
+            p2 = arg.split()
+            hes = p2[0].upper() if p2 and not p2[0].islower() else ""
+            bid = next((x for x in p2 if x.islower()), "")
+            g = asyncio.create_task(self.bilgi_uret(hes, bid))
+            self._arka.add(g)
+            g.add_done_callback(self._arka.discard)
+            return "🤔 Bilgi videosu hazırlanıyor... Bitince buraya gelecek."
         if komut in ("/resim", "/arenaresim"):   # arena karakterine resim ekle: /resim hulk https://...
             p2 = arg.split()
             if len(p2) < 2:
@@ -2928,6 +2938,16 @@ class Uygulama:
                         except Exception:  # noqa: BLE001
                             log.exception("hikaye hatası")
                             break
+                if (self._uretim_acik("bilgi") and simdi.hour >= int(self.cfg.get("bilgi_saati", 14))
+                        and self._durum_oku().get("son_bilgi_gun") != simdi.date().isoformat()
+                        and any(h.get("arena") in ("hikaye", "bilgi") for h in self._hesaplar(arena=True))):
+                    d = self._durum_oku()
+                    d["son_bilgi_gun"] = simdi.date().isoformat()
+                    self._durum_yaz(d)
+                    try:
+                        await self.bilgi_uret()
+                    except Exception:  # noqa: BLE001
+                        log.exception("bilgi videosu hatası")
                 hafta = simdi.strftime("%G-%V")
                 if (simdi.weekday() == int(self.cfg.get("derleme_gunu", 6)) and simdi.hour >= int(self.cfg.get("derleme_saati", 16))
                         and self._uretim_acik("derleme") and self._durum_oku().get("son_derleme") != hafta):
@@ -3655,6 +3675,53 @@ class Uygulama:
             self._durum_yaz(d)
             yapilan += 1
             log.info("📖 hikaye bölümü hazır (%s): %s %s", h["ad"], hid, sonraki)
+            await self._gonder(klasor)
+        return yapilan
+
+    async def bilgi_uret(self, hesap: str = "", bid: str = "") -> int:
+        """'Neden...?' bilgi videosu: bilgi hesapları (arena: bilgi) yoksa hikaye hesaplarına. Her hesapta daha önce
+        yapılmamış sıradaki konu seçilir; konular bitince Telegram'a haber verir (Claude'a yeni konu yazdırırsın)."""
+        from . import hikaye
+        hepsi = self._hesaplar(hepsi=True) if hesap else self._hesaplar(arena=True)
+        hedef = [h for h in hepsi if h.get("arena") == "bilgi"] or [h for h in hepsi if h.get("arena") == "hikaye"]
+        yapilan = 0
+        for h in hedef:
+            if hesap and h["ad"] != hesap.upper():
+                continue
+            d = self._durum_oku()
+            eski = set((d.get("bilgi_yapilan") or {}).get(h["ad"]) or [])
+            konu = bid or next((x for x in hikaye.bilgiler() if x not in eski), "")
+            if not konu:
+                if d.get("bilgi_uyari") != str(len(eski)):
+                    d["bilgi_uyari"] = str(len(eski))
+                    self._durum_yaz(d)
+                    await self.bot.mesaj(f"🤔 {h['ad']}: yazılmış bilgi videosu konuları bitti ({len(eski)} tane yapıldı).\n"
+                                         "Bilgisayarındaki Claude'a yaz:  bilgi yaz <konu>")
+                continue
+            hid_k = f"{zaman.now().strftime('%Y%m%d_%H%M%S')}_bilgi_{h['ad']}"
+            klasor = self.klasor / "bekleyen" / hid_k
+            klasor.mkdir(parents=True, exist_ok=True)
+            try:
+                sonuc = await asyncio.to_thread(hikaye.bolum_video, konu, "1", klasor / f"{hid_k}.mp4", h["dil"])
+            except Exception as e:  # noqa: BLE001
+                log.warning("bilgi videosu yapılamadı (%s): %r", h["ad"], e)
+                shutil.rmtree(klasor, ignore_errors=True)
+                continue
+            veri = hikaye.hikaye_oku(konu)
+            ac_ = hikaye.bilgi_aciklama(sonuc, veri, h["dil"])
+            yt_b = f"{sonuc['baslik'].capitalize()} 🤔 #shorts"
+            pm = {"instagram": ac_, "tiktok": ac_.replace("\n", " "), "youtube_baslik": yt_b[:100], "youtube_aciklama": ac_}
+            (klasor / "aciklama.json").write_text(json.dumps(pm, ensure_ascii=False, indent=1), encoding="utf-8")
+            (klasor / "aciklama.txt").write_text(ac_, encoding="utf-8")
+            (klasor / "bilgi.json").write_text(json.dumps({
+                "yayinci": "bilgi", "platform": "hikaye", "hesap": h["ad"], "dil": h["dil"], "tur": "bilgi",
+                "puan": float(self.cfg.get("hikaye_puan", 8.9)), "surum": SURUM, "sure": float(sonuc.get("sure", 60)),
+                "neden": f"bilgi videosu: {konu}"}, ensure_ascii=False, indent=1), encoding="utf-8")
+            d = self._durum_oku()
+            d.setdefault("bilgi_yapilan", {}).setdefault(h["ad"], []).append(konu)
+            self._durum_yaz(d)
+            yapilan += 1
+            log.info("🤔 bilgi videosu hazır (%s): %s", h["ad"], konu)
             await self._gonder(klasor)
         return yapilan
 
