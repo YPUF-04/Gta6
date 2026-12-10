@@ -26,6 +26,23 @@ from .merge import FPS, H, W, _tts
 log = logging.getLogger("arena")
 
 AX0, AY0, AS = 90, 600, 900            # arena: sol üst köşe + kenar
+YUVARLAK = False                       # True: arena yuvarlak (yanardağ): kenar = AS/2 yarıçaplı çember
+MERKEZ = np.array([AX0 + AS / 2, AY0 + AS / 2])
+
+
+def cember_kesis(q, u) -> float:
+    """q'dan u (birim) yönünde yuvarlak arenanın kenarına uzaklık."""
+    w = np.asarray(q, float) - MERKEZ
+    b = float(np.dot(w, u))
+    c = float(np.dot(w, w)) - (AS / 2) ** 2
+    return max(0.0, -b + math.sqrt(max(0.0, b * b - c)))
+
+
+def _kenar_no(n) -> int:
+    """Çember normaline en yakın kare kenarı (0 sol, 1 sağ, 2 üst, 3 alt) — çizim/diken yönü için."""
+    if abs(n[0]) >= abs(n[1]):
+        return 0 if n[0] < 0 else 1
+    return 2 if n[1] < 0 else 3
 R0 = 60
 HIZ = 520.0
 HASAR_KAT = 0.52                        # dövüşler ~35-60 sn sürsün
@@ -248,6 +265,8 @@ class Dovus:
                     ts.append((sinir - q[k]) / u[k])
         on = min((t for t in ts if t > 0), default=0.0)      # nokta tam kenardaysa bir taraf boş kalabilir
         arka = max((t for t in ts if t < 0), default=0.0)
+        if YUVARLAK:
+            on, arka = cember_kesis(q, u), -cember_kesis(q, -u)
         return self._kirp(q + u * arka, 1), self._kirp(q + u * on, 1)
 
     def _inis(self, i):
@@ -304,9 +323,16 @@ class Dovus:
         return float(np.linalg.norm(a + ab * t - c)) <= r
 
     def _rastgele_nokta(self, pay=40):
+        if YUVARLAK:
+            a, u = self.rnd.uniform(0, 2 * math.pi), math.sqrt(self.rnd.uniform(0, 1))
+            return MERKEZ + np.array([math.cos(a), math.sin(a)]) * u * (AS / 2 - pay)
         return np.array([self.rnd.uniform(AX0 + pay, AX0 + AS - pay), self.rnd.uniform(AY0 + pay, AY0 + AS - pay)])
 
     def _kirp(self, p, pay=25):
+        if YUVARLAK:
+            w = np.asarray(p, float) - MERKEZ
+            uz = float(np.linalg.norm(w))
+            return MERKEZ + w * min(1.0, (AS / 2 - pay) / max(uz, 1e-6))
         return np.clip(p, (AX0 + pay, AY0 + pay), (AX0 + AS - pay, AY0 + AS - pay))
 
     # ---------------------------------------------------- adım
@@ -488,6 +514,30 @@ class Dovus:
                         duvar_p = d["p"].copy()
                         duvar_p[k] = (AX0 if k == 0 else AY0) + (0 if kenar in (0, 2) else AS)
                         self.gocuk.append({"p": duvar_p, "kenar": kenar, "t": self.t, "derin": 10 + 8 * min(1.0, d["kos"] / 0.4)})
+                        self.gocuk = self.gocuk[-12:]
+                        self.olay.append((self.t, "duvar", 0, i))
+                    self._duvar_diken(i)
+            if YUVARLAK:
+                w_ = d["p"] - MERKEZ
+                uz_ = float(np.linalg.norm(w_))
+                if uz_ > AS / 2 - r:
+                    n_ = w_ / max(uz_, 1e-6)
+                    d["p"] = MERKEZ + n_ * (AS / 2 - r)
+                    if float(np.dot(d["v"], n_)) > 0:
+                        d["v"] = d["v"] - 2 * float(np.dot(d["v"], n_)) * n_
+                    a = math.atan2(d["v"][1], d["v"][0]) + self.rnd.uniform(-0.12, 0.12)
+                    d["v"] = np.array([math.cos(a), math.sin(a)])
+                    d["duvar_n"] += 1
+                    d["carp_t"], d["carp_eksen"] = self.t, 0 if abs(n_[0]) > abs(n_[1]) else 1
+                    d["poz"], d["poz_t"] = "duvar", self.t
+                    if d["firlat_hasar"] > 0:
+                        hs_, d["firlat_hasar"] = d["firlat_hasar"], 0.0
+                        self._fx("pow", p=d["p"].copy(), yazi="SLAM!")
+                        self.hasar(i, hs_, "temas", 1 - i)
+                    if self.t - d.get("savrul_t", -9) < 0.6 and self.t - d.get("son_gocuk", -9) > 0.5:
+                        d["son_gocuk"] = self.t
+                        self.gocuk.append({"p": MERKEZ + n_ * AS / 2, "kenar": _kenar_no(n_), "n": n_.copy(), "t": self.t,
+                                           "derin": 10 + 8 * min(1.0, d["kos"] / 0.4)})
                         self.gocuk = self.gocuk[-12:]
                         self.olay.append((self.t, "duvar", 0, i))
                     self._duvar_diken(i)
@@ -711,6 +761,8 @@ class Dovus:
                     if abs(yon[k]) > 1e-6:
                         sinir = (AX0 if k == 0 else AY0) + (AS if yon[k] > 0 else 0)
                         uz = min(uz, (sinir - d["p"][k]) / yon[k])
+                if YUVARLAK:
+                    uz = cember_kesis(d["p"], yon)
                 uc = d["p"] + yon * max(0.0, uz)
                 kalin = s.get("kalin", 170)
                 self.isin.append({"a": d["p"].copy(), "b": uc, "t": self.t, "renk": s.get("renk", d["k"]["renk"]),
@@ -718,7 +770,11 @@ class Dovus:
                 for j in range(1, 6):          # geçtiği yer yanar
                     self._leke(d["p"] + (uc - d["p"]) * j / 6, "yanik", int(kalin * 0.45))
                 kenar = int(np.argmin([abs(uc[0] - AX0), abs(uc[0] - AX0 - AS), abs(uc[1] - AY0), abs(uc[1] - AY0 - AS)]))
-                self.gocuk.append({"p": uc.copy(), "kenar": kenar, "t": self.t, "derin": 30})
+                g_ = {"p": uc.copy(), "kenar": kenar, "t": self.t, "derin": 30}
+                if YUVARLAK:
+                    n_ = (uc - MERKEZ) / max(1e-6, float(np.linalg.norm(uc - MERKEZ)))
+                    g_.update(kenar=_kenar_no(n_), n=n_)
+                self.gocuk.append(g_)
                 self.gocuk = self.gocuk[-12:]
                 if self._seg(d["p"], uc, o["p"], o["r"] + kalin / 2) and not self._havada(o):
                     self.hasar(1 - i, s.get("hasar", 30), "isin", i)
@@ -795,6 +851,10 @@ class Dovus:
         kenar = self.rnd.randrange(4)
         u = self.rnd.uniform(60, AS - 60)
         p = [(AX0 + u, AY0), (AX0 + u, AY0 + AS), (AX0, AY0 + u), (AX0 + AS, AY0 + u)][kenar]
+        if YUVARLAK:
+            a = self.rnd.uniform(0, 2 * math.pi)
+            n_ = np.array([math.cos(a), math.sin(a)])
+            p, kenar = tuple(MERKEZ + n_ * AS / 2), _kenar_no(n_)
         self.diken.append({"p": np.array(p, float), "kenar": kenar, "boy": s.get("boy", 34), "hasar": s.get("hasar", 6),
                            "sahip": i, "renk": s.get("renk", self.f[i]["k"]["renk"])})
         self.diken = self.diken[-40:]
@@ -1412,13 +1472,19 @@ class Dovus:
                     kalan.append(mm)
                 continue
             ic = AX0 < mm["p"][0] < AX0 + AS and AY0 < mm["p"][1] < AY0 + AS
+            if YUVARLAK:
+                ic = float(np.linalg.norm(mm["p"] - MERKEZ)) < AS / 2
             if not ic and not mm["geri"]:
                 if mm["sekme"] > 0:
                     mm["sekme"] -= 1
-                    if not AX0 < mm["p"][0] < AX0 + AS:
-                        mm["v"][0] *= -1
-                    if not AY0 < mm["p"][1] < AY0 + AS:
-                        mm["v"][1] *= -1
+                    if YUVARLAK:
+                        n_ = (mm["p"] - MERKEZ) / max(1e-6, float(np.linalg.norm(mm["p"] - MERKEZ)))
+                        mm["v"] = mm["v"] - 2 * float(np.dot(mm["v"], n_)) * n_
+                    else:
+                        if not AX0 < mm["p"][0] < AX0 + AS:
+                            mm["v"][0] *= -1
+                        if not AY0 < mm["p"][1] < AY0 + AS:
+                            mm["v"][1] *= -1
                     mm["p"] = self._kirp(mm["p"], 2)
                     kalan.append(mm)
                 continue
@@ -1540,6 +1606,11 @@ class Dovus:
                 if mn["p"][k] < lo or mn["p"][k] > hi:
                     mn["p"][k] = min(max(mn["p"][k], lo), hi)
                     mn["v"][k] *= -1
+            if YUVARLAK and float(np.linalg.norm(mn["p"] - MERKEZ)) > AS / 2 - mn["r"]:
+                n_ = (mn["p"] - MERKEZ) / max(1e-6, float(np.linalg.norm(mn["p"] - MERKEZ)))
+                mn["p"] = MERKEZ + n_ * (AS / 2 - mn["r"])
+                if float(np.dot(mn["v"], n_)) > 0:
+                    mn["v"] = mn["v"] - 2 * float(np.dot(mn["v"], n_)) * n_
             o = self.f[1 - mn["sahip"]]
             if mn["bek"] <= 0 and float(np.linalg.norm(mn["p"] - o["p"])) < o["r"] + mn["r"]:
                 mn["bek"], mn["can"], mn["v"] = 0.6, mn["can"] - 1, -mn["v"]

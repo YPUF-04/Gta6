@@ -1389,30 +1389,171 @@ def _yuvarlak_maske(h: int, w: int, x0: int, y0: int, x1: int, y1: int, yc: int)
     return cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
 
 
-@lru_cache(maxsize=2)
-def _parlak_zemin() -> np.ndarray:
-    """Sade, temiz zemin: koyu lacivertten maviye yumuşak geçiş, ortada yuvarlak köşeli parlak mavi arena,
-    ince beyaz kenar ve altında yumuşak gölge (eski kalın siyah çerçeve yerine)."""
+# Her videoda farklı bir arena teması (tohuma göre): dış arka plan, zemin, kenar rengi ve süsler.
+# Renkler BGR. Zemin karakterlerden ayrışsın diye orta tonlarda; kenar rengi duvar kırılınca da kullanılır.
+ARENA_TEMALARI = {
+    "okyanus": dict(ust=(92, 52, 22), alt=(150, 92, 34), orta=(226, 160, 46), dis=(196, 128, 28),
+                    kenar=(245, 238, 230), desen="nokta", sus="kabarcik"),
+    "gunbatimi": dict(ust=(110, 40, 70), alt=(70, 120, 235), orta=(170, 128, 200), dis=(140, 98, 170),
+                      kenar=(190, 225, 255), desen="cizgi", sus="gunes"),
+    "orman": dict(ust=(40, 70, 30), alt=(60, 110, 55), orta=(70, 170, 95), dis=(52, 138, 72),
+                  kenar=(170, 215, 235), desen="cim", sus="yaprak"),
+    "uzay": dict(ust=(40, 14, 16), alt=(70, 26, 42), orta=(92, 40, 64), dis=(66, 26, 44),
+                 kenar=(255, 230, 120), desen="izgara", sus="yildiz"),
+    "lav": dict(ust=(18, 16, 28), alt=(20, 30, 90), orta=(66, 62, 70), dis=(44, 42, 50),
+                kenar=(60, 150, 255), desen="tas", sus="kor"),
+    "buz": dict(ust=(200, 150, 110), alt=(240, 215, 185), orta=(250, 236, 215), dis=(232, 210, 180),
+                kenar=(255, 255, 255), desen="buz", sus="kar"),
+    "ring": dict(ust=(24, 20, 22), alt=(50, 40, 42), orta=(180, 205, 222), dis=(150, 176, 196),
+                 kenar=(50, 50, 220), desen="kanvas", sus="isik"),
+}
+ARKA = "ring"         # şu anki videonun mekanı (arena_mekan: video başında tohuma göre seçilir)
+
+
+def tema_sec(tohum: int) -> str:
+    from . import arena_mekan
+    return arena_mekan.sec(tohum)
+
+
+def _yuvarlak_maske(h: int, w: int, x0: int, y0: int, x1: int, y1: int, yc: int) -> np.ndarray:
+    """Yumuşak kenarlı yuvarlak köşeli dikdörtgen maskesi (0..1, float)."""
     import cv2
+    k = 3
+    m = np.zeros((h * k, w * k), np.uint8)
+    X0, Y0, X1, Y1, R = x0 * k, y0 * k, x1 * k, y1 * k, yc * k
+    cv2.rectangle(m, (X0 + R, Y0), (X1 - R, Y1), 255, -1)
+    cv2.rectangle(m, (X0, Y0 + R), (X1, Y1 - R), 255, -1)
+    for cx, cy in ((X0 + R, Y0 + R), (X1 - R, Y0 + R), (X0 + R, Y1 - R), (X1 - R, Y1 - R)):
+        cv2.circle(m, (cx, cy), R, 255, -1)
+    return cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+
+
+def _sus_ciz(img: np.ndarray, sus: str, rnd) -> np.ndarray:
+    """Arena dışındaki süsler (sade ama boş değil): kabarcık, yıldız, kor, kar, yaprak, güneş, spot ışığı."""
+    import cv2
+    LA = cv2.LINE_AA
+    kat = np.zeros_like(img)
+    if sus == "yildiz":
+        for _ in range(260):
+            x, y = int(rnd.uniform(0, W)), int(rnd.uniform(0, H))
+            r = rnd.choice([1, 1, 1, 2, 2, 3])
+            cv2.circle(kat, (x, y), int(r), (255, 255, 255), -1, LA)
+        neb = np.zeros_like(img)
+        for _ in range(5):       # bulutsu (çok yumuşak renk lekeleri)
+            x, y = int(rnd.uniform(0, W)), int(rnd.uniform(0, H))
+            c = [(200, 80, 160), (220, 120, 60), (160, 60, 200)][int(rnd.integers(0, 3))]
+            cv2.circle(neb, (x, y), int(rnd.uniform(160, 300)), c, -1, LA)
+        bul = cv2.GaussianBlur(kat, (0, 0), 0.8)
+        neb = cv2.GaussianBlur(neb, (0, 0), 130)
+        return np.clip(img.astype(np.float32) + bul * 0.8 + neb * 0.45, 0, 255)
+    if sus in ("kabarcik", "kar", "kor"):
+        n = {"kabarcik": 40, "kar": 140, "kor": 90}[sus]
+        for _ in range(n):
+            x, y = int(rnd.uniform(0, W)), int(rnd.uniform(0, H))
+            if sus == "kabarcik":
+                r = int(rnd.uniform(8, 46))
+                cv2.circle(kat, (x, y), r, (255, 230, 200), 2, LA)
+                cv2.circle(kat, (x - r // 3, y - r // 3), max(2, r // 5), (255, 255, 255), -1, LA)
+            elif sus == "kar":
+                cv2.circle(kat, (x, y), int(rnd.uniform(2, 7)), (255, 255, 255), -1, LA)
+            else:
+                y = int(H - abs(rnd.normal(0, H * 0.35)))
+                cv2.circle(kat, (x, y), int(rnd.uniform(2, 6)), (40, 140, 255), -1, LA)
+        kat = cv2.GaussianBlur(kat, (0, 0), 1.2 if sus != "kor" else 2.5)
+        guc = {"kabarcik": 0.35, "kar": 0.75, "kor": 1.4}[sus]
+        out = img.astype(np.float32) + kat * guc
+        if sus == "kor":     # alttan turuncu sıcaklık
+            yy = np.linspace(0, 1, H, dtype=np.float32)[:, None, None] ** 3
+            out = out + yy * np.array([0, 40, 120], np.float32)
+        return np.clip(out, 0, 255)
+    if sus == "yaprak":
+        for _ in range(26):
+            x, y = int(rnd.uniform(0, W)), int(rnd.uniform(0, H))
+            if AX0 - 40 < x < AX0 + AS + 40 and AY0 - 40 < y < AY0 + AS + 40:
+                continue
+            c = [(60, 160, 90), (40, 130, 200), (50, 190, 230)][int(rnd.integers(0, 3))]
+            cv2.ellipse(kat, (x, y), (int(rnd.uniform(14, 26)), int(rnd.uniform(6, 10))), float(rnd.uniform(0, 180)),
+                        0, 360, c, -1, LA)
+        return np.clip(img.astype(np.float32) * (1 - (kat.max(axis=2, keepdims=True) > 0) * 0.5) + kat * 0.5, 0, 255)
+    if sus == "gunes":
+        cv2.circle(kat, (W // 2, int(AY0 * 0.62)), 210, (120, 200, 255), -1, LA)
+        kat = cv2.GaussianBlur(kat, (0, 0), 50)
+        return np.clip(img.astype(np.float32) + kat * 0.55, 0, 255)
+    if sus == "isik":     # ring: yukarıdan iki spot ışığı
+        for x in (W * 0.22, W * 0.78):
+            pts = np.array([(int(x) - 30, 0), (int(x) + 30, 0), (int(W / 2 + (x - W / 2) * 0.2) + 330, AY0 + AS),
+                            (int(W / 2 + (x - W / 2) * 0.2) - 330, AY0 + AS)], np.int32)
+            cv2.fillPoly(kat, [pts], (200, 230, 255), LA)
+        kat = cv2.GaussianBlur(kat, (0, 0), 40)
+        return np.clip(img.astype(np.float32) + kat * 0.22, 0, 255)
+    return img.astype(np.float32)
+
+
+def _desen(zem: np.ndarray, desen: str, xv, yv, x0, y0, rnd) -> np.ndarray:
+    """Arena zemini deseni (hafif; göz yormasın)."""
+    import cv2
+    lx, ly = xv - x0, yv - y0
+    if desen == "nokta":
+        m = ((lx % 60 < 4) & (ly % 60 < 4)).astype(np.float32)
+        return zem + m[..., None] * 14
+    if desen == "cizgi":        # yumuşak çapraz şeritler
+        m = (np.sin((lx + ly) / 38.0) > 0.6).astype(np.float32)
+        return zem + m[..., None] * 9
+    if desen == "cim":          # biçilmiş çim: açık/koyu şeritler + ince doku
+        m = ((ly // 90) % 2).astype(np.float32)
+        doku = cv2.GaussianBlur(rnd.normal(0, 1, (H, W)).astype(np.float32), (0, 0), 1.0)
+        return zem + m[..., None] * 16 + doku[..., None] * 5
+    if desen == "izgara":       # neon ızgara
+        m = ((lx % 90 < 2) | (ly % 90 < 2)).astype(np.float32)
+        m = cv2.GaussianBlur(m, (0, 0), 1.5)
+        return zem + m[..., None] * np.array([140, 70, 120], np.float32) * 0.6
+    if desen == "tas":          # koyu taş plakalar + parlayan lav çatlakları
+        t = 150
+        m = ((lx % t < 4) | (ly % t < 4)).astype(np.float32)
+        parla = cv2.GaussianBlur(m, (0, 0), 5)
+        return zem * (1 - m[..., None] * 0.6) + parla[..., None] * np.array([20, 90, 255], np.float32) * 0.55
+    if desen == "buz":          # ince buz çatlakları
+        kat = np.zeros((H, W), np.uint8)
+        for _ in range(14):
+            p = np.array([rnd.uniform(x0, x0 + AS), rnd.uniform(y0, y0 + AS)])
+            for _ in range(4):
+                q = p + rnd.uniform(-120, 120, 2)
+                cv2.line(kat, tuple(p.astype(int)), tuple(q.astype(int)), 255, 2, cv2.LINE_AA)
+                p = q
+        return zem - kat[..., None].astype(np.float32) / 255 * 22
+    if desen == "kanvas":       # ring kanvası: ortada büyük daire logo izi
+        m = np.abs(np.hypot(lx - AS / 2, ly - AS / 2) - AS * 0.22) < 5
+        return zem - m[..., None].astype(np.float32) * 26
+    return zem
+
+
+@lru_cache(maxsize=8)
+def _parlak_zemin(tema: str = "okyanus") -> np.ndarray:
+    """Temaya göre: yumuşak renk geçişli arka plan + süsler, ortada yuvarlak köşeli desenli arena, renkli kenar,
+    altında yumuşak gölge."""
+    import cv2
+    T = ARENA_TEMALARI.get(tema) or ARENA_TEMALARI["okyanus"]
+    rnd = np.random.default_rng(abs(hash(tema)) % 1000)
     yy = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
-    ust, alt = np.array([92, 52, 22], np.float32), np.array([150, 92, 34], np.float32)
+    ust, alt = np.array(T["ust"], np.float32), np.array(T["alt"], np.float32)
     img = (ust + (alt - ust) * yy) * np.ones((1, W, 1), np.float32)
+    img = _sus_ciz(np.clip(img, 0, 255).astype(np.uint8), T["sus"], rnd)
     x0, y0, x1, y1, rc = AX0, AY0, AX0 + AS, AY0 + AS, 34
-    # yumuşak gölge
-    gol = _yuvarlak_maske(H, W, x0 - 6, y0 + 10, x1 + 6, y1 + 22, rc)
-    gol = cv2.GaussianBlur(gol, (0, 0), 18)[..., None]
-    img = img * (1 - 0.45 * gol)
-    # kenar (beyaza yakın) + arena içi
-    kenar = _yuvarlak_maske(H, W, x0 - 9, y0 - 9, x1 + 9, y1 + 9, rc + 9)[..., None]
-    img = img * (1 - kenar) + np.array([245, 238, 230], np.float32) * kenar
+    gol = _yuvarlak_maske(H, W, x0 - 6, y0 + 12, x1 + 6, y1 + 26, rc)
+    gol = cv2.GaussianBlur(gol, (0, 0), 20)[..., None]
+    img = img * (1 - 0.5 * gol)
+    kenar_c = np.array(T["kenar"], np.float32)
+    kenar = _yuvarlak_maske(H, W, x0 - 10, y0 - 10, x1 + 10, y1 + 10, rc + 10)[..., None]
+    img = img * (1 - kenar) + kenar_c * kenar
     ic = _yuvarlak_maske(H, W, x0, y0, x1, y1, rc)[..., None]
     yv, xv = np.mgrid[0:H, 0:W].astype(np.float32)
     d = np.hypot((xv - (x0 + x1) / 2) / AS, (yv - (y0 + y1) / 2) / AS)
-    orta, dis = np.array([226, 160, 46], np.float32), np.array([196, 128, 28], np.float32)
+    orta, dis = np.array(T["orta"], np.float32), np.array(T["dis"], np.float32)
     zem = orta + (dis - orta) * np.clip(d / 0.7, 0, 1)[..., None]
-    # çok hafif nokta deseni (boş görünmesin, göz yormasın)
-    nokta = (((xv - x0) % 60 < 4) & ((yv - y0) % 60 < 4)).astype(np.float32)[..., None]
-    zem = zem + nokta * 14
+    zem = _desen(zem, T["desen"], xv, yv, x0, y0, rnd)
+    # kenara yakın iç gölge (derinlik)
+    ic_gol = cv2.GaussianBlur(1 - _yuvarlak_maske(H, W, x0 + 6, y0 + 6, x1 - 6, y1 - 6, rc), (0, 0), 10)[..., None]
+    zem = zem * (1 - 0.22 * ic_gol)
     img = img * (1 - ic) + zem * ic
     return np.clip(img, 0, 255).astype(np.uint8)
 
@@ -1903,6 +2044,8 @@ def _isin_ciz(img, a, b, renk, kalin, alfa=1.0):
 def _duvar_ucu(p, aci):
     """p'den aci yönünde arena duvarına kadar olan nokta."""
     u = np.array([math.cos(aci), math.sin(aci)])
+    if ar.YUVARLAK:
+        return np.array(p, float) + u * ar.cember_kesis(p, u)
     ts = []
     for k in (0, 1):
         if abs(u[k]) > 1e-6:
@@ -2033,55 +2176,56 @@ def _can_arti(img, x, y, can, maxcan, olcek=1.0) -> None:
 
 
 def _gocuk_ciz(img, g_, t) -> None:
-    """Duvar kırılması: her seferinde farklı (bükülme / kopma / çatlama), genişlik-derinlik rastgele, parçalar dışarı uçar."""
+    """Duvar darbesi: kenar, temanın kenar renginde yumuşakça dışarı göçer (kalın siyah çizgi yok), üstünde birkaç ince
+    çatlak; çarpma anında kısa beyaz parlama halkası ve kenar renginde dönen küçük kırıntılar."""
     import cv2
     LA = cv2.LINE_AA
     yas = t - g_["t"]
     if yas < 0:
         return
+    T = ARENA_TEMALARI.get(ARKA) or ARENA_TEMALARI["okyanus"]
+    kenar_c = tuple(int(v) for v in T["kenar"])
+    koyu = tuple(int(v * 0.55) for v in T["kenar"])
     rnd = np.random.default_rng(int(g_["t"] * 1000) + int(g_["p"][0]) * 7)
-    tip = ("buk", "kop", "catla")[int(rnd.integers(0, 3))]
-    genis = rnd.uniform(45, 110)
-    derin = g_["derin"] * rnd.uniform(1.0, 2.2) * min(1.0, yas / 0.08)
-    kay = rnd.uniform(-0.35, 0.35)          # tepe noktası ortada değil: asimetrik göçük
+    genis = rnd.uniform(55, 100)
+    derin = min(34.0, g_["derin"] * rnd.uniform(1.0, 1.8)) * min(1.0, yas / 0.08)
+    kay = rnd.uniform(-0.3, 0.3)
     kenar = g_["kenar"]
     p = np.array(g_["p"], float)
     ic = {0: np.array([1.0, 0]), 1: np.array([-1.0, 0]), 2: np.array([0, 1.0]), 3: np.array([0, -1.0])}[kenar]
     dis = -ic
     boy = np.array([0, 1.0]) if kenar in (0, 1) else np.array([1.0, 0])
-    q_ic = (p + ic * 40).astype(int)
+    q_ic = (p + ic * 30).astype(int)
     zemin_renk = tuple(int(v) for v in img[min(H - 1, max(0, q_ic[1])), min(W - 1, max(0, q_ic[0]))])
-    duvar_renk = (12, 12, 12) if TEMA == "parlak" else (225, 225, 230)
-    if tip in ("buk", "catla"):
-        bukuk, duz = [], []
-        for u in np.linspace(-1, 1, 21):
-            q = p + boy * u * genis
-            agirlik = max(0.0, math.cos((u - kay) / (1 + abs(kay)) * math.pi / 2)) ** 2
-            zik = rnd.uniform(-0.25, 0.25) * derin if tip == "catla" else 0.0
-            bukuk.append(q + dis * (derin * agirlik + zik * agirlik))
-            duz.append(q + ic * 10)
-        alan = np.array(duz + bukuk[::-1], np.int32)
-        cv2.fillPoly(img, [alan], zemin_renk, LA)
-        cv2.polylines(img, [np.array(bukuk, np.int32)], False, duvar_renk, 14 if TEMA == "parlak" else 4, LA)
-        for _ in range(4 if tip == "buk" else 8):      # çatlaklar
-            a = p + dis * derin * 0.5 + boy * rnd.uniform(-genis * 0.7, genis * 0.7)
-            b = a + dis * rnd.uniform(16, 42) + boy * rnd.uniform(-24, 24)
-            cv2.line(img, tuple(a.astype(int)), tuple(b.astype(int)), (60, 60, 60) if TEMA == "parlak" else (25, 22, 20), 3, LA)
-    else:      # kopma: duvarın bir parçası yok, kırık uçlar dışa kıvrık
-        a0, a1 = p - boy * genis * 0.6, p + boy * genis * 0.6
-        bos = np.array([a0 + ic * 12, a1 + ic * 12, a1 + dis * 22, a0 + dis * 22], np.int32)
-        cv2.fillPoly(img, [bos], tuple(int(c) for c in img[max(0, min(H - 1, int((p + dis * 60)[1]))), max(0, min(W - 1, int((p + dis * 60)[0])))]), LA)
-        for uc, yon in ((a0, -1), (a1, 1)):
-            b = uc + dis * derin * 0.9 + boy * yon * rnd.uniform(-10, 18)
-            cv2.line(img, tuple(uc.astype(int)), tuple(b.astype(int)), duvar_renk, 14 if TEMA == "parlak" else 4, LA)
-    if yas < 0.9:      # dışarı uçan parçalar
-        for j in range(9):
-            hiz = rnd.uniform(250, 650)
-            aci = rnd.uniform(-0.9, 0.9)
+    egri, duz = [], []
+    for u in np.linspace(-1.25, 1.25, 31):
+        q = p + boy * u * genis
+        ag = max(0.0, math.cos(min(1.0, abs(u - kay) / 1.25) * math.pi / 2)) ** 2
+        egri.append(q + dis * derin * ag)
+        duz.append(q + ic * 2)
+    cv2.fillPoly(img, [np.array(duz + egri[::-1], np.int32)], zemin_renk, LA)
+    dis_egri = [q + dis * 10 for q in egri]
+    cv2.fillPoly(img, [np.array(egri + dis_egri[::-1], np.int32)], kenar_c, LA)   # göçen kenar (aynı kalınlık)
+    for _ in range(3):           # ince çatlaklar (kenar renginin koyusu)
+        a = p + dis * (derin + 4) + boy * rnd.uniform(-genis * 0.4, genis * 0.4)
+        b = a + dis * rnd.uniform(6, 14) + boy * rnd.uniform(-14, 14)
+        cv2.line(img, tuple(a.astype(int)), tuple(b.astype(int)), koyu, 2, LA)
+    if yas < 0.3:                # çarpma parlaması
+        u = yas / 0.3
+        img_ = _halka(img, p + dis * derin * 0.5, 20 + 70 * u, (255, 255, 255), 5, 0.7 * (1 - u))
+        if img_ is not img:
+            img[:] = img_
+    if yas < 0.8:                # kenar renginde dönen kırıntılar
+        for j in range(7):
+            hiz = rnd.uniform(220, 520)
+            aci = rnd.uniform(-1.0, 1.0)
             yonv = dis * math.cos(aci) + boy * math.sin(aci)
-            q = p + yonv * hiz * yas + np.array([0, 1.0]) * 500 * yas * yas
-            boyut = int(rnd.uniform(5, 13))
-            cv2.rectangle(img, (int(q[0]) - boyut, int(q[1]) - boyut), (int(q[0]) + boyut, int(q[1]) + boyut), duvar_renk, -1)
+            q = p + yonv * hiz * yas + np.array([0, 1.0]) * 600 * yas * yas
+            b_ = rnd.uniform(4, 9) * (1 - yas / 0.8)
+            a0 = rnd.uniform(0, 6.28) + yas * 14
+            pts = np.array([(q[0] + math.cos(a0 + k_ * 2.1) * b_, q[1] + math.sin(a0 + k_ * 2.1) * b_) for k_ in range(3)],
+                           np.int32)
+            cv2.fillPoly(img, [pts], kenar_c, LA)
 
 
 REPLIK = {
@@ -2134,11 +2278,19 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
     LA = cv2.LINE_AA
     ek = ek or {}
     t = kare["t"]
-    img = _parlak_zemin().copy() if TEMA == "parlak" else zemin(seri if seri in ("ozel", "gunluk") else "top").copy()
+    from . import arena_mekan
+    if TEMA == "parlak":
+        img = arena_mekan.arka_plan(ARKA).copy()
+        arena_mekan.canli(img, ARKA, t)
+    else:
+        img = zemin(seri if seri in ("ozel", "gunluk") else "top").copy()
     for lk in kare.get("leke", []):
         img = _leke_ciz(img, lk, t)
-    for g_ in kare.get("gocuk", []):
-        _gocuk_ciz(img, g_, t)
+    if TEMA == "parlak":
+        arena_mekan.sinir_ciz(img, ARKA, t, kare.get("gocuk", []))
+    else:
+        for g_ in kare.get("gocuk", []):
+            _gocuk_ciz(img, g_, t)
     for i_r, iz in enumerate(kare.get("ray_iz", [])):     # döşenmekte olan yol: kesik kesik kılavuz çizgi
         for j, (a_, b_) in enumerate(zip(iz, iz[1:])):
             if j % 2 == 0:
@@ -3334,13 +3486,23 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
             raise RuntimeError("arena videosu kaydedilemedi")
 
 
+def _mekan_kur(tohum: int) -> None:
+    """Bu videonun mekanını seç; yuvarlak mekanda (yanardağ, meydan) fizik de yuvarlak olur."""
+    global ARKA
+    from . import arena_mekan
+    ARKA = tema_sec(tohum)
+    ar.YUVARLAK = arena_mekan.yuvarlak_mu(ARKA)
+
+
 def birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1, dil: str = "en") -> dict:
     global DIL
     DIL = dil
+    _mekan_kur(tohum)
     try:
         return _birebir_video(cikti, a_id, b_id, tohum, bolum)
     finally:
         DIL = "en"
+        ar.YUVARLAK = False
 
 
 def _birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1) -> dict:
@@ -3367,10 +3529,12 @@ def takim_video(cikti: Path, takim_a: list[str], takim_b: list[str], ad_a: str, 
                 dil: str = "en") -> dict:
     global DIL
     DIL = dil
+    _mekan_kur(tohum)
     try:
         return _takim_video(cikti, takim_a, takim_b, ad_a, ad_b, tohum, bolum)
     finally:
         DIL = "en"
+        ar.YUVARLAK = False
 
 
 def _takim_video(cikti: Path, takim_a: list[str], takim_b: list[str], ad_a: str, ad_b: str, tohum: int, bolum: int = 1) -> dict:
