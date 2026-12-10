@@ -679,9 +679,21 @@ class Uygulama:
         - yayıncının bu hesaptaki izlenme geçmişi, senin 😍 / ✅ / 👍 bastıkların,
         - çeşitlilik: aynı yayıncı art arda / gün içinde tekrar tekrar gitmesin (takipçi sıkılmasın),
         - tazelik: yeni anlar eskilerden önce, yayıncının konuştuğu (kancalı) klipler biraz önde.
-        En az 'oto_en_dusuk_puan' (varsayılan 7) olmalı."""
-        en_az = float(self.cfg.get("oto_en_dusuk_puan", 7))
+        En az 'oto_en_dusuk_puan' (varsayılan 7) olmalı. O saat için yoksa saat boş geçmesin diye
+        'oto_yedek_puan' (varsayılan 6) ve üstü en iyi klip gider."""
+        adaylar = self._aday_listesi(hesap, float(self.cfg.get("oto_en_dusuk_puan", 7)))
+        if not adaylar:
+            adaylar = self._aday_listesi(hesap, float(self.cfg.get("oto_yedek_puan", 6)))
+        if not adaylar:
+            return ("", "") if neden_dondur else ""
+        en = max(adaylar)
+        return (en[1], f"{en[0]:.1f} — " + en[2]) if neden_dondur else en[1]
+
+    def _aday_listesi(self, hesap: str, en_az: float, gecersiz: list | None = None) -> list[tuple[float, str, str]]:
+        """Bu hesabın paylaşılabilir klipleri ve "ne kadar güzel" puanı. gecersiz listesi verilirse artık hiç
+        paylaşılamayacak olanlar (bayat, eski sürüm, kısa, 🗑) oraya eklenir."""
         adaylar: list[tuple[float, str, str]] = []
+        gecersiz = gecersiz if gecersiz is not None else []
         # bugün bu hesapta giden yayıncılar (çeşitlilik için)
         bugun = [it for it in (self.plan.gun_plani(datetime.now().date()).get(hesap) or [])
                  if it.get("hid") and it.get("durum") in ("gonderildi", "paylasildi")]
@@ -697,13 +709,15 @@ class Uygulama:
             except (OSError, ValueError):
                 continue
             if time.time() - k.stat().st_mtime > 3 * 86400:   # 3 günden eski anlar bayatlar
+                gecersiz.append(k.name)
                 continue
             p = float(b.get("puan", 0))
-            if p < en_az:
-                continue
             # eski sürümlerin yaptığı klipler (mor altyazı, yarım/kısa, ara sahne...) artık paylaşılmaz;
             # 15 sn'den kısa klip de yarım gibi durur
             if not b.get("surum") or float(b.get("sure", 99)) < 18:
+                gecersiz.append(k.name)
+                continue
+            if p < en_az:
                 continue
             tur_ = str(b.get("tur") or b.get("yayinci") or "")
             if tur_ in URETIM_TURLERI and not self._uretim_acik(tur_):   # /uretim ile kapattığın tür paylaşılmaz
@@ -711,6 +725,7 @@ class Uygulama:
             kayit = self.ogrenci.kayitlar.get(k.name) or {}
             karar = kayit.get("karar")
             if karar == "sil":
+                gecersiz.append(k.name)
                 continue
             yay = planmod.yayinci_adi(k.name)
             notlar = [f"puan {p:.1f}"]
@@ -748,10 +763,44 @@ class Uygulama:
             if b.get("transkript"):
                 p += 0.3
             adaylar.append((p, k.name, ", ".join(notlar)))
-        if not adaylar:
-            return ("", "") if neden_dondur else ""
-        en = max(adaylar)
-        return (en[1], f"{en[0]:.1f} — " + en[2]) if neden_dondur else en[1]
+        return adaylar
+
+    def _kalan_saat(self, hesap: str) -> int:
+        """Bugün bu hesap için henüz gelmemiş paylaşım saati sayısı."""
+        simdi = zaman.now()
+        su_an = simdi.strftime("%H:%M")
+        return sum(1 for it in (self.plan.gun_plani(simdi.date()).get(hesap) or [])
+                   if it.get("durum") == "bekliyor" and not it.get("hid") and it.get("saat", "") > su_an)
+
+    def _havuz_buda(self, hesap: str) -> list[str]:
+        """HAZIR VİDEO HAVUZU: bu hesapta (TR / EN) sadece en güzel (bugün kalan paylaşım + 12 yedek) video
+        tutulur. Yeni gelen video havuzdakilerden daha iyiyse en kötüsü silinir, daha kötüyse kendisi silinir.
+        Gün sonunda elde 12 yedek kalır. 😍 ve ✅ bastıkların, planlanmış ve gönderilmekte olanlar silinmez."""
+        if not self.cfg.get("havuz", True):
+            return []
+        yedek = int(self._durum_oku().get("havuz_yedek") or self.cfg.get("havuz_yedek", 12))
+        gecersiz: list[str] = []
+        adaylar = sorted(self._aday_listesi(hesap, -99.0, gecersiz), reverse=True)
+        sinir = self._kalan_saat(hesap) + yedek
+        silinecek = [ad for _, ad, _ in adaylar[sinir:]] + gecersiz
+        silinen = []
+        for ad in silinecek:
+            kayit = self.ogrenci.kayitlar.get(ad) or {}
+            if (ad in self._gonderiliyor or self.plan.planli_mi(ad) or kayit.get("bayildi")
+                    or (kayit.get("karar") == "onay" and ad not in gecersiz)):
+                continue
+            yer = self._klip_yeri(ad)
+            if not yer or yer[0] not in ("bekleyen", "hazir"):
+                continue
+            shutil.rmtree(yer[1], ignore_errors=True)
+            silinen.append(ad)
+        if silinen:
+            d = self._durum_oku()
+            d.setdefault("havuz_silinen", {})[hesap] = int((d.get("havuz_silinen") or {}).get(hesap, 0)) + len(silinen)
+            self._durum_yaz(d)
+            log.info("🧺 %s havuzu: %d video tutuldu (en iyi %d), %d daha kötü video silindi",
+                     hesap, min(len(adaylar), sinir), sinir, len(silinen))
+        return silinen
 
     async def _ses_dene(self, metin: str = "") -> None:
         """Gemini (anahtar varsa) ve normal ses ile aynı kısa metni okutup Telegram'a gönder."""
@@ -1933,6 +1982,9 @@ class Uygulama:
             if hedef_kok == "dusuk_puan":
                 log.info("düşük puan (%.1f < %.1f), Telegram'a yollanmadı: %s", skor, en_dusuk, hid)
                 continue
+            if hid in await asyncio.to_thread(self._havuz_buda, ad):
+                log.info("🧺 %s havuzdaki videolardan daha kötü, silindi (puan %.1f)", hid, skor)
+                continue
             log.info("✅ klip hazır: %s (puan %.1f)", mp4, skor)
             if not uretildi:
                 uretildi = True
@@ -2073,6 +2125,7 @@ class Uygulama:
         "/platform — Twitch / Kick / YouTube aç-kapat\n"
         "/sinir 25 — aynı anda kaç yayın izlensin\n"
         "/kalite 7 — video olması için gereken en düşük puan (0-10)\n"
+        "/havuz 12 — her hesapta kaç yedek video tutulsun (daha kötüleri silinir)\n"
         "/paylasim — Instagram / YouTube otomatik paylaşım bağlı mı?\n"
         "/dene — paylaşım denemesi: hepsi gerçekten çalışıyor mu? (hiçbir şey yayınlanmaz)\n"
         "/anlik 8.5 — bu puan ve üstü klipler saat beklemeden hemen paylaşılsın\n"
@@ -2133,6 +2186,20 @@ class Uygulama:
             satir.append("\n🟢 kayıt var · 🟡 çalışıyor ama parça yok · 🔴 kayıt durmuş")
             if self.izleyiciler:
                 satir.append(f"Klasör: {next(iter(self.izleyiciler.values())).kayit.klasor.parent}")
+            return "\n".join(satir)
+        if komut == "/havuz":
+            d = self._durum_oku()
+            if arg.strip().isdigit():
+                d["havuz_yedek"] = max(0, min(60, int(arg)))
+                self._durum_yaz(d)
+            yedek = int(d.get("havuz_yedek") or self.cfg.get("havuz_yedek", 12))
+            satir = [f"🧺 Hazır video havuzu: her hesapta (bugün kalan paylaşım + {yedek} yedek) en güzel video tutulur.",
+                     "Yeni video daha iyiyse havuzdaki en kötüsü silinir, daha kötüyse kendisi silinir."]
+            for h in self._hesaplar():
+                if not h.get("arena"):
+                    n = len(self._aday_listesi(h["ad"], -99.0))
+                    satir.append(f"• {h['ad']}: {n} video hazır · bugün {self._kalan_saat(h['ad'])} paylaşım kaldı")
+            satir.append("Yedek sayısını değiştirmek için: /havuz 12")
             return "\n".join(satir)
         if komut in ("/sira", "/sıra", "/kuyruk"):
             return self._sira_metni()
@@ -2878,6 +2945,11 @@ class Uygulama:
                     self._durum_yaz(d)
                     for hsp, ne in kota_u.items():
                         log.info("⏸ YouTube (%s) günlük yükleme sınırı doldu (%s) — bağlantı sağlam, yarın devam", hsp, ne)
+                if time.time() - getattr(self, "_son_havuz", 0) > 15 * 60:
+                    self._son_havuz = time.time()
+                    for h in self._hesaplar():
+                        if not h.get("arena"):
+                            await asyncio.to_thread(self._havuz_buda, h["ad"])
                 if time.time() - self._son_tekrar > 20 * 60:
                     self._son_tekrar = time.time()
                     await self._tekrar_dene()
@@ -4488,6 +4560,12 @@ class Uygulama:
             n = len(self.plan.stok(h["ad"]))
             ikon = "✅" if n >= hedef_n else "⚠️" if n >= adet else "❌"
             satir.append(f"{ikon} {h['ad']}: {n} video hazır (hedef {hedef_n}, günde {adet} paylaşım)")
+        if self.cfg.get("havuz", True):
+            yedek = int(self._durum_oku().get("havuz_yedek") or self.cfg.get("havuz_yedek", 12))
+            sil = self._durum_oku().get("havuz_silinen") or {}
+            satir.append(f"\n🧺 Havuz: her hesapta bugün kalan paylaşım + {yedek} yedek en güzel video tutulur, "
+                         "daha kötüleri silinir. Şimdiye kadar silinen: "
+                         + (", ".join(f"{k} {v}" for k, v in sil.items()) or "yok") + "  (/havuz 12)")
         if any(len(self.plan.stok(h["ad"])) < adet for h in self._hesaplar()):
             satir.append("\nStok az: gelen kliplere ✅ bas, ya da /yayinlar'dan daha çok yayıncı seç.")
         return "\n".join(satir)

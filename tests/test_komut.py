@@ -987,3 +987,25 @@ def test_bilgi_videosu_verisi_ve_altyazi_gruplari():
     assert [[k for _a, _b, k in x[2]] for x in g] == [["Neden", "siperler"], ["zikzak?"], ["Çünkü"]]
     a = hikaye.bilgi_aciklama({"baslik": "X?", "soru": "Sence?"}, h, "tr")
     assert "Kaynak:" in a and "#shorts" in a
+
+
+def test_havuz_en_kotuleri_siler(tmp_path, monkeypatch):
+    import json
+    u = _app(tmp_path, monkeypatch)
+    u.cfg["havuz_yedek"] = 3
+    monkeypatch.setattr(u, "_kalan_saat", lambda h: 1)      # bugün 1 paylaşım kaldı -> 1 + 3 = 4 video tutulur
+    for i, p in enumerate((6.1, 9.0, 7.5, 8.0, 6.5, 8.8)):
+        k = u.klasor / "bekleyen" / f"20261210_10000{i}_y{i}_EN"
+        k.mkdir(parents=True)
+        (k / "a.mp4").write_bytes(b"x")
+        (k / "bilgi.json").write_text(json.dumps({"puan": p, "surum": "t", "sure": 30}))
+    eski = u.klasor / "bekleyen" / "20261210_100009_eski_EN"        # eski sürüm: hiç paylaşılamaz
+    eski.mkdir(parents=True)
+    (eski / "a.mp4").write_bytes(b"x")
+    (eski / "bilgi.json").write_text(json.dumps({"puan": 9.5, "sure": 30}))
+    silinen = u._havuz_buda("EN")
+    kalan = sorted(x.name for x in (u.klasor / "bekleyen").iterdir())
+    assert len(kalan) == 4 and "20261210_100009_eski_EN" in silinen
+    assert "20261210_100000_y0_EN" in silinen and "20261210_100004_y4_EN" in silinen   # 6.1 ve 6.5 gitti
+    assert u._en_iyi_aday("EN").endswith("y1_EN")
+    assert "havuz" in asyncio.run(u._komut("/havuz")).lower()
