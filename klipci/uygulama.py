@@ -107,6 +107,10 @@ class Uygulama:
         if self.yaziya is not None:      # Gemini seslendirmesi metni aynen okudu mu? (altyazı modeliyle kontrol)
             from . import hikaye as _hk
             _hk.SES_YAZIYA = self.yaziya.duz_yaz
+        from . import hikaye3d       # hikaye videoları 3D (Blender) çizilsin mi, ayarları
+        hikaye3d.AYAR.update(etkin=bool(cfg.get("hikaye3d", True)), yol=str(cfg.get("blender_yolu", "") or ""),
+                             **{k: int(v) for k, v in (cfg.get("hikaye3d_ayar") or {}).items()
+                                if k in ("genislik", "adim", "ornek")})
         eski = (cfg.get("kanallar") or {}).get("twitch_otomatik_kesif") or {}   # eski ayar dosyası uyumu
         ob = cfg.get("otomatik_bul") or {}
         self.oto_acik = bool(ob.get("acik", eski.get("acik", True)))

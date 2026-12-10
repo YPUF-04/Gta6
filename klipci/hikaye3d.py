@@ -1,0 +1,189 @@
+"""Hikaye videolarının 3D görüntüsü: Blender'ı bulur (yoksa ücretsiz sürümünü bir kez indirir), sahne planını
+hazırlar ve kareleri arka planda çizdirir. Çizim klipci/blender_sahne.py içinde, Blender'ın kendi Python'unda yapılır.
+
+Blender bulunamaz ya da çizim hata verirse hikaye_kafa eski 2D çizime döner, video yine çıkar.
+"""
+from __future__ import annotations
+
+import glob
+import json
+import logging
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+from pathlib import Path
+
+from .kayit import _PENCERESIZ
+
+log = logging.getLogger(__name__)
+
+KOK = Path(__file__).resolve().parent.parent
+BETIK = Path(__file__).resolve().parent / "blender_sahne.py"
+YEREL = KOK / "blender"
+SURUM_KLASORU = "https://download.blender.org/release/Blender4.2/"     # uzun destekli (LTS) sürüm
+
+AYAR = {
+    "etkin": True,        # config: "hikaye3d": false -> eski 2D çizim
+    "genislik": 720,      # çizim çözünürlüğü (sonra 1080x1920'ye büyütülür)
+    "adim": 2,            # her 2 karede bir çiz (15 kare/sn); 1 = her kare
+    "ornek": 16,          # yumuşatma örneği (fazlası daha temiz, daha yavaş)
+    "yol": "",            # config: "blender_yolu": elle kurulmuş blender.exe
+    "zaman_asimi": 3 * 3600,
+}
+_INDIRME_DENENDI = False
+
+
+def blender_bul() -> list[str] | None:
+    """Blender'ı çalıştıracak komutun başı. Önce ayardaki yol, sonra proje içi, PATH, Program Files."""
+    if os.environ.get("BLENDER_PY"):            # geliştirme: bpy modülü kurulu bir Python
+        return [os.environ["BLENDER_PY"]]
+    adaylar = [AYAR.get("yol") or ""]
+    exe = "blender.exe" if os.name == "nt" else "blender"
+    adaylar += sorted(glob.glob(str(YEREL / "*" / exe)), reverse=True) + [str(YEREL / exe)]
+    adaylar.append(shutil.which("blender") or "")
+    if os.name == "nt":
+        for kok in (os.environ.get("ProgramFiles", r"C:\Program Files"), os.environ.get("ProgramFiles(x86)", "")):
+            if kok:
+                adaylar += sorted(glob.glob(os.path.join(kok, "Blender Foundation", "Blender*", "blender.exe")),
+                                  reverse=True)
+    for a in adaylar:
+        if a and Path(a).is_file():
+            return [a, "-b", "--factory-startup", "--python"]
+    return None
+
+
+def blender_indir(bildir=None) -> bool:
+    """Blender'ın taşınabilir (kurulumsuz) Windows sürümünü proje içindeki blender/ klasörüne indir. Ücretsiz."""
+    global _INDIRME_DENENDI
+    if os.name != "nt" or _INDIRME_DENENDI:
+        return False
+    _INDIRME_DENENDI = True
+    import requests
+    try:
+        liste = requests.get(SURUM_KLASORU, timeout=30).text
+        surumler = sorted({int(m) for m in re.findall(r"blender-4\.2\.(\d+)-windows-x64\.zip", liste)})
+        if not surumler:
+            log.warning("Blender indirme listesi okunamadı")
+            return False
+        ad = f"blender-4.2.{surumler[-1]}-windows-x64.zip"
+        YEREL.mkdir(exist_ok=True)
+        zp = YEREL / ad
+        log.info("Blender indiriliyor (yaklaşık 350 MB, bir kez): %s", ad)
+        if bildir:
+            bildir("🎬 3D hikaye için Blender indiriliyor (ücretsiz, ~350 MB, bir kez)...")
+        with requests.get(SURUM_KLASORU + ad, stream=True, timeout=60) as r:
+            r.raise_for_status()
+            with open(zp.with_suffix(".parca"), "wb") as fh:
+                for parca in r.iter_content(1 << 20):
+                    fh.write(parca)
+        zp.with_suffix(".parca").replace(zp)
+        with zipfile.ZipFile(zp) as z:
+            z.extractall(YEREL)
+        zp.unlink(missing_ok=True)
+        log.info("Blender hazır")
+        return blender_bul() is not None
+    except Exception as e:  # noqa: BLE001
+        log.warning("Blender indirilemedi: %r", e)
+        return False
+
+
+def hazir_mi(bildir=None) -> list[str] | None:
+    if not AYAR.get("etkin", True):
+        return None
+    k = blender_bul()
+    if k is None and blender_indir(bildir):
+        k = blender_bul()
+    return k
+
+
+def plan_yap(h: dict, b: dict, sahne_bas: list, kart_bas: float, sure: float, cekimler: list, kelimeler: list,
+             fps: int) -> dict:
+    """hikaye_kafa'nın zamanlamasından Blender planı: sahneler, kamera çekimleri, kimin ağzı ne zaman açık."""
+    son = len(b["sahneler"]) - 1
+    sahneler = []
+    for i, sh in enumerate(b["sahneler"]):
+        bas = sahne_bas[i]
+        bit = sahne_bas[i + 1] if i < son else sure
+        kisiler = sh.get("kisiler", [])
+        konusan = sh.get("konusan") or (kisiler[0]["id"] if len(kisiler) == 1 else None)
+        agiz = {}
+        if konusan:
+            agiz[konusan] = [[kb, ke] for kb, ke, _k, j in kelimeler if j == i]
+        sahneler.append({"yer": sh.get("yer", "sokak"), "bas": bas, "bit": bit, "kisiler": kisiler,
+                         "konusan": konusan, "nesne": sh.get("nesne"), "agiz": agiz})
+    cek = [{"bas": c[0], "sahne": c[1], "mod": c[2], "odak": c[3]} for c in cekimler]
+    if cek:     # soru kartında son sahnenin yakını
+        cek.append({"bas": kart_bas, "sahne": son, "mod": "yakin", "odak": cek[-1]["odak"]})
+    gen = int(AYAR.get("genislik", 720)) // 2 * 2
+    n = int(sure * fps)
+    adim = max(1, int(AYAR.get("adim", 2)))
+    return {"w": gen, "h": int(gen * 16 / 9) // 2 * 2, "fps": fps, "ornek": int(AYAR.get("ornek", 16)),
+            "karakterler": h["karakterler"], "sahneler": sahneler, "cekimler": cek,
+            "kare_sayisi": n, "kareler": list(range(0, n, adim))}
+
+
+def ciz(plan: dict, klasor: Path, komut: list[str] | None = None) -> bool:
+    """Kareleri klasor/00000.jpg ... olarak çizdir. Başarılıysa True."""
+    komut = komut or blender_bul()
+    if not komut:
+        return False
+    klasor = Path(klasor)
+    klasor.mkdir(parents=True, exist_ok=True)
+    pj = klasor / "plan.json"
+    pj.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+    tam = komut + [str(BETIK), "--", str(pj), str(klasor)] if len(komut) > 1 else komut + [str(BETIK), str(pj), str(klasor)]
+    bas = time.time()
+    log.info("3D çizim başladı: %d kare (%dx%d)", len(plan["kareler"]), plan["w"], plan["h"])
+    son_satirlar: list[str] = []
+    try:
+        p = subprocess.Popen(tam, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                             errors="replace", creationflags=_PENCERESIZ)
+        for satir in p.stdout:
+            satir = satir.rstrip()
+            if satir.startswith("ILERLEME"):
+                log.info("3D çizim %s", satir[9:])
+            elif satir and not satir.startswith(("Fra:", "Saved:", " Time:")):
+                son_satirlar = (son_satirlar + [satir])[-15:]
+            if time.time() - bas > AYAR.get("zaman_asimi", 10800):
+                p.kill()
+                log.warning("3D çizim çok uzun sürdü, durduruldu")
+                return False
+        p.wait()
+    except Exception as e:  # noqa: BLE001
+        log.warning("Blender çalıştırılamadı: %r", e)
+        return False
+    eksik = [f for f in plan["kareler"] if not (klasor / f"{f:05d}.jpg").exists()]
+    if p.returncode != 0 or eksik:
+        log.warning("3D çizim başarısız (kod %s, eksik %d kare): %s", p.returncode, len(eksik), " | ".join(son_satirlar[-6:]))
+        return False
+    log.info("3D çizim bitti: %.0f sn", time.time() - bas)
+    return True
+
+
+class Kareler:
+    """Çizilmiş karelerden istenen zamandakini (W x H boyutunda) verir; atlanan kareler için en yakın öncekini."""
+
+    def __init__(self, klasor: Path, plan: dict, W: int, H: int):
+        self.klasor, self.W, self.H = Path(klasor), W, H
+        self.liste = plan["kareler"]
+        self._son = (-1, None)
+
+    def al(self, f: int):
+        import bisect
+        import cv2
+        i = max(0, bisect.bisect_right(self.liste, f) - 1)
+        k = self.liste[i]
+        if self._son[0] != k:
+            img = cv2.imread(str(self.klasor / f"{k:05d}.jpg"))
+            if img.shape[1] != self.W:
+                img = cv2.resize(img, (self.W, self.H), interpolation=cv2.INTER_CUBIC)
+            self._son = (k, img)
+        return self._son[1].copy()
+
+
+if __name__ == "__main__":
+    print(blender_bul() or "Blender bulunamadı", file=sys.stderr)

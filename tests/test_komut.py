@@ -946,3 +946,29 @@ def test_gemini_sadakatsizse_tekrar_ister_sonra_birakir(tmp_path, monkeypatch):
     assert hikaye._gemini_cumle("naber ahmet", "normal", None) is not None
     assert len(istek) == 1
     monkeypatch.setattr(hikaye, "SES_YAZIYA", None)
+
+
+def test_hikaye3d_plan_ve_kareler(tmp_path, monkeypatch):
+    """3D plan: sahne zamanları, kamera çekimleri (soru kartı dahil), konuşanın ağız aralıkları; kare okuyucu en yakın
+    önceki kareyi büyütüp verir. Blender kapalıysa hazir_mi None döner (2D'ye düşülür)."""
+    import cv2
+    import numpy as np
+    from klipci import hikaye3d
+    h = {"karakterler": {"A": {"govde": [1, 2, 3]}, "B": {}}}
+    b = {"sahneler": [{"yer": "sokak", "kisiler": [{"id": "A"}]},
+                      {"yer": "ofis", "kisiler": [{"id": "A"}, {"id": "B"}], "konusan": "B", "nesne": "para"}]}
+    kel = [(0.1, 0.4, "bir", 0), (0.5, 0.9, "iki", 0), (3.1, 3.5, "üç", 1)]
+    cek = [(0.0, 0, "yakin", 0), (3.0, 1, "genis", 0), (4.0, 1, "yakin", 1)]
+    monkeypatch.setitem(hikaye3d.AYAR, "adim", 2)
+    monkeypatch.setitem(hikaye3d.AYAR, "genislik", 360)
+    p = hikaye3d.plan_yap(h, b, [0.0, 3.0], 6.0, 8.0, cek, kel, 30)
+    assert p["sahneler"][0]["agiz"] == {"A": [[0.1, 0.4], [0.5, 0.9]]}
+    assert p["sahneler"][1]["agiz"] == {"B": [[3.1, 3.5]]} and p["sahneler"][1]["bit"] == 8.0
+    assert p["cekimler"][-1] == {"bas": 6.0, "sahne": 1, "mod": "yakin", "odak": 1}
+    assert (p["w"], p["h"], p["kare_sayisi"]) == (360, 640, 240) and p["kareler"][:3] == [0, 2, 4]
+    for f in (0, 2):
+        cv2.imwrite(str(tmp_path / f"{f:05d}.jpg"), np.full((640, 360, 3), f * 50, np.uint8))
+    k = hikaye3d.Kareler(tmp_path, {"kareler": [0, 2]}, 1080, 1920)
+    assert k.al(1).shape == (1920, 1080, 3) and int(k.al(1).mean()) == 0 and int(k.al(3).mean()) in (99, 100, 101)
+    monkeypatch.setitem(hikaye3d.AYAR, "etkin", False)
+    assert hikaye3d.hazir_mi() is None

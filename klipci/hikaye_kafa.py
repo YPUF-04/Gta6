@@ -23,6 +23,7 @@ from .hikaye import (seslendir, ses_seviyele, SES, SR, YAZI, H, W, FPS, _m, _mp3
 from .kayit import _PENCERESIZ, arac
 
 SIYAH = (22, 22, 26)
+BILDIR = None     # uygulama atar: kısa bilgi mesajı (ör. "Blender indiriliyor") Telegram'a gider
 
 
 # ---------------- karakter ----------------
@@ -546,6 +547,19 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             kelimeler += [(bas + kb, bas + ke, k, i) for kb, ke, k in kel]
         bolum_no = re.match(r"\d+", str(bolum)).group()
         ust = f"{h['dizi'].get(dil, h['dizi']['tr'])}  ·  {YAZI[dil]['bolum']} {bolum_no}"
+        cekimler = _cekim_plani(b["sahneler"], parcalar, kart_bas)
+        # 3D görüntü (Blender): yoksa ya da hata verirse aşağıdaki 2D çizim kullanılır
+        kareler3d = None
+        try:
+            from . import hikaye3d
+            komut = hikaye3d.hazir_mi(BILDIR)
+            if komut:
+                plan = hikaye3d.plan_yap(h, b, sahne_bas, kart_bas, sure, cekimler, kelimeler, FPS)
+                if hikaye3d.ciz(plan, td / "3d", komut):
+                    kareler3d = hikaye3d.Kareler(td / "3d", plan, W, H)
+        except Exception as e:  # noqa: BLE001
+            import logging
+            logging.getLogger(__name__).warning("3D çizim kullanılamadı, 2D'ye dönülüyor: %r", e)
         ff = subprocess.Popen(
             [arac("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error",
              "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
@@ -554,7 +568,6 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
              "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", str(Path(cikti).resolve())],
             stdin=subprocess.PIPE, creationflags=_PENCERESIZ)
         son = len(b["sahneler"]) - 1
-        cekimler = _cekim_plani(b["sahneler"], parcalar, kart_bas)
         vin = _vinyet()
         for f in range(int(sure * FPS)):
             t = f / FPS
@@ -568,11 +581,14 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 mod, odak, c_bas = "yakin", odak, cekimler[-1][0]
             cdt = t - c_bas
             itme = 1 + 0.06 * min(1.0, cdt / 3.5) + 0.07 * max(0.0, 1 - cdt / 0.14)   # yavaş yaklaşma + kesmede vuruş
-            img = _yakinlas(arka_plan(sh.get("yer", "sokak")), 1.0 + (0.05 if mod != "genis" else 0) + 0.02 * min(1, cdt / 3.5))
+            if kareler3d is not None:
+                img = kareler3d.al(f)
+            else:
+                img = _yakinlas(arka_plan(sh.get("yer", "sokak")), 1.0 + (0.05 if mod != "genis" else 0) + 0.02 * min(1, cdt / 3.5))
             konusuyor = any(kb <= t <= ke for kb, ke, _k, i in kelimeler if i == gi)
             kisiler = sh.get("kisiler", [])
             yakin = mod != "genis"
-            for j, ks in enumerate(kisiler):
+            for j, ks in enumerate(kisiler if kareler3d is None else []):
                 if yakin and j != odak:
                     continue
                 konusan_id = sh.get("konusan") or (ks["id"] if len(kisiler) == 1 else None)
@@ -593,7 +609,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                     x = W * (0.5 + (ks.get("x", 0.5) - 0.5) * 1.15)
                     y = 1420 + (1 - ks.get("olcek", 1.0)) * 130
                 _yapistir(img, spr, x, y + sallan, olcek * pop * itme, aci)
-            if sh.get("nesne") and not kart:
+            if sh.get("nesne") and not kart and kareler3d is None:
                 u = min(1.0, max(0.0, (dt - 0.5) / 0.25))
                 if u > 0:
                     _yapistir(img, _nesne(sh["nesne"]), W / 2 + (300 if yakin else 0), 1300 if yakin else 1290,
@@ -605,7 +621,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                     u = min(1.0, (dt - 0.35) / 0.18)
                     _yapistir(img, _damga(buyuk(sh["damga"]["metin"]) if dil == "tr" else sh["damga"]["metin"].upper(),
                                           tuple(sh["damga"].get("renk", [40, 40, 220]))),
-                              W / 2, 1270 if yakin else 520, 2.2 - 1.2 * u, -7)   # yakında çeneye, genişte üste
+                              W / 2, 1270 if yakin and kareler3d is None else 520, 2.2 - 1.2 * u, -7)   # yakında çeneye, genişte üste
                 if sh.get("sayac") and dt > 0.2:
                     u = min(1.0, (dt - 0.2) / 0.8)
                     _yapistir(img, _sayac_resmi(_sayac_metni(sh["sayac"]["metin"], u),
@@ -614,7 +630,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 # tek kelime altyazı (söylenen kelime, büyük)
                 kel = next((k for kb, ke, k, i in kelimeler if kb - 0.03 <= t <= ke + 0.12 and i == gi), None)
                 if kel:
-                    _pil_yaz(img, [(kel, (255, 255, 255))], 1560, 104, 12)
+                    _pil_yaz(img, [(kel, (255, 255, 255))], 1560 if kareler3d is None else 1380, 104, 12)
             else:
                 img = soru_karti(img, t, kart_bas, b, dil)
             # üst şerit

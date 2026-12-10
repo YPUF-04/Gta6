@@ -45,6 +45,11 @@ yazmak, videoyu üretmek, karelerini kontrol etmek.
  }
 }
 ```
+- 3D görünüm (Blender) için ek karakter alanları (hepsi isteğe bağlı): `"sac": "siyah|kahve|sari|kizil|beyaz"`,
+  `"sac_tip": "kisa|uzun|topuz"`, `"esarp": [R,G,B]` (başörtüsü), `"sapka": "kep|fotr|kask|baret"` + `"sapka_renk"`,
+  `"onluk": [R,G,B]`, `"pantolon": [R,G,B]`, `"yaka": "takim|kapusonlu|palto|duz"`. Renkler R,G,B.
+- 3D'de hazır mekânlar: `sokak, ofis, ev, kafe (bar), okul (sinif), banka, park, hastane`. Benzer adlar en yakınına
+  eşlenir (ör. `mutfak` → ev, `restoran` → kafe); bilinmeyen ad ev olur.
 - `replik: true` → satırı karakter **kendi sesiyle** söyler (karakterin `ses` ayarı). Yoksa anlatıcı okur.
 - `duygu` seslendirmenin tonunu belirler (korku: hızlı, gergin + kalp atışı; üzgün: yavaş, alçak).
 - Aynı kişinin kıyafeti değişecekse ayrı karakter tanımla (ör. `HASAN` ve `HASAN_ZENGIN`).
