@@ -185,13 +185,30 @@ class Instagram:
 
     def reels(self, mp4: Path, aciklama: str, kapak_ms: int | None = None) -> str:
         """Reels paylaş, gönderinin linkini döndür. kapak_ms: kapak olarak kullanılacak karenin zamanı (ms)."""
-        self.tazele()
-        uid = self.hesap()["id"]
-        api = self.api
         veri_ = {"media_type": "REELS", "upload_type": "resumable", "caption": aciklama[:2200],
                  "share_to_feed": "true", "access_token": self.token}
         if kapak_ms is not None:
             veri_["thumb_offset"] = str(int(max(0, kapak_ms)))
+        mid = self._video_yayinla(mp4, veri_)
+        self.son_medya_id = str(mid)
+        try:
+            j = _json(self.http.get(f"{self.api}/{mid}", params={"fields": "permalink,media_url",
+                                                                  "access_token": self.token}))
+            self.son_video_adresi = j.get("media_url", "")   # Threads bu adresten videoyu alır
+            return j.get("permalink", "")
+        except Exception:  # noqa: BLE001
+            return ""
+
+    def story(self, mp4: Path) -> str:
+        """Videoyu 'Hikayen'e (Story, 24 saat) de koy. En fazla 60 sn: uzun video önceden kısaltılmalı."""
+        veri_ = {"media_type": "STORIES", "upload_type": "resumable", "access_token": self.token}
+        return str(self._video_yayinla(mp4, veri_))
+
+    def _video_yayinla(self, mp4: Path, veri_: dict) -> str:
+        """Kap oluştur -> videoyu yükle -> Instagram işlesin -> yayınla. Yayınlanan medyanın kimliği."""
+        self.tazele()
+        uid = self.hesap()["id"]
+        api = self.api
         j = _json(self.http.post(f"{api}/{uid}/media", data=veri_))
         cid = j["id"]
         adres = j.get("uri") or IG_YUKLEME.format(cid=cid)
@@ -202,12 +219,22 @@ class Instagram:
         except PaylasimHatasi as e:
             if "ProcessingFailed" not in str(e):
                 raise
-            # Instagram'ın dosya yükleme servisi bazen hesabı/dosyayı reddediyor: videoyu geçici bir adrese koyup
-            # Instagram'ın oradan kendisinin çekmesini iste (başka yol, genelde çalışır)
-            log.info("Instagram dosya yüklemesini reddetti, video adresten verilerek tekrar deneniyor")
-            veri_.pop("upload_type", None)
-            veri_["video_url"] = gecici_adres(Path(mp4))
-            cid = _json(self.http.post(f"{api}/{uid}/media", data=veri_))["id"]
+            # Instagram'ın dosya yükleme servisi bazen dosyayı reddediyor: önce yeni bir kapla bir kez daha yükle,
+            # olmazsa videoyu geçici bir adrese koyup Instagram'ın oradan kendisinin çekmesini iste
+            log.info("Instagram dosya yüklemesini reddetti, yeni yüklemeyle tekrar deneniyor")
+            time.sleep(self.bekle)
+            try:
+                j = _json(self.http.post(f"{api}/{uid}/media", data=veri_))
+                cid = j["id"]
+                _json(self.http.post(j.get("uri") or IG_YUKLEME.format(cid=cid), content=veri, headers={
+                    "Authorization": f"OAuth {self.token}", "offset": "0", "file_size": str(len(veri))}))
+            except PaylasimHatasi as e2:
+                if "ProcessingFailed" not in str(e2):
+                    raise
+                log.info("Instagram yüklemeyi yine reddetti, video adresten verilerek deneniyor")
+                v2 = {k: v for k, v in veri_.items() if k != "upload_type"}
+                v2["video_url"] = gecici_adres(Path(mp4))
+                cid = _json(self.http.post(f"{api}/{uid}/media", data=v2))["id"]
         # Instagram videoyu işlerken bekle (genelde 20-60 sn)
         for _ in range(120):
             d = _json(self.http.get(f"{api}/{cid}", params={"fields": "status_code,status",
@@ -220,17 +247,19 @@ class Instagram:
             time.sleep(self.bekle)
         else:
             raise PaylasimHatasi("Instagram videoyu 10 dakikada işleyemedi")
-        mid = _json(self.http.post(f"{api}/{uid}/media_publish",
-                                   data={"creation_id": cid, "access_token": self.token}))["id"]
-        self.son_medya_id = str(mid)
-        try:
-            j = _json(self.http.get(f"{api}/{mid}", params={"fields": "permalink,media_url",
-                                                             "access_token": self.token}))
-            self.son_video_adresi = j.get("media_url", "")   # Threads bu adresten videoyu alır
-            self.son_medya_id = str(mid)
-            return j.get("permalink", "")
-        except Exception:  # noqa: BLE001
-            return ""
+        son: Exception | None = None
+        for deneme in range(3):     # yayınlama adımı ara sıra 'Fatal/2207085' veriyor: biraz bekleyip tekrar
+            try:
+                return _json(self.http.post(f"{api}/{uid}/media_publish",
+                                            data={"creation_id": cid, "access_token": self.token}))["id"]
+            except PaylasimHatasi as e:
+                son = e
+                if not any(x in str(e) for x in ("2207085", "Fatal", "2207027", "not ready")):
+                    raise
+                log.info("Instagram yayınlama adımı olmadı (%s), %s", str(e)[:120],
+                         "biraz sonra tekrar" if deneme < 2 else "vazgeçildi")
+                time.sleep(self.bekle * 6 * (deneme + 1))
+        raise son or PaylasimHatasi("Instagram yayınlanamadı")
 
 
 def ig_istatistik(ig: "Instagram", medya_id: str) -> dict:
@@ -371,6 +400,20 @@ class Facebook:
             time.sleep(self.bekle)
         return f"https://www.facebook.com/reel/{vid}"
 
+    def story(self, mp4: Path) -> str:
+        """Videoyu sayfanın 'Hikayen' kısmına da koy (24 saat). En fazla 60 sn."""
+        s = self.sayfa()
+        pid, tok = s["id"], s["token"]
+        j = _json(self.http.post(f"{FB_API}/{pid}/video_stories", data={"upload_phase": "start", "access_token": tok}))
+        vid = j["video_id"]
+        adres = j.get("upload_url") or f"https://rupload.facebook.com/video-upload/v21.0/{vid}"
+        veri = Path(mp4).read_bytes()
+        _json(self.http.post(adres, content=veri, headers={"Authorization": f"OAuth {tok}", "offset": "0",
+                                                           "file_size": str(len(veri))}))
+        j = _json(self.http.post(f"{FB_API}/{pid}/video_stories", data={
+            "upload_phase": "finish", "video_id": vid, "access_token": tok}))
+        return str(j.get("post_id") or vid)
+
     def video_adresi(self, vid: str) -> str:
         """Yüklenen Facebook videosunun doğrudan mp4 adresi (Threads için yedek kaynak)."""
         s = self.sayfa()
@@ -496,6 +539,16 @@ def gecici_adres(mp4: Path, sure: str = "24h") -> str:
         hatalar.append(f"tmpfiles {r.status_code}")
     except (httpx.HTTPError, ValueError) as e:
         hatalar.append(f"tmpfiles {e!r}"[:80])
+    try:   # 2. yedek: uguu.se (3 saat tutar)
+        with open(mp4, "rb") as f:
+            r = httpx.post("https://uguu.se/upload", files={"files[]": (Path(mp4).name, f, "video/mp4")},
+                           timeout=httpx.Timeout(600, connect=30))
+        u = (((r.json() or {}).get("files") or [{}])[0] or {}).get("url", "") if r.status_code == 200 else ""
+        if u.startswith("http"):
+            return u
+        hatalar.append(f"uguu {r.status_code}")
+    except (httpx.HTTPError, ValueError, IndexError, AttributeError) as e:
+        hatalar.append(f"uguu {e!r}"[:80])
     raise PaylasimHatasi("geçici dosya servisi: " + "; ".join(hatalar))
 
 

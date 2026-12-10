@@ -3778,7 +3778,7 @@ class Uygulama:
                    >= int(self.cfg.get("youtube_gunluk", 6)) for h in {k["hesap"] for k in kuyruk}}
         basarili, kalan, islenen = [], [], 0
         for k in kuyruk:
-            if islenen >= 4 or (k["plat"] in ("instagram", "facebook") and meta_engelli) or (
+            if islenen >= 4 or (k["plat"] in ("instagram", "facebook", "threads") and meta_engelli) or (
                     k["plat"] == "youtube" and yt_dolu.get(k["hesap"])):
                 kalan.append(k)
                 continue
@@ -3792,7 +3792,8 @@ class Uygulama:
             except (OSError, ValueError):
                 pm = {}
             h = next((x for x in self._hesaplar(hepsi=True) if x["ad"] == k["hesap"]), {})
-            f = {"instagram": self._ig_paylas, "facebook": self._fb_paylas, "youtube": self._yt_paylas}[k["plat"]]
+            f = {"instagram": self._ig_paylas, "facebook": self._fb_paylas, "youtube": self._yt_paylas,
+                 "threads": self._th_paylas}[k["plat"]]
             islenen += 1
             sonuc = await asyncio.to_thread(f, h, k["hesap"], mp4, pm)
             v = str(sonuc.get(k["plat"], "HATA: bağlı değil"))
@@ -3814,7 +3815,7 @@ class Uygulama:
         d["tekrar"] = kalan
         self._durum_yaz(d)
         if basarili:
-            ikon = {"instagram": "📸 Instagram", "facebook": "📘 Facebook", "youtube": "▶️ YouTube"}
+            ikon = {"instagram": "📸 Instagram", "facebook": "📘 Facebook", "youtube": "▶️ YouTube", "threads": "🧵 Threads"}
             try:
                 await self._paylas_botu().mesaj("♻️ Daha önce paylaşılamayanlar şimdi paylaşıldı:\n" + "\n".join(
                     f"{ikon[k['plat']]} [{k['hesap']}] {planmod.yayinci_adi(k['hid'])}: ✅ {v}" for k, v in basarili))
@@ -4004,24 +4005,13 @@ class Uygulama:
         with ThreadPoolExecutor(max_workers=3) as ex:
             for r in ex.map(lambda f: f(h, hesap, mp4, pm), isler):
                 sonuc.update(r)
-        # Threads videoyu bir adresten alır: önce Instagram'ın, olmazsa Facebook'un kopyası
-        if h.get("threads_token") and (sonuc.get("_ig_adres") or sonuc.get("_fb_id")):
-            from . import paylas
-            adresler = [sonuc.pop("_ig_adres", "")]
-            adresler.append(lambda: paylas.gecici_adres(mp4))   # olmazsa: videonun geçici herkese açık kopyası
-            if sonuc.get("_fb_id"):
-                try:
-                    adresler.append(paylas.Facebook(h["facebook_token"]).video_adresi(sonuc["_fb_id"]))
-                except Exception as e:  # noqa: BLE001
-                    log.debug("facebook video adresi alınamadı: %r", e)
-            try:
-                th = paylas.Threads(h["threads_token"], self.kok / "threads" / f"{hesap}.json", bekle=3)
-                sonuc["threads"] = th.video(adresler, pm.get("instagram", ""))
-                sonuc["_threads_id"] = th.son_id
-                log.info("🧵 Threads'e paylaşıldı (%s): %s", hesap, sonuc["threads"])
-            except Exception as e:  # noqa: BLE001
-                log.warning("Threads paylaşımı olmadı (%s): %r", hesap, e)
-                sonuc["threads"] = f"HATA: {e}"[:200]
+        # Threads videoyu bir adresten alır. Instagram/Facebook olmasa da dener: önce Threads kurallarına uygun
+        # kopyanın geçici adresi (Instagram'ın adresi sık sık 'UNKNOWN' hatası veriyor), sonra Instagram, Facebook
+        if h.get("threads_token"):
+            sonuc.update(self._th_paylas(h, hesap, mp4, pm, sonuc.get("_ig_adres", ""), sonuc.get("_fb_id", "")))
+        # "Hikayen" (Story): paylaşılan video Instagram ve Facebook hikayesine de konur (24 saat görünür)
+        if self.cfg.get("story_paylas", True):
+            sonuc.update(self._story_paylas(h, hesap, mp4, sonuc))
         sonuc.pop("_ig_adres", None)
         if sonuc.get("_fb_id"):
             sonuc["_facebook_id"] = sonuc.pop("_fb_id")
@@ -4042,6 +4032,59 @@ class Uygulama:
                         sonuc[p_] = ("HATA: Meta uygulamanın erişimini engelledi (API access blocked). 12 saat "
                                      "denenmeyecek — developers.facebook.com'da Klip uygulamasındaki uyarılara bak")
         return sonuc
+
+    def _th_paylas(self, h: dict, hesap: str, mp4: Path, pm: dict, ig_adres: str = "", fb_id: str = "") -> dict:
+        from . import paylas
+        if not h.get("threads_token"):
+            return {}
+
+        def uyumlu_adres() -> str:
+            return paylas.gecici_adres(guvenli_kopya(mp4))
+        adresler: list = [uyumlu_adres]
+        if ig_adres:
+            adresler.append(ig_adres)
+        if fb_id and h.get("facebook_token"):
+            def fb_adres() -> str:
+                return paylas.Facebook(h["facebook_token"]).video_adresi(fb_id)
+            adresler.append(fb_adres)
+        try:
+            th = paylas.Threads(h["threads_token"], self.kok / "threads" / f"{hesap}.json", bekle=3)
+            link = th.video(adresler, pm.get("instagram", ""))
+            log.info("🧵 Threads'e paylaşıldı (%s): %s", hesap, link)
+            return {"threads": link or "paylaşıldı", "_threads_id": th.son_id}
+        except Exception as e:  # noqa: BLE001
+            log.warning("Threads paylaşımı olmadı (%s): %r", hesap, e)
+            return {"threads": f"HATA: {e}"[:200]}
+
+    def _story_paylas(self, h: dict, hesap: str, mp4: Path, sonuc: dict) -> dict:
+        """Reels'i başarıyla paylaşılan platformlarda videoyu 'Hikayen'e de koy. Olmazsa sadece not düşer."""
+        from . import paylas
+        from .kurgu import story_kopya
+        yapilacak = [p_ for p_ in ("instagram", "facebook")
+                     if h.get(f"{p_}_token") and str(sonuc.get(p_, "")).startswith("http")]
+        if not yapilacak:
+            return {}
+        try:
+            video = story_kopya(mp4)
+        except Exception as e:  # noqa: BLE001
+            log.warning("hikaye (story) kopyası yapılamadı: %r", e)
+            return {"story": f"HATA: video hazırlanamadı ({e!r})"[:200]}
+        olan, hata = [], []
+        for p_ in yapilacak:
+            try:
+                if p_ == "instagram":
+                    paylas.Instagram(h["instagram_token"], self.kok / "instagram" / f"{hesap}.json", bekle=3).story(video)
+                else:
+                    paylas.Facebook(h["facebook_token"]).story(video)
+                olan.append(p_)
+                log.info("📲 %s hikayesine (story) kondu (%s)", p_, hesap)
+            except Exception as e:  # noqa: BLE001
+                hata.append(f"{p_}: {e}"[:140])
+                log.warning("%s hikayesi (story) olmadı (%s): %r", p_, hesap, e)
+        if hata and not olan:
+            return {"story": "HATA: " + " · ".join(hata)}
+        return {"story": " + ".join({"instagram": "Instagram", "facebook": "Facebook"}[x] for x in olan)
+                + (" (olmayan: " + " · ".join(hata) + ")" if hata else "")}
 
     def _ig_paylas(self, h: dict, hesap: str, mp4: Path, pm: dict) -> dict:
         from . import paylas
@@ -4156,13 +4199,13 @@ class Uygulama:
             self.performans.kaydet(it["hid"], hesap, planmod.yayinci_adi(it["hid"]), kimlik, deney)
         for plat, v in oto.items():
             self.plan.platform_isaretle(it["hid"], plat, v)
-            if str(v).startswith("HATA") and plat in ("instagram", "facebook", "youtube"):
+            if str(v).startswith("HATA") and plat in ("instagram", "facebook", "youtube", "threads"):
                 self._tekrar_ekle(it["hid"], hesap, plat)
         durum_satir = []
         for ad_, ikon in (("instagram", "📸 Instagram"), ("facebook", "📘 Facebook"), ("threads", "🧵 Threads"),
-                          ("youtube", "▶️ YouTube")):
+                          ("youtube", "▶️ YouTube"), ("story", "📲 Hikayen (story)")):
             if ad_ in oto:
-                v_ = oto[ad_]
+                v_ = str(oto[ad_])
                 durum_satir.append(f"{ikon}: " + ("⚠️ " + v_[6:] if v_.startswith("HATA") else
                                                   "⏸ " + v_[7:] if v_.startswith("SINIR") else "✅ paylaşıldı " + v_))
         # paylaşım kanalına SADECE: TikTok'a atmaya değer günün en iyileri + elle yüklenmesi gereken (hata) videolar

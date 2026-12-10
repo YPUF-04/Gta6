@@ -402,3 +402,31 @@ def test_pollinations_402_bugunluk_durur(tmp_path, monkeypatch):
     assert aru.servis_kapali()
     assert aru.uret_en_iyi({"id": "goku", "ad": "Goku"}, 3) is None
     assert len(sayac) == 1           # bugün başka karakter için de istek atılmadı
+
+
+def test_instagram_story_ve_yayin_tekrari(tmp_path):
+    istekler, yayin = [], []
+
+    def isle(req: httpx.Request) -> httpx.Response:
+        istekler.append((req.method, req.url.path, req.content.decode(errors="ignore")))
+        if req.url.path.endswith("/me"):
+            return httpx.Response(200, json={"user_id": "123", "username": "x"})
+        if req.url.path.endswith("/123/media"):
+            return httpx.Response(200, json={"id": "C1", "uri": "https://rupload.facebook.com/ig-api-upload/v21.0/C1"})
+        if req.url.host == "rupload.facebook.com":
+            return httpx.Response(200, json={"success": True})
+        if req.url.path.endswith("/C1"):
+            return httpx.Response(200, json={"status_code": "FINISHED"})
+        if req.url.path.endswith("/media_publish"):
+            yayin.append(1)
+            if len(yayin) == 1:   # ilk yayınlama 'Fatal 2207085': tekrar denenmeli
+                return httpx.Response(400, json={"error": {"message": "Fatal", "code": -1, "error_subcode": 2207085}})
+            return httpx.Response(200, json={"id": "S1"})
+        return httpx.Response(404, json={"error": {"message": "yok"}})
+
+    mp4 = tmp_path / "v.mp4"
+    mp4.write_bytes(b"12345")
+    ig = paylas.Instagram("TOK", tmp_path / "ig.json", httpx.Client(transport=httpx.MockTransport(isle)), bekle=0)
+    assert ig.story(mp4) == "S1"
+    assert len(yayin) == 2
+    assert any("STORIES" in g for m, p, g in istekler if p.endswith("/123/media"))

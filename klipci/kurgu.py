@@ -514,6 +514,25 @@ def guvenli_kopya(kaynak: Path) -> Path:
                            "fps=30,format=yuv420p",
                     "-c:v", "libx264", "-profile:v", "high", "-level", "4.1", "-preset", "veryfast", "-b:v", "6M",
                     "-maxrate", "8M", "-bufsize", "12M", "-g", "60",
-                    "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
-                    "-movflags", "+faststart", str(cikti)], check=True, creationflags=_PENCERESIZ, timeout=600)
+                    "-keyint_min", "60", "-sc_threshold", "0", "-flags", "+cgop", "-bf", "2",
+                    "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2", "-map_metadata", "-1",
+                    # Threads: "edit list" olmasın, moov başta olsun (yoksa 'UNKNOWN' hatasıyla reddediyor)
+                    "-use_editlist", "0", "-movflags", "+faststart", str(cikti)],
+                   check=True, creationflags=_PENCERESIZ, timeout=600)
+    return cikti
+
+
+def story_kopya(kaynak: Path) -> Path:
+    """'Hikayen' (Story) için: en fazla 59 sn, 1080x1920, uyumlu kodlama."""
+    cikti = Path(kaynak).with_name(Path(kaynak).stem + "_story.mp4")
+    if cikti.exists() and cikti.stat().st_size > 0:
+        return cikti
+    subprocess.run([arac("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error", "-i", str(kaynak), "-t", "59",
+                    "-vf", "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,"
+                           "setsar=1,fps=30,format=yuv420p",
+                    "-c:v", "libx264", "-profile:v", "high", "-level", "4.1", "-preset", "veryfast", "-b:v", "6M",
+                    "-maxrate", "8M", "-bufsize", "12M", "-g", "60", "-flags", "+cgop",
+                    "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2", "-map_metadata", "-1",
+                    "-use_editlist", "0", "-movflags", "+faststart", str(cikti)],
+                   check=True, creationflags=_PENCERESIZ, timeout=600)
     return cikti
