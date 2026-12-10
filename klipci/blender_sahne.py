@@ -355,7 +355,6 @@ def karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
     kafa = bos(f"{ad}_kafa", (0, 0, KAFA_Z), kok)
     ten = tuple(tarif.get("ten", [248, 244, 238]))
     cerceveler.append(kure(f"{ad}_bas", (0, 0, 0), KAFA_R, ten, kafa, (1, 1, 0.97), puruz=0.45, seg=48, isik=0.12))
-    kure(f"{ad}_burun", _yuz(0.0, -0.04, -0.02), 0.05, ten, kafa, (1.0, 0.8, 0.85), puruz=0.45, isik=0.12)
     kaslar, goz_r, egri, gen = IFADE.get(ifade, IFADE["normal"])
     gozler = []
     for s in (-1, 1):
@@ -364,7 +363,7 @@ def karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
         gz = kure(f"{ad}_goz", _yuz(gx + dusun, 0.06, -0.035), 0.055, (12, 12, 14), kafa,
                   (1.0, 0.55, 1.3 * goz_r), puruz=0.15)
         gozler.append(gz)
-        kure(f"{ad}_parilti", (0.35, -0.75, 0.35), 0.28, (255, 255, 255), gz, isik=2.0, seg=12)
+        kure(f"{ad}_parilti", (0.3, -0.8, 0.3), 0.17, (255, 255, 255), gz, isik=2.0, seg=12)
         # kaş: iç uç / dış uç yüksekliği ifadeye göre
         ic, dis = kaslar
         if ifade == "dusunceli" and s > 0:
@@ -936,16 +935,16 @@ def calistir(plan, cikti):
             kafa_m = O + Vector((odak["x"], 0, KAFA_Z * odak["olcek"]))
             if mod == "cok_yakin":
                 hedef = kafa_m + Vector((0, 0, 0.02))
-                cam.location = kafa_m + Vector((0.12, -1.95 + 0.15 * hareket, 0.05)) + el
+                cam.location = kafa_m + Vector((0.12, -2.4 + 0.15 * hareket, -0.05)) + el
                 cam_d.lens = 40
             elif mod == "yakin_kayik":
                 hedef = kafa_m + Vector((0, 0, -0.18))
                 yan = -1 if odak["x"] >= 0 else 1
-                cam.location = kafa_m + Vector((yan * (1.35 - 0.1 * hareket), -1.9 + 0.1 * hareket, 0.3)) + el
+                cam.location = kafa_m + Vector((yan * (1.6 - 0.1 * hareket), -2.4 + 0.1 * hareket, 0.2)) + el
                 cam_d.lens = 36
             else:
-                hedef = kafa_m + Vector((0, 0, -0.28))
-                cam.location = kafa_m + Vector((0.3, -2.6 + 0.25 * hareket, -0.22)) + el
+                hedef = kafa_m + Vector((0, 0, -0.32))
+                cam.location = kafa_m + Vector((0.3, -3.4 + 0.25 * hareket, -0.12)) + el
                 cam_d.lens = 36
             cam_d.dof.aperture_fstop = 1.8
         _bak(cam, hedef)
