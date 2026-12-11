@@ -593,7 +593,7 @@ def _istemci(yol: Path) -> tuple[str, str]:
     return k["client_id"], k["client_secret"]
 
 
-def youtube_bagla(istemci_json: Path, jeton_yolu: Path) -> str:
+def youtube_bagla(istemci_json: Path, jeton_yolu: Path, sure: float = 0) -> str:
     """Bir kerelik: tarayıcı açılır, YouTube kanalını seçip 'İzin ver' dersin. Yenileme anahtarı kaydedilir."""
     cid, sec = _istemci(istemci_json)
     with socket.socket() as s:
@@ -620,8 +620,14 @@ def youtube_bagla(istemci_json: Path, jeton_yolu: Path) -> str:
     sunucu = HTTPServer(("127.0.0.1", port), Yakala)
     print("Tarayıcı açılıyor. YouTube kanalını seç ve 'İzin ver' de...\nAçılmazsa bu adresi kopyala:\n" + url)
     webbrowser.open(url)
+    if sure:
+        sunucu.timeout = 2
+    bitis = time.time() + sure if sure else None
     while "code" not in gelen and "error" not in gelen:
         sunucu.handle_request()
+        if bitis and time.time() > bitis:
+            sunucu.server_close()
+            raise PaylasimHatasi("15 dakika içinde izin verilmedi, /bagla youtube ile tekrar dene")
     sunucu.server_close()
     if "error" in gelen:
         raise PaylasimHatasi(f"izin verilmedi: {gelen['error']}")

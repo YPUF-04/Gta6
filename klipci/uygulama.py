@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import random
 import re
 import json
@@ -4450,6 +4451,32 @@ class Uygulama:
             istemci = self._yt_istemci(hesap)
             if not istemci.exists():
                 return "Önce Google'dan indirdiğin JSON dosyasını buraya gönder (/bagla yaz, adımlar orada)."
+            if os.name == "nt" and "telefon" not in " ".join(p[2:]).lower():
+                # Bilgisayarda tarayıcıyla bağla: yorum okuma izni (youtube.force-ssl) SADECE bu yolla alınabiliyor
+                # (telefon/kod yöntemi bu izni vermiyor -> "insufficient authentication scopes")
+                jeton = self.kok / "youtube" / f"{hesap}.json"
+
+                async def tarayici():
+                    try:
+                        await asyncio.to_thread(paylas.youtube_bagla, istemci, jeton, 900)
+                        yt_ = paylas.YouTube(istemci, jeton)
+                        try:
+                            await asyncio.to_thread(yt_.yorumlar, "dQw4w9WgXcQ", 1)
+                            ek_ = " Yorum okuma izni de tamam ✅"
+                        except Exception as e2:  # noqa: BLE001
+                            ek_ = f" Ama yorum okunamadı: {e2}"[:200]
+                        await self.bot.mesaj(f"✅ {hesap} hesabının YouTube kanalı bağlandı.{ek_}")
+                    except Exception as e:  # noqa: BLE001
+                        await self.bot.mesaj(f"⚠️ {hesap} YouTube bağlanamadı: {e}"[:300])
+                g = asyncio.create_task(tarayici())
+                self._arka.add(g)
+                g.add_done_callback(self._arka.discard)
+                return (f"▶️ {hesap} için YouTube bağlama: BİLGİSAYARDA tarayıcı açıldı.\n"
+                        f"1) {hesap} kanalının Google hesabını seç\n"
+                        "2) 'Google bu uygulamayı doğrulamadı' derse: Gelişmiş → '...'a git\n"
+                        "3) Kanalı seç, çıkan bütün kutucukları işaretle → Devam / İzin ver\n"
+                        "4) 'Tamam! Bu pencereyi kapatabilirsin' yazınca kapat. Buraya ✅ gelecek.\n"
+                        f"(Telefondan bağlamak için: /bagla youtube {hesap} telefon — ama o yolla yorumlar okunamaz)")
             try:
                 cihaz = await asyncio.to_thread(paylas.youtube_cihaz_baslat, istemci)
             except Exception as e:  # noqa: BLE001
