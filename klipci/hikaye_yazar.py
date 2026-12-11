@@ -1,0 +1,265 @@
+"""Otomatik hikaye yazarı (ücretsiz Gemini anahtarıyla, /sesanahtar ile girilen anahtar).
+
+- dizi_baslat: internette (Google araması) şu an en çok izlenen kısa hikaye / "sen olsan ne yapardın" videolarını
+  araştırır, birinden ilham alıp KENDİ cümleleriyle yeni bir dizi kurar ve 1. bölümü yazar.
+- bolum_yaz: izleyicinin seçtiği yola göre sıradaki bölümü (A ya da B dalı) yazar.
+Diziler 6-12 bölüm sürer (hikayeye göre), her bölüm ~60 sn: ~50 sn hikaye + ~10 sn "ne seçelim" kartı.
+Yazılan diziler hesap başına ayrı dosyada tutulur (her hesabın izleyicisi farklı yolu seçebilir)."""
+from __future__ import annotations
+
+import json
+import logging
+import re
+import time
+from pathlib import Path
+
+from . import hikaye
+
+log = logging.getLogger(__name__)
+
+MODELLER = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.1-flash", "gemini-2.5-flash",
+            "gemini-flash-lite-latest", "gemini-2.5-flash-lite"]
+YERLER = ["sokak", "ofis", "ev", "kafe", "okul", "banka", "park", "hastane", "siper", "havaalani", "ameliyathane",
+          "otobus"]
+IFADE = ["normal", "saskin", "uzgun", "mutlu", "sinsi", "dusunceli", "ciddi", "kizgin", "korku"]
+DUYGU = ["normal", "korku", "heyecan", "uzgun", "sinsi", "ofke", "merak", "sok", "fisilti", "mutlu"]
+_BITEN: dict[str, str] = {}      # model -> gün (bugünkü ücretsiz kotası bitti)
+
+SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
+{{"sahneler": [ {{"yer": one of {YERLER}, "kamera": "yakin|genis|cok_yakin",
+   "kisiler": [{{"id": "CHARACTER_ID", "ifade": one of {IFADE}, "x": 0.3}}],
+   "konusan": "CHARACTER_ID (only if a character speaks the line)", "replik": true/false,
+   "duygu": one of {DUYGU},
+   "damga": {{"metin": "SHORT STAMP", "renk": [B,G,R]}}   (optional, every 2-3 scenes),
+   "nesne": "para|sozlesme|canta|telefon|kalem" (optional),
+   "metin": "Turkish line (1-2 short sentences)", "metin_en": "English line"}} ],
+ "soru": "Turkish question?", "a": "option A (max 6 words)", "b": "option B (max 6 words)",
+ "kapanis": "Yorumlara A ya da B yaz. Çoğunluk ne derse, sıradaki bölüm öyle olacak.",
+ "soru_en": "...", "a_en": "...", "b_en": "...",
+ "kapanis_en": "Comment A or B. Whatever the majority picks, the next episode will follow.",
+ "ozet": "2-3 sentence English summary of what happened in THIS episode (for the writer, not shown)"}}
+RULES: 8-9 scenes (~50 seconds of narration, then a 10 second question card; total ~60 s).
+Scene 1 = the most shocking / curious moment (nobody may scroll away in the first 3 seconds).
+Concrete numbers and objects, at least one plot twist, emotions change (curiosity -> sadness -> surprise -> tension).
+The last scene is the peak of tension; both options must be tempting with different costs.
+1 or 2 characters per scene (x 0.3 and 0.72 when two). Family friendly: no real people, brands, politics or gore.
+Simple everyday Turkish (natural, not translated-sounding) and natural English."""
+
+
+def _gun() -> str:
+    return time.strftime("%Y-%m-%d", time.gmtime(time.time() - 8 * 3600))   # kota Pasifik saatiyle yenilenir
+
+
+def acik() -> bool:
+    return bool(hikaye.gemini_anahtari())
+
+
+def gemini_yaz(istem: str, arama: bool = False, sicaklik: float = 1.0) -> str:
+    """Gemini'ye metin yazdır (ücretsiz kota). arama=True: önce Google'da araştırır. Olmazsa boş döner."""
+    import httpx
+    anahtar = hikaye.gemini_anahtari()
+    if not anahtar:
+        return ""
+    for m in MODELLER:
+        if _BITEN.get(m) == _gun():
+            continue
+        for ara in ([True, False] if arama else [False]):
+            govde = {"contents": [{"role": "user", "parts": [{"text": istem}]}],
+                     "generationConfig": {"temperature": sicaklik}}
+            if ara:
+                govde["tools"] = [{"google_search": {}}]
+            for deneme in range(3):
+                try:
+                    r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
+                                   params={"key": anahtar}, json=govde, timeout=180)
+                except httpx.HTTPError as e:
+                    log.warning("Gemini yazar bağlantı: %r", e)
+                    time.sleep(5)
+                    continue
+                if r.status_code == 429:
+                    if "PerDay" in r.text or "per day" in r.text.lower() or "limit: 0" in r.text:
+                        _BITEN[m] = _gun()
+                        break
+                    time.sleep(20 * (deneme + 1))
+                    continue
+                if r.status_code in (400, 403) and ara:
+                    break                          # bu modelde arama yok: aramasız dene
+                if r.status_code != 200:
+                    log.info("Gemini yazar %s: %s %s", m, r.status_code, r.text[:200])
+                    break
+                try:
+                    parcalar = r.json()["candidates"][0]["content"]["parts"]
+                    metin = "".join(p.get("text", "") for p in parcalar)
+                except (KeyError, IndexError, ValueError):
+                    break
+                if metin.strip():
+                    return metin
+                break
+            if _BITEN.get(m) == _gun():
+                break
+    return ""
+
+
+def json_cikar(metin: str) -> dict:
+    metin = re.sub(r"```(?:json)?", "", metin or "")
+    a, b = metin.find("{"), metin.rfind("}")
+    if a < 0 or b <= a:
+        raise ValueError("JSON yok")
+    return json.loads(metin[a:b + 1])
+
+
+def bolum_duzelt(b: dict, karakterler: dict) -> dict:
+    """Yazarın bölümünü videoya uygun hale getir (bilinmeyen yer/ifade düzelir); kullanılamazsa ValueError."""
+    sahneler = [s for s in (b.get("sahneler") or []) if isinstance(s, dict) and str(s.get("metin", "")).strip()]
+    if len(sahneler) < 5:
+        raise ValueError(f"çok az sahne ({len(sahneler)})")
+    ilk = next(iter(karakterler))
+    for s in sahneler[:11]:
+        s["yer"] = s.get("yer") if s.get("yer") in YERLER else "ev"
+        s["kamera"] = s.get("kamera") if s.get("kamera") in ("yakin", "genis", "cok_yakin") else "genis"
+        s["duygu"] = s.get("duygu") if s.get("duygu") in DUYGU else "normal"
+        s["metin_en"] = str(s.get("metin_en") or s["metin"])
+        kisiler = [k for k in (s.get("kisiler") or []) if isinstance(k, dict) and k.get("id") in karakterler][:2]
+        if not kisiler:
+            kisiler = [{"id": s.get("konusan") if s.get("konusan") in karakterler else ilk}]
+        for i, k in enumerate(kisiler):
+            k["ifade"] = k.get("ifade") if k.get("ifade") in IFADE else "normal"
+            if len(kisiler) == 2:
+                k["x"] = 0.3 if i == 0 else 0.72
+            else:
+                k.pop("x", None)
+        s["kisiler"] = kisiler
+        if s.get("konusan") not in [k["id"] for k in kisiler]:
+            s.pop("konusan", None)
+            s["replik"] = False
+        if s.get("damga") and not isinstance(s["damga"], dict):
+            s.pop("damga")
+        if s.get("nesne") not in (None, "para", "sozlesme", "canta", "telefon", "kalem"):
+            s.pop("nesne")
+    b["sahneler"] = sahneler[:11]
+    for alan in ("soru", "a", "b"):
+        if not str(b.get(alan, "")).strip():
+            raise ValueError(f"'{alan}' yok")
+        b[f"{alan}_en"] = str(b.get(f"{alan}_en") or b[alan])
+    b.setdefault("kapanis", "Yorumlara A ya da B yaz. Çoğunluk ne derse, sıradaki bölüm öyle olacak.")
+    b.setdefault("kapanis_en", "Comment A or B. Whatever the majority picks, the next episode will follow.")
+    return b
+
+
+def _karakter_duzelt(kar: dict) -> dict:
+    out = {}
+    for ad, k in list((kar or {}).items())[:6]:
+        if not isinstance(k, dict):
+            continue
+        ad = re.sub(r"[^A-Z0-9_]", "", str(ad).upper().replace("İ", "I")) or f"K{len(out)}"
+        g = k.get("govde")
+        k["govde"] = [int(x) for x in g][:3] if isinstance(g, list) and len(g) >= 3 else [70, 90, 140]
+        out[ad] = k
+    if not out:
+        raise ValueError("karakter yok")
+    return out
+
+
+def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str]) -> str:
+    """Yeni dizi kur + 1. bölüm. Dosya: klasor/<id>.json. Döner: dizi kimliği (olmazsa ValueError)."""
+    istem = (
+        "You write viral 'YOU DECIDE' short drama series for TikTok / YouTube Shorts / Reels (vertical, 60 seconds per "
+        "episode, every episode ends with an A/B choice that viewers vote on in the comments).\n"
+        "First SEARCH THE WEB for the currently most viewed short story / drama / 'what would you do' / plane, ship, "
+        "tank, ninja, wedding, silk road, survival, rich-poor, secret identity videos and series. Pick ONE strong "
+        "premise that clearly gets huge views, then REWRITE it completely in your own words with original characters "
+        "(never copy). Avoid these already used titles: " + (", ".join(kullanilan[-40:]) or "-") + "\n\n"
+        "Output ONLY one JSON object:\n"
+        '{"id": "short_ascii_id", "tarz": "kafa", "dizi": {"tr": "TÜRKÇE BÜYÜK HARF AD", "en": "ENGLISH TITLE"},\n'
+        ' "toplam_bolum": 6-12 (decide by how big the story is),\n'
+        ' "plan": "English outline of the whole series in 5-8 sentences, including possible branches and an ending",\n'
+        ' "ilham": "which popular video/trend inspired it (short)",\n'
+        ' "karakterler": {"ID_UPPERCASE": {"govde": [R,G,B], "yaka": "takim|kapusonlu|palto|duz", "kravat": [R,G,B],'
+        ' "biyik": true, "gozluk": "gunes|normal", "sac": "siyah|kahve|sari|kizil|beyaz", "sac_tip": "kisa|uzun|topuz",'
+        ' "esarp": [R,G,B], "sapka": "kep|fotr|kask|baret|pilot|silindir", "onluk": [R,G,B],'
+        ' "ses": {"perde": "-15Hz..+10Hz", "hiz": "-10%..+8%"}}  (2-5 characters, all fields optional except govde)},\n'
+        ' "bolumler": {"1": EPISODE}}\n\nEPISODE:\n' + SEMA)
+    for deneme in range(2):
+        metin = gemini_yaz(istem, arama=True)
+        if not metin:
+            raise ValueError("Gemini yazamadı (anahtar yok ya da kota doldu)")
+        try:
+            h = json_cikar(metin)
+            h["karakterler"] = _karakter_duzelt(h.get("karakterler"))
+            h["bolumler"] = {"1": bolum_duzelt((h.get("bolumler") or {}).get("1") or {}, h["karakterler"])}
+            break
+        except (ValueError, KeyError, TypeError) as e:
+            log.info("yeni dizi yazımı bozuk (%s), tekrar", e)
+    else:
+        raise ValueError("yazar düzgün dizi çıkaramadı")
+    taban = re.sub(r"[^a-z0-9_]", "", str(h.get("id") or "dizi").lower())[:28] or "dizi"
+    hid = f"oto_{taban}_{hesap.lower()}"
+    i = 2
+    while (klasor / f"{hid}.json").exists():
+        hid = f"oto_{taban}{i}_{hesap.lower()}"
+        i += 1
+    h["id"] = hid
+    h["tarz"] = "kafa"
+    h["toplam_bolum"] = max(6, min(12, int(h.get("toplam_bolum") or 8)))
+    if not isinstance(h.get("dizi"), dict):
+        h["dizi"] = {"tr": str(h.get("dizi") or "YENİ HİKAYE").upper(), "en": "NEW STORY"}
+    klasor.mkdir(parents=True, exist_ok=True)
+    (klasor / f"{hid}.json").write_text(json.dumps(h, ensure_ascii=False, indent=1), encoding="utf-8")
+    return hid
+
+
+def bolum_no(anahtar: str) -> int:
+    m = re.match(r"\d+", str(anahtar))
+    return int(m.group()) if m else 0
+
+
+def bolum_yaz(klasor: Path, hid: str, yol: list[str], anahtar: str) -> None:
+    """yol: izleyicinin seçtiği bölümler sırasıyla (ör. ['1', '2B']); anahtar: yazılacak bölüm (ör. '3A')."""
+    h = hikaye.hikaye_oku(hid)
+    n = bolum_no(anahtar)
+    harf = anahtar[len(str(n)):]
+    son = h["bolumler"][yol[-1]]
+    secim = son.get("a_en" if harf == "A" else "b_en") or son.get(harf.lower(), "")
+    gecmis = []
+    for k in yol:
+        b = h["bolumler"].get(k) or {}
+        gecmis.append(f"Episode {k}: " + (b.get("ozet") or " ".join(s.get("metin_en", "") for s in b.get("sahneler", [])))[:900])
+    final = n >= int(h.get("toplam_bolum", 8))
+    istem = (
+        f"Series '{h['dizi'].get('en', '')}' ({h['dizi'].get('tr', '')}). Planned length: {h.get('toplam_bolum', 8)} "
+        f"episodes. Series plan: {h.get('plan', '-')}\nCharacters (use ONLY these ids): "
+        + json.dumps(h["karakterler"], ensure_ascii=False) + "\n\nStory so far:\n" + "\n".join(gecmis)
+        + f"\n\nAt the end of episode {yol[-1]} viewers voted: {harf} = \"{secim}\". Write episode {n}, which continues "
+        f"exactly from that choice." + (
+            " THIS IS THE FINAL EPISODE: give a satisfying ending with a twist. The question card then asks viewers "
+            "which new story they want next (A and B = two short new story ideas)." if final else
+            " Keep the main mystery open; end on a cliffhanger.") + "\n\n" + SEMA)
+    for deneme in range(2):
+        metin = gemini_yaz(istem)
+        if not metin:
+            raise ValueError("Gemini yazamadı (anahtar yok ya da kota doldu)")
+        try:
+            b = bolum_duzelt(json_cikar(metin), h["karakterler"])
+            break
+        except (ValueError, KeyError, TypeError) as e:
+            log.info("bölüm yazımı bozuk (%s), tekrar", e)
+    else:
+        raise ValueError("yazar düzgün bölüm çıkaramadı")
+    if final:
+        b["son"] = True
+    h = hikaye.hikaye_oku(hid)          # bu arada değişmiş olabilir
+    h["bolumler"][anahtar] = b
+    (klasor / f"{hid}.json").write_text(json.dumps(h, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def kopyala(klasor: Path, hid: str, hesap: str) -> str:
+    """Elle yazılmış bir diziyi bu hesaba özel kopyala (her hesabın izleyicisi farklı yolu seçebilir)."""
+    yeni = f"{hid}_{hesap.lower()}"
+    hedef = klasor / f"{yeni}.json"
+    if not hedef.exists():
+        h = hikaye.hikaye_oku(hid)
+        h["id"] = yeni
+        h.setdefault("toplam_bolum", max(6, min(12, len({bolum_no(k) for k in h.get("bolumler", {})}) + 5)))
+        klasor.mkdir(parents=True, exist_ok=True)
+        hedef.write_text(json.dumps(h, ensure_ascii=False, indent=1), encoding="utf-8")
+    return yeni

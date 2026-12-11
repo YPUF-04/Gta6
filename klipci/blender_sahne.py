@@ -461,16 +461,18 @@ def _karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
                  tuple(int(c * 0.7) for c in at), kok, (math.radians(-10), 0, math.radians(-6)), pah=0)
     if tarif.get("onluk"):
         kutu(f"{ad}_onluk", (0, -0.29, 0.62), (0.34, 0.02, 0.42), tuple(tarif["onluk"]), kok, (math.radians(-7), 0, 0), 0.02)
-    # kollar (omuzdan aşağı, hafif açık) + beyaz eller
+    # kollar: omuzdan dönen eklem (konuşurken el-kol hareketi, şaşırınca kalkar...) + beyaz eller.
+    # Eklem ölçeksiz ana köke bağlı (kol kalkınca gövdenin uzatma ölçeği kolu bozmasın)
+    kollar = []
+    sx = kok.scale.x
     for s in (-1, 1):
-        omuz = Vector((s * 0.3 * kalin, 0, 0.9))
-        el = Vector((s * 0.4 * kalin, -0.06, 0.5))
-        orta = (omuz + el) / 2
-        yon = el - omuz
-        kol = silindir(f"{ad}_kol", orta, 0.075 * kalin, yon.length, govde, kok, puruz=0.8, doku=0.18)
-        kol.rotation_euler = yon.to_track_quat("Z", "Y").to_euler()
+        pv = bos(f"{ad}_omuz", Vector((s * 0.3 * kalin * sx, 0, 0.9 * uz)), kok_ana)
+        el = Vector((s * 0.1 * kalin * sx, -0.05, -0.4 * uz))
+        kol = silindir(f"{ad}_kol", el / 2, 0.066 * kalin, el.length, govde, pv, puruz=0.8, doku=0.18)
+        kol.rotation_euler = el.to_track_quat("Z", "Y").to_euler()
         cerceveler.append(kol)
-        cerceveler.append(kure(f"{ad}_el", el, 0.085, (250, 248, 244), kok))
+        cerceveler.append(kure(f"{ad}_el", el, 0.08, (250, 248, 244), pv))
+        kollar.append((pv, s))
     # kafa
     kafa = bos(f"{ad}_kafa", (0, 0, kz), kok_ana)
     sevimli = stil == "sevimli"
@@ -612,7 +614,7 @@ def _karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
     for ob in cerceveler:
         cerceve(ob, 0.024)
     return {"kok": kok_ana, "kafa": kafa, "gozler": gozler, "kapali": kapali, "acik": acik, "goz_olcek": goz_r,
-            "kafa_z": kz, "acik_olcek": tuple(acik_olcek)}
+            "kafa_z": kz, "acik_olcek": tuple(acik_olcek), "kollar": kollar}
 
 
 def _yuz_ozellikleri(ad, kafa, ifade, yuzf, renk, goz_tip, goz_r_carp=1.0, ten=(248, 244, 238)):
@@ -674,7 +676,7 @@ def karakter_cubuk(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0)
     for ob in cer:
         cerceve(ob, 0.02)
     return {"kok": kok, "kafa": kafa, "gozler": gozler, "kapali": kapali, "acik": acik, "goz_olcek": gr,
-            "kafa_z": kz, "acik_olcek": olc}
+            "kafa_z": kz, "acik_olcek": olc, "kollar": []}
 
 
 def karakter_blok(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
@@ -693,9 +695,11 @@ def karakter_blok(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
     if tarif.get("yaka") == "kapusonlu":
         for s in (-1, 1):
             kutu(f"{ad}_ip", (s * 0.06, -0.15, 0.9), (0.02, 0.02, 0.18), (240, 240, 240), kok, pah=0)
+    kollar = []
     for s in (-1, 1):
         k = bos(f"{ad}_kolk", (s * 0.37, 0, 1.03), kok)
         k.rotation_euler = Euler((0, s * math.radians(-6), 0))
+        kollar.append((k, s))
         cer.append(kutu(f"{ad}_kol", (0, 0, -0.22), (0.2, 0.24, 0.44), govde, k, pah=0.03, doku=0.12))
         kutu(f"{ad}_el", (0, 0, -0.5), (0.18, 0.2, 0.12), ten, k, pah=0.03)
     kz = 1.31
@@ -718,7 +722,7 @@ def karakter_blok(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
     for ob in cer:
         cerceve(ob, 0.012)
     return {"kok": kok, "kafa": kafa, "gozler": gozler, "kapali": kapali, "acik": acik, "goz_olcek": gr,
-            "kafa_z": kz, "acik_olcek": olc}
+            "kafa_z": kz, "acik_olcek": olc, "kollar": kollar}
 
 
 # ----------------------------------------------------------------------------------------------- mekânlar
@@ -1261,6 +1265,105 @@ def _bak(cam, hedef):
     cam.rotation_euler = (hedef - cam.location).to_track_quat("-Z", "Y").to_euler()
 
 
+def _yumusak(u):
+    u = max(0.0, min(1.0, u))
+    return u * u * (3 - 2 * u)
+
+
+def _kol(pv, s, ileri, yana):
+    """ileri: kolu öne (kameraya) kaldır (radyan), yana: dışa aç (radyan)."""
+    pv.rotation_euler = Euler((-ileri, -s * yana, 0))
+
+
+def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar):
+    """Bir karakterin o karedeki beden dili: ifadeye göre duruş + konuşurken jest + sahneye giriş zıplaması."""
+    kafa, kok, ifade = c["kafa"], c["kok"], c.get("ifade", "normal")
+    olc = c["olcek"]
+    faz = j * 1.7
+    zip_ = 0.0
+    egil_x = math.sin(t * 1.3 + faz) * 0.015                    # öne/arkaya hafif salınım
+    egil_y = math.sin(t * 0.8 + faz) * 0.025                    # sağa/sola ağırlık aktarma
+    don = c.get("don", 0.0)
+    kx, ky, kzr = math.sin(t * 1.7 + faz) * 0.03, math.sin(t * 1.1 + faz * 2) * 0.04, math.sin(t * 0.9 + faz) * 0.05
+    kollar = {s: [0.08 + 0.03 * math.sin(t * 1.4 + s + faz), 0.1 + 0.03 * math.sin(t * 1.1 + faz)] for s in (-1, 1)}
+    # dinleyen konuşana döner, başını ona çevirir
+    if konusanlar and not konusuyor:
+        yon = 1 if konusanlar[0]["x"] > c["x"] else -1
+        don += yon * 0.3
+        kzr += yon * 0.18
+        ky += yon * 0.06
+    # ifadeye göre duruş
+    if ifade in ("saskin", "korku"):
+        u = dt / 0.45
+        zip_ += 0.16 * (math.sin(math.pi * max(0.0, u)) if u < 1 else 0.0)     # yerinden sıçrar
+        egil_x += -0.12 * _yumusak(dt / 0.3)                                   # geriye kaykılır
+        kalk = 1.25 * (1 - _yumusak((dt - 0.5) / 1.2)) + 0.45
+        for s in (-1, 1):
+            kollar[s] = [0.35, kalk + 0.08 * math.sin(t * 6 + s)]              # eller havaya
+        if ifade == "korku":
+            egil_y += math.sin(t * 38) * 0.012                                  # titreme
+            for s in (-1, 1):
+                kollar[s] = [0.5, 2.3 + 0.1 * math.sin(t * 30 + s)]             # eller başın yanında, titrer
+    elif ifade == "mutlu":
+        zip_ += 0.06 * abs(math.sin(t * 4.2 + faz))                             # sevinçle zıplar
+        for s in (-1, 1):
+            kollar[s] = [0.25, 0.55 + 0.45 * abs(math.sin(t * 4.2 + faz + (0 if s < 0 else 1.2)))]
+    elif ifade == "kizgin":
+        egil_x += 0.09
+        zip_ += 0.02 * abs(math.sin(t * 7))
+        for s in (-1, 1):
+            kollar[s] = [0.55, 0.75 + 0.2 * math.sin(t * 12 + s * 2)]          # yumruklar yanlarda, sallanır
+    elif ifade == "uzgun":
+        egil_x += 0.07                                                          # çöker
+        kx += 0.16
+        for s in (-1, 1):
+            kollar[s] = [0.02, 0.04]
+    elif ifade == "dusunceli":
+        kzr += 0.12
+        kx -= 0.06
+        kollar[1] = [2.4, -0.9 + 0.04 * math.sin(t * 2)]                        # eli çenesinde
+        kollar[-1] = [0.6, -0.3]
+    elif ifade == "sinsi":
+        egil_x += 0.04
+        for s in (-1, 1):
+            kollar[s] = [1.05 + 0.08 * math.sin(t * 9 + s * math.pi), -0.45]     # ellerini ovuşturur
+    # konuşurken jest: el kaldırıp anlatır (2 sn'de bir öbür el), sözcük vuruşlarında beden sallanır
+    if konusuyor:
+        bas = max((a for a, b in araliklar if a <= t), default=t)
+        s_j = 1 if int((t - bas) / 2.2 + j) % 2 == 0 else -1
+        guc = _yumusak((t - bas) / 0.3)
+        vurus = abs(math.sin(t * 5.5 + faz))
+        if ifade not in ("korku", "dusunceli", "sinsi"):
+            kollar[s_j] = [guc * (0.75 + 0.35 * vurus), 0.25 + 0.25 * guc + 0.15 * math.sin(t * 3.3)]
+            kollar[-s_j][0] += 0.2 * guc
+        zip_ += 0.015 * vurus
+        egil_x += 0.03 * math.sin(t * 5.5)
+        kx += math.sin(t * 9) * 0.04
+    # sahneye giriş: yukarıdan düşüp yerine oturur (ezilip toparlanır)
+    gz = 0.25 * (1 - _yumusak(dt / 0.35))
+    ezil = 1 - 0.07 * math.sin(math.pi * (dt - 0.3) / 0.25) if 0.3 < dt < 0.55 else 1.0
+    kok.location = c["yer0"] + Vector((0, 0, zip_ + gz))
+    kok.rotation_euler = Euler((egil_x, egil_y, don))
+    nefes = 1 + 0.012 * math.sin(t * 2.6 + j)
+    yan = olc / ezil ** 0.5
+    kok.scale = (yan, yan, olc * nefes * ezil)
+    kafa.rotation_euler = Euler((kx, ky, kzr))
+    for pv, s in c.get("kollar", []):
+        _kol(pv, s, *kollar[s])
+    # göz kırpma + ağız
+    kirp = ((t + j * 1.3) % 3.4) < 0.12
+    for g, taban in c["gozler"]:
+        g.scale.z = taban * (0.1 if kirp else 1.0)
+    if konusuyor:
+        ac = 0.45 + 0.55 * abs(math.sin(t * 17 + j))
+        ax, ay, az = c["acik_olcek"]
+        c["acik"].scale = (ax, ay, az * ac)
+        c["kapali"].hide_render = True
+    else:
+        c["acik"].scale = (0, 0, 0)
+        c["kapali"].hide_render = False
+
+
 def calistir(plan, cikti):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
@@ -1293,6 +1396,9 @@ def calistir(plan, cikti):
             c["id"] = k["id"]
             c["x"] = x
             c["olcek"] = olc
+            c["ifade"] = k.get("ifade", "normal")
+            c["don"] = don
+            c["yer0"] = c["kok"].location.copy()
             ks.append(c)
         es = None
         if sh.get("nesne") and ks:
@@ -1321,25 +1427,10 @@ def calistir(plan, cikti):
         dt = t - sh["bas"]
         ks = sh["kisiler"]
         O = sh["O"]
-        # --- karakter canlılığı: nefes, sallanma, göz kırpma, ağız
+        # --- karakter canlılığı + BEDEN DİLİ (kollar, zıplama, dönme, göz kırpma, ağız)
+        konusan = [c for c in ks if any(a <= t <= b for a, b in sh["agiz"].get(c["id"], []))]
         for j, c in enumerate(ks):
-            kafa = c["kafa"]
-            kafa.rotation_euler = Euler((math.sin(t * 1.7 + j) * 0.03, math.sin(t * 1.1 + j * 2) * 0.04,
-                                         math.sin(t * 0.9 + j) * 0.05))
-            c["kok"].scale.z = c["olcek"] * (1 + 0.012 * math.sin(t * 2.6 + j))
-            kirp = ((t + j * 1.3) % 3.4) < 0.12
-            for g, taban in c["gozler"]:
-                g.scale.z = taban * (0.1 if kirp else 1.0)
-            acik = any(a <= t <= b for a, b in sh["agiz"].get(c["id"], []))
-            if acik:
-                ac = 0.45 + 0.55 * abs(math.sin(t * 17 + j))
-                ax, ay, az = c["acik_olcek"]
-                c["acik"].scale = (ax, ay, az * ac)
-                c["kapali"].hide_render = True
-                kafa.rotation_euler.x += math.sin(t * 9) * 0.04
-            else:
-                c["acik"].scale = (0, 0, 0)
-                c["kapali"].hide_render = False
+            canlandir(c, j, t, dt, c in konusan, konusan, sh["agiz"].get(c["id"], []))
         if sh["esya"] is not None:
             u = max(0.0, min(1.0, (dt - sh["esya_t"]) / 0.25))
             s = 0.0 if u <= 0 else (1 - (1 - u) ** 3) * (1 + 0.15 * math.sin(u * math.pi))

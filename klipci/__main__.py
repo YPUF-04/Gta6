@@ -44,21 +44,32 @@ def main() -> None:
     except Exception:  # noqa: BLE001
         pass
     (KOK / "logs").mkdir(exist_ok=True)
-    logging.basicConfig(
-        level=logging.INFO, format="%(asctime)s %(name)-8s %(message)s", datefmt="%H:%M:%S",
-        handlers=[logging.StreamHandler(sys.stdout),
-                  RotatingFileHandler(KOK / "logs" / "klipci.log", maxBytes=5_000_000, backupCount=3, encoding="utf-8")])
+    cfg_yol = KOK / "config.yaml"
+    try:
+        detay = bool((yaml.safe_load(cfg_yol.read_text(encoding="utf-8")) or {}).get("konsol_detay"))
+    except (OSError, yaml.YAMLError):
+        detay = False
+    from .durum import SadeBicim, SadeSuzgec
+    konsol = logging.StreamHandler(sys.stdout)
+    if not detay:                       # sade konsol: sadece ne olduğu (ayrıntılar logs/klipci.log'da)
+        konsol.setFormatter(SadeBicim())
+        konsol.addFilter(SadeSuzgec())
+    dosya = RotatingFileHandler(KOK / "logs" / "klipci.log", maxBytes=5_000_000, backupCount=3, encoding="utf-8")
+    dosya.setFormatter(logging.Formatter("%(asctime)s %(levelname)-7s %(name)-8s %(message)s", "%m-%d %H:%M:%S"))
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)-8s %(message)s", datefmt="%H:%M:%S",
+                        handlers=[konsol, dosya])
     for gurultu in ("httpx", "httpx2", "httpcore", "websockets", "streamlink", "faster_whisper",
                     "huggingface_hub", "urllib3", "anthropic"):
         logging.getLogger(gurultu).setLevel(logging.WARNING)
 
-    cfg_yol = KOK / "config.yaml"
     if not cfg_yol.exists():
         raise SystemExit("config.yaml yok. Önce KURULUM.bat'ı çalıştır.")
     cfg = yaml.safe_load(cfg_yol.read_text(encoding="utf-8")) or {}
 
     from . import SURUM
     logging.getLogger("klipci").info("GTA 6 Klipçi sürüm %s — klasör: %s", SURUM, KOK)
+    from . import durum
+    durum.yaz(f"▶ GTA 6 Klipçi açıldı (sürüm {SURUM}). Ayrıntılar: logs\\klipci.log")
     (KOK / "klipci.pid").write_text(str(os.getpid()))
     uyumayi_engelle()
     from .uygulama import Uygulama

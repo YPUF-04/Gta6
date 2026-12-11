@@ -326,7 +326,7 @@ def test_hemen_paylas_begendim_ve_ozet(tmp_path, monkeypatch):
     asyncio.run(u._buton(f"tt:{kid}"))
     ozet = u._paylasim_ozeti(datetime.now().date(), "Bugün")
     assert "kai [TR]" in ozet and "🎵✅" in ozet
-    assert u._aralik() == 5 and u._gunluk() == 15      # sabit saat düzeni: günde 15
+    assert u._aralik() == 5 and u._gunluk() == 6       # sabit saat düzeni: günde 6
     assert "BotFather" in asyncio.run(u._komut("/ikinci_bot"))
 
 
@@ -458,12 +458,12 @@ def test_sabit_saatler_ve_platformlar(tmp_path, monkeypatch):
     from datetime import date, datetime
     u = _app(tmp_path, monkeypatch)
     sabit = u._sabit_saatler()
-    assert len(sabit["TR"]) == 15 and len(sabit["EN"]) == 15
+    assert len(sabit["TR"]) == 6 and len(sabit["EN"]) == 6      # her hesapta günde 6, hepsi 4 platforma
     ig = sum("instagram" in pl for _, pl in sabit["TR"])
     yt = sum("youtube" in pl for _, pl in sabit["EN"])
-    assert ig == 15 and yt == 6
+    assert ig == 6 and yt == 6
     g = u.plan.plan_yap(date(2026, 11, 23), ["TR", "EN"], 10, datetime(2026, 11, 23, 0, 0), 5, True, sabit)
-    assert [i["saat"] for i in g["TR"]][:3] == ["08:30", "10:00", "11:00"]
+    assert [i["saat"] for i in g["TR"]][:3] == ["11:00", "13:30", "16:00"]
     assert g["TR"][2]["platformlar"] == ["instagram", "facebook", "threads", "youtube"]
     assert "02:00" in [i["saat"] for i in g["EN"]]
     # bu saatte sadece Facebook: Instagram'a gitmemeli
@@ -636,9 +636,9 @@ def test_arena_isinma_ve_saatler(tmp_path, monkeypatch):
     assert "ARENA1" not in u._sabit_saatler()                     # bağlı değilse saat yok
     d = u._durum_oku(); d["ig_token"] = {"ARENA1": "T"}; u._durum_yaz(d)
     sabit = u._sabit_saatler()
-    assert [s for s, _ in sabit["ARENA1"]] == ["02:00", "05:00", "20:00", "23:00"]   # her gün aynı 4 saat (ABD)
+    assert [s for s, _ in sabit["ARENA1"]] == ["02:00", "05:00", "14:30", "17:30", "20:00", "23:00"]   # her gün 6
     assert all("youtube" in pl for _, pl in sabit["ARENA1"])
-    for gun_once, beklenen in ((3, 4), (8, 4)):
+    for gun_once, beklenen in ((3, 6), (8, 6)):
         d = u._durum_oku(); d["arena_baslangic"]["ARENA1"] = (date.today() - timedelta(days=gun_once)).isoformat()
         u._durum_yaz(d)
         assert u._arena_gunluk_adet("ARENA1") == beklenen
@@ -700,7 +700,7 @@ def test_hikaye_hesabi_sira_ve_saat(tmp_path, monkeypatch):
     d = u._durum_oku(); d["ig_token"] = {"HIKAYE_TR": "T"}; u._durum_yaz(d)
     h = {x["ad"]: x for x in u._hesaplar(arena=True)}
     assert h["HIKAYE_TR"]["arena"] == "hikaye" and h["HIKAYE_TR"]["dil"] == "tr"
-    assert [x for x, _ in u._sabit_saatler()["HIKAYE_TR"]] == ["13:00", "17:00", "20:00", "23:00"]
+    assert len(u._sabit_saatler()["HIKAYE_TR"]) == 6          # 6 dizi aynı anda: günde 6 bölüm
     yapilan = []
 
     def sahte(hid, bolum, cikti, dil):
@@ -1009,3 +1009,46 @@ def test_havuz_en_kotuleri_siler(tmp_path, monkeypatch):
     assert "20261210_100000_y0_EN" in silinen and "20261210_100004_y4_EN" in silinen   # 6.1 ve 6.5 gitti
     assert u._en_iyi_aday("EN").endswith("y1_EN")
     assert "havuz" in asyncio.run(u._komut("/havuz")).lower()
+
+
+def test_hikaye_havuzu_iki_dal_oylama(tmp_path, monkeypatch):
+    import json
+    from klipci import hikaye, hikaye_yazar as hy
+    u = _app(tmp_path, monkeypatch)
+    d = u._durum_oku(); d["ig_token"] = {"HIKAYE_TR": "T"}; d["hikaye_n"] = 1; u._durum_yaz(d)
+    monkeypatch.setattr(hikaye, "hikayeler", lambda: ["son_yuz_lira"])
+
+    def video(hid, bolum, cikti, dil="tr", gorsel_klasor=None):
+        cikti.write_bytes(b"v")
+        return {"yol": cikti, "sure": 60, "baslik": "SON 100", "bolum": hy.bolum_no(bolum), "soru": "?", "a": "x", "b": "y"}
+    monkeypatch.setattr(hikaye, "bolum_video", video)
+    yazilan = []
+
+    def yaz(klasor, hid, yol, anahtar):
+        h = hikaye.hikaye_oku(hid)
+        h["bolumler"][anahtar] = dict(h["bolumler"]["1"])
+        (klasor / f"{hid}.json").write_text(json.dumps(h, ensure_ascii=False), encoding="utf-8")
+        yazilan.append((tuple(yol), anahtar))
+    monkeypatch.setattr(hy, "bolum_yaz", yaz)
+    monkeypatch.setattr(hy, "acik", lambda: True)
+    adim = lambda: asyncio.run(u._hikaye_havuz_adim())
+    assert adim()                                              # dizi kuruldu (hesaba özel kopya)
+    hid = "son_yuz_lira_hikaye_tr"
+    assert hid in u._durum_oku()["hikaye_havuz"]["HIKAYE_TR"]["aktif"]
+    assert adim() and len(u._hikaye_videolari("HIKAYE_TR")) == 1   # bölüm 1 çizildi
+    assert not adim()                                          # 1. bölüm yayınlanmadan dal yazılmaz
+    ilk = u._en_iyi_aday("HIKAYE_TR")
+    assert u._hikaye_videolari("HIKAYE_TR")[0][0].name == ilk
+    u.plan.ekle(__import__("datetime").date.today(), "HIKAYE_TR", ilk, "10:00", "gonderildi")
+    for _ in range(4):
+        assert adim()                                          # 2A yaz, 2A çiz, 2B yaz, 2B çiz
+    assert yazilan == [(("1",), "2A"), (("1",), "2B")]
+    assert not adim() and len(u._hikaye_videolari("HIKAYE_TR")) == 2
+    assert u._en_iyi_aday("HIKAYE_TR") == ""                   # bugün bu dizinin bölümü zaten gitti
+    d = u._durum_oku(); d["hikaye_havuz"]["HIKAYE_TR"]["aktif"][hid]["tarih"] = "2000-01-01"; u._durum_yaz(d)
+    monkeypatch.setattr(u, "_hikaye_oy", lambda h, k: ("B", "oylar A 1 · B 5"))
+    sec = u._en_iyi_aday("HIKAYE_TR")
+    kalan = u._hikaye_videolari("HIKAYE_TR")
+    assert len(kalan) == 1 and kalan[0][1]["bolum"] == "2B" and kalan[0][0].name == sec   # A dalı silindi
+    assert u._durum_oku()["hikaye_havuz"]["HIKAYE_TR"]["aktif"][hid]["yol"] == ["1", "2B"]
+    assert "hikaye havuzu" in asyncio.run(u._komut("/havuz")).lower()

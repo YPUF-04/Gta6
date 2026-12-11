@@ -181,3 +181,10 @@ bildirimler: false
 
 # Klipler buraya kaydedilir
 klasor: "klipler"
+
+# --- günlük düzen (sürüm 2026.12.11) ---
+# Her hesapta günde 6 paylaşım; her video o hesabın Instagram + Facebook + Threads + YouTube'una gider.
+# havuz_yedek: 12            # TR/EN: bugün kalan paylaşım + bu kadar yedek en iyi video tutulur, daha kötüleri silinir
+# hikaye_dizi_sayisi: 6      # hikaye hesaplarında aynı anda ilerleyen dizi (6 ya da 12); Telegram: /hikayesayi 12
+# tiktok_saati: "23:45"      # her hesabın o gün en çok izlenen videosu bu saatte TikTok için sana gelir
+# konsol_detay: false        # true yaparsan siyah pencerede eski ayrıntılı kayıtlar görünür

@@ -57,8 +57,8 @@ yazmak, videoyu üretmek, karelerini kontrol etmek.
 
 ## 3. Yazım kuralları (izlenme için şart)
 1. **İlk sahne = en çarpıcı an** (ilk 3 saniye kimse kaydırmasın): bölümün sonucunu değil, merak uyandıran şoku göster.
-2. 11-13 sahne, her sahnede **1-2 kısa cümle**. Hikaye kısmı ~80 saniye, sonra ~10 saniyelik "ne seçelim" kartı
-   (toplam ~90-100 sn).
+2. 8-9 sahne, her sahnede **1-2 kısa cümle**. Hikaye kısmı ~50 saniye, sonra ~10 saniyelik "ne seçelim" kartı
+   (toplam ~60 sn). Dizi 6-12 bölüm sürer (hikayeye göre); son bölüme `"son": true` yaz.
 3. Somut sayılar ve eşyalar (para, sözleşme, çanta) kullan; her 2-3 sahnede bir `damga` ya da `sayac`.
 4. Duygu değişsin: merak → üzüntü → sürpriz → gerilim. Her bölümde en az bir ters köşe.
 5. Son sahne gerilimin en yüksek yeri; sonra soru: **iki seçenek de cazip** olsun (ikisi de mantıklı, bedeli farklı).

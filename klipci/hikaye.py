@@ -42,8 +42,14 @@ YAZI = {"tr": {"bolum": "BÖLÜM", "yorum": "YORUMA A YA DA B YAZ", "karar": "SE
 
 
 # ---------------- veri ----------------
+OTO_VERI: list[Path] = []      # botun kendi yazdığı / hesaba kopyaladığı diziler (uygulama ayarlar)
+
+
 def hikaye_oku(hid: str) -> dict:
     yol = VERI / f"{hid}.json"
+    for ek in OTO_VERI:
+        if (ek / f"{hid}.json").exists():
+            yol = ek / f"{hid}.json"
     if not yol.exists() and (BILGI / f"{hid}.json").exists():
         yol = BILGI / f"{hid}.json"
     return json.loads(yol.read_text(encoding="utf-8"))

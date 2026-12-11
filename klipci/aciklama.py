@@ -49,6 +49,20 @@ SORU = {
     "en": ["Send this to someone who plays GTA 6 😂", "Part 2? 👇", "What would you have done? 👇",
            "Tag someone who needs to see this 😂", "Which streamer should we clip next? 👇"],
 }
+# EKRANDAKİ KANCA YAZISI (yayıncının gerçek sözü yoksa): olay UYDURMAZ, sadece izleyiciyi ilk saniyede tutar.
+# Anın türüne göre seçilir; kısa (en çok ~24 harf) ve büyük okunur.
+KANCA_YAZI = {
+    "tr": {"komik": ["Sonunu bekle 😂", "Buna gülmemek zor 😂", "Tekrar izleyeceksin 😂"],
+           "aksiyon": ["Son saniyeye dikkat 👀", "İşler bir anda karıştı 👀", "Sonunu bekle 👀"],
+           "npc": ["GTA 6'da buna bak 👀", "Sonunu bekle 😂", "Buna bak 👀"],
+           "sok": ["Sesi aç 🔊", "Sonunu bekle 😳", "Buna bak 😳"],
+           "chat": ["Sonunu bekle 👀", "Tekrar izleyeceksin 👀", "Buna bak 👀"]},
+    "en": {"komik": ["Wait for the end 😂", "Try not to laugh 😂", "You'll rewatch this 😂"],
+           "aksiyon": ["Watch the last second 👀", "It escalated fast 👀", "Wait for it 👀"],
+           "npc": ["Look at this in GTA 6 👀", "Wait for the end 😂", "Watch this 👀"],
+           "sok": ["Sound on 🔊", "Wait for it 😳", "Watch this 😳"],
+           "chat": ["Wait for the end 👀", "You'll rewatch this 👀", "Watch this 👀"]},
+}
 ETIKET = {
     "tr": ["#gta6", "#gtavi", "#gta6türkiye", "#oyun"],
     "en": ["#gta6", "#gtavi", "#gaming", "#gtaclips"],
@@ -133,6 +147,7 @@ def yaz(dil: str, yayinci: str, platform: str, segler: list[tuple[float, float, 
         yt = f"{kanca} | GTA 6"
     return {
         "baslik": soz if soz and len(soz) <= 48 else "",
+        "kanca_yazi": rnd.choice(KANCA_YAZI[dil].get(tur) or KANCA_YAZI[dil]["komik"]),
         "aciklama": ana,
         "baglam": baglam,
         "soru": rnd.choice(SORU[dil]),
