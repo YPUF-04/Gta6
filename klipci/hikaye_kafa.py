@@ -417,6 +417,9 @@ def _cekim_plani(sahneler, parcalar, kart_bas):
             dongu = [("genis", 0), ("yakin", kon), ("genis", 0), ("yakin", (kon + 1) % n)]
             if sh.get("kamera") == "yakin":
                 dongu = dongu[1:] + dongu[:1]
+        yeni_yer = i == 0 or sh.get("yer") != sahneler[i - 1].get("yer")
+        if yeni_yer and len(sinir) >= 2:          # mekân değişti: önce uzaktan, ortam görünsün
+            dongu = [("uzak", 0)] + dongu
         for j, x in enumerate(sinir):
             out.append((bas + x, i, *dongu[j % len(dongu)]))
     return out
@@ -638,10 +641,11 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             if kareler3d is not None:
                 img = kareler3d.al(f)
             else:
-                img = _yakinlas(arka_plan(sh.get("yer", "sokak")), 1.0 + (0.05 if mod != "genis" else 0) + 0.02 * min(1, cdt / 3.5))
+                img = _yakinlas(arka_plan(sh.get("yer", "sokak")),
+                                1.0 + (0.05 if mod not in ("genis", "uzak") else 0) + 0.02 * min(1, cdt / 3.5))
             konusuyor = any(kb <= t <= ke for kb, ke, _k, i in kelimeler if i == gi)
             kisiler = sh.get("kisiler", [])
-            yakin = mod != "genis"
+            yakin = mod not in ("genis", "uzak")
             for j, ks in enumerate(kisiler if kareler3d is None else []):
                 if yakin and j != odak:
                     continue
@@ -669,7 +673,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                     _yapistir(img, _nesne(sh["nesne"]), W / 2 + (300 if yakin else 0), 1300 if yakin else 1290,
                               (0.6 + 0.4 * (1 - (1 - u) ** 3)) * (1.25 if yakin else 1.0), -6 if yakin else 0)
             img = (img.astype(np.float32) * vin).astype(np.uint8)
-            yakin = mod != "genis"
+            yakin = mod not in ("genis", "uzak")
             if not kart:
                 if sh.get("damga") and dt > 0.35:
                     u = min(1.0, (dt - 0.35) / 0.18)

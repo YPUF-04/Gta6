@@ -968,13 +968,17 @@ def m_sokak(O, agac=True):
         kutu("bank", O + Vector((2.8, 1.8, 0.45)), (1.6, 0.5, 0.1), (140, 95, 60), pah=0.03)
 
 
-def _oda(O, duvar, zemin, yuk=4.2, gen=14):
-    _zemin(O, zemin, (gen + 6, 20), 0.5)
+def _oda(O, duvar, zemin, yuk=6.5, gen=14):
+    _zemin(O, zemin, (gen + 6, 40), 0.5)
     kutu("duvar", O + Vector((0, 3.0, yuk / 2)), (gen, 0.2, yuk), duvar, pah=0, puruz=0.9, doku=0.08)
     _parke(O, gen, zemin)
     kutu("supurgelik", O + Vector((0, 2.88, 0.08)), (gen, 0.06, 0.16), tuple(int(c * 0.6) for c in duvar), pah=0.01)
     for s in (-1, 1):
-        kutu("yan", O + Vector((s * gen / 2, -1, yuk / 2)), (0.2, 8, yuk), tuple(int(c * 0.92) for c in duvar), pah=0)
+        kutu("yan", O + Vector((s * gen / 2, -5, yuk / 2)), (0.2, 16, yuk), tuple(int(c * 0.92) for c in duvar), pah=0)
+    # tavan: uzaktan çekimde odanın üstü boş (gökyüzü) görünmesin
+    t = kutu("tavan", O + Vector((0, -5, yuk + 0.1)), (gen + 0.4, 16.4, 0.2), tuple(int(c * 0.8) for c in duvar), pah=0)
+    if t is not None:
+        t.visible_shadow = False      # güneş ışığını kesmesin
 
 
 def _pencere(O, x, z, gen, yuk, manzara="sehir"):
@@ -1229,11 +1233,68 @@ BENZER = {"cadde": "sokak", "dis": "sokak", "mahalle": "sokak", "pazar": "sokak"
           "ameliyat": "ameliyathane", "durak": "otobus"}
 
 
+_VARLIK = {}
+_SON_MEKAN = ["sokak"]
+
+
+def _varlik_yukle(mid, yol):
+    """glTF modelini bir kez içeri al, sahneye bağlı olmayan bir koleksiyonda sakla. Döner: (koleksiyon, yükseklik)."""
+    try:
+        onceki = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=yol)
+        yeni = [o for o in bpy.data.objects if o not in onceki]
+    except Exception as e:  # noqa: BLE001
+        print("ESYA YUKLENEMEDI", mid, e, flush=True)
+        return None
+    if not yeni:
+        return None
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ Vector(c) for o in yeni if o.type == "MESH" for c in o.bound_box]
+    if not pts:
+        return None
+    mn = Vector((min(q.x for q in pts), min(q.y for q in pts), min(q.z for q in pts)))
+    mx = Vector((max(q.x for q in pts), max(q.y for q in pts), max(q.z for q in pts)))
+    coll = bpy.data.collections.new(f"_esya_{mid}")
+    for o in yeni:
+        for c in list(o.users_collection):
+            c.objects.unlink(o)
+        coll.objects.link(o)
+    coll.instance_offset = ((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z)
+    return coll, max(1e-3, mx.z - mn.z)
+
+
+def esya_koy(mid, yol, konum, yukseklik, don_z=0.0):
+    if mid not in _VARLIK:
+        _VARLIK[mid] = _varlik_yukle(mid, yol)
+    v = _VARLIK[mid]
+    if not v:
+        return None
+    coll, h0 = v
+    ob = bpy.data.objects.new(f"esya_{mid}", None)
+    ob.instance_type = "COLLECTION"
+    ob.instance_collection = coll
+    bpy.context.scene.collection.objects.link(ob)
+    k = yukseklik / h0
+    ob.scale = (k, k, k)
+    ob.location = konum
+    ob.rotation_euler = Euler((0, 0, don_z))
+    return ob
+
+
+def mekan_esyalari(O, yerlesim, varliklar):
+    for mid, x, y, z, h, rz in yerlesim.get(_SON_MEKAN[0], []):
+        if mid in varliklar:
+            esya_koy(mid, varliklar[mid], O + Vector((x, y, z)), h, rz)
+
+
 def mekan_kur(yer, O):
     yer = (yer or "sokak").lower()
     f = MEKANLAR.get(yer)
     if f is None:
         f = next((MEKANLAR[v] for k, v in BENZER.items() if k in yer), m_ev)
+    _SON_MEKAN[0] = next((k for k, v in MEKANLAR.items() if v is f), "ev")
+    if _SON_MEKAN[0] == "bar":
+        _SON_MEKAN[0] = "kafe"
     f(O)
     return "dis" if f in (m_sokak, m_park, m_siper, m_havaalani, m_otobus) else "ic"
 
@@ -1472,6 +1533,10 @@ def calistir(plan, cikti):
         O = Vector((i * ARALIK, 0, 0))
         kok = bos(f"sahne{i}", O)
         tur = mekan_kur(sh.get("yer", "sokak"), O)
+        try:
+            mekan_esyalari(O, plan.get("yerlesim") or {}, plan.get("varliklar") or {})
+        except Exception as e:  # noqa: BLE001
+            print("ESYA HATASI", e, flush=True)
         kisiler = sh.get("kisiler", [])
         n = len(kisiler)
         ks = []
@@ -1529,7 +1594,13 @@ def calistir(plan, cikti):
         odak = ks[min(cek.get("odak", 0), len(ks) - 1)] if ks else None
         hareket = min(1.0, cdt / 4.0)
         el = Vector((math.sin(t * 0.7) * 0.015, 0, math.sin(t * 0.9 + 1) * 0.012))
-        if odak is None or mod == "genis":
+        if mod == "uzak":
+            cx = sum(c["x"] for c in ks) / len(ks) if ks else 0.0
+            hedef = O + Vector((cx, 0.8, 1.1))
+            cam.location = hedef + Vector((-0.8 + 0.6 * hareket, -10.5 + 1.5 * hareket, 1.3 - 0.2 * hareket)) + el
+            cam_d.lens = 17
+            cam_d.dof.aperture_fstop = 8.0
+        elif odak is None or mod == "genis":
             cx = sum(c["x"] for c in ks) / len(ks) if ks else 0.0
             hedef = O + Vector((cx, 0, 1.15))
             uz = (4.7 if len(ks) > 1 else 4.0) - 0.5 * hareket

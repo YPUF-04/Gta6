@@ -133,6 +133,13 @@ def ciz(plan: dict, klasor: Path, komut: list[str] | None = None) -> bool:
         return False
     klasor = Path(klasor)
     klasor.mkdir(parents=True, exist_ok=True)
+    if AYAR.get("esyalar", True) and "varliklar" not in plan:   # mekânlara gerçek 3D eşyalar (ilk sefer indirilir)
+        try:
+            from . import varlik3d
+            plan["varliklar"] = varlik3d.hazirla(list(varlik3d.YERLESIM))
+            plan["yerlesim"] = varlik3d.YERLESIM
+        except Exception as e:  # noqa: BLE001
+            log.info("3D eşyalar hazırlanamadı (eşyasız devam): %r", e)
     pj = klasor / "plan.json"
     pj.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
     tam = komut + [str(BETIK), "--", str(pj), str(klasor)] if len(komut) > 1 else komut + [str(BETIK), str(pj), str(klasor)]
