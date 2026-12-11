@@ -62,6 +62,7 @@ yazmak, videoyu üretmek, karelerini kontrol etmek.
 3. Somut sayılar ve eşyalar (para, sözleşme, çanta) kullan; her 2-3 sahnede bir `damga` ya da `sayac`.
 4. Duygu değişsin: merak → üzüntü → sürpriz → gerilim. Her bölümde en az bir ters köşe.
 5. Son sahne gerilimin en yüksek yeri; sonra soru: **iki seçenek de cazip** olsun (ikisi de mantıklı, bedeli farklı).
+5b. **ANA KARAKTER YOK.** Tek bir kahraman / sunucu / sabit anlatıcı karakter kurma. Kadro geniş olsun (3-6 kişi); her sahnede o anı yaşayan kişiler görünsün, sahneden sahneye farklı karakterler öne çıksın. Hiçbir karakter her sahnede olmasın; olayı anlatıcının sesi (karakter değil) bağlar.
 6. Gerçek kişi, marka, siyaset, şiddet detayı yok. Aile dostu dram / para / sınıf atlama / ahlaki seçim.
 7. Türkçe ve İngilizce metinler ikisi de yazılsın (`metin_en`, `soru_en` ...).
 

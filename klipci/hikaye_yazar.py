@@ -42,6 +42,9 @@ RULES: 8-9 scenes (~50 seconds of narration, then a 10 second question card; tot
 Scene 1 = the most shocking / curious moment (nobody may scroll away in the first 3 seconds).
 Concrete numbers and objects, at least one plot twist, emotions change (curiosity -> sadness -> surprise -> tension).
 The last scene is the peak of tension; both options must be tempting with different costs.
+There is NO main character: no protagonist, no host, no recurring presenter. Use an ensemble; the people living each
+moment appear in that scene, different characters lead different scenes, and no character appears in every scene.
+The narrator's voice (not a character) ties the story together.
 1 or 2 characters per scene (x 0.3 and 0.72 when two). Family friendly: no real people, brands, politics or gore.
 Simple everyday Turkish (natural, not translated-sounding) and natural English."""
 
@@ -177,7 +180,7 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str]) -> str:
         ' "karakterler": {"ID_UPPERCASE": {"govde": [R,G,B], "yaka": "takim|kapusonlu|palto|duz", "kravat": [R,G,B],'
         ' "biyik": true, "gozluk": "gunes|normal", "sac": "siyah|kahve|sari|kizil|beyaz", "sac_tip": "kisa|uzun|topuz",'
         ' "esarp": [R,G,B], "sapka": "kep|fotr|kask|baret|pilot|silindir", "onluk": [R,G,B],'
-        ' "ses": {"perde": "-15Hz..+10Hz", "hiz": "-10%..+8%"}}  (2-5 characters, all fields optional except govde)},\n'
+        ' "ses": {"perde": "-15Hz..+10Hz", "hiz": "-10%..+8%"}}  (3-6 characters, an ensemble with NO main character; all fields optional except govde)},\n'
         ' "bolumler": {"1": EPISODE}}\n\nEPISODE:\n' + SEMA)
     for deneme in range(2):
         metin = gemini_yaz(istem, arama=True)

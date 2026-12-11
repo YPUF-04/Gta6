@@ -326,12 +326,17 @@ def yay(ad, noktalar, kalin, renk, ebeveyn=None):
     cu = bpy.data.curves.new(ad, "CURVE")
     cu.dimensions = "3D"
     cu.bevel_depth = kalin
-    cu.bevel_resolution = 3
+    cu.bevel_resolution = 4
     cu.use_fill_caps = True
-    sp = cu.splines.new("POLY")
+    cu.resolution_u = 12
+    # yumuşak eğri (NURBS): kaş, ağız, göz kapağı köşeli değil düzgün kavisli görünsün
+    sp = cu.splines.new("NURBS" if len(noktalar) >= 3 else "POLY")
     sp.points.add(len(noktalar) - 1)
     for p, n in zip(sp.points, noktalar):
         p.co = (n[0], n[1], n[2], 1)
+    if len(noktalar) >= 3:
+        sp.order_u = 3
+        sp.use_endpoint_u = True
     ob = bpy.data.objects.new(ad, cu)
     bpy.context.scene.collection.objects.link(ob)
     ob.data.materials.append(mat(renk, 0.4))

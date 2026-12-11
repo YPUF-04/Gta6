@@ -26,6 +26,7 @@ videolardır. Biçim hikaye ile aynı (bkz. `.claude/skills/hikaye-yaz/SKILL.md`
 - 2-3 sebep say ("İlk sebep... İkinci sebep..."), her birinde somut bir görüntü (damga/sayaç).
 - Karakterler o dönemin kıyafetiyle: `sapka` (pilot, brodie, kask, kep, fotr, silindir), `atki`, `biyik`, `gozluk`;
   ifadeler: sinsi (kendinden emin, yarı kapalı göz), mutlu, saskin, korku, kizgin...
+- **ANA KARAKTER YOK.** Tek bir kahraman / sunucu / sabit anlatıcı karakter kurma. Kadro geniş olsun (3-6 kişi); her sahnede o anı yaşayan kişiler görünsün, sahneden sahneye farklı karakterler öne çıksın. Hiçbir karakter her sahnede olmasın; olayı anlatıcının sesi (karakter değil) bağlar.
 - 3D mekânlar: sokak, ofis, ev, kafe, okul, banka, park, hastane, siper, havaalani, ameliyathane, otobus.
 - Türkçe ve İngilizce metin birlikte (`metin_en`, `soru_en`, `kapanis_en`).
 
