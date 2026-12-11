@@ -4846,10 +4846,10 @@ class Uygulama:
                                        f"'Uygulamayı yayınla', sonra /bagla youtube {hesap}"}
             return {"youtube": f"HATA: {e}"[:200]}
 
-    async def _baglanti_uyar(self, hesap: str, platformlar: list[str], ozel: str = "") -> None:
+    async def _baglanti_uyar(self, hesap: str, platformlar: list[str], ozel: str = "", anahtar: str = "") -> None:
         """Bağlı olmadığı için atlanan platformları günde bir kez Telegram'a söyle (sessizce atlamasın)."""
         d = self._durum_oku()
-        k = f"{zaman.now().date().isoformat()}|{hesap}|{','.join(sorted(platformlar))}|{bool(ozel)}"
+        k = f"{zaman.now().date().isoformat()}|{anahtar or hesap}|{','.join(sorted(platformlar))}|{bool(ozel)}"
         bugun = zaman.now().date().isoformat()
         uy = {x: 1 for x in (d.get("baglanti_uyari") or {}) if str(x).startswith(bugun)}   # sadece bugünküler
         if k in uy:
@@ -4909,9 +4909,14 @@ class Uygulama:
         if engel_ > 0:
             ozet_ = " · ".join(x for x in (ozet_, f"Instagram/Facebook/Threads — Meta geçici engel "
                                                   f"(~{int(engel_ / 3600) + 1} saat sonra tekrar denenecek)") if x)
-            await self._baglanti_uyar(hesap, [], f"Meta (Instagram) 'API erişimi engellendi' dedi. Hesap korunsun diye "
-                                                 f"~{int(engel_ / 3600) + 1} saat Instagram/Facebook/Threads denenmiyor, "
-                                                 "sonra kendiliğinden devam eder. Bu sürede videolar YouTube'a gidiyor.")
+            # Meta engeli tek uygulama için: bütün hesapları birden etkiler, o yüzden TEK mesaj (her hesaba ayrı değil)
+            await self._baglanti_uyar(
+                "TÜM HESAPLAR", [], f"Meta (Instagram) 'API erişimi engellendi' dedi. Bu Meta uygulamasının engeli, "
+                f"bütün hesapları birlikte etkiliyor. ~{int(engel_ / 3600) + 1} saat Instagram/Facebook/Threads "
+                "denenmiyor, sonra kendiliğinden devam eder. Bu sürede videolar YouTube'a gidiyor. Düzeltmek için: "
+                "bilgisayardan developers.facebook.com/apps → uygulamanı aç → çıkan uyarıyı/doğrulamayı tamamla, "
+                "sonra /meta_tekrar yaz.",
+                anahtar=f"meta_engel_{int(float(self._durum_oku().get('meta_engel', 0)))}")
         if bagsiz:
             ozet_ = " · ".join(x for x in (ozet_, " · ".join(f"{_pad[p_]} — bağlı değil" for p_ in bagsiz)) if x)
             await self._baglanti_uyar(hesap, bagsiz)
