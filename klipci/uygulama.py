@@ -40,6 +40,7 @@ log = logging.getLogger("klipci")
 # TEST'te üç platformda da çalışan kalite. 1080p60'ta Kick/YouTube kayıtları bozuluyor ve 25 yayında
 # bağlantı yetmiyordu; 720p yüz bulma için de yeterli.
 YENI_KALITE = "720p,720p60,best"
+DUSUK_KALITE = "480p,480p30,540p,360p,720p,best"   # kare kaybı en az yayında bile sürerse
 
 
 # kapatılıp açılabilen otomatik video türleri (yayın klipleri hariç)
@@ -153,6 +154,14 @@ class Uygulama:
         self._gonderiliyor: set[str] = set()
         # Az yayınla başla; kayıtlar akıcıysa saglik_ayari yavaş yavaş /sinir'e kadar artırır
         self.etkin_sinir = int(cfg.get("baslangic_yayin_sayisi", 6))
+        # yeniden başlayınca (güncelleme) öğrenilen sınırı unutma: yoksa her açılışta kare kaybı yeniden başlıyor
+        try:
+            _o = (json.loads(self.durum_yolu.read_text(encoding="utf-8")).get("ogrenilen_sinir") or {})
+            if time.time() - float(_o.get("t", 0)) < 24 * 3600:
+                self.etkin_sinir = max(3, min(self.etkin_sinir, int(_o.get("n", self.etkin_sinir))))
+                self._dusuk_kalite = bool(_o.get("dusuk"))
+        except (OSError, ValueError, TypeError):
+            pass
         self.isler: dict[str, dict] = {}   # hazırlanan klipler: /sira
         self.dinamik_kat = float((cfg.get("algilama") or {}).get("kat", 3.0))
         self._spike_gecmisi: list[float] = []
@@ -1421,6 +1430,15 @@ class Uygulama:
                 elif (oran >= 0.9 and self.etkin_sinir and self.etkin_sinir < self._ust_sinir()
                       and simdi - getattr(self, "_kayip_son", 0) > 1800):   # son kayıptan 30 dk sonra yavaşça artır
                     self.etkin_sinir += 2
+                if kayipli and eski <= 3 and not getattr(self, "_dusuk_kalite", False):
+                    self._dusuk_kalite = True     # yeni başlayan kayıtlar daha düşük çözünürlükte
+                    konsol.yaz("⚙️ 3 yayında bile kare kaybı var: yeni kayıtlar daha düşük kalitede (480p) "
+                               "alınacak — internet hızı yetmiyor olabilir")
+                if self._sinir() != eski or kayipli:
+                    d_ = self._durum_oku()
+                    d_["ogrenilen_sinir"] = {"n": self.etkin_sinir or self._sinir(), "t": simdi,
+                                             "dusuk": bool(getattr(self, "_dusuk_kalite", False))}
+                    self._durum_yaz(d_)
                 if self._sinir() != eski:
                     log.info("kayıtların %%%d'i akıyor → aynı anda izlenen yayın: %d → %d", int(oran * 100),
                              eski, self._sinir())
@@ -1513,6 +1531,8 @@ class Uygulama:
             if bilgi.get("playback_url"):
                 url = "hls://" + bilgi["playback_url"]   # Kick'in kendi yayın linki (tarayıcı gerekmez)
         kalite = YENI_KALITE if not kl.get("kalite_zorla") else (kl.get("kalite") or YENI_KALITE)
+        if getattr(self, "_dusuk_kalite", False) and not kl.get("kalite_zorla"):
+            kalite = DUSUK_KALITE     # internet/bilgisayar 3 yayına bile yetişmiyor: daha hafif görüntü
         kayit = Kaydedici(url, self._tampon_kok() / k.anahtar.replace(":", "_"),
                           kalite, int(kl.get("tampon_sn", 240)))
         kayit.baslat()
