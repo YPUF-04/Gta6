@@ -286,6 +286,18 @@ class Uygulama:
             return paylas.th_yorumlar(ist, kimlik)
         return []
 
+    def _tum_yorumlar(self, hid: str, hesap: str) -> list[dict]:
+        """Bir videonun paylaşıldığı BÜTÜN platformlardaki yorumları (okunamayan platform atlanır)."""
+        out: list[dict] = []
+        for plat, kimlik in ((self.performans._oku().get(hid) or {}).get("kimlik") or {}).items():
+            if plat not in ("instagram", "facebook", "threads", "youtube") or not kimlik:
+                continue
+            try:
+                out += [dict(y, plat=plat) for y in self._yorum_cek(plat, str(kimlik), hesap)]
+            except Exception as e:  # noqa: BLE001
+                log.debug("yorumlar okunamadı (%s %s): %r", hesap, plat, e)
+        return out
+
     def _yorum_raporu(self, sadece_yeni: bool = True, gun: int = 3) -> str:
         """Son günlerde paylaşılan videolara gelen yorumlar: hangi hesap, hangi video, kim ne yazdı, kaç beğeni.
         sadece_yeni: daha önce bildirilenleri tekrar yazma (otomatik bildirim için). Yorum yoksa ''."""
@@ -3648,7 +3660,6 @@ class Uygulama:
     async def duello_uret(self) -> int:
         """Günlük etkileşimli video: "Hangisi daha komik? 1 mi 2 mi?" — farklı iki yayıncının en iyi anı.
         Dünkü düellonun kazananı (YouTube yorumlarından) açıklamada yazar."""
-        from . import paylas
         from .duello import duello_video, oy_say
         yapilan = 0
         d = self._durum_oku()
@@ -3668,11 +3679,11 @@ class Uygulama:
             # dünün kazananı (yorumlardan)
             kazanan = ""
             onceki = (d.get("son_duello") or {}).get(h["ad"]) or {}
-            vid = ((self.performans._oku().get(onceki.get("hid", "")) or {}).get("kimlik") or {}).get("youtube")
-            if vid:
+            if onceki.get("hid"):
                 try:
-                    yt = paylas.YouTube(self._yt_istemci(h["ad"]), self.kok / "youtube" / f"{h['ad']}.json")
-                    bir, iki = await asyncio.to_thread(lambda: oy_say(yt.yorumlar(str(vid), 100)))
+                    y_ = await asyncio.to_thread(self._tum_yorumlar, onceki["hid"], h["ad"])
+                    bir, iki = oy_say([str(x.get("metin", "")) for x in y_
+                                       for _ in range(1 + min(20, max(0, int(x.get("begeni") or 0))))])
                     if bir + iki >= 3 and bir != iki:
                         ad_k = onceki.get("adlar", ["", ""])[0 if bir > iki else 1]
                         kazanan = (f"🏆 Dünün kazananı: {1 if bir > iki else 2} ({ad_k}) — {max(bir, iki)} oy"
@@ -3818,7 +3829,6 @@ class Uygulama:
         ilginç eşleşmeler. Meslek serisinde her 3 videodan biri 3'e 3 takım maçı."""
         from . import arena as ar
         from . import arena_ciz as ac
-        from . import paylas
         await asyncio.to_thread(self._arena_resimleri_hazirla_bir_kez)
         yapilan_toplam = 0
         # hesap adı verildiyse bağlı olmasa da yapılır (deneme videosu: Telegram'a gelir, hesap bağlanınca paylaşılır)
@@ -3832,17 +3842,12 @@ class Uygulama:
             d = self._durum_oku()
             son = (d.get("arena_son") or {}).get(h["ad"], [])
             yapilan = {tuple(x) for x in (d.get("arena_yapilan") or {}).get(h["ad"], [])}
+            # bu hesabın son videolarının BÜTÜN platformlardaki yorumları (Instagram, Facebook, Threads, YouTube);
+            # bir yorumun kalpleri o isteği o kadar kişi daha istemiş sayar
             yorumlar: list[str] = []
-            try:
-                yt = paylas.YouTube(self._yt_istemci(h["ad"]), self.kok / "youtube" / f"{h['ad']}.json")
-                if yt.bagli_mi():
-                    kayit = self.performans._oku()
-                    for hid in son[-6:]:
-                        vid = ((kayit.get(hid) or {}).get("kimlik") or {}).get("youtube")
-                        if vid:
-                            yorumlar += await asyncio.to_thread(lambda v=vid: [str(x) for x in yt.yorumlar(str(v), 100)])
-            except Exception as e:  # noqa: BLE001
-                log.debug("arena yorumları okunamadı: %r", e)
+            for hid in son[-8:]:
+                for y in await asyncio.to_thread(self._tum_yorumlar, hid, h["ad"]):
+                    yorumlar += [str(y.get("metin", ""))] * (1 + min(20, max(0, int(y.get("begeni") or 0))))
             istekler = ar.istek_bul(yorumlar, seri) if yorumlar else []
             rnd = random.Random()
             for j in range(adet or self._arena_gunluk_adet(h["ad"])):
