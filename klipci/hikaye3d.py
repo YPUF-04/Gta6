@@ -35,6 +35,8 @@ AYAR = {
     "zaman_asimi": 3 * 3600,
 }
 _INDIRME_DENENDI = False
+# Windows: Blender "normalin altı" öncelikle çalışsın -> yayın kayıtları (ffmpeg) işlemciyi önce alır, kare kaybı olmaz
+_DUSUK_ONCELIK = 0x00004000 if os.name == "nt" else 0
 
 
 def blender_bul() -> list[str] | None:
@@ -182,7 +184,7 @@ def ciz(plan: dict, klasor: Path, komut: list[str] | None = None) -> bool:
     son_satirlar: list[str] = []
     try:
         p = subprocess.Popen(tam, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
-                             errors="replace", creationflags=_PENCERESIZ)
+                             errors="replace", creationflags=_PENCERESIZ | _DUSUK_ONCELIK)
         for satir in p.stdout:
             satir = satir.rstrip()
             if satir.startswith("ILERLEME"):

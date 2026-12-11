@@ -877,8 +877,12 @@ class Uygulama:
         klasor.mkdir(parents=True, exist_ok=True)
         konsol.yaz(f"🎬 {h['ad']}: hikaye videosu çiziliyor — {hid} bölüm {anahtar}")
         hikaye.GEMINI_ZORUNLU[0] = bool(self.cfg.get("gemini_zorunlu", True))
+        self._cizim_var = getattr(self, "_cizim_var", 0) + 1
         try:
-            sonuc = await asyncio.to_thread(hikaye.bolum_video, hid, anahtar, klasor / f"{hid_k}.mp4", h["dil"])
+            try:
+                sonuc = await asyncio.to_thread(hikaye.bolum_video, hid, anahtar, klasor / f"{hid_k}.mp4", h["dil"])
+            finally:
+                self._cizim_var = max(0, self._cizim_var - 1)
         except hikaye.GeminiSesYok as e:
             shutil.rmtree(klasor, ignore_errors=True)
             self._gemini_bekle = time.time() + 3600          # 1 saat sonra tekrar dene (kota gece sıfırlanır)
@@ -889,6 +893,17 @@ class Uygulama:
         except Exception as e:  # noqa: BLE001
             log.exception("hikaye videosu yapılamadı (%s %s %s)", h["ad"], hid, anahtar)
             shutil.rmtree(klasor, ignore_errors=True)
+            d = self._durum_oku()
+            hata = d.setdefault("hikaye_hata", {})
+            k_ = f"{h['ad']}|{hid}|{anahtar}"
+            hata[k_] = int(hata.get(k_, 0)) + 1
+            if hata[k_] >= 3:      # 3 kez olmadı: dizi bırakılır, yerine yenisi gelir (sonsuza kadar denemesin)
+                st = (d.get("hikaye_havuz") or {}).get(h["ad"]) or {}
+                if hid in (st.get("aktif") or {}):
+                    st["aktif"].pop(hid)
+                    st.setdefault("biten", []).append(hid)
+                konsol.yaz(f"🗑 {h['ad']}: '{hid}' bölüm {anahtar} 3 kez yapılamadı, dizi bırakıldı (yerine yeni dizi gelecek)")
+            self._durum_yaz(d)
             await self._hikaye_uyar(f"video_{hid}_{anahtar}", f"⚠️ {h['ad']}: hikaye videosu yapılamadı "
                                                              f"({hid} {anahtar}): {e!r}"[:300])
             return False
@@ -911,9 +926,9 @@ class Uygulama:
         from . import hikaye, hikaye_yazar as hy
         oto = self._hikaye_oto_klasor()
         n_dizi = self._hikaye_n()
-        for h in self._hesaplar(arena=True):
-            if h.get("arena") != "hikaye":
-                continue
+        hik = [h for h in self._hesaplar(arena=True) if h.get("arena") == "hikaye"]
+        hik.sort(key=lambda h: len(self._hikaye_videolari(h["ad"])))     # videosu az olan hesap önce (TR/EN dengeli)
+        for h in hik:
             hesap = h["ad"]
             d = self._durum_oku()
             st = d.setdefault("hikaye_havuz", {}).setdefault(hesap, {"aktif": {}, "biten": []})
@@ -921,6 +936,12 @@ class Uygulama:
             st.setdefault("biten", [])
             degisti = False
             for hid, a in list(st["aktif"].items()):
+                if not self._kafa_mi(hid):
+                    st["aktif"].pop(hid)
+                    st["biten"].append(hid)
+                    degisti = True
+                    konsol.yaz(f"🗑 {hesap}: '{hid}' eski (resimli) dizi, otomatik havuzdan çıkarıldı")
+                    continue
                 try:
                     bl = hikaye.hikaye_oku(hid)["bolumler"]
                 except (OSError, ValueError, KeyError):
@@ -941,8 +962,8 @@ class Uygulama:
                 continue
             if len(st["aktif"]) < n_dizi:
                 kullanilan = st["biten"] + list(st["aktif"])
-                el = next((x for x in hikaye.hikayeler()
-                           if not any(u == f"{x}_{hesap.lower()}" for u in kullanilan)), None)
+                el = next((x for x in hikaye.hikayeler() if self._kafa_mi(x)
+                           and not any(u == f"{x}_{hesap.lower()}" for u in kullanilan)), None)
                 try:
                     if el:
                         hid = hy.kopyala(oto, el, hesap)
@@ -1000,8 +1021,45 @@ class Uygulama:
                             await self._hikaye_uyar(f"yaz_{hid}", f"📖 {hesap}: {hid} bölüm {anahtar} yazılamadı: {e}"[:300])
                             break
                         return True
-                    return await self._hikaye_video_yap(h, hid, anahtar)
+                    if await self._hikaye_video_yap(h, hid, anahtar):
+                        return True
+                    break                 # bu dizi şimdi olmadı: sıradaki dizi / hesap denensin (biri ötekini kilitlemesin)
         return False
+
+    @staticmethod
+    def _ses_anahtar_durumu() -> str:
+        """Kayıtlı Gemini ses anahtarları (gizli: sadece son 4 harf) ve bugünkü durumları."""
+        from . import hikaye
+        ks = hikaye.gemini_anahtarlari()
+        if not ks:
+            return "🔑 Kayıtlı Gemini ses anahtarı yok."
+        D = hikaye._GEMINI_DURUM
+        gun = hikaye._gemini_gun()
+        satir = [f"🔑 Kayıtlı Gemini ses anahtarı: {len(ks)}"]
+        for i, a in enumerate(ks, 1):
+            biten = sum(1 for m in hikaye.GEMINI_MODELLER if D["biten"].get(f"{a[-8:]}|{m}") == gun)
+            if (D.get("kotu") or {}).get(a, 0) > time.time():
+                dur = "❌ Google kabul etmedi (anahtar yanlış ya da silinmiş olabilir)"
+            elif biten >= len(hikaye.GEMINI_MODELLER):
+                dur = "⏳ bugünkü ücretsiz kotası bitti (yarın açılır)"
+            elif biten:
+                dur = f"✅ çalışıyor ({len(hikaye.GEMINI_MODELLER) - biten} ses modeli daha açık)"
+            else:
+                dur = "✅ çalışıyor"
+            satir.append(f"{i}) …{a[-4:]} — {dur}")
+        su_an = hikaye.gemini_anahtari()
+        if su_an:
+            satir.append(f"Şu an kullanılan: …{su_an[-4:]}")
+        return "\n".join(satir)
+
+    @staticmethod
+    def _kafa_mi(hid: str) -> bool:
+        """Otomatik havuza sadece kodla çizilen (3D/koca kafa) diziler girer; eski resimli diziler girmez."""
+        from . import hikaye
+        try:
+            return hikaye.hikaye_oku(hid).get("tarz") == "kafa"
+        except (OSError, ValueError):
+            return False
 
     async def hikaye_havuz_dongu(self) -> None:
         """Yapacak iş kalmayana kadar hikaye havuzunu doldurur (planci 10 dakikada bir başlatır)."""
@@ -1137,6 +1195,8 @@ class Uygulama:
     def _sinir(self) -> int:
         """Gerçekte uygulanan sınır: bilgisayar kaldıramıyorsa otomatik düşürülür (saglik_ayari)."""
         ust = self._ust_sinir()
+        if getattr(self, "_cizim_var", 0):      # 3D hikaye çizilirken bilgisayar yorulur: daha az yayın izle
+            ust = min(ust, int(self.cfg.get("cizimde_yayin", 8)))
         return min(ust, self.etkin_sinir) if self.etkin_sinir else ust
 
     async def _trend_guncelle(self) -> bool:
@@ -1288,9 +1348,12 @@ class Uygulama:
                 eski = self._sinir()
                 if oran < 0.7:
                     self.etkin_sinir = max(3, min(eski, len(self.izleyiciler)) - 2)
-                elif kayipli and self._sinir() > 3:   # kare kaybı var: büyütme, biraz küçült
-                    self.etkin_sinir = max(3, min(eski, len(self.izleyiciler)) - 2)
-                elif oran >= 0.9 and self.etkin_sinir and self.etkin_sinir < self._ust_sinir():
+                elif kayipli and self._sinir() > 3:   # kare kaybı var: büyütme, küçült (kayıplı sayısı kadar)
+                    self.etkin_sinir = max(3, min(eski, len(self.izleyiciler)) - max(2, kayipli * 2))
+                if kayipli or oran < 0.7:
+                    self._kayip_son = simdi
+                elif (oran >= 0.9 and self.etkin_sinir and self.etkin_sinir < self._ust_sinir()
+                      and simdi - getattr(self, "_kayip_son", 0) > 1800):   # son kayıptan 30 dk sonra yavaşça artır
                     self.etkin_sinir += 2
                 if self._sinir() != eski:
                     log.info("kayıtların %%%d'i akıyor → aynı anda izlenen yayın: %d → %d", int(oran * 100),
@@ -2738,8 +2801,7 @@ class Uygulama:
             from .hikaye import GEMINI_ANAHTAR_DOSYA
             a = arg.strip().strip('"\'<>`')
             if len(a) < 20:
-                from .hikaye import gemini_anahtarlari
-                return (f"Kayıtlı Gemini ses anahtarı: {len(gemini_anahtarlari())}\n"
+                return (self._ses_anahtar_durumu() + "\n\n"
                         "Ücretsiz Gemini anahtarı: aistudio.google.com → 'Get API key' → "
                         "'Create API key' → kopyala → buraya yaz:  /sesanahtar anahtar\n"
                         "Birden fazla ekleyebilirsin; kotası biten anahtardan sonrakine geçilir.")

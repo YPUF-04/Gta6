@@ -464,7 +464,7 @@ def _gemini_cumle_tek(c: str, stil: str, ses: str, anahtar: str, ob: Path):
                         sonraki_model = True
                         break
                     D["hata"] = f"{m}: dakikalık sınır, bekleniyor"
-                    time.sleep(15 * (deneme + 1))
+                    time.sleep(30 * (deneme + 1))      # dakikalık sınır geçicidir: 30+60+90 sn bekle
                     continue
                 if r.status_code == 404:
                     D["hata"] = f"{m}: model yok"

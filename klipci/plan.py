@@ -122,7 +122,10 @@ class Planlayici:
             # SABİT SAATLER: her gün aynı saatler, her saatin hangi platformlara gideceği belli
             su_an = simdi.strftime("%H:%M") if simdi and simdi.date() == gun else ""
             for h in hesaplar:
-                mevcut = g.setdefault(h, [])
+                yeni = {saat for saat, _p in sabit.get(h, [])}
+                # saat düzeni değiştiyse (ör. günde 15 -> 6): artık listede olmayan, henüz gitmemiş boş saatler silinir
+                mevcut = [i for i in g.get(h, []) if i["saat"] in yeni or i.get("hid") or i.get("durum") != "bekliyor"]
+                g[h] = mevcut
                 dolu = {i["saat"] for i in mevcut}
                 for saat, platformlar in sabit.get(h, []):
                     if saat not in dolu and (not su_an or saat >= su_an):
