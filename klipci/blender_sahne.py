@@ -1658,6 +1658,35 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
         c["kapali"].hide_render = False
 
 
+def kamera_duygu(duygu, cdt, t, mod):
+    """Sahnenin duygusuna göre kamera: (lens çarpanı, konum sarsıntısı, yatma açısı).
+    şok/korku: çekim başında hızlı yakınlaşma (crash zoom) + kısa sarsıntı; heyecan: elde kamera;
+    üzgün: yavaş içeri süzülme; merak/sinsi: hafif yan yatık (dutch) ve yavaş yakınlaşma; mutlu: hafif zıplama."""
+    lens, kon, don = 1.0, Vector((0, 0, 0)), 0.0
+    if duygu in ("sok", "korku"):
+        u = min(1.0, cdt / 0.35)
+        lens = 0.78 + 0.22 * (1 - (1 - u) ** 3) + 0.04 * _yumusak(min(1.0, cdt / 3.0))
+        s_ = max(0.0, 1 - cdt / 0.6)
+        kon = Vector((math.sin(t * 47) * 0.05 * s_, 0, math.sin(t * 39 + 1) * 0.04 * s_))
+        if duygu == "korku":
+            kon += Vector((math.sin(t * 13) * 0.008, 0, math.sin(t * 11) * 0.008))
+    elif duygu in ("heyecan", "ofke"):
+        kon = Vector((math.sin(t * 6.3) * 0.03 + math.sin(t * 15.1) * 0.01, 0,
+                      math.sin(t * 5.1 + 2) * 0.025 + math.sin(t * 13.7) * 0.008))
+        lens = 1.0 + 0.05 * _yumusak(min(1.0, cdt / 2.0))
+    elif duygu == "uzgun":
+        lens = 1.0 + 0.12 * _yumusak(min(1.0, cdt / 6.0))
+        kon = Vector((0, 0, -0.08))
+    elif duygu in ("merak", "sinsi", "fisilti"):
+        lens = 1.0 + 0.08 * _yumusak(min(1.0, cdt / 5.0))
+        don = math.radians(5 if duygu == "sinsi" else 2.5)
+    elif duygu == "mutlu":
+        kon = Vector((0, 0, 0.015 * abs(math.sin(t * 3.2))))
+    if mod == "uzak":            # uzak çekimde sarsıntı daha az belli olsun
+        kon *= 0.5
+    return lens, kon, don
+
+
 def calistir(plan, cikti):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
@@ -1711,7 +1740,8 @@ def calistir(plan, cikti):
             es = esya(sh["nesne"], hedef["kok"])
         sahneler.append({"O": O, "kisiler": ks, "tur": tur, "esya": es, "mekan": _SON_MEKAN[0],
                          "bas": sh["bas"], "bit": sh["bit"], "agiz": sh.get("agiz", {}),
-                         "anlatim": sh.get("anlatim", {}), "jestler": sh.get("jestler", {}), "esya_t": sh.get("esya_t", 0.5)})
+                         "anlatim": sh.get("anlatim", {}), "jestler": sh.get("jestler", {}), "esya_t": sh.get("esya_t", 0.5),
+                         "duygu": sh.get("duygu", "normal")})
     cam_d = bpy.data.cameras.new("kamera")
     cam = bpy.data.objects.new("kamera", cam_d)
     sc.collection.objects.link(cam)
@@ -1752,8 +1782,14 @@ def calistir(plan, cikti):
         # --- kamera
         mod = cek.get("mod", "genis")
         odak = ks[min(cek.get("odak", 0), len(ks) - 1)] if ks else None
-        hareket = min(1.0, cdt / 4.0)
+        hareket = _yumusak(min(1.0, cdt / 4.0))           # çekim boyunca yavaş, yumuşak kayma (dolly)
         el = Vector((math.sin(t * 0.7) * 0.015, 0, math.sin(t * 0.9 + 1) * 0.012))
+        duygu = sh.get("duygu", "normal")
+        try:
+            lens_c, ek_konum, ek_don = kamera_duygu(duygu, cdt, t, mod)
+        except Exception:  # noqa: BLE001
+            lens_c, ek_konum, ek_don = 1.0, Vector((0, 0, 0)), 0.0
+        el += ek_konum
         if mod == "uzak":
             cx = sum(c["x"] for c in ks) / len(ks) if ks else 0.0
             hedef = O + Vector((cx, 0.8, 1.1))
@@ -1795,8 +1831,17 @@ def calistir(plan, cikti):
             yx, yy = 0.85 * 6.75 / cam_d.lens, 0.85 * 12 / cam_d.lens      # kadrajın yarı genişliği/yüksekliği
             on_plan.location = Vector((yan * yx * (1.12 - 0.08 * hareket), yy * (0.62 + 0.04 * math.sin(t * 0.8)), -0.85))
             on_plan.scale = (0.55 * yx / 0.34,) * 3
+        if mod in ("genis", "uzak") and ks:       # geniş çekimde karakterlerin etrafında çok yavaş yay çizer
+            yay_a = math.radians(7) * (hareket - 0.5) * (1 if (cek.get("sahne", 0) % 2) else -1)
+            gor = cam.location - hedef
+            cam.location = hedef + Vector((gor.x * math.cos(yay_a) - gor.y * math.sin(yay_a),
+                                           gor.x * math.sin(yay_a) + gor.y * math.cos(yay_a), gor.z))
+            _bak(cam, hedef)
+        cam_d.lens = cam_d.lens * lens_c
         if mod == "yakin_kayik":
             cam.rotation_euler.rotate_axis("Z", math.radians(4))
+        if ek_don:
+            cam.rotation_euler.rotate_axis("Z", ek_don)
         cam_d.dof.focus_distance = (hedef - cam.location).length
         sc.frame_current = f
         sc.render.filepath = os.path.join(cikti, f"{f:05d}.jpg")

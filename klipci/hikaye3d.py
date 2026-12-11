@@ -215,10 +215,16 @@ def plan_yap(h: dict, b: dict, sahne_bas: list, kart_bas: float, sure: float, ce
         oyuncu = konusan
         if not oyuncu and kisiler:
             metin = " ".join(k for _a, _b, k in kel_i).lower()
-            oyuncu = next((k["id"] for k in kisiler if k["id"].split("_")[0].lower() in metin), kisiler[0]["id"])
+            kar = h.get("karakterler") or {}
+
+            def _adlar(kid):
+                t = kar.get(kid) or {}
+                return [x.lower() for x in (kid.split("_")[0], t.get("ad_tr"), t.get("ad_en")) if x]
+            oyuncu = next((k["id"] for k in kisiler if any(a in metin for a in _adlar(k["id"]))), kisiler[0]["id"])
         anlatim = {} if konusan or not oyuncu else {oyuncu: [[kb, ke] for kb, ke, _k in kel_i]}
         sahneler.append({"yer": sh.get("yer", "sokak"), "bas": bas, "bit": bit, "kisiler": kisiler,
                          "konusan": konusan, "nesne": sh.get("nesne"), "agiz": agiz, "anlatim": anlatim,
+                         "duygu": sh.get("duygu", "normal"),
                          "jestler": {oyuncu: jest_ipuclari(kel_i)} if oyuncu else {}})
     cek = [{"bas": c[0], "sahne": c[1], "mod": c[2], "odak": c[3]} for c in cekimler]
     if cek:     # soru kartında son sahnenin yakını

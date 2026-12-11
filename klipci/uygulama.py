@@ -719,8 +719,100 @@ class Uygulama:
                              "04:00", "05:30"]}
 
     def _hikaye_n(self) -> int:
-        """Aynı anda ilerleyen hikaye dizisi sayısı = hikaye hesabında günlük paylaşım (varsayılan 6, /hikayesayi 12)."""
-        return max(1, min(12, int(self._durum_oku().get("hikaye_n") or self.cfg.get("hikaye_dizi_sayisi", 6))))
+        """Hikaye hesabında GÜNLÜK paylaşım sayısı (varsayılan 6, /hikayesayi 12)."""
+        try:
+            return max(1, min(12, int(self._durum_oku().get("hikaye_n") or self.cfg.get("hikaye_dizi_sayisi", 6))))
+        except (TypeError, ValueError):
+            return 6
+
+    HIKAYE_ARA_SAAT = 20       # aynı dizinin iki PART'ı arası en az bu kadar saat (≈1 gün)
+    HIKAYE_ARA_YEDEK = 16      # saat boş kalmasın diye en kötü ihtimalle bu kadar
+
+    def _hikaye_max(self) -> int:
+        """Aynı anda yaşayan en fazla dizi (varsayılan 9). Günlük paylaşımdan az olamaz."""
+        try:
+            m = int(self._durum_oku().get("hikaye_max") or self.cfg.get("hikaye_max_dizi", 9))
+        except (TypeError, ValueError):
+            m = 9
+        return max(self._hikaye_n(), min(18, m))
+
+    def _hikaye_son_t(self, a: dict, kayit: dict | None = None) -> float:
+        """Dizinin son PART'ının paylaşıldığı an (eski kayıtlarda sadece tarih var: o günün öğleni sayılır)."""
+        try:
+            if a.get("t"):
+                return float(a["t"])
+            r = ((kayit if kayit is not None else self.performans._oku()).get(a.get("klip") or "") or {})
+            if r.get("t"):
+                return float(r["t"])
+            return zaman.fromisoformat(str(a.get("tarih")) + "T12:00:00").timestamp()
+        except (TypeError, ValueError):
+            return 0.0
+
+    def _hikaye_izlenme(self, a: dict, kayit: dict) -> int:
+        try:
+            return int(self.performans._toplam(kayit.get(a.get("klip") or "") or {}, "izlenme"))
+        except Exception:  # noqa: BLE001
+            return 0
+
+    def _hikaye_plan_metni(self) -> str:
+        """/hikayesayi ve /havuz: hikaye dizilerinin durumu (Telegram'da okunaklı)."""
+        from . import hikaye
+        from .hikaye_yazar import bolum_no
+        n, m = self._hikaye_n(), self._hikaye_max()
+        d = self._durum_oku()
+        kayit = self.performans._oku()
+        bugun = zaman.now().date().isoformat()
+        satir = [f"📖 HİKAYE PLANI — günde {n} PART, aynı anda en çok {m} dizi",
+                 f"İlk gün {n} yeni dizi (PART 1). Sonraki günler: en uzun bekleyen ve en çok izlenen diziler devam "
+                 f"eder, boş kalan yerlere yeni dizi gelir. Aynı dizinin iki PART'ı arası ≈1 gün."]
+        for h in [x for x in self._hesaplar(arena=True) if x.get("arena") == "hikaye"]:
+            st = (d.get("hikaye_havuz") or {}).get(h["ad"]) or {}
+            aktif = st.get("aktif") or {}
+            hazir = {(b.get("dizi"), b.get("bolum")) for _, b in self._hikaye_videolari(h["ad"])}
+            g = st.get("gun") or {}
+            bugun_giden = sum(1 for a in aktif.values() if a.get("tarih") == bugun)
+            satir.append(f"\n[{h['ad']}] {len(aktif)}/{m} dizi · bugün {bugun_giden}/{n} PART gitti"
+                         + (f" · bugünün yeni dizi kotası {g.get('yeni_kota')}" if g.get("tarih") == bugun else ""))
+            if not aktif:
+                satir.append("• henüz dizi yok (hazırlanıyor)")
+            for hid, a in sorted(aktif.items(), key=lambda x: -len(x[1].get("yol") or [])):
+                yol = a.get("yol") or []
+                try:
+                    ad_ = hikaye.baslik_yaz(str(hikaye.hikaye_oku(hid)["dizi"].get(h["dil"], hid)), h["dil"])
+                except (OSError, ValueError, KeyError):
+                    ad_ = hid
+                if not yol:
+                    durum = "🆕 PART 1 " + ("hazır ✅" if (hid, "1") in hazir else "çiziliyor ⏳")
+                else:
+                    sa = (time.time() - self._hikaye_son_t(a, kayit)) / 3600
+                    izl = self._hikaye_izlenme(a, kayit)
+                    nx = bolum_no(yol[-1]) + 1
+                    hz = sorted(b_ for (h_, b_) in hazir if h_ == hid and bolum_no(b_) == nx)
+                    ne_zaman = "az önce" if sa < 1 else f"{sa:.0f} sa önce" if sa < 48 else f"{sa / 24:.0f} gün önce"
+                    durum = (f"PART {bolum_no(yol[-1])} · {ne_zaman} · 👁 {izl}"
+                             + (f" · sıradaki {'/'.join(hz)} hazır ✅" if hz else f" · PART {nx} hazırlanıyor ⏳"))
+                satir.append(f"• {ad_[:40]} — {durum}")
+        return "\n".join(satir)
+
+    def _hikaye_gun_kota(self, hesap: str) -> int:
+        """Bugün kaç YENİ dizi (PART 1) başlasın. Günün ilk seçiminde bir kez hesaplanıp saklanır:
+        ilk gün 6 yeni; sonra 9 dizi dolana kadar (9 - başlamış dizi) yeni, kalan saatler devam PART'ları."""
+        bugun = zaman.now().date().isoformat()
+        d = self._durum_oku()
+        st = d.setdefault("hikaye_havuz", {}).setdefault(hesap, {"aktif": {}, "biten": []})
+        g = st.get("gun") or {}
+        if g.get("tarih") == bugun:
+            return int(g.get("yeni_kota", 0))
+        n, m = self._hikaye_n(), self._hikaye_max()
+        aktif = st.get("aktif") or {}
+        # bugün başlamış olanlar (program gün içinde yeniden açıldıysa) kotadan sayılır, "önceden başlamış" sayılmaz
+        once = sum(1 for a in aktif.values() if a.get("yol") and not (len(a["yol"]) == 1 and a.get("tarih") == bugun))
+        kota = max(0, min(n, m - once))
+        st["gun"] = {"tarih": bugun, "yeni_kota": kota}
+        self._durum_yaz(d)
+        konsol.yaz(f"📅 {hesap} bugünkü hikaye planı: {kota} yeni dizi (PART 1) + {n - kota} devam PART'ı "
+                   f"· {once}/{m} dizi sürüyor")
+        return kota
 
     def _hikaye_saatleri(self, dil: str) -> list[str]:
         lst = self.HIKAYE_SAATLER.get(dil, self.HIKAYE_SAATLER["en"])
@@ -850,9 +942,10 @@ class Uygulama:
         return adaylar
 
     # ---------- HİKAYE HAVUZU ----------
-    # Aynı anda N dizi (6, /hikayesayi 12) ilerler. Her dizinin yayınlanan son bölümünden sonra iki dal önceden
-    # hazırlanır (ör. 3A ve 3B). Sırası gelince önceki bölümün yorumlarındaki A/B oyları sayılır, kazanan dal
-    # paylaşılır, diğeri silinir; sonra bir sonraki iki dal yazılıp hazırlanır. Diziler 6-12 bölümde biter.
+    # Günde 6 PART (/hikayesayi), aynı anda en çok 9 dizi. İlk gün 6 yeni dizinin PART 1'i; ertesi gün en çok izlenen
+    # 3 dizinin PART 2'si + 3 yeni PART 1; sonra 9 dizi dönüşümlü devam eder (en uzun bekleyen önce). Aynı dizinin iki
+    # PART'ı arası ≈1 gün. Önceki PART'ın yorumlarındaki A/B oyları sayılır, kazanan dal paylaşılır. Üretim önce oylamada
+    # öndeki dalı çizer, boş kalınca öbürünü (oylar son anda dönerse diye). Diziler 6-12 PART'ta biter.
     def _hikaye_havuz_acik(self) -> bool:
         return bool(self.cfg.get("hikaye_havuz", True))
 
@@ -874,17 +967,37 @@ class Uygulama:
                 out.append((k, b))
         return out
 
-    def _hikaye_oy(self, hesap: str, klip: str) -> tuple[str, str]:
-        """Önceki bölümün bütün platformlardaki yorumlarından A/B oyu. Eşitse rastgele."""
-        from . import hikaye
+    def _hikaye_yorumlari(self, hesap: str, klip: str) -> list[dict] | None:
+        """Önceki PART'ın bütün platformlardaki yorumları (plat eklenmiş). Video silinmişse None."""
         yorumlar: list[dict] = []     # kalpler (yorum beğenisi) de oy sayılır
         for plat, kimlik in ((self.performans._oku().get(klip) or {}).get("kimlik") or {}).items():
             try:
                 yorumlar += [dict(y, plat=plat) for y in self._yorum_cek(plat, str(kimlik), hesap)]
             except Exception as e:  # noqa: BLE001
                 if "VIDEO_SILINMIS" in str(e):
-                    return "SIL", "önceki PART'ın videosu silinmiş"
+                    return None
                 log.debug("hikaye yorumları okunamadı (%s): %r", plat, e)
+        return yorumlar
+
+    def _hikaye_onde(self, hesap: str, klip: str) -> str:
+        """Üretim için: şu an önde olan şık ('A'/'B', eşitse ''). Yorumlar en çok 2 saatte bir okunur."""
+        from . import hikaye
+        ob = self.__dict__.setdefault("_oy_onbellek", {})
+        v = ob.get((hesap, klip))
+        if v and time.time() - v[0] < 2 * 3600:
+            return v[1]
+        y = self._hikaye_yorumlari(hesap, klip) if klip else []
+        a, b = hikaye.oy_say(y or [])
+        harf = "A" if a > b else "B" if b > a else ""
+        ob[(hesap, klip)] = (time.time(), harf)
+        return harf
+
+    def _hikaye_oy(self, hesap: str, klip: str) -> tuple[str, str]:
+        """Önceki bölümün bütün platformlardaki yorumlarından A/B oyu. Eşitse rastgele."""
+        from . import hikaye
+        yorumlar = self._hikaye_yorumlari(hesap, klip)
+        if yorumlar is None:
+            return "SIL", "önceki PART'ın videosu silinmiş"
         a, b = hikaye.oy_say(yorumlar)
         harf = "A" if a > b else "B" if b > a else random.choice("AB")
         self._oy_yorum = None
@@ -967,78 +1080,129 @@ class Uygulama:
         return "\n".join(satir)
 
     def _hikaye_sec(self, hesap: str) -> str:
-        """Paylaşım saati geldi: bugün henüz bölümü gitmemiş dizilerden en uzun beklenenin sıradaki bölümü."""
+        """Paylaşım saati geldi: hangi dizinin hangi PART'ı gitsin.
+        - Bugünün yeni dizi kotası (ilk gün 6, sonra 9 diziye tamamlayacak kadar) ile devam PART'ları sırayla karışık.
+        - Aynı dizinin iki PART'ı arası en az ~20 saat (saat boş kalacaksa 16).
+        - Devam sırası: en uzun bekleyen önce, sonra geride kalan (az PART'lı), sonra son PART'ı en çok izlenen.
+        - Seçilen dizinin videosu hazır değilse sıradakine geçilir (saat boş geçmesin)."""
+        d = self._durum_oku()
+        aktif = (((d.get("hikaye_havuz") or {}).get(hesap) or {}).get("aktif") or {})
+        if not aktif:
+            return ""
+        bugun = zaman.now().date().isoformat()
+        simdi = time.time()
+        kota = self._hikaye_gun_kota(hesap)
+        yeni_b = sum(1 for a in aktif.values() if len(a.get("yol") or []) == 1 and a.get("tarih") == bugun)
+        devam_b = sum(1 for a in aktif.values() if len(a.get("yol") or []) > 1 and a.get("tarih") == bugun)
+        kayit = self.performans._oku()
+        yeniler = [hid for hid, a in aktif.items() if not a.get("yol")]
+        devam = []
+        for hid, a in aktif.items():
+            if not a.get("yol") or a.get("tarih") == bugun:
+                continue
+            saat = (simdi - self._hikaye_son_t(a, kayit)) / 3600
+            if saat < self.HIKAYE_ARA_YEDEK:
+                continue
+            fazla_gun = int(max(0.0, saat - self.HIKAYE_ARA_SAAT) // 24)
+            devam.append((saat < self.HIKAYE_ARA_SAAT, -fazla_gun, len(a["yol"]),
+                          -self._hikaye_izlenme(a, kayit), hid))
+        devam.sort()
+        tam = [x[-1] for x in devam if not x[0]]
+        erken = [x[-1] for x in devam if x[0]]
+        if yeni_b < kota:
+            sira = (yeniler + tam) if (yeni_b <= devam_b or not tam) else (tam + yeniler)
+            sira += erken
+        else:
+            sira = tam + erken + yeniler      # kota doldu; hiç devam yoksa saat boş kalmasın diye yeni dizi
+        videolar = self._hikaye_videolari(hesap)
+        for hid in sira:
+            a = dict(aktif.get(hid) or {})
+            k = self._hikaye_bolum_sec(hesap, hid, a, videolar)
+            if k:
+                return k
+        return ""
+
+    def _hikaye_bolum_sec(self, hesap: str, hid: str, a: dict, videolar: list) -> str:
+        """Bu dizinin sıradaki PART'ı hazırsa onu seç (dallıysa oylamaya göre), kartları ekle; klip adını döndür."""
         from . import hikaye
         from .hikaye_yazar import bolum_no
-        d = self._durum_oku()
-        st = (d.get("hikaye_havuz") or {}).get(hesap) or {}
-        aktif = st.get("aktif") or {}
-        bugun = zaman.now().date().isoformat()
-        videolar = self._hikaye_videolari(hesap)
-        for hid, a in sorted(aktif.items(), key=lambda x: x[1].get("tarih", "")):
-            if a.get("tarih") == bugun:
-                continue
-            yol = a.get("yol") or []
-            n = bolum_no(yol[-1]) + 1 if yol else 1
-            adaylar = [(k, b) for k, b in videolar if b.get("dizi") == hid and bolum_no(b.get("bolum", "")) == n]
-            if not adaylar:
-                continue
-            sec, oy_not = adaylar[0], ""
-            if len(adaylar) > 1:
-                harf, oy_not = self._hikaye_oy(hesap, a.get("klip", ""))
-                if harf == "SIL":       # kullanıcı önceki bölümü silmiş: bu diziyi bırak, sıradakine geç
-                    for k, _ in adaylar:
-                        shutil.rmtree(k, ignore_errors=True)
-                    self._hikaye_dizi_birak(hesap, hid, oy_not)
-                    continue
-                sec = next((x for x in adaylar if str(x[1].get("bolum", "")).endswith(harf)), adaylar[0])
+        yol = a.get("yol") or []
+        n = bolum_no(yol[-1]) + 1 if yol else 1
+        adaylar = [(k, b) for k, b in videolar if b.get("dizi") == hid and bolum_no(b.get("bolum", "")) == n]
+        if not adaylar:
+            return ""
+        sec, oy_not = adaylar[0], ""
+        # PART 1'de seçim yok (dizi yeni başlıyor): oy, yorum kartı, yüzde gösterilmez
+        dalli = any(str(b.get("bolum", ""))[-1:] in ("A", "B") for _, b in adaylar)
+        if dalli:
+            harf, oy_not = self._hikaye_oy(hesap, a.get("klip", ""))
+            if harf == "SIL":       # kullanıcı önceki bölümü silmiş: bu diziyi bırak, sıradakine geç
                 for k, _ in adaylar:
-                    if k != sec[0]:
-                        shutil.rmtree(k, ignore_errors=True)
-                y_ = getattr(self, "_oy_yorum", None)
-                sonuc_ = getattr(self, "_oy_sonuc", None)
-                mp4_ = next(iter(sec[0].glob("*.mp4")), None)
-                dil_ = next((x.get("dil", "tr") for x in self._hesaplar(hepsi=True) if x["ad"] == hesap), "tr")
-                if mp4_ and (y_ or sonuc_):
-                    # üstte "%55 oyla A seçildi" + seçenek, altta o şıkkı seçen en beğenilen yorum (ilk saniyeler)
-                    from . import yorum_karti as yk
-                    kartlar = []
-                    if sonuc_:
-                        try:
-                            onceki_b = hikaye.hikaye_oku(hid)["bolumler"].get(yol[-1]) or {} if yol else {}
-                        except (OSError, ValueError, KeyError):
-                            onceki_b = {}
-                        k_ = harf.lower() + ("_en" if dil_ != "tr" and onceki_b.get(harf.lower() + "_en") else "")
-                        kartlar.append((yk.sonuc_karti(harf, sonuc_[1], str(onceki_b.get(k_, "")), dil_, sonuc_[2]),
-                                        0.3, 4.8, "ust"))
-                    if y_:
-                        kartlar.append((yk.kart_ciz(y_.get("kim", "?"), y_.get("metin", ""),
-                                                    int(y_.get("begeni") or 0), dil_, y_.get("plat", "youtube"),
-                                                    "secim", harf), 0.9, 5.5, "alt"))
-                    yk.videoya_ekle_cok(mp4_, kartlar)
-                if (y_ or sonuc_) and mp4_:
-                    kim_ = ("@" + str(y_.get("kim", "")).lstrip("@").replace(" ", "")) if y_ else ""
+                    shutil.rmtree(k, ignore_errors=True)
+                self._hikaye_dizi_birak(hesap, hid, oy_not)
+                return ""
+            uygun = [x for x in adaylar if str(x[1].get("bolum", "")).endswith(harf)]
+            if uygun:
+                sec = uygun[0]
+            elif getattr(self, "_oy_sonuc", None) is None:      # oylar eşit: hazır olan dal gider
+                harf = str(sec[1].get("bolum", ""))[-1:]
+                oy_not += f", hazır olan {harf} gitti"
+            else:      # kazanan dalın videosu henüz çizilmedi: bu dizi sonraki saate kalır, üretim onu çizer
+                self.__dict__.setdefault("_oy_onbellek", {})[(hesap, a.get("klip", ""))] = (time.time(), harf)
+                konsol.yaz(f"⏳ {hesap}: '{sec[1].get('baslik', hid)}' için {harf} kazandı ({oy_not}) ama videosu "
+                           "henüz hazır değil; şimdi çiziliyor, bu saate başka dizi gidiyor")
+                return ""
+            for k, _ in adaylar:
+                if k != sec[0]:
+                    shutil.rmtree(k, ignore_errors=True)
+            y_ = getattr(self, "_oy_yorum", None)
+            sonuc_ = getattr(self, "_oy_sonuc", None)
+            mp4_ = next(iter(sec[0].glob("*.mp4")), None)
+            dil_ = next((x.get("dil", "tr") for x in self._hesaplar(hepsi=True) if x["ad"] == hesap), "tr")
+            if mp4_ and (y_ or sonuc_):
+                # üstte "%55 oyla A seçildi" + seçenek, altta o şıkkı seçen en beğenilen yorum (ilk saniyeler)
+                from . import yorum_karti as yk
+                kartlar = []
+                if sonuc_:
                     try:
-                        pm_ = json.loads((sec[0] / "aciklama.json").read_text(encoding="utf-8"))
-                        yz_ = f" (%{sonuc_[1]} oy)" if sonuc_ and dil_ == "tr" else f" ({sonuc_[1]}%)" if sonuc_ else ""
-                        ek_ = ((f"\n🗳 Siz seçtiniz: {harf}{yz_}!" + (f" Teşekkürler {kim_} 🙌" if kim_ else ""))
-                               if dil_ == "tr" else
-                               (f"\n🗳 You chose {harf}{yz_}!" + (f" Thanks {kim_} 🙌" if kim_ else "")))
-                        for k_ in ("instagram", "youtube_aciklama"):
-                            pm_[k_] = str(pm_.get(k_, "")).replace("\n", ek_ + "\n", 1)
-                        pm_["tiktok"] = pm_["instagram"].replace("\n", " ")
-                        (sec[0] / "aciklama.json").write_text(json.dumps(pm_, ensure_ascii=False, indent=1),
-                                                              encoding="utf-8")
-                    except (OSError, ValueError):
-                        pass
-            a.update(yol=yol + [sec[1]["bolum"]], klip=sec[0].name, tarih=bugun)
-            d = self._durum_oku()
-            d.setdefault("hikaye_havuz", {}).setdefault(hesap, {"aktif": {}, "biten": []}).setdefault("aktif", {})[hid] = a
-            self._durum_yaz(d)
-            konsol.yaz(f"🗳 {hesap}: '{sec[1].get('baslik', hid)}' PART {bolum_no(sec[1]['bolum'])} ({sec[1]['bolum']}) seçildi"
-                       + (f" ({oy_not}), diğer dal silindi" if oy_not else ""))
-            return sec[0].name
-        return ""
+                        onceki_b = hikaye.hikaye_oku(hid)["bolumler"].get(yol[-1]) or {} if yol else {}
+                    except (OSError, ValueError, KeyError):
+                        onceki_b = {}
+                    k_ = harf.lower() + ("_en" if dil_ != "tr" and onceki_b.get(harf.lower() + "_en") else "")
+                    kartlar.append((yk.sonuc_karti(harf, sonuc_[1], str(onceki_b.get(k_, "")), dil_, sonuc_[2]),
+                                    0.3, 4.8, "ust"))
+                if y_:
+                    kartlar.append((yk.kart_ciz(y_.get("kim", "?"), y_.get("metin", ""),
+                                                int(y_.get("begeni") or 0), dil_, y_.get("plat", "youtube"),
+                                                "secim", harf), 0.9, 5.5, "alt"))
+                try:
+                    yk.videoya_ekle_cok(mp4_, kartlar)
+                except Exception as e:  # noqa: BLE001
+                    log.warning("hikaye oy kartı eklenemedi (video kartsız gidiyor): %r", e)
+            if (y_ or sonuc_) and mp4_:
+                kim_ = ("@" + str(y_.get("kim", "")).lstrip("@").replace(" ", "")) if y_ else ""
+                try:
+                    pm_ = json.loads((sec[0] / "aciklama.json").read_text(encoding="utf-8"))
+                    yz_ = f" (%{sonuc_[1]} oy)" if sonuc_ and dil_ == "tr" else f" ({sonuc_[1]}%)" if sonuc_ else ""
+                    ek_ = ((f"\n🗳 Siz seçtiniz: {harf}{yz_}!" + (f" Teşekkürler {kim_} 🙌" if kim_ else ""))
+                           if dil_ == "tr" else
+                           (f"\n🗳 You chose {harf}{yz_}!" + (f" Thanks {kim_} 🙌" if kim_ else "")))
+                    for k_ in ("instagram", "youtube_aciklama"):
+                        pm_[k_] = str(pm_.get(k_, "")).replace("\n", ek_ + "\n", 1)
+                    pm_["tiktok"] = pm_["instagram"].replace("\n", " ")
+                    (sec[0] / "aciklama.json").write_text(json.dumps(pm_, ensure_ascii=False, indent=1),
+                                                          encoding="utf-8")
+                except (OSError, ValueError):
+                    pass
+        bugun = zaman.now().date().isoformat()
+        a.update(yol=yol + [sec[1]["bolum"]], klip=sec[0].name, tarih=bugun, t=time.time())
+        d = self._durum_oku()
+        d.setdefault("hikaye_havuz", {}).setdefault(hesap, {"aktif": {}, "biten": []}).setdefault("aktif", {})[hid] = a
+        self._durum_yaz(d)
+        pn = bolum_no(sec[1]["bolum"])
+        konsol.yaz(f"📖 {hesap}: '{sec[1].get('baslik', hid)}' PART {pn} sıraya alındı"
+                   + (" — yeni dizi başlıyor" if pn == 1 else f" ({sec[1]['bolum']}, {oy_not})" if oy_not else ""))
+        return sec[0].name
 
     async def _hikaye_uyar(self, anahtar: str, metin: str) -> None:
         d = self._durum_oku()
@@ -1110,12 +1274,16 @@ class Uygulama:
         return True
 
     async def _hikaye_havuz_adim(self) -> bool:
-        """Bir iş yapar (yeni dizi kur / bölüm yaz / video çiz). Yapacak iş yoksa False."""
+        """Bir iş yapar (yeni dizi kur / bölüm yaz / video çiz). Yapacak iş yoksa False.
+        Sıra: 1) yarının PART 1'leri için yeni dizi, 2) PART 1 videoları ve oylamada ÖNDE olan dal,
+        3) boş vakitte öbür dal (oylar son anda dönerse hazır olsun). Böylece Blender iki kat az yorulur."""
         from . import hikaye, hikaye_yazar as hy
         oto = self._hikaye_oto_klasor()
-        n_dizi = self._hikaye_n()
+        n_gun, m_dizi = self._hikaye_n(), self._hikaye_max()
         hik = [h for h in self._hesaplar(arena=True) if h.get("arena") == "hikaye"]
         hik.sort(key=lambda h: len(self._hikaye_videolari(h["ad"])))     # videosu az olan hesap önce (TR/EN dengeli)
+        bugun = zaman.now().date().isoformat()
+        # --- bitmiş / bozuk dizileri temizle, gerekirse yeni dizi kur ---
         for h in hik:
             hesap = h["ad"]
             d = self._durum_oku()
@@ -1137,81 +1305,112 @@ class Uygulama:
                     degisti = True
                     continue
                 yol = a.get("yol") or []
-                if yol and a.get("tarih") != zaman.now().date().isoformat() and (
+                if yol and a.get("tarih") != bugun and (
                         (bl.get(yol[-1]) or {}).get("son") or hy.bolum_no(yol[-1]) >= 12):
                     st["aktif"].pop(hid)
                     st["biten"].append(hid)
                     degisti = True
-                    konsol.yaz(f"🏁 {hesap}: '{hid}' dizisi bitti ({len(yol)} bölüm). Yerine yeni dizi başlayacak.")
+                    konsol.yaz(f"🏁 {hesap}: '{hid}' dizisi bitti ({len(yol)} PART). Yerine yeni dizi başlayacak.")
             if degisti:
                 self._durum_yaz(d)
-            videolar = self._hikaye_videolari(hesap)
-            if len(videolar) >= 3 * n_dizi:            # havuz dolu (6 dizi -> 18 video): üretim durur
+            baslamamis = sum(1 for a in st["aktif"].values() if not a.get("yol"))
+            if len(st["aktif"]) >= m_dizi or baslamamis >= n_gun:
                 continue
-            if len(st["aktif"]) < n_dizi:
-                kullanilan = st["biten"] + list(st["aktif"])
-                el = next((x for x in hikaye.hikayeler() if self._kafa_mi(x)
-                           and not any(u == f"{x}_{hesap.lower()}" for u in kullanilan)), None)
-                try:
-                    if el:
-                        hid = hy.kopyala(oto, el, hesap)
-                    else:
-                        if not hy.acik():
-                            await self._hikaye_uyar("anahtar", "📖 Yeni hikaye dizisi yazmak için Gemini anahtarı lazım "
-                                                    "(ücretsiz). Telegram'a yaz: /sesanahtar <anahtar>")
-                            continue
-                        basliklar = []
-                        for u in kullanilan:
-                            try:
-                                basliklar.append(hikaye.hikaye_oku(u)["dizi"].get("en", u))
-                            except (OSError, ValueError, KeyError):
-                                pass
-                        konsol.yaz(f"✍️ {hesap}: internette en çok izlenen hikayeler araştırılıp yeni dizi yazılıyor...")
-                        hid = await asyncio.to_thread(hy.dizi_baslat, oto, hesap, basliklar)
-                except Exception as e:  # noqa: BLE001
-                    log.exception("yeni hikaye dizisi kurulamadı")
-                    await self._hikaye_uyar("dizi", f"📖 {hesap}: yeni hikaye dizisi yazılamadı: {e}"[:300])
-                    continue
-                d = self._durum_oku()
-                d.setdefault("hikaye_havuz", {}).setdefault(hesap, {"aktif": {}, "biten": []}).setdefault(
-                    "aktif", {})[hid] = {"yol": [], "klip": "", "tarih": ""}
-                self._durum_yaz(d)
-                try:
-                    ad_ = hikaye.hikaye_oku(hid)["dizi"].get(h["dil"], hid)
-                except (OSError, ValueError, KeyError):
-                    ad_ = hid
-                konsol.yaz(f"📖 {hesap}: yeni dizi başladı — {ad_}  ({len(st['aktif']) + 1}/{n_dizi})")
-                return True
-            for hid, a in sorted(st["aktif"].items(), key=lambda x: len(x[1].get("yol") or [])):
+            kullanilan = st["biten"] + list(st["aktif"])
+            el = next((x for x in hikaye.hikayeler() if self._kafa_mi(x)
+                       and not any(u == f"{x}_{hesap.lower()}" for u in kullanilan)), None)
+            try:
+                if el:
+                    hid = hy.kopyala(oto, el, hesap)
+                else:
+                    if not hy.acik():
+                        await self._hikaye_uyar("anahtar", "📖 Yeni hikaye dizisi yazmak için Gemini anahtarı lazım "
+                                                "(ücretsiz). Telegram'a yaz: /sesanahtar <anahtar>")
+                        continue
+                    basliklar = []
+                    for u in kullanilan:
+                        try:
+                            basliklar.append(hikaye.hikaye_oku(u)["dizi"].get("en", u))
+                        except (OSError, ValueError, KeyError):
+                            pass
+                    konsol.yaz(f"✍️ {hesap}: yeni hikaye dizisi yazılıyor...")
+                    hid = await asyncio.to_thread(hy.dizi_baslat, oto, hesap, basliklar)
+            except Exception as e:  # noqa: BLE001
+                log.exception("yeni hikaye dizisi kurulamadı")
+                await self._hikaye_uyar("dizi", f"📖 {hesap}: yeni hikaye dizisi yazılamadı: {e}"[:300])
+                continue
+            d = self._durum_oku()
+            d.setdefault("hikaye_havuz", {}).setdefault(hesap, {"aktif": {}, "biten": []}).setdefault(
+                "aktif", {})[hid] = {"yol": [], "klip": "", "tarih": ""}
+            self._durum_yaz(d)
+            try:
+                ad_ = hikaye.hikaye_oku(hid)["dizi"].get(h["dil"], hid)
+            except (OSError, ValueError, KeyError):
+                ad_ = hid
+            konsol.yaz(f"📖 {hesap}: yeni dizi hazırlandı — {hikaye.baslik_yaz(str(ad_), h['dil'])}  "
+                       f"({len(st['aktif']) + 1}/{m_dizi} dizi)")
+            return True
+        # --- yapılacak bölümler: öncelik sırasıyla ---
+        gorevler = []      # (öncelik, PART sayısı, hesap sırası, h, hid, yol, anahtar)
+        simdi = time.time()
+        kayit = self.performans._oku()
+        for sira_, h in enumerate(hik):
+            hesap = h["ad"]
+            st = ((self._durum_oku().get("hikaye_havuz") or {}).get(hesap) or {})
+            videolar = self._hikaye_videolari(hesap)
+            if len(videolar) >= 2 * m_dizi + n_gun:          # havuz dolu: bu hesapta üretim durur
+                continue
+            for hid, a in (st.get("aktif") or {}).items():
                 yol = a.get("yol") or []
                 try:
                     bl = hikaye.hikaye_oku(hid)["bolumler"]
                 except (OSError, ValueError, KeyError):
                     continue
                 if not yol:
-                    gerek = ["1"]
-                else:
-                    n = hy.bolum_no(yol[-1]) + 1
-                    gerek = [str(n)] if str(n) in bl else [f"{n}A", f"{n}B"]
-                for anahtar in gerek:
-                    if any(b.get("dizi") == hid and b.get("bolum") == anahtar for _, b in videolar):
-                        continue
-                    if anahtar not in bl:
-                        if not hy.acik():
-                            await self._hikaye_uyar("anahtar", "📖 Hikayelerin yeni bölümlerini yazmak için Gemini "
-                                                    "anahtarı lazım (ücretsiz). Telegram'a yaz: /sesanahtar <anahtar>")
-                            break
-                        konsol.yaz(f"✍️ {hesap}: {hid} bölüm {anahtar} yazılıyor...")
-                        try:
-                            await asyncio.to_thread(hy.bolum_yaz, oto, hid, yol, anahtar)
-                        except Exception as e:  # noqa: BLE001
-                            log.exception("hikaye bölümü yazılamadı")
-                            await self._hikaye_uyar(f"yaz_{hid}", f"📖 {hesap}: {hid} bölüm {anahtar} yazılamadı: {e}"[:300])
-                            break
-                        return True
-                    if await self._hikaye_video_yap(h, hid, anahtar):
-                        return True
-                    break                 # bu dizi şimdi olmadı: sıradaki dizi / hesap denensin (biri ötekini kilitlemesin)
+                    gorevler.append((0, 0, sira_, h, hid, yol, "1"))
+                    continue
+                n = hy.bolum_no(yol[-1]) + 1
+                if str(n) in bl:
+                    gorevler.append((1, len(yol), sira_, h, hid, yol, str(n)))
+                    continue
+                if (simdi - self._hikaye_son_t(a, kayit)) / 3600 < 8:
+                    continue          # oylar daha toplanıyor (ilk 8 saat): şimdiden çizme
+                try:
+                    onde = await asyncio.to_thread(self._hikaye_onde, hesap, a.get("klip", ""))
+                except Exception:  # noqa: BLE001
+                    onde = ""
+                ilk = onde or "A"
+                gorevler.append((1, len(yol), sira_, h, hid, yol, f"{n}{ilk}"))
+                gorevler.append((2, len(yol), sira_, h, hid, yol, f"{n}{'B' if ilk == 'A' else 'A'}"))
+        gorevler.sort(key=lambda g: g[:3])
+        hazir = {h["ad"]: {(b.get("dizi"), b.get("bolum")) for _, b in self._hikaye_videolari(h["ad"])} for h in hik}
+        denenen = set()
+        for _, _, _, h, hid, yol, anahtar in gorevler:
+            hesap = h["ad"]
+            if (hid, anahtar) in hazir.get(hesap, set()) or (hesap, hid) in denenen:
+                continue
+            try:
+                bl = hikaye.hikaye_oku(hid)["bolumler"]
+            except (OSError, ValueError, KeyError):
+                continue
+            if anahtar not in bl:
+                if not hy.acik():
+                    await self._hikaye_uyar("anahtar", "📖 Hikayelerin yeni bölümlerini yazmak için Gemini "
+                                            "anahtarı lazım (ücretsiz). Telegram'a yaz: /sesanahtar <anahtar>")
+                    denenen.add((hesap, hid))
+                    continue
+                konsol.yaz(f"✍️ {hesap}: {hid} PART {anahtar} yazılıyor...")
+                try:
+                    await asyncio.to_thread(hy.bolum_yaz, oto, hid, yol, anahtar)
+                except Exception as e:  # noqa: BLE001
+                    log.exception("hikaye bölümü yazılamadı")
+                    await self._hikaye_uyar(f"yaz_{hid}", f"📖 {hesap}: {hid} PART {anahtar} yazılamadı: {e}"[:300])
+                    denenen.add((hesap, hid))
+                    continue
+                return True
+            if await self._hikaye_video_yap(h, hid, anahtar):
+                return True
+            denenen.add((hesap, hid))      # bu dizi şimdi olmadı: sıradaki denensin (biri ötekini kilitlemesin)
         return False
 
     @staticmethod
@@ -2697,7 +2896,7 @@ class Uygulama:
             "/hikaye yeni — rastgele yeni hikaye yaz ve videosunu yap\n"
             "/hikaye yeni HIKAYE_EN — İngilizce hesap için\n"
             "/hikaye HIKAYE_TR dizi 2 — belirli bölümü yap\n"
-            "/hikayesayi 6 — aynı anda kaç dizi ilerlesin\n"
+            "/hikayesayi 6 9 — hikayede günde kaç PART, aynı anda en çok kaç dizi (+ dizilerin durumu)\n"
             "/bilgi HIKAYE_TR konu — 'Neden…?' bilgi videosu\n"
             "/sesdene — hikaye sesini dene\n"
             "/blender kalite yuksek — 3D çizim kalitesi (dusuk/orta/yuksek/ultra)\n\n"
@@ -2787,12 +2986,15 @@ class Uygulama:
             return "\n".join(satir)
         if komut in ("/hikayesayi", "/hikayesayı"):
             d = self._durum_oku()
-            if arg.strip().isdigit():
-                d["hikaye_n"] = max(1, min(12, int(arg)))
+            sayilar = [int(x) for x in arg.split() if x.isdigit()]
+            if sayilar:
+                d["hikaye_n"] = max(1, min(12, sayilar[0]))
+            if len(sayilar) > 1:
+                d["hikaye_max"] = max(1, min(18, sayilar[1]))
+            if sayilar:
                 self._durum_yaz(d)
-            n_ = self._hikaye_n()
-            return (f"📖 Aynı anda {n_} hikaye dizisi ilerliyor: hikaye hesaplarında günde {n_} bölüm, havuzda en çok "
-                    f"{3 * n_} video. Değiştirmek için: /hikayesayi 6  ya da  /hikayesayi 12")
+            return self._hikaye_plan_metni() + ("\n\nDeğiştirmek için: /hikayesayi 6 9  (günde 6 PART, "
+                                                "aynı anda en çok 9 dizi)")
         if komut == "/havuz":
             d = self._durum_oku()
             if arg.strip().isdigit():
@@ -2807,12 +3009,7 @@ class Uygulama:
                     satir.append(f"• {h['ad']}: {n} video hazır · bugün {self._kalan_saat(h['ad'])} paylaşım kaldı")
             satir.append("Yedek sayısını değiştirmek için: /havuz 12")
             if self._hikaye_havuz_acik():
-                n_ = self._hikaye_n()
-                satir.append(f"\n📖 Hikaye havuzu: aynı anda {n_} dizi, günde {n_} bölüm (/hikayesayi 6 ya da 12)")
-                for hesap_, st_ in (d.get("hikaye_havuz") or {}).items():
-                    satir.append(f"• {hesap_}: {len(self._hikaye_videolari(hesap_))} hazır video (en çok {3 * n_})")
-                    for hid_, a_ in (st_.get("aktif") or {}).items():
-                        satir.append(f"   – {hid_}: yayınlanan {' → '.join(a_.get('yol') or []) or 'henüz yok'}")
+                satir.append("\n" + self._hikaye_plan_metni())
             return "\n".join(satir)
         if komut in ("/sira", "/sıra", "/kuyruk"):
             return self._sira_metni()

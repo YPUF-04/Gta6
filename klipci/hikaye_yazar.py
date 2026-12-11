@@ -37,8 +37,16 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
  "kapanis": "Yorumlara A ya da B yaz. Çoğunluk ne derse, sıradaki bölüm öyle olacak.",
  "soru_en": "...", "a_en": "...", "b_en": "...",
  "kapanis_en": "Comment A or B. Whatever the majority picks, the next episode will follow.",
- "ozet": "2-3 sentence English summary of what happened in THIS episode (for the writer, not shown)"}}
+ "ozet": "2-3 sentence English summary of what happened in THIS episode (for the writer, not shown)",
+ "gercekler": ["short English facts that must stay true from now on: names, amounts, secrets, who knows what"]}}
 RULES: 8-9 scenes (~50 seconds of narration, then a 10 second question card; total ~60 s).
+STORY LOGIC (most important): every scene is caused by the previous one; no random coincidences, no characters
+suddenly knowing things they could not know, no forgotten objects or money. Never contradict the story so far.
+One clear goal and one clear danger per episode; the viewer must understand who wants what in the first 2 scenes.
+Refer to characters ONLY by their names ("ad_tr" in Turkish lines, "ad_en" in English lines), never by their ids.
+Each "metin" is max 2 short sentences (max 22 words), spoken narration, no stage directions, no emojis.
+The question asks what a specific character should do NOW; A and B are concrete, different actions (not
+"yes/no", not "maybe"), both believable, each with a clear risk.
 Scene 1 = the most shocking / curious moment (nobody may scroll away in the first 3 seconds).
 Concrete numbers and objects, at least one plot twist, emotions change (curiosity -> sadness -> surprise -> tension).
 The last scene is the peak of tension; both options must be tempting with different costs.
@@ -144,9 +152,59 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
         if not str(b.get(alan, "")).strip():
             raise ValueError(f"'{alan}' yok")
         b[f"{alan}_en"] = str(b.get(f"{alan}_en") or b[alan])
+    sorun = metin_sorunu(b, karakterler)
+    if sorun:
+        raise ValueError(sorun)
+    _gercek_temizle(b)
     b.setdefault("kapanis", "Yorumlara A ya da B yaz. Çoğunluk ne derse, sıradaki bölüm öyle olacak.")
     b.setdefault("kapanis_en", "Comment A or B. Whatever the majority picks, the next episode will follow.")
     return b
+
+
+_TR_HARF = re.compile(r"[çğıöşüÇĞİÖŞÜ]")
+
+
+def metin_sorunu(b: dict, karakterler: dict) -> str:
+    """Yazarın saçmaladığı durumlar (video çekilmeden yakalansın). Sorun yoksa ''."""
+    sahneler = b.get("sahneler") or []
+    tr = [str(s.get("metin", "")).strip() for s in sahneler]
+    en = [str(s.get("metin_en", "")).strip() for s in sahneler]
+    if len(set(tr)) < len(tr) - 1:
+        return "aynı cümle tekrar ediyor"
+    if sum(1 for a, e in zip(tr, en) if a == e) > 1:
+        return "Türkçe satırlar çevrilmemiş (İngilizce kalmış)"
+    if sum(1 for t in tr if _TR_HARF.search(t)) < len(tr) // 3:
+        return "Türkçe metin Türkçe gibi değil"
+    for t in tr + en:
+        if len(t.split()) > 34:
+            return "cümle çok uzun"
+        for kid in karakterler:
+            if len(kid) > 3 and re.search(rf"\b{re.escape(kid)}\b", t):
+                return f"metinde karakter kodu var ({kid})"
+    a, b_ = str(b.get("a", "")).strip().lower(), str(b.get("b", "")).strip().lower()
+    if not a or a == b_:
+        return "A ve B aynı"
+    if len(a.split()) > 9 or len(b_.split()) > 9:
+        return "şık çok uzun"
+    if not str(b.get("soru", "")).strip().endswith("?"):
+        b["soru"] = str(b["soru"]).strip().rstrip(".!") + "?"
+    if not str(b.get("soru_en", "")).strip().endswith("?"):
+        b["soru_en"] = str(b.get("soru_en") or "").strip().rstrip(".!") + "?"
+    return ""
+
+
+def _gercek_temizle(b: dict) -> None:
+    b["gercekler"] = [str(x).strip()[:160] for x in (b.get("gercekler") or []) if str(x).strip()][:8]
+
+
+def yol_gercekleri(h: dict, yol: list[str]) -> list[str]:
+    """İzleyicinin seçtiği yoldaki bölümlerin 'değişmez gerçekleri' (seçilmeyen dalınkiler karışmaz)."""
+    out: list[str] = []
+    for k in yol:
+        for x in (h["bolumler"].get(k) or {}).get("gercekler") or []:
+            if x not in out:
+                out.append(x)
+    return out[-30:]
 
 
 def _karakter_duzelt(kar: dict) -> dict:
@@ -180,21 +238,26 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str]) -> str:
         ' "karakterler": {"ID_UPPERCASE": {"govde": [R,G,B], "yaka": "takim|kapusonlu|palto|duz", "kravat": [R,G,B],'
         ' "biyik": true, "gozluk": "gunes|normal", "sac": "siyah|kahve|sari|kizil|beyaz", "sac_tip": "kisa|uzun|topuz",'
         ' "esarp": [R,G,B], "sapka": "kep|fotr|kask|baret|pilot|silindir", "onluk": [R,G,B],'
-        ' "ses": {"perde": "-15Hz..+10Hz", "hiz": "-10%..+8%"}}  (3-6 characters, an ensemble with NO main character; all fields optional except govde)},\n'
+        ' "ad_tr": "Turkish first name", "ad_en": "English first name",'
+        ' "ses": {"perde": "-15Hz..+10Hz", "hiz": "-10%..+8%"}}  (3-6 characters, an ensemble with NO main character; all fields optional except govde and names)},\n'
         ' "bolumler": {"1": EPISODE}}\n\nEPISODE:\n' + SEMA)
-    for deneme in range(2):
-        metin = gemini_yaz(istem, arama=True)
+    sorun = ""
+    for deneme in range(3):
+        metin = gemini_yaz(istem + (f"\n\nYOUR PREVIOUS ATTEMPT WAS REJECTED: {sorun}. Fix it." if sorun else ""),
+                           arama=(deneme == 0), sicaklik=(1.0, 0.8, 0.6)[deneme])
         if not metin:
             raise ValueError("Gemini yazamadı (anahtar yok ya da kota doldu)")
         try:
             h = json_cikar(metin)
             h["karakterler"] = _karakter_duzelt(h.get("karakterler"))
-            h["bolumler"] = {"1": bolum_duzelt((h.get("bolumler") or {}).get("1") or {}, h["karakterler"])}
+            b1 = bolum_duzelt((h.get("bolumler") or {}).get("1") or {}, h["karakterler"])
+            h["bolumler"] = {"1": b1}
             break
         except (ValueError, KeyError, TypeError) as e:
+            sorun = str(e)
             log.info("yeni dizi yazımı bozuk (%s), tekrar", e)
     else:
-        raise ValueError("yazar düzgün dizi çıkaramadı")
+        raise ValueError(f"yazar düzgün dizi çıkaramadı ({sorun})")
     taban = re.sub(r"[^a-z0-9_]", "", str(h.get("id") or "dizi").lower())[:28] or "dizi"
     hid = f"oto_{taban}_{hesap.lower()}"
     i = 2
@@ -232,22 +295,29 @@ def bolum_yaz(klasor: Path, hid: str, yol: list[str], anahtar: str) -> None:
         f"Series '{h['dizi'].get('en', '')}' ({h['dizi'].get('tr', '')}). Planned length: {h.get('toplam_bolum', 8)} "
         f"episodes. Series plan: {h.get('plan', '-')}\nCharacters (use ONLY these ids): "
         + json.dumps(h["karakterler"], ensure_ascii=False) + "\n\nStory so far:\n" + "\n".join(gecmis)
+        + ("\n\nFACTS THAT MUST STAY TRUE:\n- " + "\n- ".join(yol_gercekleri(h, yol)) if yol_gercekleri(h, yol) else "")
         + f"\n\nAt the end of episode {yol[-1]} viewers voted: {harf} = \"{secim}\". Write episode {n}, which continues "
-        f"exactly from that choice." + (
+        f"exactly from that choice and shows its consequence in the first 2 scenes (viewers must feel their vote "
+        f"mattered). Scene 1 briefly reminds what happened (one short sentence) for new viewers. "
+        f"Story stage: {'beginning' if n <= 2 else 'climax' if n >= int(h.get('toplam_bolum', 8)) - 1 else 'middle'}."
+        + (
             " THIS IS THE FINAL EPISODE: give a satisfying ending with a twist. The question card then asks viewers "
             "which new story they want next (A and B = two short new story ideas)." if final else
             " Keep the main mystery open; end on a cliffhanger.") + "\n\n" + SEMA)
-    for deneme in range(2):
-        metin = gemini_yaz(istem)
+    sorun = ""
+    for deneme in range(3):
+        metin = gemini_yaz(istem + (f"\n\nYOUR PREVIOUS ATTEMPT WAS REJECTED: {sorun}. Fix it." if sorun else ""),
+                           sicaklik=(0.95, 0.75, 0.6)[deneme])
         if not metin:
             raise ValueError("Gemini yazamadı (anahtar yok ya da kota doldu)")
         try:
             b = bolum_duzelt(json_cikar(metin), h["karakterler"])
             break
         except (ValueError, KeyError, TypeError) as e:
+            sorun = str(e)
             log.info("bölüm yazımı bozuk (%s), tekrar", e)
     else:
-        raise ValueError("yazar düzgün bölüm çıkaramadı")
+        raise ValueError(f"yazar düzgün bölüm çıkaramadı ({sorun})")
     if final:
         b["son"] = True
     h = hikaye.hikaye_oku(hid)          # bu arada değişmiş olabilir

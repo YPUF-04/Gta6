@@ -1021,7 +1021,7 @@ def test_hikaye_havuzu_iki_dal_oylama(tmp_path, monkeypatch):
     import json
     from klipci import hikaye, hikaye_yazar as hy
     u = _app(tmp_path, monkeypatch)
-    d = u._durum_oku(); d["ig_token"] = {"HIKAYE_TR": "T"}; d["hikaye_n"] = 1; u._durum_yaz(d)
+    d = u._durum_oku(); d["ig_token"] = {"HIKAYE_TR": "T"}; d["hikaye_n"] = 1; d["hikaye_max"] = 1; u._durum_yaz(d)
     monkeypatch.setattr(hikaye, "hikayeler", lambda: ["son_yuz_lira"])
 
     def video(hid, bolum, cikti, dil="tr", gorsel_klasor=None):
@@ -1046,18 +1046,94 @@ def test_hikaye_havuzu_iki_dal_oylama(tmp_path, monkeypatch):
     ilk = u._en_iyi_aday("HIKAYE_TR")
     assert u._hikaye_videolari("HIKAYE_TR")[0][0].name == ilk
     u.plan.ekle(__import__("datetime").date.today(), "HIKAYE_TR", ilk, "10:00", "gonderildi")
+    assert not adim()                                          # oylar toplanıyor: ilk saatlerde dal çizilmez
+    d = u._durum_oku(); d["hikaye_havuz"]["HIKAYE_TR"]["aktif"][hid]["t"] -= 9 * 3600; u._durum_yaz(d)
     for _ in range(4):
         assert adim()                                          # 2A yaz, 2A çiz, 2B yaz, 2B çiz
     assert yazilan == [(("1",), "2A"), (("1",), "2B")]
     assert not adim() and len(u._hikaye_videolari("HIKAYE_TR")) == 2
     assert u._en_iyi_aday("HIKAYE_TR") == ""                   # bugün bu dizinin bölümü zaten gitti
-    d = u._durum_oku(); d["hikaye_havuz"]["HIKAYE_TR"]["aktif"][hid]["tarih"] = "2000-01-01"; u._durum_yaz(d)
+    d = u._durum_oku(); a_ = d["hikaye_havuz"]["HIKAYE_TR"]["aktif"][hid]
+    a_["tarih"] = "2000-01-01"; a_["t"] -= 30 * 3600; u._durum_yaz(d)
     monkeypatch.setattr(u, "_hikaye_oy", lambda h, k: ("B", "oylar A 1 · B 5"))
     sec = u._en_iyi_aday("HIKAYE_TR")
     kalan = u._hikaye_videolari("HIKAYE_TR")
     assert len(kalan) == 1 and kalan[0][1]["bolum"] == "2B" and kalan[0][0].name == sec   # A dalı silindi
     assert u._durum_oku()["hikaye_havuz"]["HIKAYE_TR"]["aktif"][hid]["yol"] == ["1", "2B"]
-    assert "hikaye havuzu" in asyncio.run(u._komut("/havuz")).lower()
+    assert "HİKAYE PLANI" in asyncio.run(u._komut("/havuz"))
+
+
+def test_hikaye_gunluk_plan_6_yeni_sonra_3_3(tmp_path, monkeypatch):
+    """İlk gün 6 yeni PART 1; ertesi gün en çok izlenen 3 dizi PART 2 + 3 yeni; 3. gün 6 PART 2; hep ≥20 saat ara."""
+    import datetime as dt
+    import json
+    from klipci import uygulama as um
+    u = _app(tmp_path, monkeypatch)
+    hesap = "HIKAYE_TR"
+    gun = [dt.datetime(2026, 12, 1, 9, 0)]
+
+    class Saat(dt.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return gun[0]
+    monkeypatch.setattr(um, "zaman", Saat)
+    monkeypatch.setattr(um.time, "time", lambda: gun[0].timestamp())
+    izl = {}
+    monkeypatch.setattr(u.performans, "_oku", lambda: {k: {"t": 0, "sayilar": {"youtube": {"izlenme": v}}}
+                                                       for k, v in izl.items()})
+    monkeypatch.setattr(u, "_hikaye_oy", lambda h, k: ("A", "oylar A 2 · B 1"))
+    monkeypatch.setattr(um.Uygulama if hasattr(um, "Uygulama") else type(u), "_kafa_mi", staticmethod(lambda h: True),
+                        raising=False)
+    sayac = [0]
+
+    def yeni_dizi(i):
+        d = u._durum_oku()
+        d.setdefault("hikaye_havuz", {}).setdefault(hesap, {"aktif": {}, "biten": []})["aktif"][f"d{i}"] = {
+            "yol": [], "klip": "", "tarih": ""}
+        u._durum_yaz(d)
+
+    def videolar(h):          # her dizinin sıradaki PART'ı hep hazır
+        st = u._durum_oku()["hikaye_havuz"][hesap]["aktif"]
+        out = []
+        for hid, a in st.items():
+            n = len(a["yol"]) + 1
+            for b in (["1"] if n == 1 else [f"{n}A", f"{n}B"]):
+                k = tmp_path / "v" / f"{hid}_{b}"
+                k.mkdir(parents=True, exist_ok=True)
+                out.append((k, {"dizi": hid, "bolum": b, "baslik": hid}))
+        return out
+    monkeypatch.setattr(u, "_hikaye_videolari", videolar)
+    monkeypatch.setattr(um.shutil, "rmtree", lambda *a, **k: None)
+    for i in range(6):
+        yeni_dizi(i)
+    sayac[0] = 6
+    gunluk = []
+    for g in range(4):
+        giden = []
+        for saat in (10, 12, 14, 16, 19, 22):
+            gun[0] = dt.datetime(2026, 12, 1 + g, saat, 0)
+            st = u._durum_oku()["hikaye_havuz"][hesap]["aktif"]
+            onceki = {h: dict(a) for h, a in st.items()}
+            k = u._hikaye_sec(hesap)
+            assert k, (g, saat)
+            hid = k.rsplit("_", 1)[0]
+            a = onceki[hid]
+            if a.get("t"):
+                assert gun[0].timestamp() - a["t"] >= 16 * 3600
+            giden.append((hid, len(a["yol"]) + 1))
+            izl[k] = 1000 if hid in ("d0", "d2", "d4") else 10
+        gunluk.append(giden)
+        # gece: üretim yeni dizileri kurar (en çok 9)
+        st = u._durum_oku()["hikaye_havuz"][hesap]["aktif"]
+        while len(st) < 9 and sum(1 for a in st.values() if not a["yol"]) < 6:
+            yeni_dizi(sayac[0]); sayac[0] += 1
+            st = u._durum_oku()["hikaye_havuz"][hesap]["aktif"]
+    assert sorted(p for _, p in gunluk[0]) == [1] * 6
+    assert sorted(p for _, p in gunluk[1]) == [1, 1, 1, 2, 2, 2]
+    assert {h for h, p in gunluk[1] if p == 2} == {"d0", "d2", "d4"}        # en çok izlenen 3'ü devam etti
+    assert sorted(p for _, p in gunluk[2]) == [2] * 6                         # 3. gün 6 tane PART 2
+    assert len({h for h, _ in gunluk[3]}) == 6 and 1 not in [p for _, p in gunluk[3]]
+    assert "HİKAYE PLANI" in u._hikaye_plan_metni()
 
 
 def test_gemini_cok_anahtar_kota_bitince_siradakine_gecer(tmp_path, monkeypatch):
