@@ -4748,18 +4748,26 @@ class Uygulama:
                                        f"'Uygulamayı yayınla', sonra /bagla youtube {hesap}"}
             return {"youtube": f"HATA: {e}"[:200]}
 
-    async def _baglanti_uyar(self, hesap: str, platformlar: list[str]) -> None:
+    async def _baglanti_uyar(self, hesap: str, platformlar: list[str], ozel: str = "") -> None:
         """Bağlı olmadığı için atlanan platformları günde bir kez Telegram'a söyle (sessizce atlamasın)."""
         d = self._durum_oku()
-        k = f"{zaman.now().date().isoformat()}|{hesap}|{','.join(sorted(platformlar))}"
-        uy = d.get("baglanti_uyari") or {}
-        if uy.get(hesap) == k:
+        k = f"{zaman.now().date().isoformat()}|{hesap}|{','.join(sorted(platformlar))}|{bool(ozel)}"
+        bugun = zaman.now().date().isoformat()
+        uy = {x: 1 for x in (d.get("baglanti_uyari") or {}) if str(x).startswith(bugun)}   # sadece bugünküler
+        if k in uy:
             return
-        uy[hesap] = k
+        uy[k] = 1
         d["baglanti_uyari"] = uy
         self._durum_yaz(d)
         nasil = {"facebook": "/bagla facebook", "threads": "/bagla threads", "youtube": f"/bagla youtube {hesap}",
                  "instagram": f"/bagla instagram {hesap}"}
+        if ozel:
+            konsol.yaz(f"⚠️ {hesap}: {ozel.split('.')[0]}")
+            try:
+                await self.bot.mesaj(f"⚠️ {hesap}: {ozel}")
+            except Exception:  # noqa: BLE001
+                pass
+            return
         satir = "\n".join(f"• {p_.title()}: {nasil.get(p_, '/bagla')}" for p_ in platformlar)
         konsol.yaz(f"⚠️ {hesap}: {', '.join(p_.title() for p_ in platformlar)} bağlı değil, bu platformlara paylaşılamıyor")
         try:
@@ -4799,6 +4807,13 @@ class Uygulama:
         bagsiz = [p_ for p_ in (izinli or ["instagram", "facebook", "threads", "youtube"])
                   if p_ in _pad and p_ not in oto
                   and not (p_ != "youtube" and time.time() < float(self._durum_oku().get("meta_engel", 0)))]
+        engel_ = float(self._durum_oku().get("meta_engel", 0)) - time.time()
+        if engel_ > 0:
+            ozet_ = " · ".join(x for x in (ozet_, f"Instagram/Facebook/Threads — Meta geçici engel "
+                                                  f"(~{int(engel_ / 3600) + 1} saat sonra tekrar denenecek)") if x)
+            await self._baglanti_uyar(hesap, [], f"Meta (Instagram) 'API erişimi engellendi' dedi. Hesap korunsun diye "
+                                                 f"~{int(engel_ / 3600) + 1} saat Instagram/Facebook/Threads denenmiyor, "
+                                                 "sonra kendiliğinden devam eder. Bu sürede videolar YouTube'a gidiyor.")
         if bagsiz:
             ozet_ = " · ".join(x for x in (ozet_, " · ".join(f"{_pad[p_]} — bağlı değil" for p_ in bagsiz)) if x)
             await self._baglanti_uyar(hesap, bagsiz)
