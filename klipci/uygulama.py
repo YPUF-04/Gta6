@@ -821,6 +821,51 @@ class Uygulama:
         harf = "A" if a > b else "B" if b > a else random.choice("AB")
         return harf, f"oylar A {a} · B {b}" + (" (eşit, kura)" if a == b else "")
 
+    def _oy_raporu(self) -> str:
+        """/oylar: hikaye dizilerinin son paylaşılan PART'ına gelen yorumlar okunabiliyor mu, oylar kaç."""
+        from . import hikaye
+        from .hikaye_yazar import bolum_no
+        ikon = {"instagram": "📸", "facebook": "📘", "threads": "🧵", "youtube": "▶️"}
+        satir = ["🗳 HİKAYE OYLARI (yorumlar şimdi okundu)"]
+        kayit = self.performans._oku()
+        for h in [x for x in self._hesaplar(arena=True) if x.get("arena") == "hikaye"]:
+            st = ((self._durum_oku().get("hikaye_havuz") or {}).get(h["ad"]) or {}).get("aktif") or {}
+            satir.append(f"\n[{h['ad']}]")
+            bos = True
+            for hid, a in st.items():
+                klip, yol = a.get("klip"), a.get("yol") or []
+                if not klip or not yol:
+                    continue
+                bos = False
+                try:
+                    ad_ = hikaye.baslik_yaz(hikaye.hikaye_oku(hid)["dizi"].get(h["dil"], hid), h["dil"])
+                except (OSError, ValueError, KeyError):
+                    ad_ = hid
+                kimlik = (kayit.get(klip) or {}).get("kimlik") or {}
+                tum, parca = [], []
+                for plat, k in kimlik.items():
+                    if plat not in ikon:
+                        continue
+                    try:
+                        y_ = [str(y.get("metin", "")) for y in self._yorum_cek(plat, str(k), h["ad"])]
+                        tum += y_
+                        parca.append(f"{ikon[plat]} {len(y_)} yorum")
+                    except Exception as e:  # noqa: BLE001
+                        m = str(e)
+                        if plat == "youtube" and ("insufficient" in m.lower() or "403" in m):
+                            parca.append(f"{ikon[plat]} ❌ izin yok → /bagla youtube {h['ad']} ile tekrar bağla")
+                        elif plat != "youtube" and "access blocked" in m.lower():
+                            parca.append(f"{ikon[plat]} ⏸ Meta engeli")
+                        else:
+                            parca.append(f"{ikon[plat]} ❌ okunamadı")
+                a_, b_ = hikaye.oy_say(tum)
+                satir.append(f"• {ad_} PART {bolum_no(yol[-1])}: A {a_} · B {b_}\n   "
+                             + (" · ".join(parca) or "paylaşım kaydı yok (henüz bir platforma gitmemiş)"))
+            if bos:
+                satir.append("• henüz paylaşılmış PART yok")
+        satir.append("\nSonraki PART paylaşılırken en çok oy alan (A/B) seçilir, eşitse kura.")
+        return "\n".join(satir)
+
     def _hikaye_sec(self, hesap: str) -> str:
         """Paylaşım saati geldi: bugün henüz bölümü gitmemiş dizilerden en uzun beklenenin sıradaki bölümü."""
         from .hikaye_yazar import bolum_no
@@ -848,7 +893,7 @@ class Uygulama:
             d = self._durum_oku()
             d.setdefault("hikaye_havuz", {}).setdefault(hesap, {"aktif": {}, "biten": []}).setdefault("aktif", {})[hid] = a
             self._durum_yaz(d)
-            konsol.yaz(f"🗳 {hesap}: '{sec[1].get('baslik', hid)}' bölüm {sec[1]['bolum']} seçildi"
+            konsol.yaz(f"🗳 {hesap}: '{sec[1].get('baslik', hid)}' PART {bolum_no(sec[1]['bolum'])} ({sec[1]['bolum']}) seçildi"
                        + (f" ({oy_not}), diğer dal silindi" if oy_not else ""))
             return sec[0].name
         return ""
@@ -909,7 +954,7 @@ class Uygulama:
                                                              f"({hid} {anahtar}): {e!r}"[:300])
             return False
         ac_ = hikaye.aciklama(sonuc, h["dil"])
-        yt_b = f"{sonuc['baslik'].title()} | {'Bölüm' if h['dil'] == 'tr' else 'Episode'} {sonuc['bolum']} 📖 #shorts"
+        yt_b = f"{hikaye.baslik_yaz(sonuc['baslik'], h['dil'])} | PART {sonuc['bolum']} 📖 #shorts"
         pm = {"instagram": ac_, "tiktok": ac_.replace("\n", " "), "youtube_baslik": yt_b[:100], "youtube_aciklama": ac_}
         (klasor / "aciklama.json").write_text(json.dumps(pm, ensure_ascii=False, indent=1), encoding="utf-8")
         (klasor / "aciklama.txt").write_text(ac_, encoding="utf-8")
@@ -2495,6 +2540,7 @@ class Uygulama:
         "/arena [ARENA1..ARENA5] [karakter karakter] — arena dövüş videosu yap\n"
         "/hikaye [HIKAYE_TR|HIKAYE_EN] [dizi] [bölüm] — hikaye bölümü yap\n"
         "/hikaye yeni [HIKAYE_EN] — sıfırdan rastgele yeni hikaye yaz + videosunu yap\n"
+        "/oylar — hikaye yorumları okunuyor mu, A/B oyları kaç\n"
         "/blender — 3D çizim (Blender) kurulu mu · /blender kalite yuksek · /blender guncelle\n"
         "/bilgi [HIKAYE_TR|HIKAYE_EN] [konu] — 'Neden...?' bilgi videosu yap\n"
         "/bul <yayıncı|hesap|tarih> — Telegram'a gelmiş eski videoyu bulup en alta getir\n"
@@ -2799,6 +2845,8 @@ class Uygulama:
             self._arka.add(g)
             g.add_done_callback(self._arka.discard)
             return "🎙 Deneme sesi hazırlanıyor (yarım dakika)... Hiçbir hesapta paylaşılmaz, sadece buraya gelir."
+        if komut in ("/oylar", "/oy"):
+            return await asyncio.to_thread(self._oy_raporu)
         if komut in ("/blender", "/3d"):
             from . import hikaye3d
             parca = arg.strip().lower().split()
@@ -4171,7 +4219,7 @@ class Uygulama:
                     return yapilan
                 continue
             ac_ = hikaye.aciklama(sonuc, h["dil"])
-            yt_b = (f"{sonuc['baslik'].title()} | {'Bölüm' if h['dil'] == 'tr' else 'Episode'} {sonuc['bolum']} 📖 #shorts")
+            yt_b = (f"{hikaye.baslik_yaz(sonuc['baslik'], h['dil'])} | PART {sonuc['bolum']} 📖 #shorts")
             pm = {"instagram": ac_, "tiktok": ac_.replace("\n", " "), "youtube_baslik": yt_b[:100], "youtube_aciklama": ac_}
             (klasor / "aciklama.json").write_text(json.dumps(pm, ensure_ascii=False, indent=1), encoding="utf-8")
             (klasor / "aciklama.txt").write_text(ac_, encoding="utf-8")
@@ -4629,8 +4677,9 @@ class Uygulama:
         """PART serisi: aynı yayıncının bu hesapta son 18 saatte paylaşılmış klipleri varsa bu "Part N" olur.
         Takip ettiren format: "Part 1'i gördüm, Part 2'yi de izleyeyim" + "Part N+1 gelsin mi?" sorusu."""
         yay = planmod.yayinci_adi(hid)
-        if not yay or yay in ("merge", "sekme", "sarkac", "duello") or "meme" in yay:
-            return pm
+        if not yay or yay in ("merge", "sekme", "sarkac", "duello", "hikaye", "bilgi") or "meme" in yay \
+                or yay.startswith(("hikaye", "bilgi")):
+            return pm     # hikaye/bilgi videoları kendi PART numarasını taşır (dizinin bölümü), saymaya gerek yok
         try:
             kayit = self.performans._oku()
         except Exception:  # noqa: BLE001

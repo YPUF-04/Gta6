@@ -37,8 +37,8 @@ VERI = Path(__file__).parent / "hikaye_veri"
 BILGI = Path(__file__).parent / "bilgi_veri"        # "Neden...?" bilgi videoları (aynı biçim, tek bölüm)
 GORSEL_KLASOR = Path("hikaye_gorsel")
 SES = {"tr": "tr-TR-AhmetNeural", "en": "en-US-AndrewMultilingualNeural"}
-YAZI = {"tr": {"bolum": "BÖLÜM", "yorum": "YORUMA A YA DA B YAZ", "karar": "SEN KARAR VER"},
-        "en": {"bolum": "EPISODE", "yorum": "COMMENT A OR B", "karar": "YOU DECIDE"}}
+YAZI = {"tr": {"bolum": "PART", "yorum": "YORUMA A YA DA B YAZ", "karar": "SEN KARAR VER"},
+        "en": {"bolum": "PART", "yorum": "COMMENT A OR B", "karar": "YOU DECIDE"}}
 
 
 # ---------------- veri ----------------
@@ -828,7 +828,7 @@ def _bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorse
         for i, (bas, _x, kel) in enumerate(parcalar):
             for g in _satirlara_bol(kel):
                 gruplar.append(([(bas + kel[j][0], bas + kel[j][1], kel[j][2]) for j in g]))
-        ust = f"{h['dizi'].get(dil, h['dizi']['tr'])}  ·  {YAZI[dil]['bolum']} {bolum}"
+        ust = f"{h['dizi'].get(dil, h['dizi']['tr'])}  ·  {YAZI[dil]['bolum']} {re.match(r'\d+', str(bolum)).group()}"
         cikti.parent.mkdir(parents=True, exist_ok=True)
         ff = subprocess.Popen(
             [arac("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error",
@@ -888,12 +888,17 @@ def sonraki_bolum(h: dict, simdiki: str | None, oy: str | None) -> str | None:
 
 
 def oy_say(yorumlar: list[str]) -> tuple[int, int]:
-    """Yorumlarda 'A' / 'B' oyları (tek harf, 'A!', 'a şıkkı', '🅰️' ...)."""
+    """Yorumlarda 'A' / 'B' oyları ('A', 'A!', 'a şıkkı', 'bence B', '🅰️' ...).
+    Cümle içindeki İngilizce 'a' (what a great story) oy sayılmaz: oy ilk ya da son kelimedir."""
     a = b = 0
     for y in yorumlar:
-        t = " " + re.sub(r"[^a-zçğıöşü🅰🅱 ]", " ", str(y).lower()) + " "
-        va = " a " in t or "🅰" in t or " a şıkkı" in t
-        vb = " b " in t or "🅱" in t or " b şıkkı" in t
+        ham = str(y).lower()
+        kel = re.sub(r"[^a-zçğıöşü0-9 ]", " ", ham).split()
+        uc = set(kel[:1] + kel[-1:]) | ({"a", "b"} & set(kel[1:2]) if kel[:1] in (["bence"], ["i"]) else set())
+        if kel[1:2] == ["şıkkı"] or kel[1:2] == ["şıkkı"]:
+            uc.add(kel[0])
+        va = "🅰" in ham or "a" in uc
+        vb = "🅱" in ham or "b" in uc
         if va and not vb:
             a += 1
         elif vb and not va:
@@ -901,15 +906,24 @@ def oy_say(yorumlar: list[str]) -> tuple[int, int]:
     return a, b
 
 
+def baslik_yaz(metin: str, dil: str = "tr") -> str:
+    """Başlık harfleri: 'para için her şey' -> 'Para İçin Her Şey' (Python .title() Türkçe i'yi bozar: 'Için')."""
+    if dil != "tr":
+        return str(metin).title()
+    kucuk = str(metin).replace("I", "ı").replace("İ", "i").lower()
+    return " ".join((k[:1].replace("i", "İ").replace("ı", "I").upper() + k[1:]) if k else k for k in kucuk.split(" "))
+
+
 def aciklama(sonuc: dict, dil: str = "tr") -> str:
+    sonuc = {**sonuc, "baslik": baslik_yaz(sonuc["baslik"], dil)}
     if dil == "tr":
-        return (f"{sonuc['baslik'].title()} | Bölüm {sonuc['bolum']} 📖\n{sonuc['soru']}\n"
+        return (f"{sonuc['baslik']} | PART {sonuc['bolum']} 📖\n{sonuc['soru']}\n"
                 f"🅰️ {sonuc['a']}\n🅱️ {sonuc['b']}\n"
-                "Yorumlara A ya da B yaz 👇 Çoğunluk ne derse sonraki bölüm öyle olacak!\n\n"
+                f"Yorumlara A ya da B yaz 👇 Çoğunluk ne derse PART {sonuc['bolum'] + 1} öyle devam edecek!\n\n"
                 "#hikaye #dizi #senkararver #keşfet #duygusal #shorts")
-    return (f"{sonuc['baslik'].title()} | Episode {sonuc['bolum']} 📖\n{sonuc['soru']}\n"
+    return (f"{sonuc['baslik']} | PART {sonuc['bolum']} 📖\n{sonuc['soru']}\n"
             f"🅰️ {sonuc['a']}\n🅱️ {sonuc['b']}\n"
-            "Comment A or B 👇 The majority decides the next episode!\n\n#story #youdecide #drama #shorts")
+            f"Comment A or B 👇 The majority decides how PART {sonuc['bolum'] + 1} goes!\n\n#story #youdecide #drama #shorts")
 
 
 if __name__ == "__main__":

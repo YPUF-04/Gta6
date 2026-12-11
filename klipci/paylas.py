@@ -27,7 +27,8 @@ IG_YUKLEME = "https://rupload.facebook.com/ig-api-upload/v21.0/{cid}"
 YT_YETKI = "https://accounts.google.com/o/oauth2/v2/auth"
 YT_JETON = "https://oauth2.googleapis.com/token"
 YT_YUKLEME = "https://www.googleapis.com/upload/youtube/v3/videos"
-YT_KAPSAM = "https://www.googleapis.com/auth/youtube.upload"
+YT_KAPSAM = ("https://www.googleapis.com/auth/youtube.upload "
+             "https://www.googleapis.com/auth/youtube.force-ssl")   # yükleme + yorumları okuma (hikaye oylaması)
 
 
 class PaylasimHatasi(RuntimeError):
