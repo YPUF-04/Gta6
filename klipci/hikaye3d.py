@@ -181,17 +181,30 @@ def renk_ayari(img):
     global _LUT
     if _LUT is None:
         x = np.arange(256, dtype=np.float32) / 255.0
-        s = x + 0.35 * (x - 0.5) * (1 - np.abs(2 * x - 1))      # S eğrisi
+        s = x + 0.45 * (x - 0.5) * (1 - np.abs(2 * x - 1))      # S eğrisi (sinema kontrastı)
         s = np.clip(s, 0, 1)
         tablo = []
-        for kanal, sicak in ((0, -0.025), (1, 0.0), (2, 0.035)):      # B, G, R
+        for kanal, sicak in ((0, -0.04), (1, -0.005), (2, 0.045)):    # B, G, R: gölge soğuk, ışık sıcak
             t = np.clip(s + sicak * x - (sicak * 0.5) * (1 - x), 0, 1)
             tablo.append((t * 255).astype(np.uint8))
         _LUT = np.stack(tablo, 1).reshape(256, 1, 3)
     img = cv2.LUT(img, _LUT)
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
-    hsv[:, :, 1] = cv2.convertScaleAbs(hsv[:, :, 1], alpha=1.18)
-    return cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+    hsv[:, :, 1] = cv2.convertScaleAbs(hsv[:, :, 1], alpha=float(AYAR.get("doygunluk", 0.95)))   # film: biraz sönük
+    img = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+    v = AYAR.get("vinyet", 0.28)                     # kenarlar hafif karanlık: göz ortaya gider
+    if v:
+        h, w = img.shape[:2]
+        anahtar = (h, w, v)
+        if _VINYET.get("k") != anahtar:
+            yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+            r = np.sqrt(((xx - w / 2) / (w / 2)) ** 2 + ((yy - h / 2) / (h / 2)) ** 2) / np.sqrt(2)
+            _VINYET["k"], _VINYET["m"] = anahtar, (1 - v * np.clip(r, 0, 1) ** 2.2)[..., None]
+        img = (img.astype(np.float32) * _VINYET["m"]).astype(np.uint8)
+    return img
+
+
+_VINYET: dict = {}
 
 
 class Kareler:

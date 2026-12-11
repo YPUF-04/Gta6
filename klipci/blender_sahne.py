@@ -893,6 +893,76 @@ def _agac(O, x, y, olcek=1.0):
         kure("yaprak", O + Vector((x + dx * olcek, y, dz * olcek)), r * olcek, (70, 150, 70), seg=16, puruz=0.9)
 
 
+_AGAC_TIP = {}
+
+
+def _agac_tipi(ad):
+    """Ağaç örneğini bir kez kur (sahneye bağlı olmayan koleksiyon); kopyaları _orman koyar."""
+    if ad in _AGAC_TIP:
+        return _AGAC_TIP[ad]
+    onceki = set(bpy.data.objects)
+    S = Vector((0, 0, 0))
+    if ad.startswith("cam"):            # çam: gövde + üst üste koniler (koyu yeşil, tonlar farklı)
+        ton = {"cam": (38, 78, 52), "cam2": (30, 66, 46), "cam3": (52, 92, 58)}[ad]
+        silindir("cgovde", S + Vector((0, 0, 1.2)), 0.16, 2.4, (85, 60, 42))
+        for i, (z, r) in enumerate(((1.6, 1.9), (2.8, 1.55), (3.9, 1.2), (4.9, 0.85), (5.7, 0.5))):
+            renk = tuple(int(c * (0.9 + 0.06 * (i % 2))) for c in ton)
+            silindir("cyaprak", S + Vector((0, 0, z)), r, 1.7, renk, r2=0.02, seg=10, puruz=0.95)
+    elif ad == "kayin":                 # huş: ince beyaz gövde, dağınık yaprak öbekleri
+        silindir("kgovde", S + Vector((0, 0, 2.4)), 0.11, 4.8, (225, 222, 210))
+        for i in range(6):
+            silindir("kleke", S + Vector((0, 0, 0.6 + i * 0.7)), 0.113, 0.06, (40, 38, 36))
+        for dx, dy, dz, r in ((0, 0, 4.6, 1.0), (-0.7, 0.2, 3.9, 0.75), (0.75, -0.2, 4.1, 0.8), (0.2, 0.5, 5.3, 0.7),
+                              (-0.3, -0.5, 4.9, 0.65)):
+            kure("kyaprak", S + Vector((dx, dy, dz)), r, (72, 128, 58), seg=10, puruz=0.95)
+    else:                               # meşe: kalın gövde, iri tepe
+        silindir("mgovde", S + Vector((0, 0, 1.3)), 0.28, 2.6, (95, 68, 45))
+        for dx, dy, dz, r in ((0, 0, 3.4, 1.6), (-1.1, 0.3, 2.9, 1.1), (1.2, -0.2, 3.0, 1.2), (0.3, 0.6, 4.3, 1.1),
+                              (-0.4, -0.6, 4.0, 1.0)):
+            kure("myaprak", S + Vector((dx, dy, dz)), r, (58, 112, 50), seg=12, puruz=0.95)
+    yeni = [o for o in bpy.data.objects if o not in onceki]
+    coll = bpy.data.collections.new(f"_agac_{ad}")
+    for o in yeni:
+        for c in list(o.users_collection):
+            c.objects.unlink(o)
+        coll.objects.link(o)
+    _AGAC_TIP[ad] = coll
+    return coll
+
+
+def _agac_koy(konum, ad, olcek, don):
+    ob = bpy.data.objects.new(f"agac_{ad}", None)
+    ob.instance_type = "COLLECTION"
+    ob.instance_collection = _agac_tipi(ad)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location = konum
+    ob.scale = (olcek, olcek, olcek * 1.1)
+    ob.rotation_euler = Euler((0, 0, don))
+    return ob
+
+
+def _orman(O, alan=(-22, 22, 4, 34), adet=70, tohum=5, tipler=("cam", "cam2", "cam3", "kayin", "mese"), bos_alan=4.5):
+    """Sık orman: arkada ve yanlarda rastgele ağaçlar; oyuncuların durduğu yer (|x| < bos_alan, y < 3.5) boş kalır."""
+    import random
+    r = random.Random(tohum)
+    for _ in range(adet):
+        x, y = r.uniform(alan[0], alan[1]), r.uniform(alan[2], alan[3])
+        if abs(x) < bos_alan and y < 3.5:
+            continue
+        _agac_koy(O + Vector((x, y, 0)), r.choice(tipler), r.uniform(0.75, 1.35), r.uniform(0, 6.28))
+
+
+def m_orman(O):
+    """Orman: sık çam / huş / meşe, toprak patika, çalılar, taşlar."""
+    _zemin(O, (82, 128, 62), doku=0.45)
+    _dokuntu(O, (-9, 9, -3, 8), 160, 11, cimen=True)
+    kutu("patika", O + Vector((0.4, 4, 0.01)), (2.4, 34, 0.02), (150, 120, 85), pah=0, doku=0.4)
+    _orman(O, (-24, 24, 3, 38), 95, 13)
+    _orman(O, (-16, -6, -8, 4), 14, 17, bos_alan=0)      # sol yan (kamera kadrajının kenarı)
+    _orman(O, (6, 16, -8, 4), 14, 19, bos_alan=0)        # sağ yan
+    _bulutlar(O)
+
+
 def _bina(O, x, y, gen, yuk, renk, kat_y=1.4, cati=True):
     kutu("bina", O + Vector((x, y + 2, yuk / 2)), (gen, 4, yuk), renk, pah=0.05, puruz=0.85)
     koyu = tuple(int(c * 0.7) for c in renk)
@@ -1099,6 +1169,7 @@ def m_park(O):
     kutu("patika", O + Vector((0, -1, 0.01)), (3.0, 30, 0.02), (215, 195, 160), pah=0)
     for x, y, s in ((-4, 3, 1.3), (4.5, 4, 1.5), (-7, 6, 1.7), (8, 7, 1.6), (0.5, 9, 1.8), (-2, 6, 1.1)):
         _agac(O, x, y, s)
+    _orman(O, (-26, 26, 12, 36), 45, 23, tipler=("mese", "kayin", "cam3"))
     kutu("bank", O + Vector((3, 1.6, 0.45)), (1.8, 0.5, 0.08), (150, 95, 55), pah=0.03)
     kutu("banksirt", O + Vector((3, 1.85, 0.75)), (1.8, 0.06, 0.4), (150, 95, 55), pah=0.02)
     _lamba(O, -2.2, 1.6)
@@ -1147,6 +1218,7 @@ def m_siper(O):
     _gelincikler(O, (-8, 8, 2.6, 7), 60, 4)
     _gelincikler(O, (-6, 6, -1.5, 1.4), 18, 8)
     _bayrak(O, -2.5, 3.2, 4.2)
+    _orman(O, (-28, 28, 16, 34), 26, 31, tipler=("cam2", "kayin"))
     for i in range(5):            # uzakta kırık ağaç gövdeleri
         silindir("kutuk", O + Vector((-8 + i * 4.2, 10 + (i % 2) * 3, 1.6)), 0.15, 3.2, (80, 65, 50),
                  don=(0, math.radians(8 * (i - 2)), 0))
@@ -1224,11 +1296,13 @@ def m_otobus(O):
 
 MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar": m_kafe, "okul": m_okul,
             "sinif": m_okul, "banka": m_banka, "park": m_park, "hastane": m_hastane,
-            "siper": m_siper, "havaalani": m_havaalani, "ameliyathane": m_ameliyathane, "otobus": m_otobus}
+            "siper": m_siper, "havaalani": m_havaalani, "ameliyathane": m_ameliyathane, "otobus": m_otobus,
+            "orman": m_orman}
 BENZER = {"cadde": "sokak", "dis": "sokak", "mahalle": "sokak", "pazar": "sokak", "sirket": "ofis", "patron": "ofis",
           "toplanti": "ofis", "salon": "ev", "mutfak": "ev", "oda": "ev", "restoran": "kafe", "lokanta": "kafe",
           "kahve": "kafe", "kantin": "kafe", "koridor": "okul", "universite": "okul", "bahce": "park",
-          "orman": "park", "doktor": "hastane", "klinik": "hastane",
+          "koy": "orman", "kir": "orman", "kamp": "orman", "dag": "orman", "nehir": "orman", "kopru": "orman",
+          "agac": "orman", "doktor": "hastane", "klinik": "hastane",
           "savas": "siper", "cephe": "siper", "ucak": "havaalani", "havalimani": "havaalani", "pist": "havaalani",
           "ameliyat": "ameliyathane", "durak": "otobus"}
 
@@ -1558,7 +1632,7 @@ def calistir(plan, cikti):
         if sh.get("nesne") and ks:
             hedef = next((c for c in ks if c["id"] == sh.get("konusan")), ks[0])
             es = esya(sh["nesne"], hedef["kok"])
-        sahneler.append({"O": O, "kisiler": ks, "tur": tur, "esya": es,
+        sahneler.append({"O": O, "kisiler": ks, "tur": tur, "esya": es, "mekan": _SON_MEKAN[0],
                          "bas": sh["bas"], "bit": sh["bit"], "agiz": sh.get("agiz", {}), "esya_t": sh.get("esya_t", 0.5)})
     cam_d = bpy.data.cameras.new("kamera")
     cam = bpy.data.objects.new("kamera", cam_d)
@@ -1569,6 +1643,12 @@ def calistir(plan, cikti):
     cam_d.dof.use_dof = True
     cam_d.clip_end = 200
 
+    on_plan = bos("on_plan", (0, 0, 0))
+    on_plan.parent = cam
+    for i, (x, y, r) in enumerate(((0.0, 0.0, 0.16), (0.12, 0.1, 0.12), (-0.05, 0.16, 0.11), (0.18, -0.08, 0.1),
+                                   (0.06, -0.15, 0.09))):
+        kure("onyaprak", Vector((x, y, 0)), r, (34 + i * 4, 62 + i * 5, 40), on_plan, olcek=(1.0, 0.7, 0.35), seg=10)
+    silindir("ondal", Vector((-0.1, 0.0, 0)), 0.012, 0.5, (60, 45, 32), on_plan, don=(0, math.radians(80), math.radians(20)))
     cekimler = sorted(plan["cekimler"], key=lambda c: c["bas"])
     kareler = plan.get("kareler") or list(range(int(plan["kare_sayisi"])))
     os.makedirs(cikti, exist_ok=True)
@@ -1624,6 +1704,17 @@ def calistir(plan, cikti):
                 cam_d.lens = 36
             cam_d.dof.aperture_fstop = 1.8
         _bak(cam, hedef)
+        # ön plan: dış mekânda, geniş/uzak çekimlerde ve bazı yakın çekimlerde kadrajın köşesinden yaprak
+        dis = sh.get("mekan") in ("park", "orman")
+        goster = dis and mod in ("uzak", "genis")
+        on_plan.hide_render = not goster
+        for o in on_plan.children:
+            o.hide_render = not goster
+        if goster:
+            yan = 1 if (cek.get("sahne", 0) + int(cek["bas"])) % 2 else -1
+            yx, yy = 0.85 * 6.75 / cam_d.lens, 0.85 * 12 / cam_d.lens      # kadrajın yarı genişliği/yüksekliği
+            on_plan.location = Vector((yan * yx * (1.12 - 0.08 * hareket), yy * (0.62 + 0.04 * math.sin(t * 0.8)), -0.85))
+            on_plan.scale = (0.55 * yx / 0.34,) * 3
         if mod == "yakin_kayik":
             cam.rotation_euler.rotate_axis("Z", math.radians(4))
         cam_d.dof.focus_distance = (hedef - cam.location).length

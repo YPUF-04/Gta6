@@ -48,6 +48,9 @@ YERLESIM: dict[str, list[tuple]] = {
     "siper": [("wooden_crate_01", -2.4, 1.0, 0, 0.6, 0.3), ("wooden_barrels_01", 2.5, 1.4, 0, 1.0, 0),
               ("ammo_box", 1.9, 0.8, 0, 0.25, 0.4), ("old_military_crate", 3.4, 0.9, 0, 0.5, 0.2),
               ("dead_tree_trunk", -4.0, 4.0, 0, 2.5, 0)],
+    "orman": [("shrub_01", -3.2, 2.4, 0, 1.0, 0.2), ("shrub_02", 3.6, 2.9, 0, 1.1, 0.6), ("boulder_01", 2.4, 1.3, 0, 0.7, 0.4),
+              ("tree_stump_01", -2.0, 3.6, 0, 0.5, 0.3),
+              ("shrub_03", -5.0, 4.5, 0, 1.3, 0)],
     "havaalani": [("concrete_road_barrier", -3.5, 1.5, 0, 0.8, 0.2), ("WetFloorSign_01", 3.0, 1.0, 0, 0.65, 0.4)],
 }
 
