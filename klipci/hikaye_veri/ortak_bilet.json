@@ -1,0 +1,287 @@
+{
+ "id": "ortak_bilet",
+ "tarz": "kafa",
+ "dizi": {
+  "tr": "ORTAK BİLET",
+  "en": "THE SHARED TICKET"
+ },
+ "karakterler": {
+  "NECLA": {
+   "govde": [
+    150,
+    60,
+    80
+   ],
+   "yaka": "duz",
+   "esarp": [
+    200,
+    90,
+    120
+   ],
+   "onluk": [
+    235,
+    230,
+    220
+   ],
+   "ses": {
+    "perde": "-4Hz",
+    "hiz": "-5%"
+   }
+  },
+  "MURAT": {
+   "govde": [
+    60,
+    110,
+    170
+   ],
+   "yaka": "kapusonlu",
+   "sac": "siyah",
+   "pantolon": [
+    50,
+    55,
+    70
+   ],
+   "ses": {
+    "perde": "+10Hz"
+   }
+  },
+  "SELIN": {
+   "govde": [
+    90,
+    170,
+    180
+   ],
+   "yaka": "duz",
+   "sac": "kahve",
+   "sac_tip": "topuz",
+   "pantolon": [
+    90,
+    170,
+    180
+   ],
+   "ses": {
+    "perde": "+6Hz"
+   }
+  },
+  "BEKIR": {
+   "govde": [
+    120,
+    90,
+    60
+   ],
+   "yaka": "duz",
+   "onluk": [
+    240,
+    240,
+    235
+   ],
+   "biyik": true,
+   "sac": "beyaz",
+   "kas": "kalin",
+   "ses": {
+    "perde": "-18Hz",
+    "hiz": "-10%"
+   }
+  },
+  "DENIZ": {
+   "govde": [
+    220,
+    120,
+    40
+   ],
+   "yaka": "kapusonlu",
+   "sapka": "kep",
+   "sapka_renk": [
+    40,
+    40,
+    45
+   ],
+   "sac": "sari",
+   "ses": {
+    "perde": "+4Hz"
+   }
+  }
+ },
+ "bolumler": {
+  "1": {
+   "sahneler": [
+    {
+     "yer": "sokak",
+     "kamera": "yakin",
+     "kisiler": [
+      {
+       "id": "BEKIR",
+       "ifade": "saskin"
+      }
+     ],
+     "damga": {
+      "metin": "12.000.000 ₺",
+      "renk": [
+       40,
+       40,
+       220
+      ]
+     },
+     "metin": "Apartmanın ortak piyango bileti 12 milyon kazandı. Ama bilet ortada yok.",
+     "metin_en": "The building's shared lottery ticket just won 12 million. But the ticket is gone.",
+     "duygu": "sok"
+    },
+    {
+     "yer": "ev",
+     "kamera": "genis",
+     "kisiler": [
+      {
+       "id": "NECLA",
+       "ifade": "normal",
+       "x": 0.3
+      },
+      {
+       "id": "MURAT",
+       "ifade": "mutlu",
+       "x": 0.72,
+       "olcek": 0.95
+      }
+     ],
+     "sayac": {
+      "metin": "5 x 100 ₺",
+      "renk": [
+       60,
+       200,
+       90
+      ]
+     },
+     "metin": "Beş komşu her ay yüzer lira toplayıp bilet alırdı. Bileti hep kapıcı Necla Teyze saklardı.",
+     "metin_en": "Five neighbors chipped in a hundred each month. The doorkeeper, Necla, always kept the ticket.",
+     "duygu": "merak"
+    },
+    {
+     "yer": "ev",
+     "kamera": "yakin",
+     "kisiler": [
+      {
+       "id": "NECLA",
+       "ifade": "korku"
+      }
+     ],
+     "konusan": "NECLA",
+     "replik": true,
+     "metin": "Dün akşam buradaydı! Çekmeceden kendi kendine kaybolmaz!",
+     "metin_en": "It was right here last night! It can't just vanish from a drawer!",
+     "duygu": "korku"
+    },
+    {
+     "yer": "hastane",
+     "kamera": "yakin",
+     "kisiler": [
+      {
+       "id": "SELIN",
+       "ifade": "sinsi"
+      }
+     ],
+     "metin": "Hemşire Selin o gece nöbetteydi. Haberi telefondan duydu... ve sessizce gülümsedi.",
+     "metin_en": "Selin, a nurse, was on night shift. She read the news on her phone... and quietly smiled.",
+     "duygu": "sinsi"
+    },
+    {
+     "yer": "kafe",
+     "kamera": "genis",
+     "kisiler": [
+      {
+       "id": "DENIZ",
+       "ifade": "dusunceli",
+       "x": 0.3
+      },
+      {
+       "id": "MURAT",
+       "ifade": "saskin",
+       "x": 0.72
+      }
+     ],
+     "konusan": "DENIZ",
+     "replik": true,
+     "metin": "Dün akşam apartmana paket bıraktım. Necla Teyze'nin kapısı açıktı, içeride kimse yoktu.",
+     "metin_en": "I dropped off a package last night. Necla's door was open, and nobody was inside.",
+     "duygu": "fisilti"
+    },
+    {
+     "yer": "sokak",
+     "kamera": "yakin",
+     "kisiler": [
+      {
+       "id": "BEKIR",
+       "ifade": "kizgin"
+      }
+     ],
+     "konusan": "BEKIR",
+     "replik": true,
+     "damga": {
+      "metin": "KİM ALDI?",
+      "renk": [
+       30,
+       30,
+       200
+      ]
+     },
+     "metin": "Bu ayın parasını ben verdim! O bilet herkesten önce benim hakkım!",
+     "metin_en": "I paid for it this month! That ticket is mine before anyone's!",
+     "duygu": "ofke"
+    },
+    {
+     "yer": "ev",
+     "kamera": "genis",
+     "kisiler": [
+      {
+       "id": "NECLA",
+       "ifade": "saskin",
+       "x": 0.2
+      },
+      {
+       "id": "BEKIR",
+       "ifade": "saskin",
+       "x": 0.5
+      },
+      {
+       "id": "DENIZ",
+       "ifade": "saskin",
+       "x": 0.8
+      }
+     ],
+     "nesne": "sozlesme",
+     "konusan": "NECLA",
+     "metin": "Tam o sırada, çöp kutusunun dibinde buruşmuş bir kağıt göründü.",
+     "metin_en": "Just then, a crumpled paper showed up at the bottom of the trash bin.",
+     "duygu": "heyecan"
+    },
+    {
+     "yer": "ev",
+     "kamera": "yakin",
+     "kisiler": [
+      {
+       "id": "MURAT",
+       "ifade": "korku"
+      }
+     ],
+     "damga": {
+      "metin": "TEK İSİM",
+      "renk": [
+       40,
+       40,
+       220
+      ]
+     },
+     "metin": "Bilet buydu. Ama arkasında beş kişinin değil... tek bir kişinin adı yazıyordu.",
+     "metin_en": "It was the ticket. But on the back, there weren't five names... only one.",
+     "duygu": "korku"
+    }
+   ],
+   "soru": "Murat ne yapmalı?",
+   "a": "Bileti herkese göster",
+   "b": "Önce o kişiyle gizlice konuş",
+   "kapanis": "Yorumlara A ya da B yaz, en çok seçilen yol devam etsin!",
+   "soru_en": "What should Murat do?",
+   "a_en": "Show the ticket to everyone",
+   "b_en": "Secretly talk to that person first",
+   "kapanis_en": "Comment A or B. The most picked path continues!"
+  }
+ }
+}

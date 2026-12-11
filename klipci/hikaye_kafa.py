@@ -417,8 +417,9 @@ def _cekim_plani(sahneler, parcalar, kart_bas):
             dongu = [("genis", 0), ("yakin", kon), ("genis", 0), ("yakin", (kon + 1) % n)]
             if sh.get("kamera") == "yakin":
                 dongu = dongu[1:] + dongu[:1]
-        yeni_yer = i == 0 or sh.get("yer") != sahneler[i - 1].get("yer")
-        if yeni_yer and len(sinir) >= 2:          # mekân değişti: önce uzaktan, ortam görünsün
+        # mekân değişti: önce uzaktan, ortam görünsün (ilk sahne hariç: açılış yakın ve çarpıcı olmalı)
+        yeni_yer = i > 0 and sh.get("yer") != sahneler[i - 1].get("yer")
+        if yeni_yer and len(sinir) >= 2:
             dongu = [("uzak", 0)] + dongu
         for j, x in enumerate(sinir):
             out.append((bas + x, i, *dongu[j % len(dongu)]))
