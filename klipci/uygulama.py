@@ -295,6 +295,47 @@ class Uygulama:
             return paylas.th_yorumlar(ist, kimlik)
         return []
 
+    def _yorum_kontrol(self) -> str:
+        """/yorumkontrol: her hesabın her platformda SON paylaşılan videosunun yorumları okunabiliyor mu."""
+        ikon = {"instagram": "📸 Instagram", "facebook": "📘 Facebook", "threads": "🧵 Threads", "youtube": "▶️ YouTube"}
+        kayit = self.performans._oku()
+        satir = ["🔎 YORUM OKUMA KONTROLÜ (her hesabın son videosu)"]
+        engel = time.time() < float(self._durum_oku().get("meta_engel", 0))
+        for h in self._hesaplar(hepsi=True):
+            son: dict[str, tuple[float, str]] = {}
+            for hid, r in kayit.items():
+                if r.get("hesap") != h["ad"]:
+                    continue
+                for plat, k in (r.get("kimlik") or {}).items():
+                    if plat in ikon and k and float(r.get("t", 0)) > son.get(plat, (0.0, ""))[0]:
+                        son[plat] = (float(r.get("t", 0)), str(k))
+            parca = []
+            for plat in ikon:
+                if plat not in son:
+                    parca.append(f"{ikon[plat]}: — henüz video yok")
+                    continue
+                if engel and plat != "youtube":
+                    parca.append(f"{ikon[plat]}: ⏸ Meta engeli bitince okunur")
+                    continue
+                try:
+                    y_ = self._yorum_cek(plat, son[plat][1], h["ad"])
+                    parca.append(f"{ikon[plat]}: ✅ okunuyor ({len(y_)} yorum)")
+                except Exception as e:  # noqa: BLE001
+                    m = str(e).lower()
+                    if plat == "youtube" and ("insufficient" in m or "scope" in m or "permission" in m):
+                        parca.append(f"{ikon[plat]}: ❌ izin yok → /bagla youtube {h['ad']}")
+                    elif "disabled" in m:
+                        parca.append(f"{ikon[plat]}: 💬 videoda yorumlar kapalı")
+                    elif "access blocked" in m or "restricted" in m:
+                        parca.append(f"{ikon[plat]}: ⏸ Meta engeli")
+                    elif "token" in m or "session" in m or "oauth" in m or "expired" in m:
+                        parca.append(f"{ikon[plat]}: ❌ bağlantı düşmüş → /bagla {plat}")
+                    else:
+                        parca.append(f"{ikon[plat]}: ❌ {str(e)[:80]}")
+            satir.append(f"\n[{h['ad']}]\n" + "\n".join(parca))
+        satir.append("\n✅ olanlarda bot yorumları okuyup kapışma/oylama seçiyor. ❌ olanın yanındaki komutu yaz.")
+        return "\n".join(satir)
+
     def _tum_yorumlar(self, hid: str, hesap: str) -> list[dict]:
         """Bir videonun paylaşıldığı BÜTÜN platformlardaki yorumları (okunamayan platform atlanır)."""
         out: list[dict] = []
@@ -2580,6 +2621,7 @@ class Uygulama:
         "/arena [ARENA1..ARENA5] [karakter karakter] — arena dövüş videosu yap\n"
         "/hikaye [HIKAYE_TR|HIKAYE_EN] [dizi] [bölüm] — hikaye bölümü yap\n"
         "/hikaye yeni [HIKAYE_EN] — sıfırdan rastgele yeni hikaye yaz + videosunu yap\n"
+        "/yorumkontrol — her hesapta Instagram/Facebook/Threads/YouTube yorumları okunabiliyor mu\n"
         "/oylar — hikaye yorumları okunuyor mu, A/B oyları kaç\n"
         "/blender — 3D çizim (Blender) kurulu mu · /blender kalite yuksek · /blender guncelle\n"
         "/bilgi [HIKAYE_TR|HIKAYE_EN] [konu] — 'Neden...?' bilgi videosu yap\n"
@@ -2885,6 +2927,8 @@ class Uygulama:
             self._arka.add(g)
             g.add_done_callback(self._arka.discard)
             return "🎙 Deneme sesi hazırlanıyor (yarım dakika)... Hiçbir hesapta paylaşılmaz, sadece buraya gelir."
+        if komut in ("/yorumkontrol", "/yorum_kontrol"):
+            return await asyncio.to_thread(self._yorum_kontrol)
         if komut in ("/oylar", "/oy"):
             return await asyncio.to_thread(self._oy_raporu)
         if komut in ("/blender", "/3d"):
