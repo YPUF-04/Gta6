@@ -880,13 +880,18 @@ class Uygulama:
         yorumlar: list[dict] = []     # kalpler (yorum beğenisi) de oy sayılır
         for plat, kimlik in ((self.performans._oku().get(klip) or {}).get("kimlik") or {}).items():
             try:
-                yorumlar += list(self._yorum_cek(plat, str(kimlik), hesap))
+                yorumlar += [dict(y, plat=plat) for y in self._yorum_cek(plat, str(kimlik), hesap)]
             except Exception as e:  # noqa: BLE001
                 if "VIDEO_SILINMIS" in str(e):
                     return "SIL", "önceki PART'ın videosu silinmiş"
                 log.debug("hikaye yorumları okunamadı (%s): %r", plat, e)
         a, b = hikaye.oy_say(yorumlar)
         harf = "A" if a > b else "B" if b > a else random.choice("AB")
+        self._oy_yorum = None
+        if a != b:     # kazanan şıkkı seçen, en çok kalp alan yorum: sıradaki PART'ın başında gösterilir
+            from . import yorum_karti as yk
+            self._oy_yorum = yk.en_iyi_yorum(yorumlar, lambda m_: hikaye.oy_say([m_]) == ((1, 0) if harf == "A"
+                                                                                       else (0, 1)))
         return harf, f"oylar A {a} · B {b}" + (" (eşit, kura)" if a == b else "")
 
     def _hikaye_dizi_birak(self, hesap: str, hid: str, neden: str) -> None:
@@ -988,6 +993,26 @@ class Uygulama:
                 for k, _ in adaylar:
                     if k != sec[0]:
                         shutil.rmtree(k, ignore_errors=True)
+                y_ = getattr(self, "_oy_yorum", None)
+                mp4_ = next(iter(sec[0].glob("*.mp4")), None)
+                if y_ and mp4_:     # "SİZ SEÇTİNİZ: B" + seçen yorum, videonun altında ilk saniyelerde
+                    from . import yorum_karti as yk
+                    dil_ = next((x.get("dil", "tr") for x in self._hesaplar(hepsi=True) if x["ad"] == hesap), "tr")
+                    yk.videoya_ekle(mp4_, yk.kart_ciz(y_.get("kim", "?"), y_.get("metin", ""),
+                                                      int(y_.get("begeni") or 0), dil_, y_.get("plat", "youtube"),
+                                                      "secim", harf), bas=0.6, bit=5.5)
+                    kim_ = "@" + str(y_.get("kim", "")).lstrip("@").replace(" ", "")
+                    try:
+                        pm_ = json.loads((sec[0] / "aciklama.json").read_text(encoding="utf-8"))
+                        ek_ = (f"\n🗳 Siz seçtiniz: {harf}! Teşekkürler {kim_} 🙌" if dil_ == "tr"
+                               else f"\n🗳 You chose {harf}! Thanks {kim_} 🙌")
+                        for k_ in ("instagram", "youtube_aciklama"):
+                            pm_[k_] = str(pm_.get(k_, "")).replace("\n", ek_ + "\n", 1)
+                        pm_["tiktok"] = pm_["instagram"].replace("\n", " ")
+                        (sec[0] / "aciklama.json").write_text(json.dumps(pm_, ensure_ascii=False, indent=1),
+                                                              encoding="utf-8")
+                    except (OSError, ValueError):
+                        pass
             a.update(yol=yol + [sec[1]["bolum"]], klip=sec[0].name, tarih=bugun)
             d = self._durum_oku()
             d.setdefault("hikaye_havuz", {}).setdefault(hesap, {"aktif": {}, "biten": []}).setdefault("aktif", {})[hid] = a
@@ -2596,69 +2621,119 @@ class Uygulama:
         await asyncio.to_thread(self.ogrenci.karar, kid, "sil")
         shutil.rmtree(self.klasor / "bekleyen" / kid, ignore_errors=True)
 
-    YARDIM = (
-        "📋 TÜM KOMUTLAR  (bu listeyi her zaman /info ile açabilirsin)\n\n"
-        "📊 DURUM\n"
-        "/durum — neler izleniyor, kaç klip çıktı\n"
-        "/sira — şu an hazırlanan klipler ve hangi aşamada oldukları\n"
-        "/kayit — her yayının kaydı çalışıyor mu (sorun ararken)\n"
-        "/plan — bugünün paylaşım saatleri\n"
-        "/stok — hesaplarda kaç video hazır\n"
-        "/izlenme — her hesap dün kaç izlenme aldı (Instagram, Facebook, Threads, YouTube)\n"
-        "/yorumlar — videolara gelen yorumlar: kim ne yazdı, kaç beğeni (yenileri 3 saatte bir kendisi de gelir)\n"
-        "/istatistik — neyi sevdiğini ne kadar öğrendim\n\n"
-        "🎮 YAYINCILAR\n"
-        "/yayinlar — şu an açık yayınlar, dokunarak seç ⭐ / ⛔\n"
-        "/twitch kaicenat — Twitch yayıncısı ekle (birden çok: /twitch kaicenat xqc)\n"
-        "/kick adinross — Kick yayıncısı ekle\n"
-        "/youtube @IShowSpeed — YouTube kanalı ekle\n"
-        "   (ya da direkt yayının linkini at)\n"
-        "/cikar twitch xqc — listeden çıkar\n"
-        "/yasakla xqc — bu yayıncıyı asla klipleme\n"
-        "/yasak_kaldir xqc — yasağı kaldır\n"
-        "/liste — eklediklerin ve yasaklılar\n"
-        "/platform — Twitch / Kick / YouTube aç-kapat\n"
-        "/sinir 25 — aynı anda kaç yayın izlensin\n"
-        "/kalite 7 — video olması için gereken en düşük puan (0-10)\n"
-        "/havuz 12 — her hesapta kaç yedek video tutulsun (daha kötüleri silinir)\n"
-        "/hikayesayi 6 — aynı anda kaç hikaye dizisi ilerlesin (6 ya da 12)\n"
-        "/paylasim — Instagram / YouTube otomatik paylaşım bağlı mı?\n"
-        "/dene — paylaşım denemesi: hepsi gerçekten çalışıyor mu? (hiçbir şey yayınlanmaz)\n"
-        "/anlik 8.5 — bu puan ve üstü klipler saat beklemeden hemen paylaşılsın\n"
-        "/saatler — her gün hangi saatte hangi platforma paylaşılıyor\n"
-        "/sade — kliplerde sadece video + puan görünsün · /detay — her şey görünsün\n"
-        "/bagla — Instagram / YouTube hesabını Telegram'dan bağla (adım adım)\n"
-        "/ikinci_bot — paylaşım kanalı (ikinci Telegram botu) kur\n"
-        "/aralik 3 — kaç saatte bir paylaşılsın\n"
-        "/tamotomatik — onayımı beklemeden en iyi klibi kendin paylaş (aç/kapat)\n"
-        "/merge · /sekme · /sarkac — şimdi simülasyon videosu yap (her gün kendiliğinden de yapılır)\n"
-        "/bugun — bugün paylaşılanlar\n"
-        "/bildirim — bilgi mesajları (varsayılan kapalı: sadece videolar gelir) · /bildirim ac\n\n"
-        "🎬 VİDEOLAR\n"
-        "/gunluk 10 — her hesap için günde kaç paylaşım\n"
-        "/meme — şimdi meme videosu yap (her gün 10:00'da kendisi de yapar)\n"
-        "/isim @kullaniciadin — videoların altındaki isim\n"
-        "/ad Adın — tweet tarzı videolarda görünen ad\n"
-        "/ustyazi BAŞLIK — tweet tarzı videoların büyük başlığı\n"
-        "📷 Profil fotoğrafı: bota fotoğraf at, açıklamasına /profil yaz\n"
-        "/hesap — TR / EN hesaplarını aç-kapat\n\n"
-        "⚙️ PROGRAM\n"
-        "/guncelle — yeni sürüm varsa indirip kur\n"
-        "/profiller — her hesabın profil resmi, banner ve açıklama yazıları (tek hesap: /profiller ARENA1)\n"
-        "/duraklat — kliplemeyi durdur\n"
-        "/devam — tekrar başlat\n"
-        "/arena [ARENA1..ARENA5] [karakter karakter] — arena dövüş videosu yap\n"
-        "/hikaye [HIKAYE_TR|HIKAYE_EN] [dizi] [bölüm] — hikaye bölümü yap\n"
-        "/hikaye yeni [HIKAYE_EN] — sıfırdan rastgele yeni hikaye yaz + videosunu yap\n"
-        "/yorumkontrol — her hesapta Instagram/Facebook/Threads/YouTube yorumları okunabiliyor mu\n"
-        "/oylar — hikaye yorumları okunuyor mu, A/B oyları kaç\n"
-        "/blender — 3D çizim (Blender) kurulu mu · /blender kalite yuksek · /blender guncelle\n"
-        "/bilgi [HIKAYE_TR|HIKAYE_EN] [konu] — 'Neden...?' bilgi videosu yap\n"
-        "/bul <yayıncı|hesap|tarih> — Telegram'a gelmiş eski videoyu bulup en alta getir\n"
-        "/temizle — bilgisayardaki eski videoları sil (son gün kalır)\n"
-        "/sesdene — hikaye sesini dene (Gemini ve normal ses, paylaşmadan)\n"
-        "/resim <karakter> <link> — arena karakterine resim ekle\n"
-        "/info — bu liste")
+    YARDIM_BOLUM = {
+        "ana": (
+            "📋 KOMUTLAR — en çok kullanacakların\n"
+            "━━━━━━━━━━━━━━━━━━━━\n\n"
+            "⭐ HER GÜN BAKILACAKLAR\n"
+            "/durum — neler izleniyor, kaç klip çıktı\n"
+            "/stok — hesaplarda kaç video hazır\n"
+            "/plan — bugünün paylaşım saatleri\n"
+            "/bugun — bugün paylaşılanlar\n"
+            "/izlenme — dün kaç izlenme geldi\n"
+            "/yorumlar — videolara gelen yorumlar\n\n"
+            "🔧 BİR ŞEY TERS GİDERSE\n"
+            "/dene — paylaşım çalışıyor mu? (hiçbir şey yayınlamadan dener)\n"
+            "/yorumkontrol — her hesapta yorumlar okunuyor mu\n"
+            "/meta_tekrar — Meta engeli bitti: Instagram/Facebook'a tekrar dene\n"
+            "/blender — 3D çizim programı kurulu mu\n"
+            "/guncelle — yeni sürümü indir ve kur\n\n"
+            "📂 DİĞER KOMUTLAR (dokun, açılsın)\n"
+            "/info_hesap — hesap bağlama, anahtarlar\n"
+            "/info_video — arena, hikaye, meme… video yaptırma\n"
+            "/info_yayinci — yayıncı ekle / çıkar / yasakla\n"
+            "/info_ayar — paylaşım sayısı, saatler, kalite ayarları\n"
+            "/info_program — durdur, temizle, bul, sorun arama\n"
+            "/info_hepsi — hepsi tek listede"),
+        "hesap": (
+            "🔑 HESAPLAR VE ANAHTARLAR\n"
+            "━━━━━━━━━━━━━━━━━━━━\n\n"
+            "🔗 Bağlama\n"
+            "/bagla — Instagram / Facebook / Threads / YouTube bağlama adımları\n"
+            "/bagla youtube TR — o hesabın YouTube kanalını bağla (link + kod verir)\n"
+            "/paylasim — hangi hesap nereye bağlı\n"
+            "/dene — bağlantılar gerçekten çalışıyor mu (yayınlamadan)\n"
+            "/meta_tekrar — Meta engeli kalktıysa beklemeyi bitir\n\n"
+            "🗝 Ücretsiz anahtarlar\n"
+            "/sesanahtar — Gemini ses anahtarları: kaç tane, hangisi çalışıyor\n"
+            "/sesanahtar AIza… — yeni ses anahtarı ekle (en fazla 10)\n"
+            "/ytanahtar AIza… — YouTube yorumlarını okumak için Google API anahtarı\n\n"
+            "💬 Yorumlar ve oylar\n"
+            "/yorumkontrol — her hesapta her platformun yorumları okunuyor mu\n"
+            "/oylar — hikaye dizilerinde A/B oyları kaç\n"
+            "/yorumlar — son yorumlar: kim ne yazdı, kaç kalp\n\n"
+            "👤 Profil\n"
+            "/profiller — her hesabın profil resmi ve açıklama yazıları (/profiller ARENA1)\n"
+            "/hesap — TR / EN hesaplarını aç-kapat\n"
+            "/isim @kullaniciadi · /ad Adın · /ustyazi BAŞLIK — videolardaki yazılar\n"
+            "📷 Profil fotoğrafı: bota fotoğraf at, açıklamasına /profil yaz"),
+        "video": (
+            "🎬 VİDEO YAPTIRMA\n"
+            "━━━━━━━━━━━━━━━━━━━━\n"
+            "(hepsi her gün kendiliğinden de yapılır; bunlar 'şimdi yap' içindir)\n\n"
+            "⚔️ Arena (top dövüşleri)\n"
+            "/arena ARENA1 — yeni dövüş videosu\n"
+            "/arena ARENA2 goku naruto — istediğin iki karakter\n"
+            "💡 Yorumda istenen maç yapılınca, isteyenin yorumu videonun altında görünür\n\n"
+            "📖 Hikaye (Sen Karar Ver)\n"
+            "/hikaye yeni — rastgele yeni hikaye yaz ve videosunu yap\n"
+            "/hikaye yeni HIKAYE_EN — İngilizce hesap için\n"
+            "/hikaye HIKAYE_TR dizi 2 — belirli bölümü yap\n"
+            "/hikayesayi 6 — aynı anda kaç dizi ilerlesin\n"
+            "/bilgi HIKAYE_TR konu — 'Neden…?' bilgi videosu\n"
+            "/sesdene — hikaye sesini dene\n"
+            "/blender kalite yuksek — 3D çizim kalitesi (dusuk/orta/yuksek/ultra)\n\n"
+            "🎲 Diğer\n"
+            "/meme · /duello · /haftalik — meme, '1 mi 2 mi?', haftanın en iyileri\n"
+            "/merge · /sekme · /sarkac — simülasyon videoları\n"
+            "/uretim — bu video türlerini aç-kapat\n"
+            "/tiktok — TikTok'a elle atmak için günün en iyileri"),
+        "yayinci": (
+            "🎮 YAYINCILAR\n"
+            "━━━━━━━━━━━━━━━━━━━━\n\n"
+            "/yayinlar — şu an açık yayınlar (dokun: ⭐ sevdim / ⛔ istemiyorum)\n"
+            "/twitch kaicenat — Twitch yayıncısı ekle (birden çok: /twitch a b)\n"
+            "/kick adinross — Kick yayıncısı ekle\n"
+            "/youtube @IShowSpeed — YouTube kanalı ekle\n"
+            "   ya da direkt yayının linkini at\n"
+            "/cikar twitch xqc — listeden çıkar\n"
+            "/yasakla xqc · /yasak_kaldir xqc — asla klipleme / yasağı kaldır\n"
+            "/liste — eklediklerin ve yasaklılar\n"
+            "/platform — Twitch / Kick / YouTube aç-kapat\n"
+            "/izleyici — izleyici kliplerini şimdi çek\n"
+            "/trend — YouTube'da şu an tutan GTA 6 Shorts'ları"),
+        "ayar": (
+            "⚙️ AYARLAR\n"
+            "━━━━━━━━━━━━━━━━━━━━\n\n"
+            "📤 Paylaşım\n"
+            "/gunluk 10 — her hesapta günde kaç paylaşım\n"
+            "/saatler — hangi saatte hangi platforma\n"
+            "/aralik 3 — kaç saatte bir\n"
+            "/anlik 8.5 — bu puan ve üstü saat beklemeden hemen gitsin\n"
+            "/tamotomatik — onayımı beklemeden paylaş (aç/kapat)\n"
+            "/ikinci_bot — paylaşım kanalı (2. Telegram botu)\n\n"
+            "🎯 Klip seçimi\n"
+            "/kalite 7 — video olması için en düşük puan (0-10)\n"
+            "/havuz 12 — her hesapta kaç yedek video tutulsun\n"
+            "/sinir 25 — aynı anda kaç yayın izlensin\n"
+            "/istatistik — neyi sevdiğini ne kadar öğrendim\n\n"
+            "💬 Mesajlar\n"
+            "/sade — kliplerde sadece video + puan · /detay — her şey\n"
+            "/bildirim — bilgi mesajları aç/kapat"),
+        "program": (
+            "🛠 PROGRAM\n"
+            "━━━━━━━━━━━━━━━━━━━━\n\n"
+            "/guncelle — yeni sürümü indir ve kur\n"
+            "/duraklat · /devam — kliplemeyi durdur / başlat\n"
+            "/sira — şu an hazırlanan klipler\n"
+            "/kayit — her yayının kaydı çalışıyor mu\n"
+            "/bul kaicenat — Telegram'a gelmiş eski videoyu bul\n"
+            "/temizle — bilgisayardaki eski videoları sil\n"
+            "/resim karakter link — arena karakterine resim ekle\n"
+            "/blender guncelle — en yeni Blender'ı indir\n"
+            "/info — ana liste"),
+    }
+    YARDIM = YARDIM_BOLUM["ana"]
 
     async def _komut(self, metin: str) -> str:
         parca = metin.strip().split(maxsplit=1)
@@ -2666,8 +2741,13 @@ class Uygulama:
         arg = parca[1] if len(parca) > 1 else ""
         if not komut:   # komutsuz mesaj: içinde yayın linki varsa ekle
             return await self._ekle(metin) if kesif.kanal_coz(metin) and "." in metin else ""
-        if komut in ("/info", "/komutlar", "/yardim", "/yardım", "/help"):
-            return self.YARDIM
+        if komut.startswith("/info_") or komut in ("/info", "/komutlar", "/yardim", "/yardım", "/help"):
+            b_ = (komut.split("_", 1)[1] if komut.startswith("/info_") else arg.strip().lower()) or "ana"
+            b_ = {"hesaplar": "hesap", "anahtar": "hesap", "videolar": "video", "yayincilar": "yayinci",
+                  "ayarlar": "ayar"}.get(b_, b_)
+            if b_ == "hepsi":
+                return "\n\n".join(self.YARDIM_BOLUM[k] for k in ("hesap", "video", "ayar"))[:3990]
+            return self.YARDIM_BOLUM.get(b_, self.YARDIM)
         if komut in ("/kayit", "/kayıt"):
             if not self.izleyiciler:
                 return "Şu an izlenen yayın yok."
@@ -3952,8 +4032,10 @@ class Uygulama:
             # bu hesabın son videolarının BÜTÜN platformlardaki yorumları (Instagram, Facebook, Threads, YouTube);
             # bir yorumun kalpleri o isteği o kadar kişi daha istemiş sayar
             yorumlar: list[str] = []
+            yorum_d: list[dict] = []          # kimin istediği (videoda yorum kartı + açıklamada etiket)
             for hid in son[-8:]:
                 for y in await asyncio.to_thread(self._tum_yorumlar, hid, h["ad"]):
+                    yorum_d.append(y)
                     yorumlar += [str(y.get("metin", ""))] * (1 + min(20, max(0, int(y.get("begeni") or 0))))
             istekler = ar.istek_bul(yorumlar, seri) if yorumlar else []
             rnd = random.Random()
@@ -3986,14 +4068,28 @@ class Uygulama:
                     log.warning("arena videosu yapılamadı (%s): %r", h["ad"], e)
                     shutil.rmtree(klasor, ignore_errors=True)
                     continue
+                isteyen = None
+                if istekli and not cift and yorum_d:
+                    # bu maçı isteyen yorum (en çok kalp alan): videonun altına kart, açıklamada etiket
+                    from . import yorum_karti as yk
+                    isteyen = yk.en_iyi_yorum(yorum_d, lambda m_, c_=cift_k: any(
+                        tuple(sorted(x[:2])) == c_ for x in ar.istek_bul([m_], seri)))
+                    if isteyen:
+                        kart = yk.kart_ciz(isteyen.get("kim", "?"), isteyen.get("metin", ""),
+                                           int(isteyen.get("begeni") or 0), h.get("dil", "en"),
+                                           isteyen.get("plat", "youtube"))
+                        await asyncio.to_thread(yk.videoya_ekle, mp4, kart)
+                kim_ = ("@" + str(isteyen.get("kim", "")).lstrip("@").replace(" ", "")) if isteyen else ""
                 if h.get("dil") == "tr":
                     a_b, b_b = ac.baslik_tr(a_ad), ac.baslik_tr(b_ad)
-                    istek_notu = "\n🔥 Yorumlarda siz istediniz!" if istekli else ""
+                    istek_notu = ("\n🔥 Yorumlarda siz istediniz!" + (f" İsteyen: {kim_} 🙌" if kim_ else "")
+                                  if istekli else "")
                     ac_ = (f"{a_b} vs {b_b} ⚔️ Sence kim kazanır?{istek_notu}\n"
                            f"Sırada kim dövüşsün? Yoruma yaz 👇\n\n#{bolum} {self.ARENA_ETIKET_TR.get(seri, '')} #shorts")
                     yt_b = f"{a_b} vs {b_b} | Kim Kazanır? ⚔️ #{bolum} #shorts"
                 else:
-                    istek_notu = "\n🔥 You asked for it in the comments!" if istekli else ""
+                    istek_notu = ("\n🔥 You asked for it in the comments!" + (f" Requested by {kim_} 🙌" if kim_ else "")
+                                  if istekli else "")
                     ac_ = (f"{a_ad.title()} vs {b_ad.title()} ⚔️ Who wins?{istek_notu}\n"
                            f"Comment who should fight next 👇\n\n#{bolum} {self.ARENA_ETIKET.get(seri, '')} #shorts")
                     yt_b = f"{a_ad.title()} vs {b_ad.title()} | Who Wins? ⚔️ #{bolum} #shorts"

@@ -29,7 +29,7 @@ def test_ekle_cikar_yasakla(tmp_path, monkeypatch):
     assert "kaldırıldı" in run("/yasak_kaldir adinross")
     liste = run("/liste")
     assert "kaicenat" in liste and "kotu" in liste
-    assert "/twitch" in run("/yardim")
+    assert "/info_yayinci" in run("/yardim") and "/twitch" in run("/info_yayinci")
     assert run("selam") == ""
     # kalıcı: yeni uygulama aynı listeyi görür
     assert _app(tmp_path, monkeypatch)._liste("twitch") == ["kaicenat"]
@@ -193,9 +193,13 @@ def test_klip_suresi(tmp_path, monkeypatch):
 def test_info(tmp_path, monkeypatch):
     u = _app(tmp_path, monkeypatch)
     m = asyncio.run(u._komut("/info"))
-    for k in ("/durum", "/twitch", "/kick", "/youtube", "/guncelle", "/isim", "/gunluk", "/info"):
+    for k in ("/durum", "/dene", "/guncelle", "/info_hesap", "/info_video", "/info_yayinci", "/info_ayar"):
         assert k in m
-    assert len(m) < 4000   # Telegram mesaj sınırı
+    hepsi = m + "".join(asyncio.run(u._komut(f"/info_{b}")) for b in ("hesap", "video", "yayinci", "ayar", "program"))
+    for k in ("/twitch", "/kick", "/youtube", "/isim", "/gunluk", "/sesanahtar", "/ytanahtar", "/oylar", "/arena"):
+        assert k in hepsi
+    for b in ("", "_hesap", "_video", "_yayinci", "_ayar", "_program", "_hepsi"):
+        assert len(asyncio.run(u._komut(f"/info{b}"))) < 4000   # Telegram mesaj sınırı
 
 
 def test_ayni_klip_iki_kez_gitmez(tmp_path, monkeypatch):
