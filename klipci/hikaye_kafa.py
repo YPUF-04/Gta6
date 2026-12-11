@@ -626,6 +626,14 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         except Exception as e:  # noqa: BLE001
             import logging
             logging.getLogger(__name__).warning("3D çizim kullanılamadı, 2D'ye dönülüyor: %r", e)
+        try:
+            from . import durum, hikaye3d as _h3
+            if kareler3d is None and _h3.AYAR.get("etkin", True):
+                durum.yaz("⚠️ Bu hikaye videosu 3D değil, eski 2D çizimle yapılıyor: "
+                          + ("Blender bulunamadı/indirilemedi" if not _h3.blender_bul() else "3D çizim hata verdi")
+                          + " (Telegram'da /blender yaz)", 1800)
+        except Exception:  # noqa: BLE001
+            pass
         ff = subprocess.Popen(
             [arac("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error",
              "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",

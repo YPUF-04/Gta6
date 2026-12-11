@@ -97,9 +97,35 @@ def hazir_mi(bildir=None) -> list[str] | None:
     if not AYAR.get("etkin", True):
         return None
     k = blender_bul()
-    if k is None and blender_indir(bildir):
-        k = blender_bul()
+    if k is None:
+        try:
+            from . import durum
+            durum.yaz("🎬 Blender yok: 3D hikaye için indiriliyor (ücretsiz, ~350 MB, bir kez)...")
+        except Exception:  # noqa: BLE001
+            pass
+        if blender_indir(bildir):
+            k = blender_bul()
+        try:
+            from . import durum
+            durum.yaz("✅ Blender kuruldu, hikayeler 3D çizilecek" if k else
+                      "⚠️ Blender indirilemedi, hikayeler 2D çiziliyor (Telegram'da /blender yaz)")
+        except Exception:  # noqa: BLE001
+            pass
     return k
+
+
+def durum_metni() -> str:
+    """Telegram /blender: Blender kurulu mu, nerede, 3D açık mı."""
+    if not AYAR.get("etkin", True):
+        return "🎬 3D hikaye KAPALI (config: hikaye3d: false). Hikayeler 2D çiziliyor."
+    k = blender_bul()
+    if k:
+        yol = k[0]
+        return (f"✅ Blender kurulu, hikayeler 3D çiziliyor.\nYer: {yol}\n"
+                f"Çizim ayarı: {AYAR.get('genislik')} piksel, her {AYAR.get('adim')} karede bir, kalite {AYAR.get('ornek')}")
+    return ("❌ Blender bulunamadı: hikayeler eski 2D çizimle yapılıyor.\n"
+            "Bot bir sonraki hikaye videosunda kendisi indirmeyi dener (~350 MB). Olmazsa: blender.org/download "
+            "adresinden Blender 4.2 LTS'yi kur, bot Program Files içinde kendisi bulur.")
 
 
 JEST_SOZ = {

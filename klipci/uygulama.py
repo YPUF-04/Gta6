@@ -2494,6 +2494,7 @@ class Uygulama:
         "/arena [ARENA1..ARENA5] [karakter karakter] — arena dövüş videosu yap\n"
         "/hikaye [HIKAYE_TR|HIKAYE_EN] [dizi] [bölüm] — hikaye bölümü yap\n"
         "/hikaye yeni [HIKAYE_EN] — sıfırdan rastgele yeni hikaye yaz + videosunu yap\n"
+        "/blender — 3D çizim (Blender) kurulu mu, hikayeler 3D mi 2D mi\n"
         "/bilgi [HIKAYE_TR|HIKAYE_EN] [konu] — 'Neden...?' bilgi videosu yap\n"
         "/bul <yayıncı|hesap|tarih> — Telegram'a gelmiş eski videoyu bulup en alta getir\n"
         "/temizle — bilgisayardaki eski videoları sil (son gün kalır)\n"
@@ -2797,6 +2798,13 @@ class Uygulama:
             self._arka.add(g)
             g.add_done_callback(self._arka.discard)
             return "🎙 Deneme sesi hazırlanıyor (yarım dakika)... Hiçbir hesapta paylaşılmaz, sadece buraya gelir."
+        if komut in ("/blender", "/3d"):
+            from . import hikaye3d
+            if not hikaye3d.blender_bul() and arg.strip().lower() in ("indir", "kur"):
+                hikaye3d._INDIRME_DENENDI = False
+                ok = await asyncio.to_thread(hikaye3d.hazir_mi)
+                return "✅ Blender indirildi ve kuruldu." if ok else "❌ Blender indirilemedi. Ayrıntı: logs\\klipci.log"
+            return hikaye3d.durum_metni() + ("\n\nHemen indirmek için: /blender indir" if not hikaye3d.blender_bul() else "")
         if komut in ("/sesanahtar",):   # ücretsiz Gemini anahtarı: hikaye seslendirmesi duygulu, oyuncu gibi
             from .hikaye import GEMINI_ANAHTAR_DOSYA
             a = arg.strip().strip('"\'<>`')
