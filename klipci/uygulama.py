@@ -323,7 +323,9 @@ class Uygulama:
                     parca.append(f"{ikon[plat]}: ✅ okunuyor ({len(y_)} yorum)")
                 except Exception as e:  # noqa: BLE001
                     m = str(e).lower()
-                    if plat == "youtube" and ("insufficient" in m or "scope" in m or "permission" in m):
+                    if "video_silinmis" in m:
+                        parca.append(f"{ikon[plat]}: 🗑 son video silinmiş (okuma çalışıyor)")
+                    elif plat == "youtube" and ("insufficient" in m or "scope" in m or "permission" in m):
                         parca.append(f"{ikon[plat]}: ❌ okunamadı → /ytanahtar yaz (ücretsiz anahtar, adımları söyler)"
                                      f"  [{str(e)[:160]}]")
                     elif "disabled" in m:
@@ -880,10 +882,22 @@ class Uygulama:
             try:
                 yorumlar += list(self._yorum_cek(plat, str(kimlik), hesap))
             except Exception as e:  # noqa: BLE001
+                if "VIDEO_SILINMIS" in str(e):
+                    return "SIL", "önceki PART'ın videosu silinmiş"
                 log.debug("hikaye yorumları okunamadı (%s): %r", plat, e)
         a, b = hikaye.oy_say(yorumlar)
         harf = "A" if a > b else "B" if b > a else random.choice("AB")
         return harf, f"oylar A {a} · B {b}" + (" (eşit, kura)" if a == b else "")
+
+    def _hikaye_dizi_birak(self, hesap: str, hid: str, neden: str) -> None:
+        """Dizinin son videosu silinmiş vb.: diziyi havuzdan çıkar, yerine yeni dizi başlasın."""
+        d = self._durum_oku()
+        st = (d.get("hikaye_havuz") or {}).get(hesap) or {}
+        if hid in (st.get("aktif") or {}):
+            st["aktif"].pop(hid)
+            st.setdefault("biten", []).append(hid)
+            self._durum_yaz(d)
+            konsol.yaz(f"🗑 {hesap}: '{hid}' {neden}, dizi bırakıldı (yerine yeni dizi gelecek)")
 
     def _oy_raporu(self) -> str:
         """/oylar: hikaye dizilerinin son paylaşılan PART'ına gelen yorumlar okunabiliyor mu, oylar kaç."""
@@ -906,7 +920,7 @@ class Uygulama:
                 except (OSError, ValueError, KeyError):
                     ad_ = hid
                 kimlik = (kayit.get(klip) or {}).get("kimlik") or {}
-                tum, parca = [], []
+                tum, parca, silinen = [], [], []
                 for plat, k in kimlik.items():
                     if plat not in ikon:
                         continue
@@ -918,6 +932,10 @@ class Uygulama:
                     except Exception as e:  # noqa: BLE001
                         m = str(e)
                         ml = m.lower()
+                        if "video_silinmis" in ml:
+                            silinen.append(plat)
+                            parca.append(f"{ikon[plat]} 🗑 video silinmiş")
+                            continue
                         if plat == "youtube" and ("insufficient" in ml or "scope" in ml or "permission" in ml):
                             parca.append(f"{ikon[plat]} ❌ okunamadı → /ytanahtar yaz  [{m[:160]}]")
                         elif plat == "youtube" and "disabled" in ml:
@@ -929,6 +947,10 @@ class Uygulama:
                             parca.append(f"{ikon[plat]} ⏸ Meta engeli")
                         else:
                             parca.append(f"{ikon[plat]} ❌ okunamadı: {m[:90]}")
+                if silinen and set(silinen) >= {p_ for p_ in kimlik if p_ in ikon and kimlik[p_]}:
+                    self._hikaye_dizi_birak(h["ad"], hid, "videosu silinmiş")
+                    satir.append(f"• {ad_}: 🗑 videosu silinmiş → dizi bırakıldı, yerine yeni dizi başlayacak")
+                    continue
                 a_, b_ = hikaye.oy_say(tum)
                 satir.append(f"• {ad_} PART {bolum_no(yol[-1])}: A {a_} · B {b_}\n   "
                              + (" · ".join(parca) or "paylaşım kaydı yok (henüz bir platforma gitmemiş)"))
@@ -957,6 +979,11 @@ class Uygulama:
             sec, oy_not = adaylar[0], ""
             if len(adaylar) > 1:
                 harf, oy_not = self._hikaye_oy(hesap, a.get("klip", ""))
+                if harf == "SIL":       # kullanıcı önceki bölümü silmiş: bu diziyi bırak, sıradakine geç
+                    for k, _ in adaylar:
+                        shutil.rmtree(k, ignore_errors=True)
+                    self._hikaye_dizi_birak(hesap, hid, oy_not)
+                    continue
                 sec = next((x for x in adaylar if str(x[1].get("bolum", "")).endswith(harf)), adaylar[0])
                 for k, _ in adaylar:
                     if k != sec[0]:

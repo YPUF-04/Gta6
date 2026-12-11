@@ -740,8 +740,9 @@ class YouTube:
                 return j
             except PaylasimHatasi as e:
                 son = e
-                if "disabled" in str(e).lower() and "comment" in str(e).lower():
-                    raise
+                m = str(e).lower()
+                if ("disabled" in m and "comment" in m) or "could not be found" in m or m.startswith("404"):
+                    raise PaylasimHatasi(f"VIDEO_SILINMIS: {e}" if "disabled" not in m else str(e)) from e
         raise PaylasimHatasi(f"{ilk} (API anahtarıyla da okunamadı: {str(son)[:120]})")
 
     def yorumlar(self, video_id: str, adet: int = 50) -> list[str]:
