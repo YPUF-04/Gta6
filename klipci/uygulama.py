@@ -324,7 +324,8 @@ class Uygulama:
                 except Exception as e:  # noqa: BLE001
                     m = str(e).lower()
                     if plat == "youtube" and ("insufficient" in m or "scope" in m or "permission" in m):
-                        parca.append(f"{ikon[plat]}: ❌ izin yok → /bagla youtube {h['ad']}  [{str(e)[:120]}]")
+                        parca.append(f"{ikon[plat]}: ❌ okunamadı → /ytanahtar yaz (ücretsiz anahtar, adımları söyler)"
+                                     f"  [{str(e)[:160]}]")
                     elif "disabled" in m:
                         parca.append(f"{ikon[plat]}: 💬 videoda yorumlar kapalı")
                     elif "access blocked" in m or "restricted" in m:
@@ -918,8 +919,7 @@ class Uygulama:
                         m = str(e)
                         ml = m.lower()
                         if plat == "youtube" and ("insufficient" in ml or "scope" in ml or "permission" in ml):
-                            parca.append(f"{ikon[plat]} ❌ izin yok → /bagla youtube {h['ad']} ile tekrar bağla"
-                                         f"  [{m[:120]}]")
+                            parca.append(f"{ikon[plat]} ❌ okunamadı → /ytanahtar yaz  [{m[:160]}]")
                         elif plat == "youtube" and "disabled" in ml:
                             parca.append(f"{ikon[plat]} 💬 bu videoda yorumlar kapalı (YouTube Studio → video → "
                                          "Yorumlar: Açık)")
@@ -2929,6 +2929,20 @@ class Uygulama:
             self._arka.add(g)
             g.add_done_callback(self._arka.discard)
             return "🎙 Deneme sesi hazırlanıyor (yarım dakika)... Hiçbir hesapta paylaşılmaz, sadece buraya gelir."
+        if komut in ("/ytanahtar", "/yt_anahtar"):    # yorum okumak için Google API anahtarı (ücretsiz)
+            a = arg.strip().strip('"\'<>`')
+            yol = self.kok / "youtube" / "api_anahtar.txt"
+            if len(a) < 20:
+                return ("YouTube yorumlarını okumak için ücretsiz Google API anahtarı:\n"
+                        "console.cloud.google.com → üstten projeni seç (YouTube'u bağladığın proje) → "
+                        "API'ler ve Hizmetler → Kimlik Bilgileri → + Kimlik bilgisi oluştur → API anahtarı → kopyala\n"
+                        "Sonra buraya:  /ytanahtar ANAHTAR")
+            yol.parent.mkdir(parents=True, exist_ok=True)
+            eski = [x for x in (yol.read_text(encoding="utf-8").split() if yol.exists() else []) if x != a]
+            yol.write_text("\n".join([a] + eski[:4]) + "\n", encoding="utf-8")
+            from . import paylas as _p
+            _p._YT_IYI_ANAHTAR = ""
+            return "✅ YouTube API anahtarı kaydedildi. Kontrol için: /yorumkontrol"
         if komut in ("/yorumkontrol", "/yorum_kontrol"):
             return await asyncio.to_thread(self._yorum_kontrol)
         if komut in ("/oylar", "/oy"):
@@ -4451,7 +4465,7 @@ class Uygulama:
             istemci = self._yt_istemci(hesap)
             if not istemci.exists():
                 return "Önce Google'dan indirdiğin JSON dosyasını buraya gönder (/bagla yaz, adımlar orada)."
-            if os.name == "nt" and "telefon" not in " ".join(p[2:]).lower():
+            if os.name == "nt" and "tarayici" in " ".join(p[2:]).lower():
                 # Bilgisayarda tarayıcıyla bağla: yorum okuma izni (youtube.force-ssl) SADECE bu yolla alınabiliyor
                 # (telefon/kod yöntemi bu izni vermiyor -> "insufficient authentication scopes")
                 jeton = self.kok / "youtube" / f"{hesap}.json"
@@ -4476,7 +4490,7 @@ class Uygulama:
                         "2) 'Google bu uygulamayı doğrulamadı' derse: Gelişmiş → '...'a git\n"
                         "3) Kanalı seç, çıkan bütün kutucukları işaretle → Devam / İzin ver\n"
                         "4) 'Tamam! Bu pencereyi kapatabilirsin' yazınca kapat. Buraya ✅ gelecek.\n"
-                        f"(Telefondan bağlamak için: /bagla youtube {hesap} telefon — ama o yolla yorumlar okunamaz)")
+                        "(Hata 400 invalid_request çıkarsa: Google dosyan bu yöntemi desteklemiyor, normal /bagla youtube kullan)")
             try:
                 cihaz = await asyncio.to_thread(paylas.youtube_cihaz_baslat, istemci)
             except Exception as e:  # noqa: BLE001

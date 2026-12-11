@@ -640,6 +640,29 @@ def youtube_bagla(istemci_json: Path, jeton_yolu: Path, sure: float = 0) -> str:
     return "bağlandı"
 
 
+_YT_IYI_ANAHTAR = ""
+
+
+def _yt_anahtarlari_varsayilan() -> list[str]:
+    """Yorum okumak için Google API anahtarları: /ytanahtar ile eklenen, yoksa Gemini ses anahtarları
+    (aynı Google projesinde YouTube Data API açıksa onlar da çalışır)."""
+    out: list[str] = []
+    try:
+        yol = Path(__file__).resolve().parent.parent / "youtube" / "api_anahtar.txt"
+        out += [x.strip() for x in yol.read_text(encoding="utf-8").split() if len(x.strip()) >= 20]
+    except OSError:
+        pass
+    try:
+        from .hikaye import gemini_anahtarlari
+        out += [a for a in gemini_anahtarlari() if a not in out]
+    except Exception:  # noqa: BLE001
+        pass
+    return out
+
+
+YT_ANAHTARLAR = _yt_anahtarlari_varsayilan
+
+
 class YouTube:
     def __init__(self, istemci_json: Path, jeton_yolu: Path, http: httpx.Client | None = None):
         self.istemci_json, self.jeton_yolu = Path(istemci_json), Path(jeton_yolu)
@@ -697,19 +720,39 @@ class YouTube:
         it = (j.get("items") or [{}])[0]
         return (it.get("snippet") or {}).get("title", "") or "bağlı"
 
+    def _yorum_istek(self, params: dict) -> dict:
+        """Yorumlar: önce kanal izniyle; izin yetmezse (telefon koduyla bağlananlar 'insufficient scopes' alır)
+        herkese açık yorumları API anahtarıyla oku (yorum okumak için kanal izni gerekmez)."""
+        url = "https://www.googleapis.com/youtube/v3/commentThreads"
+        try:
+            return _json(self.http.get(url, params=params, headers={"Authorization": f"Bearer {self._erisim()}"}))
+        except PaylasimHatasi as e:
+            if "insufficient" not in str(e).lower() and "scope" not in str(e).lower():
+                raise
+            ilk = e
+        global _YT_IYI_ANAHTAR
+        adaylar = ([_YT_IYI_ANAHTAR] if _YT_IYI_ANAHTAR else []) + [a for a in YT_ANAHTARLAR() if a != _YT_IYI_ANAHTAR]
+        son = ilk
+        for a in adaylar:
+            try:
+                j = _json(self.http.get(url, params={**params, "key": a}))
+                _YT_IYI_ANAHTAR = a
+                return j
+            except PaylasimHatasi as e:
+                son = e
+                if "disabled" in str(e).lower() and "comment" in str(e).lower():
+                    raise
+        raise PaylasimHatasi(f"{ilk} (API anahtarıyla da okunamadı: {str(son)[:120]})")
+
     def yorumlar(self, video_id: str, adet: int = 50) -> list[str]:
-        j = _json(self.http.get("https://www.googleapis.com/youtube/v3/commentThreads",
-                                params={"part": "snippet", "videoId": video_id, "maxResults": adet,
-                                        "textFormat": "plainText", "order": "relevance"},
-                                headers={"Authorization": f"Bearer {self._erisim()}"}))
+        j = self._yorum_istek({"part": "snippet", "videoId": video_id, "maxResults": adet,
+                               "textFormat": "plainText", "order": "relevance"})
         return [((x.get("snippet") or {}).get("topLevelComment") or {}).get("snippet", {}).get("textDisplay", "")
                 for x in j.get("items") or []]
 
     def yorum_detay(self, video_id: str, adet: int = 50) -> list[dict]:
-        j = _json(self.http.get("https://www.googleapis.com/youtube/v3/commentThreads",
-                                params={"part": "snippet", "videoId": video_id, "maxResults": adet,
-                                        "textFormat": "plainText", "order": "time"},
-                                headers={"Authorization": f"Bearer {self._erisim()}"}))
+        j = self._yorum_istek({"part": "snippet", "videoId": video_id, "maxResults": adet,
+                               "textFormat": "plainText", "order": "time"})
         out = []
         for x in j.get("items") or []:
             sn = ((x.get("snippet") or {}).get("topLevelComment") or {}).get("snippet", {})
