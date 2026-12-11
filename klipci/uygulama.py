@@ -811,10 +811,10 @@ class Uygulama:
     def _hikaye_oy(self, hesap: str, klip: str) -> tuple[str, str]:
         """Önceki bölümün bütün platformlardaki yorumlarından A/B oyu. Eşitse rastgele."""
         from . import hikaye
-        yorumlar: list[str] = []
+        yorumlar: list[dict] = []     # kalpler (yorum beğenisi) de oy sayılır
         for plat, kimlik in ((self.performans._oku().get(klip) or {}).get("kimlik") or {}).items():
             try:
-                yorumlar += [str(y.get("metin", "")) for y in self._yorum_cek(plat, str(kimlik), hesap)]
+                yorumlar += list(self._yorum_cek(plat, str(kimlik), hesap))
             except Exception as e:  # noqa: BLE001
                 log.debug("hikaye yorumları okunamadı (%s): %r", plat, e)
         a, b = hikaye.oy_say(yorumlar)
@@ -847,23 +847,31 @@ class Uygulama:
                     if plat not in ikon:
                         continue
                     try:
-                        y_ = [str(y.get("metin", "")) for y in self._yorum_cek(plat, str(k), h["ad"])]
+                        y_ = list(self._yorum_cek(plat, str(k), h["ad"]))
                         tum += y_
-                        parca.append(f"{ikon[plat]} {len(y_)} yorum")
+                        kalp = sum(int(x.get("begeni") or 0) for x in y_)
+                        parca.append(f"{ikon[plat]} {len(y_)} yorum" + (f", {kalp} ❤️" if kalp else ""))
                     except Exception as e:  # noqa: BLE001
                         m = str(e)
-                        if plat == "youtube" and ("insufficient" in m.lower() or "403" in m):
+                        ml = m.lower()
+                        if plat == "youtube" and ("insufficient" in ml or "scope" in ml or "permission" in ml):
                             parca.append(f"{ikon[plat]} ❌ izin yok → /bagla youtube {h['ad']} ile tekrar bağla")
+                        elif plat == "youtube" and "disabled" in ml:
+                            parca.append(f"{ikon[plat]} 💬 bu videoda yorumlar kapalı (YouTube Studio → video → "
+                                         "Yorumlar: Açık)")
+                        elif "quota" in ml:
+                            parca.append(f"{ikon[plat]} ⏳ YouTube günlük okuma kotası doldu, yarın okunur")
                         elif plat != "youtube" and "access blocked" in m.lower():
                             parca.append(f"{ikon[plat]} ⏸ Meta engeli")
                         else:
-                            parca.append(f"{ikon[plat]} ❌ okunamadı")
+                            parca.append(f"{ikon[plat]} ❌ okunamadı: {m[:90]}")
                 a_, b_ = hikaye.oy_say(tum)
                 satir.append(f"• {ad_} PART {bolum_no(yol[-1])}: A {a_} · B {b_}\n   "
                              + (" · ".join(parca) or "paylaşım kaydı yok (henüz bir platforma gitmemiş)"))
             if bos:
                 satir.append("• henüz paylaşılmış PART yok")
-        satir.append("\nSonraki PART paylaşılırken en çok oy alan (A/B) seçilir, eşitse kura.")
+        satir.append("\nOy = yorum + o yoruma gelen kalpler ('A' yorumu 5 kalp aldıysa A'ya 6 oy).\n"
+                     "Sonraki PART paylaşılırken en çok oy alan (A/B) seçilir, eşitse kura.")
         return "\n".join(satir)
 
     def _hikaye_sec(self, hesap: str) -> str:

@@ -887,12 +887,14 @@ def sonraki_bolum(h: dict, simdiki: str | None, oy: str | None) -> str | None:
     return None
 
 
-def oy_say(yorumlar: list[str]) -> tuple[int, int]:
+def oy_say(yorumlar: list) -> tuple[int, int]:
     """Yorumlarda 'A' / 'B' oyları ('A', 'A!', 'a şıkkı', 'bence B', '🅰️' ...).
+    Yorum {'metin', 'begeni'} ise yorumun kalpleri de oy sayılır: 'A' yorumu + 5 kalp = 6 oy A.
     Cümle içindeki İngilizce 'a' (what a great story) oy sayılmaz: oy ilk ya da son kelimedir."""
     a = b = 0
     for y in yorumlar:
-        ham = str(y).lower()
+        agirlik = 1 + max(0, int(y.get("begeni") or 0)) if isinstance(y, dict) else 1
+        ham = str(y.get("metin", "") if isinstance(y, dict) else y).lower()
         kel = re.sub(r"[^a-zçğıöşü0-9 ]", " ", ham).split()
         uc = set(kel[:1] + kel[-1:]) | ({"a", "b"} & set(kel[1:2]) if kel[:1] in (["bence"], ["i"]) else set())
         if kel[1:2] == ["şıkkı"] or kel[1:2] == ["şıkkı"]:
@@ -900,9 +902,9 @@ def oy_say(yorumlar: list[str]) -> tuple[int, int]:
         va = "🅰" in ham or "a" in uc
         vb = "🅱" in ham or "b" in uc
         if va and not vb:
-            a += 1
+            a += agirlik
         elif vb and not va:
-            b += 1
+            b += agirlik
     return a, b
 
 
