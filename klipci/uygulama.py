@@ -4865,7 +4865,9 @@ class Uygulama:
             satir.append("\n".join(s_) + "\n")
         if any("access blocked" in x.lower() for x in satir):
             satir.append("⚠️ 'API access blocked' = Meta geliştirici hesabını kilitlemiş. Bilgisayardan "
-                         "developers.facebook.com/apps → Confirm Account ile doğrula, sonra /meta_tekrar.")
+                         "https://developers.facebook.com/apps/ adresine gir (Telegram önizlemesi 'Page Not Found' der, "
+                         "giriş yapınca açılır) · solda 'Kısıtlı' uygulamaya tıkla · 'Required actions' ve "
+                         "'Alert Inbox'taki adımı tamamla · kırmızı yazı kalkınca /meta_tekrar yaz.")
         elif not any("❌" in x for x in satir):
             satir.append("🎉 Hepsi çalışıyor!")
             d = self._durum_oku()
