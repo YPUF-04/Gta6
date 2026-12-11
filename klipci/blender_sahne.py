@@ -376,6 +376,24 @@ IFADE = {  # kaş (iç uç yükseklik, dış uç yükseklik), göz ölçeği, a�
 }
 
 
+GOZ_KAPAK = {"normal": (0.22, 0.0, 0.5), "sinsi": (0.5, 0.14, 0.5), "kizgin": (0.34, 0.6, 0.44),
+             "uzgun": (0.3, -0.55, 0.5), "dusunceli": (0.36, -0.15, 0.45), "ciddi": (0.3, 0.22, 0.45),
+             "saskin": (0.0, 0.0, 0.34), "korku": (0.0, 0.0, 0.24), "mutlu": (0.0, 0.0, 0.5)}
+
+
+def _karistir(a, b, u):
+    return tuple(int(x * (1 - u) + y * u) for x, y in zip(a, b))
+
+
+def _damla(ad, konum, ebeveyn, boy=0.05):
+    """Mavi damla (gözyaşı / ter): yuvarlak alt + sivri üst."""
+    d = kure(ad, konum, boy, (120, 190, 245), ebeveyn, (0.75, 0.5, 1.0), puruz=0.1, isik=0.4)
+    kure(ad + "_uc", (0, 0, 0.85), 0.6, (120, 190, 245), d, (0.55, 0.9, 1.0), puruz=0.1, isik=0.4)
+    kure(ad + "_parilti", (-0.3, -0.7, 0.25), 0.25, (255, 255, 255), d, isik=2.0, seg=10)
+    cerceve(d, 0.008)
+    return d
+
+
 def _yuz(x, z, ileri=0.0):
     """Kafa yüzeyindeki nokta (kafa merkezine göre; karakter -Y yönüne bakar)."""
     r = KAFA_R + ileri
@@ -477,6 +495,11 @@ def _karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
     kafa = bos(f"{ad}_kafa", (0, 0, kz), kok_ana)
     sevimli = stil == "sevimli"
     ten = tuple(tarif.get("ten", [240, 198, 165] if sevimli else [248, 244, 238]))
+    if ifade == "kizgin":                 # öfkeden kızaran yüz
+        ten = _karistir(ten, (235, 120, 105), 0.3)
+    elif ifade == "korku":                # korkudan solgun, hafif mavimsi
+        ten = _karistir(ten, (200, 215, 235), 0.25)
+    bebekler, kas_nesne, damlalar = [], [], []
     cerceveler.append(kure(f"{ad}_bas", (0, 0, 0), KAFA_R, ten, kafa, (1, 1, 0.97), puruz=0.45, seg=48,
                            isik=0.05 if sevimli else 0.12))
     kaslar, goz_r, egri, gen = IFADE.get(ifade, IFADE["normal"])
@@ -498,37 +521,48 @@ def _karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
             kure(f"{ad}_parilti", (0.35, -0.9, 0.35), 0.28, (255, 255, 255), iris, isik=2.0, seg=12)
             cerceve(gz, 0.01)
         elif ifade == "mutlu":       # mutlu: kapalı, yukarı kıvrık gözler  ^ ^
-            yay(f"{ad}_goz", [_yuz(gx + dx, 0.04 + 0.05 * (1 - (dx / 0.075) ** 2), 0.01)
-                              for dx in (-0.075, -0.05, -0.025, 0, 0.025, 0.05, 0.075)], 0.02, (15, 15, 18), kafa)
+            yay(f"{ad}_goz", [_yuz(gx + dx, 0.04 + 0.06 * (1 - (dx / 0.08) ** 2), 0.012)
+                              for dx in [(-0.08 + i * 0.02) for i in range(9)]], 0.022, (15, 15, 18), kafa)
         else:
-            if ifade not in ("saskin", "korku"):   # yarı kapalı göz: üstü düz kapak çizgisi, altı yarım daire
-                pz = _yuz(gx + dusun, 0.075, -0.02)
-                gz = _nesne(f"{ad}_goz", _yarimkure_me(), pz, kafa, None, (0.075, 0.04, 0.06 * goz_r))
-                gz.rotation_euler = (Vector(pz).normalized().to_track_quat("-Y", "Z").to_euler())
-                _boya(gz, mat((12, 12, 14), 0.2))
-                gozler.append((gz, gz.scale.z))
-                yay(f"{ad}_kapakcizgi", [_yuz(gx + dusun + dx, 0.078 + 0.008 * (1 - (dx / 0.095) ** 2), 0.014)
-                                         for dx in (-0.095, -0.05, 0, 0.05, 0.095)], 0.019, (15, 15, 18), kafa)
-            else:
-                gz = kure(f"{ad}_goz", _yuz(gx + dusun, 0.05, -0.03), 0.07, (12, 12, 14), kafa,
-                          (1.0, 0.5, 1.15 * goz_r), puruz=0.15)
-                gozler.append((gz, gz.scale.z))
-                kure(f"{ad}_parilti", (0.3, -0.8, 0.3), 0.17, (255, 255, 255), gz, isik=2.0, seg=12)
+            kapanma, egim, bebek_r = GOZ_KAPAK.get(ifade, GOZ_KAPAK["normal"])
+            ez, yr = 0.05, 0.07 * 1.12 * goz_r
+            gz = kure(f"{ad}_goz", _yuz(gx + dusun, ez, -0.03), 0.07, (252, 252, 250), kafa,
+                      (1.0, 0.45, 1.12 * goz_r), puruz=0.25)
+            gozler.append((gz, gz.scale.z))
+            cerceve(gz, 0.012)
+            bb = kure(f"{ad}_bebek", (0.08 * dusun / 0.04 if dusun else 0, -0.96, -0.06), bebek_r, (14, 14, 16), gz,
+                      (1.0, 0.5, 1.0 / (1.12 * goz_r)), puruz=0.15)
+            kure(f"{ad}_parilti", (0.35, -0.9, 0.4), 0.32, (255, 255, 255), bb, isik=2.0, seg=12)
+            bebekler.append((bb, tuple(bb.location)))
+            if kapanma > 0:     # göz kapağı: ten rengi elips gözün üstünü örter, alt kenarı duyguya göre eğik
+                kenar = ez + yr - kapanma * 2 * yr
+                eg = egim * s
+                th = -math.atan(eg)
+                R = 0.1
+                merkez = (gx + dusun + R * math.sin(th), kenar + R * math.cos(th))
+                kure(f"{ad}_kapak", _yuz(merkez[0], merkez[1], -0.004), R, ten, kafa, (1.05, 0.32, 1.0),
+                     (0, th, 0), puruz=0.45)
+                yay(f"{ad}_kapakcizgi", [_yuz(gx + dusun + dx, kenar + eg * dx, 0.02)
+                                         for dx in [(-0.085 + i * 0.0213) for i in range(9)]],
+                    0.017, (15, 15, 18), kafa)
         # kaş: iç uç / dış uç yüksekliği ifadeye göre
         ic, dis = kaslar
         if ifade == "dusunceli" and s > 0:
             ic, dis = 0.09, 0.07
-        if not sevimli and ifade in ("normal", "mutlu", "sinsi") and not tarif.get("kas_hep"):
-            continue
-        p1 = _yuz(s * 0.07, 0.23 + ic, 0.012)
-        p2 = _yuz(s * 0.24, 0.23 + dis, 0.012)
-        yay(f"{ad}_kas", [p1, p2], 0.024 * (1.25 if tarif.get("kalin_kas") or tarif.get("biyik") else 1.0),
-            tuple(tarif.get("kas_renk", [25, 22, 22])), kafa)
+        ic, dis = ic * 1.4, dis * 1.4
+        kemer = 0.025 if ifade in ("saskin", "korku", "mutlu", "normal") else 0.012
+        nk = []
+        for i in range(7):
+            u = i / 6
+            nk.append(_yuz(s * (0.065 + 0.18 * u), min(0.3, 0.225 + ic + (dis - ic) * u + kemer * math.sin(math.pi * u)),
+                           0.014))
+        kas = yay(f"{ad}_kas", nk, 0.026 * (1.2 if tarif.get("kalin_kas") or tarif.get("biyik") else 1.0),
+                  tuple(tarif.get("kas_renk", [25, 22, 22])), kafa)
+        kas_nesne.append((kas, tuple(kas.location)))
     # ağız (kapalı hâli ifadeye göre; açık hâli ayrı nesne, konuşurken büyür)
     kapali = None
-    if not sevimli and ifade in ("normal", "mutlu", "sinsi", "saskin", "korku", "kizgin"):
-        olc = {"normal": (0.12, 0.1), "mutlu": (0.15, 0.13), "sinsi": (0.11, 0.08), "saskin": (0.08, 0.12),
-               "korku": (0.1, 0.11), "kizgin": (0.13, 0.11)}[ifade]
+    if not sevimli and ifade in ("normal", "mutlu", "sinsi", "saskin"):
+        olc = {"normal": (0.12, 0.1), "mutlu": (0.16, 0.15), "sinsi": (0.11, 0.08), "saskin": (0.08, 0.13)}[ifade]
         kapali = d_agiz(f"{ad}_agiz", kafa, _yuz(0.0, -0.16, 0.004), olc[0], olc[1])
         acik = d_agiz(f"{ad}_agizacik", kafa, _yuz(0.0, -0.16, 0.006), olc[0], olc[1] * 1.45)
     else:
@@ -536,12 +570,38 @@ def _karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
             kapali = kure(f"{ad}_agiz", _yuz(0.0, -0.2, -0.02), 0.05, (60, 20, 25), kafa, (1.0, 0.5, 1.25), puruz=0.4)
         else:
             n = []
-            for i in range(9):
-                u = i / 8 * 2 - 1
-                zz = -0.19 - egri * 0.045 * (1 - u * u) + (0.012 * u if ifade == "sinsi" else 0)
-                n.append(_yuz(u * gen, zz, 0.008))
-            kapali = yay(f"{ad}_agiz", n, 0.017, (40, 18, 22), kafa)
+            for i in range(13):
+                u = i / 12 * 2 - 1
+                zz = -0.19 - egri * 0.05 * (1 - u * u) + (0.012 * u if ifade == "sinsi" else 0)
+                if ifade == "korku":                 # korkudan titreyen zikzak ağız
+                    zz = -0.2 + (0.018 if i % 2 else -0.018)
+                if ifade == "dusunceli":             # yana kaymış ağız
+                    zz += 0.02 * u
+                n.append(_yuz(u * gen + (0.03 if ifade == "dusunceli" else 0), zz, 0.008))
+            kapali = yay(f"{ad}_agiz", n, 0.021 if ifade in ("kizgin", "uzgun") else 0.017, (40, 18, 22), kafa)
         acik = d_agiz(f"{ad}_agizacik", kafa, _yuz(0.0, -0.17, 0.006), 0.1, 0.12)
+    # duyguya özel işaretler (çizgi film dili): pembe yanak, gözyaşı, ter, öfke damarı, korku çizgileri
+    if ifade == "mutlu":
+        for s in (-1, 1):
+            kure(f"{ad}_yanak", _yuz(s * 0.25, -0.07, -0.02), 0.07, (245, 150, 150), kafa, (1.0, 0.3, 0.6), puruz=0.8)
+    if ifade == "uzgun":
+        d = _damla(f"{ad}_yas", _yuz(0.17, -0.02, 0.02), kafa, 0.035)
+        damlalar.append((d, tuple(d.location), "yas"))
+    if ifade in ("korku", "dusunceli"):
+        d = _damla(f"{ad}_ter", _yuz(0.34, 0.2, 0.02), kafa, 0.045)
+        damlalar.append((d, tuple(d.location), "ter"))
+    if ifade == "korku":                # alında mavi korku çizgileri
+        for i in range(4):
+            x = -0.15 + i * 0.1
+            yay(f"{ad}_korkucizgi", [_yuz(x, 0.42, 0.01), _yuz(x, 0.3, 0.01)], 0.011, (90, 120, 200), kafa)
+    if ifade == "kizgin":               # alında kırmızı öfke damarı (çizgi film işareti)
+        for aci in range(4):
+            a_ = aci * math.pi / 2 + math.pi / 4
+            c0 = Vector((0.27, 0, 0.36))
+            p0 = c0 + Vector((math.cos(a_) * 0.025, 0, math.sin(a_) * 0.025))
+            p1 = c0 + Vector((math.cos(a_) * 0.075, 0, math.sin(a_) * 0.075))
+            m_ = c0 + Vector((math.cos(a_ + 0.35) * 0.05, 0, math.sin(a_ + 0.35) * 0.05))
+            yay(f"{ad}_damar", [_yuz(p.x, p.z, 0.016) for p in (p0, m_, p1)], 0.014, (215, 35, 35), kafa)
     acik_olcek = tuple(acik.scale)
     acik.scale = (0.0, 0.0, 0.0)
     if tarif.get("biyik"):
@@ -614,7 +674,8 @@ def _karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
     for ob in cerceveler:
         cerceve(ob, 0.024)
     return {"kok": kok_ana, "kafa": kafa, "gozler": gozler, "kapali": kapali, "acik": acik, "goz_olcek": goz_r,
-            "kafa_z": kz, "acik_olcek": tuple(acik_olcek), "kollar": kollar}
+            "kafa_z": kz, "acik_olcek": tuple(acik_olcek), "kollar": kollar, "bebekler": bebekler,
+            "kaslar": kas_nesne, "damlalar": damlalar}
 
 
 def _yuz_ozellikleri(ad, kafa, ifade, yuzf, renk, goz_tip, goz_r_carp=1.0, ten=(248, 244, 238)):
@@ -1350,6 +1411,29 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar):
     kafa.rotation_euler = Euler((kx, ky, kzr))
     for pv, s in c.get("kollar", []):
         _kol(pv, s, *kollar[s])
+    # göz bebekleri: konuşana bakar (konuşan kameraya / karşısındakine)
+    bak = 0.0
+    if konusanlar and not konusuyor:
+        bak = 0.28 if konusanlar[0]["x"] > c["x"] else -0.28
+    bak += 0.06 * math.sin(t * 0.7 + faz)
+    for bb, yer in c.get("bebekler", []):
+        bb.location = (yer[0] + bak, yer[1], yer[2] + 0.04 * math.sin(t * 0.5 + faz))
+    # kaşlar: konuşurken vurgu için kalkar, şaşkınlıkta havada
+    kalk = 0.0
+    if konusuyor:
+        kalk = 0.018 * max(0.0, math.sin(t * 4.1 + faz))
+    if ifade in ("saskin", "korku"):
+        kalk += 0.02 * (1 - _yumusak((dt - 0.2) / 0.8))
+    for ko, yer in c.get("kaslar", []):
+        ko.location = (yer[0], yer[1], yer[2] + kalk)
+    # gözyaşı aşağı süzülür, ter damlası titrer
+    for d, yer, tur in c.get("damlalar", []):
+        if tur == "yas":
+            u = ((t + faz) % 1.8) / 1.8
+            d.location = (yer[0], yer[1] - 0.01 * u, yer[2] - 0.17 * u)
+            d.scale = tuple(v * (1.0 if u < 0.85 else (1 - u) / 0.15) for v in (0.035 * 0.75, 0.035 * 0.5, 0.035))
+        else:
+            d.location = (yer[0] + 0.004 * math.sin(t * 25), yer[1], yer[2] - 0.03 * ((t * 0.6) % 1))
     # göz kırpma + ağız
     kirp = ((t + j * 1.3) % 3.4) < 0.12
     for g, taban in c["gozler"]:
