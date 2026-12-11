@@ -25,6 +25,8 @@ KOK = Path(__file__).resolve().parent.parent
 BETIK = Path(__file__).resolve().parent / "blender_sahne.py"
 YEREL = KOK / "blender"
 SURUM_KLASORU = "https://download.blender.org/release/Blender4.2/"     # uzun destekli (LTS) sürüm
+# daha yeni uzun destekli sürümler önce denenir (EEVEE daha güzel ışık/gölge); bulunamazsa 4.2
+SURUMLER = ("4.5", "4.2")
 
 AYAR = {
     "etkin": True,        # config: "hikaye3d": false -> eski 2D çizim
@@ -32,8 +34,36 @@ AYAR = {
     "adim": 2,            # her 2 karede bir çiz (15 kare/sn); 1 = her kare
     "ornek": 16,          # yumuşatma örneği (fazlası daha temiz, daha yavaş)
     "yol": "",            # config: "blender_yolu": elle kurulmuş blender.exe
-    "zaman_asimi": 3 * 3600,
+    "zaman_asimi": 6 * 3600,
 }
+# /blender kalite <ad>: çizim kalitesi. Yüksek = daha net, akıcı, temiz ama daha uzun sürer
+KALITELER = {
+    "dusuk": {"genislik": 540, "adim": 2, "ornek": 8},
+    "orta": {"genislik": 720, "adim": 2, "ornek": 16},
+    "yuksek": {"genislik": 1080, "adim": 1, "ornek": 24},
+    "ultra": {"genislik": 1080, "adim": 1, "ornek": 64},
+}
+KALITE_DOSYA = KOK / "blender_kalite.txt"
+
+
+def kalite_oku() -> str:
+    try:
+        ad = KALITE_DOSYA.read_text(encoding="utf-8").strip()
+    except OSError:
+        ad = ""
+    return ad if ad in KALITELER else "yuksek"
+
+
+def kalite_uygula(ad: str | None = None) -> str:
+    """Kaliteyi seç (ad verilirse kaydet) ve AYAR'a uygula. Seçilen adı döndürür."""
+    if ad is not None:
+        ad = {"düşük": "dusuk", "yüksek": "yuksek", "en": "ultra", "max": "ultra"}.get(ad, ad)
+        if ad not in KALITELER:
+            raise ValueError(ad)
+        KALITE_DOSYA.write_text(ad, encoding="utf-8")
+    ad = kalite_oku()
+    AYAR.update(KALITELER[ad])
+    return ad
 _INDIRME_DENENDI = False
 # Windows: Blender "normalin altı" öncelikle çalışsın -> yayın kayıtları (ffmpeg) işlemciyi önce alır, kare kaybı olmaz
 _DUSUK_ONCELIK = 0x00004000 if os.name == "nt" else 0
@@ -58,26 +88,34 @@ def blender_bul() -> list[str] | None:
     return None
 
 
-def blender_indir(bildir=None) -> bool:
+def blender_indir(bildir=None, zorla: bool = False) -> bool:
     """Blender'ın taşınabilir (kurulumsuz) Windows sürümünü proje içindeki blender/ klasörüne indir. Ücretsiz."""
     global _INDIRME_DENENDI
-    if os.name != "nt" or _INDIRME_DENENDI:
+    if os.name != "nt" or (_INDIRME_DENENDI and not zorla):
         return False
     _INDIRME_DENENDI = True
     import requests
     try:
-        liste = requests.get(SURUM_KLASORU, timeout=30).text
-        surumler = sorted({int(m) for m in re.findall(r"blender-4\.2\.(\d+)-windows-x64\.zip", liste)})
-        if not surumler:
+        klasor, ad = "", ""
+        for sur in SURUMLER:
+            klasor = f"https://download.blender.org/release/Blender{sur}/"
+            try:
+                liste = requests.get(klasor, timeout=30).text
+            except Exception:  # noqa: BLE001
+                continue
+            surumler = sorted({int(m) for m in re.findall(rf"blender-{re.escape(sur)}\.(\d+)-windows-x64\.zip", liste)})
+            if surumler:
+                ad = f"blender-{sur}.{surumler[-1]}-windows-x64.zip"
+                break
+        if not ad:
             log.warning("Blender indirme listesi okunamadı")
             return False
-        ad = f"blender-4.2.{surumler[-1]}-windows-x64.zip"
         YEREL.mkdir(exist_ok=True)
         zp = YEREL / ad
         log.info("Blender indiriliyor (yaklaşık 350 MB, bir kez): %s", ad)
         if bildir:
             bildir("🎬 3D hikaye için Blender indiriliyor (ücretsiz, ~350 MB, bir kez)...")
-        with requests.get(SURUM_KLASORU + ad, stream=True, timeout=60) as r:
+        with requests.get(klasor + ad, stream=True, timeout=60) as r:
             r.raise_for_status()
             with open(zp.with_suffix(".parca"), "wb") as fh:
                 for parca in r.iter_content(1 << 20):
@@ -121,11 +159,16 @@ def durum_metni() -> str:
     k = blender_bul()
     if k:
         yol = k[0]
-        return (f"✅ Blender kurulu, hikayeler 3D çiziliyor.\nYer: {yol}\n"
-                f"Çizim ayarı: {AYAR.get('genislik')} piksel, her {AYAR.get('adim')} karede bir, kalite {AYAR.get('ornek')}")
+        sur = re.search(r"(\d\.\d+)", str(Path(yol).parent.name) + " " + yol)
+        return (f"✅ Blender kurulu{' (sürüm ' + sur.group(1) + ')' if sur else ''}, hikayeler 3D çiziliyor.\nYer: {yol}\n"
+                f"Kalite: {kalite_oku().upper()} — {AYAR.get('genislik')} piksel, "
+                f"{'her kare' if int(AYAR.get('adim', 1)) == 1 else 'her ' + str(AYAR.get('adim')) + ' karede bir'}, "
+                f"yumuşatma {AYAR.get('ornek')}\n"
+                "Değiştirmek için: /blender kalite dusuk | orta | yuksek | ultra\n"
+                "En yeni Blender'ı indirmek için: /blender guncelle")
     return ("❌ Blender bulunamadı: hikayeler eski 2D çizimle yapılıyor.\n"
             "Bot bir sonraki hikaye videosunda kendisi indirmeyi dener (~350 MB). Olmazsa: blender.org/download "
-            "adresinden Blender 4.2 LTS'yi kur, bot Program Files içinde kendisi bulur.")
+            "adresinden Blender 4.5 LTS'yi kur, bot Program Files içinde kendisi bulur.")
 
 
 JEST_SOZ = {

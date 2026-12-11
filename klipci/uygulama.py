@@ -113,6 +113,7 @@ class Uygulama:
         hikaye3d.AYAR.update(etkin=bool(cfg.get("hikaye3d", True)), yol=str(cfg.get("blender_yolu", "") or ""),
                              **{k: int(v) for k, v in (cfg.get("hikaye3d_ayar") or {}).items()
                                 if k in ("genislik", "adim", "ornek")})
+        hikaye3d.kalite_uygula()     # /blender kalite ile seçilen (varsayılan: yüksek)
         eski = (cfg.get("kanallar") or {}).get("twitch_otomatik_kesif") or {}   # eski ayar dosyası uyumu
         ob = cfg.get("otomatik_bul") or {}
         self.oto_acik = bool(ob.get("acik", eski.get("acik", True)))
@@ -2494,7 +2495,7 @@ class Uygulama:
         "/arena [ARENA1..ARENA5] [karakter karakter] — arena dövüş videosu yap\n"
         "/hikaye [HIKAYE_TR|HIKAYE_EN] [dizi] [bölüm] — hikaye bölümü yap\n"
         "/hikaye yeni [HIKAYE_EN] — sıfırdan rastgele yeni hikaye yaz + videosunu yap\n"
-        "/blender — 3D çizim (Blender) kurulu mu, hikayeler 3D mi 2D mi\n"
+        "/blender — 3D çizim (Blender) kurulu mu · /blender kalite yuksek · /blender guncelle\n"
         "/bilgi [HIKAYE_TR|HIKAYE_EN] [konu] — 'Neden...?' bilgi videosu yap\n"
         "/bul <yayıncı|hesap|tarih> — Telegram'a gelmiş eski videoyu bulup en alta getir\n"
         "/temizle — bilgisayardaki eski videoları sil (son gün kalır)\n"
@@ -2800,10 +2801,22 @@ class Uygulama:
             return "🎙 Deneme sesi hazırlanıyor (yarım dakika)... Hiçbir hesapta paylaşılmaz, sadece buraya gelir."
         if komut in ("/blender", "/3d"):
             from . import hikaye3d
-            if not hikaye3d.blender_bul() and arg.strip().lower() in ("indir", "kur"):
-                hikaye3d._INDIRME_DENENDI = False
-                ok = await asyncio.to_thread(hikaye3d.hazir_mi)
-                return "✅ Blender indirildi ve kuruldu." if ok else "❌ Blender indirilemedi. Ayrıntı: logs\\klipci.log"
+            parca = arg.strip().lower().split()
+            if parca[:1] == ["kalite"]:
+                if len(parca) < 2:
+                    return (f"Şu anki kalite: {hikaye3d.kalite_oku().upper()}\n"
+                            "• dusuk: hızlı, bulanık\n• orta: eski ayar (15 kare/sn)\n"
+                            "• yuksek: net ve akıcı (önerilen, ~2-3 kat uzun sürer)\n"
+                            "• ultra: en temiz ışık/gölge, çok uzun sürer\nÖrnek: /blender kalite yuksek")
+                try:
+                    ad = hikaye3d.kalite_uygula(parca[1])
+                except ValueError:
+                    return "Böyle bir kalite yok. Seç: dusuk, orta, yuksek, ultra"
+                return f"✅ Kalite {ad.upper()} yapıldı. Sonraki hikaye videosundan itibaren geçerli.\n" + hikaye3d.durum_metni()
+            if parca[:1] in (["guncelle"], ["güncelle"]) or (not hikaye3d.blender_bul() and parca[:1] in (["indir"], ["kur"])):
+                ok = await asyncio.to_thread(hikaye3d.blender_indir, None, True)
+                return ("✅ Blender indirildi ve kuruldu.\n" + hikaye3d.durum_metni()) if ok else \
+                    "❌ Blender indirilemedi. Ayrıntı: logs\\klipci.log"
             return hikaye3d.durum_metni() + ("\n\nHemen indirmek için: /blender indir" if not hikaye3d.blender_bul() else "")
         if komut in ("/sesanahtar",):   # ücretsiz Gemini anahtarı: hikaye seslendirmesi duygulu, oyuncu gibi
             from .hikaye import GEMINI_ANAHTAR_DOSYA
