@@ -888,6 +888,7 @@ class Uygulama:
         a, b = hikaye.oy_say(yorumlar)
         harf = "A" if a > b else "B" if b > a else random.choice("AB")
         self._oy_yorum = None
+        self._oy_sonuc = (harf, round(100 * max(a, b) / (a + b)), a + b) if a != b else None
         if a != b:     # kazanan şıkkı seçen, en çok kalp alan yorum: sıradaki PART'ın başında gösterilir
             from . import yorum_karti as yk
             self._oy_yorum = yk.en_iyi_yorum(yorumlar, lambda m_: hikaye.oy_say([m_]) == ((1, 0) if harf == "A"
@@ -967,6 +968,7 @@ class Uygulama:
 
     def _hikaye_sec(self, hesap: str) -> str:
         """Paylaşım saati geldi: bugün henüz bölümü gitmemiş dizilerden en uzun beklenenin sıradaki bölümü."""
+        from . import hikaye
         from .hikaye_yazar import bolum_no
         d = self._durum_oku()
         st = (d.get("hikaye_havuz") or {}).get(hesap) or {}
@@ -994,18 +996,34 @@ class Uygulama:
                     if k != sec[0]:
                         shutil.rmtree(k, ignore_errors=True)
                 y_ = getattr(self, "_oy_yorum", None)
+                sonuc_ = getattr(self, "_oy_sonuc", None)
                 mp4_ = next(iter(sec[0].glob("*.mp4")), None)
-                if y_ and mp4_:     # "SİZ SEÇTİNİZ: B" + seçen yorum, videonun altında ilk saniyelerde
+                dil_ = next((x.get("dil", "tr") for x in self._hesaplar(hepsi=True) if x["ad"] == hesap), "tr")
+                if mp4_ and (y_ or sonuc_):
+                    # üstte "%55 oyla A seçildi" + seçenek, altta o şıkkı seçen en beğenilen yorum (ilk saniyeler)
                     from . import yorum_karti as yk
-                    dil_ = next((x.get("dil", "tr") for x in self._hesaplar(hepsi=True) if x["ad"] == hesap), "tr")
-                    yk.videoya_ekle(mp4_, yk.kart_ciz(y_.get("kim", "?"), y_.get("metin", ""),
-                                                      int(y_.get("begeni") or 0), dil_, y_.get("plat", "youtube"),
-                                                      "secim", harf), bas=0.6, bit=5.5)
-                    kim_ = "@" + str(y_.get("kim", "")).lstrip("@").replace(" ", "")
+                    kartlar = []
+                    if sonuc_:
+                        try:
+                            onceki_b = hikaye.hikaye_oku(hid)["bolumler"].get(yol[-1]) or {} if yol else {}
+                        except (OSError, ValueError, KeyError):
+                            onceki_b = {}
+                        k_ = harf.lower() + ("_en" if dil_ != "tr" and onceki_b.get(harf.lower() + "_en") else "")
+                        kartlar.append((yk.sonuc_karti(harf, sonuc_[1], str(onceki_b.get(k_, "")), dil_, sonuc_[2]),
+                                        0.3, 4.8, "ust"))
+                    if y_:
+                        kartlar.append((yk.kart_ciz(y_.get("kim", "?"), y_.get("metin", ""),
+                                                    int(y_.get("begeni") or 0), dil_, y_.get("plat", "youtube"),
+                                                    "secim", harf), 0.9, 5.5, "alt"))
+                    yk.videoya_ekle_cok(mp4_, kartlar)
+                if (y_ or sonuc_) and mp4_:
+                    kim_ = ("@" + str(y_.get("kim", "")).lstrip("@").replace(" ", "")) if y_ else ""
                     try:
                         pm_ = json.loads((sec[0] / "aciklama.json").read_text(encoding="utf-8"))
-                        ek_ = (f"\n🗳 Siz seçtiniz: {harf}! Teşekkürler {kim_} 🙌" if dil_ == "tr"
-                               else f"\n🗳 You chose {harf}! Thanks {kim_} 🙌")
+                        yz_ = f" (%{sonuc_[1]} oy)" if sonuc_ and dil_ == "tr" else f" ({sonuc_[1]}%)" if sonuc_ else ""
+                        ek_ = ((f"\n🗳 Siz seçtiniz: {harf}{yz_}!" + (f" Teşekkürler {kim_} 🙌" if kim_ else ""))
+                               if dil_ == "tr" else
+                               (f"\n🗳 You chose {harf}{yz_}!" + (f" Thanks {kim_} 🙌" if kim_ else "")))
                         for k_ in ("instagram", "youtube_aciklama"):
                             pm_[k_] = str(pm_.get(k_, "")).replace("\n", ek_ + "\n", 1)
                         pm_["tiktok"] = pm_["instagram"].replace("\n", " ")

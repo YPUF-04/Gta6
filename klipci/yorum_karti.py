@@ -129,29 +129,88 @@ def kart_ciz(kim: str, metin: str, begeni: int = 0, dil: str = "tr", plat: str =
     return im
 
 
-def videoya_ekle(mp4: Path, kart, bas: float = 0.4, bit: float = 5.0, alt_bosluk: int = 220) -> bool:
-    """Kartı videonun ALT kısmına [bas, bit] saniyeleri arasında kayarak gelip giden şekilde koy. Başarılıysa True."""
+def sonuc_karti(harf: str, yuzde: int, secenek: str, dil: str = "tr", toplam: int = 0):
+    """Oylama sonucu: '%55 oyla A seçildi' + seçeneğin yazısı + A/B yüzde çubuğu (RGBA PIL resmi)."""
+    from PIL import Image, ImageDraw
+    harf = harf.upper()
+    yuzde = max(0, min(100, int(round(yuzde))))
+    ya, yb = (yuzde, 100 - yuzde) if harf == "A" else (100 - yuzde, yuzde)
+    W = GENISLIK
+    f_bas, f_buyuk, f_sec, f_kucuk = _font(32, True), _font(64, True), _font(42), _font(34, True)
+    gecici = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
+    satirlar = _sar(gecici, "“" + _temiz(secenek) + "”", f_sec, W - 100, 2)
+    H = 40 + 44 + 80 + len(satirlar) * 54 + 30 + 66 + 40
+    im = Image.new("RGBA", (W + 20, H + 20), (0, 0, 0, 0))
+    c = ImageDraw.Draw(im)
+    c.rounded_rectangle([12, 12, W + 12, H + 12], 40, fill=(0, 0, 0, 60))
+    c.rounded_rectangle([0, 0, W, H], 40, fill=(22, 24, 38, 242))
+    y = 40
+    bas = ("OYLAMA SONUCU" if dil == "tr" else "VOTE RESULT") + (f"  ·  {toplam} {'oy' if dil == 'tr' else 'votes'}"
+                                                                 if toplam else "")
+    c.text((W / 2, y + 16), bas, font=f_bas, fill=(255, 196, 0), anchor="mm")
+    y += 44
+    buyuk = (f"%{yuzde} oyla {harf} seçildi!" if dil == "tr" else f"{harf} won with {yuzde}%!")
+    c.text((W / 2, y + 38), buyuk, font=f_buyuk, fill="white", anchor="mm")
+    y += 80
+    for s_ in satirlar:
+        c.text((W / 2, y + 24), s_, font=f_sec, fill=(230, 230, 240), anchor="mm")
+        y += 54
+    y += 30
+    # yüzde çubuğu: A mavi, B kırmızı; kazanan taraf parlak
+    x0, x1, h = 50, W - 50, 66
+    orta = x0 + (x1 - x0) * ya / 100
+    a_r, b_r = (30, 136, 229), (229, 57, 53)
+    c.rounded_rectangle([x0, y, x1, y + h], h // 2, fill=b_r)
+    if ya > 0:
+        c.rounded_rectangle([x0, y, max(x0 + h, orta), y + h], h // 2, fill=a_r)
+        if 0 < yb:
+            c.rectangle([max(x0 + h / 2, orta - h / 2), y, orta, y + h], fill=a_r)
+    c.text((x0 + 26, y + h / 2), f"A %{ya}" if dil == "tr" else f"A {ya}%", font=f_kucuk, fill="white", anchor="lm")
+    c.text((x1 - 26, y + h / 2), f"%{yb} B" if dil == "tr" else f"{yb}% B", font=f_kucuk, fill="white", anchor="rm")
+    return im
+
+
+def videoya_ekle_cok(mp4: Path, kartlar: list) -> bool:
+    """Birden çok kart: [(kart, bas, bit, 'alt' | 'ust'), ...]. Alttakiler aşağıdan, üsttekiler yukarıdan kayarak
+    gelir, sonunda solar. Başarılıysa True."""
     mp4 = Path(mp4)
+    if not kartlar:
+        return True
     try:
         with tempfile.TemporaryDirectory() as td:
-            png = Path(td) / "kart.png"
-            kart.save(png)
-            gecici = Path(td) / "cikti.mp4"
+            girdiler, parcalar, onceki = [], [], "0:v"
             gir = 0.35
-            # x: ortada; y: alttan alt_bosluk yukarıda; ilk 0.35 sn aşağıdan kayarak gelir, sonda solar
-            y_ifade = (f"H-h-{alt_bosluk}+if(lt(t,{bas + gir}),(1-(t-{bas})/{gir})*(h+{alt_bosluk}),0)")
-            filtre = (f"[1:v]format=rgba,fade=t=out:st={bit - 0.4}:d=0.4:alpha=1[k];"
-                      f"[0:v][k]overlay=x=(W-w)/2:y='{y_ifade}':enable='between(t,{bas},{bit})'[v]")
-            subprocess.run([arac("ffmpeg"), "-y", "-v", "error", "-i", str(mp4), "-loop", "1", "-t", str(bit + 1),
-                            "-i", str(png), "-filter_complex", filtre, "-map", "[v]", "-map", "0:a?",
+            for i, (kart, bas, bit, konum) in enumerate(kartlar, 1):
+                png = Path(td) / f"kart{i}.png"
+                kart.save(png)
+                girdiler += ["-loop", "1", "-t", str(bit + 1), "-i", str(png)]
+                kay = f"if(lt(t,{bas + gir}),(1-(t-{bas})/{gir}),0)"
+                y_ifade = (f"H-h-{ALT_BOSLUK}+{kay}*(h+{ALT_BOSLUK})" if konum == "alt"
+                           else f"{UST_BOSLUK}-{kay}*(h+{UST_BOSLUK})")
+                parcalar.append(f"[{i}:v]format=rgba,fade=t=out:st={bit - 0.4}:d=0.4:alpha=1[k{i}]")
+                parcalar.append(f"[{onceki}][k{i}]overlay=x=(W-w)/2:y='{y_ifade}':"
+                                f"enable='between(t,{bas},{bit})'[v{i}]")
+                onceki = f"v{i}"
+            gecici = Path(td) / "cikti.mp4"
+            subprocess.run([arac("ffmpeg"), "-y", "-v", "error", "-i", str(mp4), *girdiler,
+                            "-filter_complex", ";".join(parcalar), "-map", f"[{onceki}]", "-map", "0:a?",
                             "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
                             "-c:a", "copy", "-movflags", "+faststart", str(gecici)],
-                           check=True, timeout=600, creationflags=PENCERESIZ)
+                           check=True, timeout=900, creationflags=PENCERESIZ)
             gecici.replace(mp4)
         return True
     except Exception as e:  # noqa: BLE001
-        log.warning("yorum kartı videoya eklenemedi: %r", e)
+        log.warning("kart videoya eklenemedi: %r", e)
         return False
+
+
+ALT_BOSLUK = 220      # alttaki kart: videonun altından bu kadar yukarıda (Instagram yazıları altta kalır)
+UST_BOSLUK = 230      # üstteki kart: hikayenin üst şeridinin (dizi adı) altında
+
+
+def videoya_ekle(mp4: Path, kart, bas: float = 0.4, bit: float = 5.0) -> bool:
+    """Kartı videonun ALT kısmına [bas, bit] saniyeleri arasında koy."""
+    return videoya_ekle_cok(mp4, [(kart, bas, bit, "alt")])
 
 
 def en_iyi_yorum(yorumlar: list[dict], uygun) -> dict | None:
