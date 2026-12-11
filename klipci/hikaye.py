@@ -257,20 +257,47 @@ GEMINI_DUYGU = {"normal": "in a calm, natural, conversational storytelling voice
                 "fisilti": "softly, a bit quieter" + _DOGAL,
                 "mutlu": "warmly, with a slight smile" + _DOGAL}
 GEMINI_ONBELLEK = Path("ses_onbellek")
+# Gemini anahtarı varsa ses HEP Gemini olsun: kota biterse Microsoft sesine düşmek yerine video ertelenir
+# (aynı videoda/hesapta iki farklı ses olmasın). config: "gemini_zorunlu": false -> eski davranış.
+GEMINI_ZORUNLU = [True]
+
+
+class GeminiSesYok(RuntimeError):
+    """Gemini sesi şu an alınamıyor (çoğunlukla günlük ücretsiz kota). Video sonra tekrar denenmeli."""
 # model/bicim: çalışan model ve istek biçimi · kapali: bu zamana kadar deneme (0 = açık) · biten: {model: gün}
 # hata: son hatanın kısa açıklaması (/sesdene gösterir) · kullanildi/dustu: bölüm içinde ses karıştı mı
 _GEMINI_DURUM = {"model": None, "bicim": None, "kapali": False, "biten": {}, "hata": "",
                  "kullanildi": False, "dustu": False}
 
 
-def gemini_anahtari() -> str:
-    a = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not a:
+def gemini_anahtarlari() -> list[str]:
+    """Bütün Gemini anahtarları (dosyada her satırda bir tane). Birinin günlük kotası bitince sıradakine geçilir."""
+    ham = os.environ.get("GEMINI_API_KEY", "")
+    if not ham.strip():
         try:
-            a = GEMINI_ANAHTAR_DOSYA.read_text(encoding="utf-8").strip()
+            ham = GEMINI_ANAHTAR_DOSYA.read_text(encoding="utf-8")
         except OSError:
-            a = ""
-    return a
+            ham = ""
+    out = []
+    for a in ham.replace(",", "\n").split():
+        a = a.strip().strip('"\'<>`')
+        if len(a) >= 20 and a not in out:
+            out.append(a)
+    return out
+
+
+def gemini_anahtari() -> str:
+    """Şu an kullanılabilecek ilk anahtar (kotası bugün bitmemiş, reddedilmemiş); hepsi bittiyse ilki."""
+    ks = gemini_anahtarlari()
+    D = _GEMINI_DURUM
+    gun = _gemini_gun()
+    for a in ks:
+        if D.get("kotu", {}).get(a, 0) > time.time():
+            continue
+        if all(D["biten"].get(f"{a[-8:]}|{m}") == gun for m in GEMINI_MODELLER):
+            continue
+        return a
+    return ks[0] if ks else ""
 
 
 def gemini_acik() -> bool:
@@ -380,8 +407,7 @@ def _gemini_cumle(c: str, duygu: str, ses_ayar: dict | None) -> np.ndarray | Non
     import hashlib
     import httpx
     D = _GEMINI_DURUM
-    anahtar = gemini_anahtari()
-    if not anahtar or not gemini_acik():
+    if not gemini_anahtarlari() or not gemini_acik():
         return None
     stil, ses = GEMINI_DUYGU.get(duygu, GEMINI_DUYGU["normal"]), _gemini_ses_adi(ses_ayar)
     ob = GEMINI_ONBELLEK / (hashlib.sha1(f"{c}|{stil}|{ses}".encode()).hexdigest() + ".ses")
@@ -392,10 +418,29 @@ def _gemini_cumle(c: str, duygu: str, ses_ayar: dict | None) -> np.ndarray | Non
                 return x
     except OSError:
         pass
+    D.setdefault("kotu", {})
+    for anahtar in gemini_anahtarlari():               # kota bitince / reddedilince sıradaki anahtar
+        if D["kotu"].get(anahtar, 0) > time.time():
+            continue
+        x = _gemini_cumle_tek(c, stil, ses, anahtar, ob)
+        if isinstance(x, str):                         # "SONRAKI": bu anahtar bugün olmuyor
+            continue
+        return x
+    D["kapali"] = time.time() + 3600            # bütün anahtarlar bitti: 1 saat sonra tekrar dener
+    log.warning("Gemini sesi kullanılamadı (%s)", D["hata"] or "bilinmiyor")
+    return None
+
+
+def _gemini_cumle_tek(c: str, stil: str, ses: str, anahtar: str, ob: Path):
+    """Tek anahtarla dene. Döner: ses | None (bu metin olmadı) | "SONRAKI" (anahtarın kotası bitti/reddedildi)."""
+    import base64
+    import httpx
+    D = _GEMINI_DURUM
+    ak = anahtar[-8:]
     gun = _gemini_gun()
     modeller = ([D["model"]] if D["model"] else []) + [m for m in GEMINI_MODELLER if m != D["model"]]
     for m in modeller:
-        if D["biten"].get(m) == gun:
+        if D["biten"].get(f"{ak}|{m}") == gun:
             continue
         bicimler = ([D["bicim"]] if D["model"] == m and D["bicim"] else
                     ["yeni", "eski"] if m.startswith("gemini-3") else ["eski", "yeni"])
@@ -414,7 +459,7 @@ def _gemini_cumle(c: str, duygu: str, ses_ayar: dict | None) -> np.ndarray | Non
                 metin = r.text[:400]
                 if r.status_code == 429:
                     if "PerDay" in metin or "per day" in metin.lower() or "limit: 0" in metin:
-                        D["biten"][m] = gun            # bu modelin bugünkü ücretsiz kotası bitti: sıradaki model
+                        D["biten"][f"{ak}|{m}"] = gun  # bu modelin bugünkü ücretsiz kotası bitti: sıradaki model
                         D["hata"] = f"{m}: bugünkü ücretsiz kota doldu"
                         sonraki_model = True
                         break
@@ -428,8 +473,8 @@ def _gemini_cumle(c: str, duygu: str, ses_ayar: dict | None) -> np.ndarray | Non
                 if r.status_code in (401, 403):
                     D["hata"] = f"anahtar kabul edilmedi ({r.status_code}): {metin[:200]}"
                     log.warning("Gemini anahtarı kabul edilmedi (%s): %s", r.status_code, metin[:300])
-                    D["kapali"] = time.time() + 3600
-                    return None
+                    D["kotu"][anahtar] = time.time() + 3600     # bu anahtar bir saat denenmez, sıradakine geç
+                    return "SONRAKI"
                 if r.status_code != 200:
                     D["hata"] = f"{m} ({r.status_code}): {metin[:200]}"
                     log.info("Gemini %s/%s olmadı (%s): %s", m, bicim, r.status_code, metin[:200])
@@ -457,7 +502,9 @@ def _gemini_cumle(c: str, duygu: str, ses_ayar: dict | None) -> np.ndarray | Non
                     if deneme < 2:
                         continue
                     D["sadakatsiz"] = D.get("sadakatsiz", 0) + 1
-                    return None                    # sadece bu sahne normal ses; Gemini kapanmaz
+                    if not GEMINI_ZORUNLU[0]:
+                        return None                # sadece bu sahne normal ses; Gemini kapanmaz
+                    log.info("Gemini 3 denemede birebir okumadı; ses aynı kalsın diye son okuma kullanılıyor")
                 D["model"], D["bicim"], D["hata"] = m, bicim, ""
                 try:
                     GEMINI_ONBELLEK.mkdir(exist_ok=True)
@@ -468,9 +515,7 @@ def _gemini_cumle(c: str, duygu: str, ses_ayar: dict | None) -> np.ndarray | Non
                 except OSError:
                     pass
                 return x
-    D["kapali"] = time.time() + 3600            # 1 saat Microsoft sesiyle devam, sonra tekrar dener
-    log.warning("Gemini sesi kullanılamadı (%s), Microsoft sesine geçildi", D["hata"] or "bilinmiyor")
-    return None
+    return "SONRAKI"
 
 
 def _tahmini_kelimeler(c: str, sure: float) -> list[tuple[float, float, str]]:
@@ -499,6 +544,8 @@ def seslendir(metin: str, ses: str, td: Path, ad: str, duygu: str = "normal",
             x, _k = _sessizligi_kirp(g)
             return ses_guzellestir(x), _tahmini_kelimeler(metin, len(x) / SR)
         _GEMINI_DURUM["dustu"] = True
+        if GEMINI_ZORUNLU[0]:
+            raise GeminiSesYok(_GEMINI_DURUM.get("hata") or "Gemini sesi alınamadı")
     hiz0, perde0, guc0 = _prozodi(duygu, ses_ayar)
     cumleler = cumlelere_bol(metin) or [metin]
     parcalar, kelimeler, t = [], [], 0.0
@@ -704,7 +751,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorsel
     D = _GEMINI_DURUM
     D.update(kullanildi=False, dustu=False)
     sonuc = _bolum_video(hid, bolum, cikti, dil, gorsel_klasor)
-    if D["kullanildi"] and D["dustu"]:
+    if D["kullanildi"] and D["dustu"] and not GEMINI_ZORUNLU[0]:
         log.info("Gemini sesi bölümün ortasında bitti: bölüm tek sesle (Microsoft) yeniden yapılıyor")
         eski = D["kapali"]
         D["kapali"] = time.time() + 3600 if not eski else eski

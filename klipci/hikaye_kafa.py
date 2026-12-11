@@ -517,9 +517,16 @@ def _nesne(tur: str) -> np.ndarray:
 
 
 # ---------------- video ----------------
+KANCA = {"tr": ["Sonunu sen seçiyorsun", "Bunu kimse beklemiyordu...", "Sonuna kadar izle!", "Sen olsan ne yapardın?",
+                "Gerçek sonda ortaya çıkıyor"],
+         "en": ["You decide the ending", "Nobody saw this coming...", "Watch till the end!", "What would you do?",
+                "The truth comes out at the end"]}
+
+
 def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dict:
     import json
     import cv2
+    bolum_i = sum(map(ord, str(bolum)))
     h = hikaye_oku(hid)
     b = h["bolumler"][str(bolum)]
     ses_adi = SES.get(dil, SES["tr"])
@@ -677,6 +684,9 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             img = (img.astype(np.float32) * vin).astype(np.uint8)
             yakin = mod not in ("genis", "uzak")
             if not kart:
+                if 0.15 < t < 2.8:          # KANCA: ilk saniyelerde üstte merak uyandıran yazı (kaydırmasın)
+                    kanca = KANCA[dil if dil in KANCA else "en"][(sum(map(ord, hid)) + bolum_i) % len(KANCA["tr"])]
+                    _pil_yaz(img, [(buyuk(kanca) if dil == "tr" else kanca.upper(), SARI)], 250, 66, 10, 980)
                 if sh.get("damga") and dt > 0.35:
                     u = min(1.0, (dt - 0.35) / 0.18)
                     _yapistir(img, _damga(buyuk(sh["damga"]["metin"]) if dil == "tr" else sh["damga"]["metin"].upper(),

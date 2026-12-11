@@ -100,6 +100,32 @@ def hazir_mi(bildir=None) -> list[str] | None:
     return k
 
 
+JEST_SOZ = {
+    "gogus": {"ben", "benim", "bana", "beni", "bende", "i", "me", "my", "mine", "i'm"},
+    "isaret": {"sen", "sana", "seni", "senin", "sizi", "siz", "you", "your", "you're", "o", "onu", "him", "her", "they"},
+    "sayma": {"para", "lira", "milyon", "bin", "dolar", "money", "million", "thousand", "dollars", "₺", "$"},
+    "hayir": {"hayır", "asla", "yok", "değil", "olmaz", "no", "never", "not", "nothing"},
+    "evet": {"evet", "tamam", "peki", "yes", "okay", "sure"},
+    "omuz": {"kimse", "neden", "nasıl", "belki", "nobody", "why", "how", "maybe"},
+}
+
+
+def jest_ipuclari(kel: list) -> list:
+    """Söylenen sözlere göre el-kol hareketi ipuçları: [[zaman, jest], ...] (her jest en az 1,2 sn sürer)."""
+    out: list = []
+    for kb, _ke, k in kel:
+        ham = str(k).lower()
+        w = ham.strip(".,!?…;:\"'()")
+        jest = next((j for j, soz in JEST_SOZ.items() if w in soz), None)
+        if ham.endswith("?"):
+            jest = jest or "omuz"
+        elif ham.endswith("!"):
+            jest = "vurgu"
+        if jest and (not out or kb - out[-1][0] > 1.2):
+            out.append([round(kb, 3), jest])
+    return out
+
+
 def plan_yap(h: dict, b: dict, sahne_bas: list, kart_bas: float, sure: float, cekimler: list, kelimeler: list,
              fps: int) -> dict:
     """hikaye_kafa'nın zamanlamasından Blender planı: sahneler, kamera çekimleri, kimin ağzı ne zaman açık."""
@@ -111,10 +137,18 @@ def plan_yap(h: dict, b: dict, sahne_bas: list, kart_bas: float, sure: float, ce
         kisiler = sh.get("kisiler", [])
         konusan = sh.get("konusan") or (kisiler[0]["id"] if len(kisiler) == 1 else None)
         agiz = {}
+        kel_i = [(kb, ke, k) for kb, ke, k, j in kelimeler if j == i]
         if konusan:
-            agiz[konusan] = [[kb, ke] for kb, ke, _k, j in kelimeler if j == i]
+            agiz[konusan] = [[kb, ke] for kb, ke, _k in kel_i]
+        # anlatıcı okurken de biri oynasın: adı geçen (yoksa ilk) karakter anlatılanı beden diliyle gösterir
+        oyuncu = konusan
+        if not oyuncu and kisiler:
+            metin = " ".join(k for _a, _b, k in kel_i).lower()
+            oyuncu = next((k["id"] for k in kisiler if k["id"].split("_")[0].lower() in metin), kisiler[0]["id"])
+        anlatim = {} if konusan or not oyuncu else {oyuncu: [[kb, ke] for kb, ke, _k in kel_i]}
         sahneler.append({"yer": sh.get("yer", "sokak"), "bas": bas, "bit": bit, "kisiler": kisiler,
-                         "konusan": konusan, "nesne": sh.get("nesne"), "agiz": agiz})
+                         "konusan": konusan, "nesne": sh.get("nesne"), "agiz": agiz, "anlatim": anlatim,
+                         "jestler": {oyuncu: jest_ipuclari(kel_i)} if oyuncu else {}})
     cek = [{"bas": c[0], "sahne": c[1], "mod": c[2], "odak": c[3]} for c in cekimler]
     if cek:     # soru kartında son sahnenin yakını
         cek.append({"bas": kart_bas, "sahne": son, "mod": "yakin", "odak": cek[-1]["odak"]})

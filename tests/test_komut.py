@@ -922,8 +922,9 @@ def test_gemini_sadakatsizse_tekrar_ister_sonra_birakir(tmp_path, monkeypatch):
     import numpy as np
     from klipci import hikaye
     monkeypatch.setattr(hikaye, "gemini_anahtari", lambda: "x" * 30)
+    monkeypatch.setattr(hikaye, "gemini_anahtarlari", lambda: ["x" * 30])
     monkeypatch.setattr(hikaye, "GEMINI_ONBELLEK", tmp_path)
-    hikaye._GEMINI_DURUM.update(model=None, bicim=None, kapali=False, hata="", biten={})
+    hikaye._GEMINI_DURUM.update(model=None, bicim=None, kapali=False, hata="", biten={}, kotu={})
     istek = []
 
     class R:
@@ -938,6 +939,7 @@ def test_gemini_sadakatsizse_tekrar_ister_sonra_birakir(tmp_path, monkeypatch):
     import httpx
     monkeypatch.setattr(httpx, "post", lambda *a, **k: (istek.append(1), R())[1])
     monkeypatch.setattr(hikaye, "SES_YAZIYA", lambda s: "ah uh ahmet naber")
+    monkeypatch.setattr(hikaye, "GEMINI_ZORUNLU", [False])
     assert hikaye._gemini_cumle("naber ahmet", "normal", None) is None
     assert len(istek) == 3                       # 2 kez tekrar istedi
     assert not hikaye._GEMINI_DURUM["kapali"]     # Gemini kapanmadı, sadece bu sahne normal ses
@@ -1052,3 +1054,38 @@ def test_hikaye_havuzu_iki_dal_oylama(tmp_path, monkeypatch):
     assert len(kalan) == 1 and kalan[0][1]["bolum"] == "2B" and kalan[0][0].name == sec   # A dalı silindi
     assert u._durum_oku()["hikaye_havuz"]["HIKAYE_TR"]["aktif"][hid]["yol"] == ["1", "2B"]
     assert "hikaye havuzu" in asyncio.run(u._komut("/havuz")).lower()
+
+
+def test_gemini_cok_anahtar_kota_bitince_siradakine_gecer(tmp_path, monkeypatch):
+    import base64
+    import numpy as np
+    from klipci import hikaye
+    dosya = tmp_path / "anahtar.txt"
+    dosya.write_text("A" * 30 + "\n" + "B" * 30 + "\n", encoding="utf-8")
+    monkeypatch.setattr(hikaye, "GEMINI_ANAHTAR_DOSYA", dosya)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(hikaye, "GEMINI_ONBELLEK", tmp_path)
+    monkeypatch.setattr(hikaye, "SES_YAZIYA", lambda s: "naber ahmet")
+    hikaye._GEMINI_DURUM.update(model=None, bicim=None, kapali=False, hata="", biten={}, kotu={})
+    kullanilan = []
+
+    class R:
+        def __init__(self, k):
+            self.k = k
+            self.status_code = 429 if k.startswith("A") else 200
+            self.text = "quota exceeded per day" if self.status_code == 429 else ""
+
+        def json(self):
+            veri = (np.ones(24000 * 2, np.int16) * 1000).tobytes()
+            return {"candidates": [{"content": {"parts": [{"inlineData": {
+                "data": base64.b64encode(veri).decode(), "mimeType": "audio/L16;rate=24000"}}]}}]}
+
+    import httpx
+
+    def post(*a, **k):
+        kullanilan.append(k["params"]["key"][0])
+        return R(k["params"]["key"])
+    monkeypatch.setattr(httpx, "post", post)
+    x = hikaye._gemini_cumle("naber ahmet", "normal", None)
+    assert x is not None and "B" in kullanilan and "A" in kullanilan
+    assert hikaye.gemini_anahtari().startswith("B")      # A'nın kotası bitti, artık B

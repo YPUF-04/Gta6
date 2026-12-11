@@ -867,6 +867,8 @@ class Uygulama:
 
     async def _hikaye_video_yap(self, h: dict, hid: str, anahtar: str) -> bool:
         from . import hikaye
+        if time.time() < getattr(self, "_gemini_bekle", 0):      # Gemini sesi bekleniyor (kota)
+            return False
         zd = zaman.now().strftime('%Y%m%d_%H%M%S')
         hid_k, i = f"{zd}_hikaye_{h['ad']}", 1
         while (self.klasor / "bekleyen" / hid_k).exists():
@@ -874,8 +876,16 @@ class Uygulama:
         klasor = self.klasor / "bekleyen" / hid_k
         klasor.mkdir(parents=True, exist_ok=True)
         konsol.yaz(f"🎬 {h['ad']}: hikaye videosu çiziliyor — {hid} bölüm {anahtar}")
+        hikaye.GEMINI_ZORUNLU[0] = bool(self.cfg.get("gemini_zorunlu", True))
         try:
             sonuc = await asyncio.to_thread(hikaye.bolum_video, hid, anahtar, klasor / f"{hid_k}.mp4", h["dil"])
+        except hikaye.GeminiSesYok as e:
+            shutil.rmtree(klasor, ignore_errors=True)
+            self._gemini_bekle = time.time() + 3600          # 1 saat sonra tekrar dene (kota gece sıfırlanır)
+            await self._hikaye_uyar("gemini_kota", f"🎙 Gemini sesi şu an alınamıyor ({e}). Videolar Microsoft sesiyle "
+                                                   "YAPILMIYOR (ses hep aynı kalsın diye); Gemini açılınca kendiliğinden "
+                                                   "devam edecek. Ücretsiz kota genelde gece (TR ~10:00) sıfırlanır.")
+            return False
         except Exception as e:  # noqa: BLE001
             log.exception("hikaye videosu yapılamadı (%s %s %s)", h["ad"], hid, anahtar)
             shutil.rmtree(klasor, ignore_errors=True)
@@ -2728,10 +2738,23 @@ class Uygulama:
             from .hikaye import GEMINI_ANAHTAR_DOSYA
             a = arg.strip().strip('"\'<>`')
             if len(a) < 20:
-                return ("Daha canlı seslendirme için ücretsiz Gemini anahtarı: aistudio.google.com → 'Get API key' → "
-                        "'Create API key' → kopyala → buraya yaz:  /sesanahtar anahtar")
-            GEMINI_ANAHTAR_DOSYA.write_text(a, encoding="utf-8")
-            return "✅ Ses anahtarı kaydedildi. Hikayeler artık Gemini sesiyle (duygulu) okunacak; olmazsa eski ses devreye girer."
+                from .hikaye import gemini_anahtarlari
+                return (f"Kayıtlı Gemini ses anahtarı: {len(gemini_anahtarlari())}\n"
+                        "Ücretsiz Gemini anahtarı: aistudio.google.com → 'Get API key' → "
+                        "'Create API key' → kopyala → buraya yaz:  /sesanahtar anahtar\n"
+                        "Birden fazla ekleyebilirsin; kotası biten anahtardan sonrakine geçilir.")
+            from .hikaye import gemini_anahtarlari
+            if a.lower() in ("sil", "temizle"):
+                GEMINI_ANAHTAR_DOSYA.unlink(missing_ok=True)
+                return "🗑 Bütün Gemini ses anahtarları silindi."
+            ks = gemini_anahtarlari()
+            if a in ks:
+                return f"Bu anahtar zaten kayıtlı. Toplam {len(ks)} anahtar var."
+            ks.append(a)
+            GEMINI_ANAHTAR_DOSYA.write_text("\n".join(ks[-10:]) + "\n", encoding="utf-8")
+            return (f"✅ Ses anahtarı eklendi. Toplam {len(ks[-10:])} anahtar var: birinin günlük ücretsiz kotası bitince "
+                    "sıradakine geçilir, ses hep Gemini kalır.\nBaşka Google hesabından bir anahtar daha eklemek için "
+                    "yine /sesanahtar <anahtar> yaz. Hepsini silmek için: /sesanahtar sil")
         if komut in ("/gorselanahtar", "/görselanahtar"):   # ücretsiz Pollinations anahtarı (görsel üretimi için)
             from .arena_resim_uret import ANAHTAR_DOSYA
             a = arg.strip().strip('"\'<>`')
@@ -4053,11 +4076,16 @@ class Uygulama:
             hid_k = f"{zaman.now().strftime('%Y%m%d_%H%M%S')}_hikaye_{h['ad']}"
             klasor = self.klasor / "bekleyen" / hid_k
             klasor.mkdir(parents=True, exist_ok=True)
+            hikaye.GEMINI_ZORUNLU[0] = bool(self.cfg.get("gemini_zorunlu", True))
             try:
                 sonuc = await asyncio.to_thread(hikaye.bolum_video, hid, sonraki, klasor / f"{hid_k}.mp4", h["dil"])
             except Exception as e:  # noqa: BLE001
                 log.warning("hikaye videosu yapılamadı (%s): %r", h["ad"], e)
                 shutil.rmtree(klasor, ignore_errors=True)
+                if isinstance(e, hikaye.GeminiSesYok):
+                    await self.bot.mesaj(f"🎙 {h['ad']}: Gemini sesi şu an alınamıyor ({e}). Ses hep aynı kalsın diye "
+                                         "Microsoft sesiyle yapmadım. Gemini kotası açılınca tekrar dene (genelde ertesi gün).")
+                    return yapilan
                 continue
             ac_ = hikaye.aciklama(sonuc, h["dil"])
             yt_b = (f"{sonuc['baslik'].title()} | {'Bölüm' if h['dil'] == 'tr' else 'Episode'} {sonuc['bolum']} 📖 #shorts")
