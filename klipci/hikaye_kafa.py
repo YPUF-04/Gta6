@@ -315,12 +315,13 @@ def _sayac_resmi(metin: str, renk: tuple) -> np.ndarray:
 
 def _sayac_metni(hedef: str, u: float) -> str:
     """'1.000.000 ₺' -> sayarak artan sayı."""
-    rak = re.sub(r"\D", "", hedef)
-    if not rak:
+    m = re.search(r"\d[\d.]*", hedef)          # sadece ilk sayı sayar ("5 x 100 ₺" -> 5)
+    if not m:
         return hedef
+    rak = m.group().replace(".", "")
     n = int(int(rak) * min(1.0, u) ** 0.6)
     s = f"{n:,}".replace(",", ".")
-    return re.sub(r"[\d.]+", s, hedef, count=1)
+    return hedef[:m.start()] + s + hedef[m.end():]
 
 
 def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
@@ -680,7 +681,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                     u = min(1.0, (dt - 0.35) / 0.18)
                     _yapistir(img, _damga(buyuk(sh["damga"]["metin"]) if dil == "tr" else sh["damga"]["metin"].upper(),
                                           tuple(sh["damga"].get("renk", [40, 40, 220]))),
-                              W / 2, 1270 if yakin and kareler3d is None else 520, 2.2 - 1.2 * u, -7)   # yakında çeneye, genişte üste
+                              W / 2, (1270 if kareler3d is None else 1620) if yakin else 520, 2.2 - 1.2 * u, -7)
+                    # yakında yüzü kapatmasın: göğse; genişte/uzakta üste
                 if sh.get("sayac") and dt > 0.2:
                     u = min(1.0, (dt - 0.2) / 0.8)
                     _yapistir(img, _sayac_resmi(_sayac_metni(sh["sayac"]["metin"], u),
