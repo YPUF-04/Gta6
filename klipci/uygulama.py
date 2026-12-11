@@ -323,7 +323,7 @@ class Uygulama:
                 except Exception as e:  # noqa: BLE001
                     m = str(e).lower()
                     if plat == "youtube" and ("insufficient" in m or "scope" in m or "permission" in m):
-                        parca.append(f"{ikon[plat]}: ❌ izin yok → /bagla youtube {h['ad']}")
+                        parca.append(f"{ikon[plat]}: ❌ izin yok → /bagla youtube {h['ad']}  [{str(e)[:120]}]")
                     elif "disabled" in m:
                         parca.append(f"{ikon[plat]}: 💬 videoda yorumlar kapalı")
                     elif "access blocked" in m or "restricted" in m:
@@ -917,7 +917,8 @@ class Uygulama:
                         m = str(e)
                         ml = m.lower()
                         if plat == "youtube" and ("insufficient" in ml or "scope" in ml or "permission" in ml):
-                            parca.append(f"{ikon[plat]} ❌ izin yok → /bagla youtube {h['ad']} ile tekrar bağla")
+                            parca.append(f"{ikon[plat]} ❌ izin yok → /bagla youtube {h['ad']} ile tekrar bağla"
+                                         f"  [{m[:120]}]")
                         elif plat == "youtube" and "disabled" in ml:
                             parca.append(f"{ikon[plat]} 💬 bu videoda yorumlar kapalı (YouTube Studio → video → "
                                          "Yorumlar: Açık)")
