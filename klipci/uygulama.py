@@ -2420,6 +2420,7 @@ class Uygulama:
         "/devam — tekrar başlat\n"
         "/arena [ARENA1..ARENA5] [karakter karakter] — arena dövüş videosu yap\n"
         "/hikaye [HIKAYE_TR|HIKAYE_EN] [dizi] [bölüm] — hikaye bölümü yap\n"
+        "/hikaye yeni [HIKAYE_EN] — sıfırdan rastgele yeni hikaye yaz + videosunu yap\n"
         "/bilgi [HIKAYE_TR|HIKAYE_EN] [konu] — 'Neden...?' bilgi videosu yap\n"
         "/bul <yayıncı|hesap|tarih> — Telegram'a gelmiş eski videoyu bulup en alta getir\n"
         "/temizle — bilgisayardaki eski videoları sil (son gün kalır)\n"
@@ -2653,6 +2654,14 @@ class Uygulama:
                 return "🧹 Temizlik zaten çalışıyor, bitince haber vereceğim."
             return ("🧹 Temizlik arka planda başladı (çok dosya varsa birkaç dakika sürebilir). "
                     "Bu sırada her şey normal çalışmaya devam eder; bitince kaç GB açıldığını yazacağım.")
+        if komut in ("/hikaye",) and arg.split()[:1] == ["yeni"]:   # /hikaye yeni [HIKAYE_EN]: sıfırdan rastgele dizi
+            p2 = arg.split()[1:]
+            hes = p2[0].upper() if p2 and p2[0].upper() in self.HIKAYE_HESAP else "HIKAYE_TR"
+            g = asyncio.create_task(self.hikaye_yeni(hes))
+            self._arka.add(g)
+            g.add_done_callback(self._arka.discard)
+            return ("✍️ İnternetteki en çok izlenen hikayeler araştırılıp yepyeni bir dizi yazılıyor, "
+                    "sonra 1. bölümün videosu yapılacak. Bitince buraya gelecek.")
         if komut in ("/hikaye",):    # /hikaye  ·  /hikaye HIKAYE_TR  ·  /hikaye HIKAYE_TR son_yuz_lira 1
             p2 = arg.split()
             hes = p2[0].upper() if p2 and p2[0].upper() in self.HIKAYE_HESAP else ""
@@ -3987,6 +3996,22 @@ class Uygulama:
         kafa = [x for x in hikaye.hikayeler() if hikaye.hikaye_oku(x).get("tarz") == "kafa"]
         return (kafa or hikaye.hikayeler() or [""])[-1]
 
+    async def hikaye_yeni(self, hesap: str = "HIKAYE_TR") -> int:
+        """Gemini ile sıfırdan rastgele yeni bir dizi yaz, 1. bölümünün videosunu yap (Telegram'a gelir)."""
+        from . import hikaye_yazar as hy
+        if not hy.acik():
+            await self.bot.mesaj("📖 Yeni hikaye yazmak için Gemini anahtarı lazım (ücretsiz). Telegram'a yaz: /sesanahtar <anahtar>")
+            return 0
+        try:
+            konsol.yaz(f"✍️ {hesap}: yeni hikaye dizisi yazılıyor...")
+            hid = await asyncio.to_thread(hy.dizi_baslat, self._hikaye_oto_klasor(), hesap, [])
+        except Exception as e:  # noqa: BLE001
+            log.exception("yeni hikaye yazılamadı")
+            await self.bot.mesaj(f"❌ Yeni hikaye yazılamadı: {e}"[:300])
+            return 0
+        konsol.yaz(f"📖 {hesap}: yeni dizi '{hid}' yazıldı, video hazırlanıyor...")
+        return await self.hikaye_uret(hesap, hid, "1")
+
     async def hikaye_uret(self, hesap: str = "", dizi: str = "", bolum: str = "") -> int:
         """Hikaye hesaplarına sıradaki bölüm. Önceki bölümün YouTube yorumlarındaki A/B oyları sayılır, kazanan dal
         yazılmışsa o yapılır. Sıradaki bölüm yazılmamışsa Telegram'a haber verir (Claude'a yazdırırsın)."""
@@ -4723,6 +4748,26 @@ class Uygulama:
                                        f"'Uygulamayı yayınla', sonra /bagla youtube {hesap}"}
             return {"youtube": f"HATA: {e}"[:200]}
 
+    async def _baglanti_uyar(self, hesap: str, platformlar: list[str]) -> None:
+        """Bağlı olmadığı için atlanan platformları günde bir kez Telegram'a söyle (sessizce atlamasın)."""
+        d = self._durum_oku()
+        k = f"{zaman.now().date().isoformat()}|{hesap}|{','.join(sorted(platformlar))}"
+        uy = d.get("baglanti_uyari") or {}
+        if uy.get(hesap) == k:
+            return
+        uy[hesap] = k
+        d["baglanti_uyari"] = uy
+        self._durum_yaz(d)
+        nasil = {"facebook": "/bagla facebook", "threads": "/bagla threads", "youtube": f"/bagla youtube {hesap}",
+                 "instagram": f"/bagla instagram {hesap}"}
+        satir = "\n".join(f"• {p_.title()}: {nasil.get(p_, '/bagla')}" for p_ in platformlar)
+        konsol.yaz(f"⚠️ {hesap}: {', '.join(p_.title() for p_ in platformlar)} bağlı değil, bu platformlara paylaşılamıyor")
+        try:
+            await self.bot.mesaj(f"⚠️ {hesap} videoları şu platformlara GİTMİYOR çünkü bağlı değil:\n{satir}\n"
+                                 f"Bağlamak için yukarıdaki komutu yaz (adımları bot anlatır). Durumu görmek için: /dene")
+        except Exception:  # noqa: BLE001
+            pass
+
     async def _paylasim_hatirlat(self, hesap: str, it: dict) -> bool:
         k = self.klasor / "hazir" / hesap / it["hid"]
         mp4 = next(iter(k.glob("*.mp4")), None) if k.exists() else None
@@ -4751,6 +4796,12 @@ class Uygulama:
         _pad = {"instagram": "Instagram", "facebook": "Facebook", "threads": "Threads", "youtube": "YouTube"}
         ozet_ = " · ".join(f"{_pad[p_]} {'✗' if str(v_).startswith(('HATA', 'SINIR')) else '✓'}"
                            for p_, v_ in oto.items() if p_ in ("instagram", "facebook", "threads", "youtube"))
+        bagsiz = [p_ for p_ in (izinli or ["instagram", "facebook", "threads", "youtube"])
+                  if p_ in _pad and p_ not in oto
+                  and not (p_ != "youtube" and time.time() < float(self._durum_oku().get("meta_engel", 0)))]
+        if bagsiz:
+            ozet_ = " · ".join(x for x in (ozet_, " · ".join(f"{_pad[p_]} — bağlı değil" for p_ in bagsiz)) if x)
+            await self._baglanti_uyar(hesap, bagsiz)
         konsol.yaz(f"📤 {hesap}: {yapilan_}/{len(gun_)} paylaşıldı — {ozet_ or 'platform bağlı değil'}")
         for p_, v_ in oto.items():
             if str(v_).startswith("HATA"):
