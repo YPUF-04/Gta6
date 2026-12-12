@@ -92,8 +92,8 @@ class Instagram:
     def tazele(self) -> None:
         """Uzun süreli anahtar 60 gün geçerli; haftada bir yenilenir ki hiç bitmesin."""
         d = self._oku()
-        if self.api == FB_API or time.time() - float(d.get("t", 0)) < 7 * 86400:
-            return   # Unified login anahtarı hiç bitmez
+        if self.api == FB_API or str(self.token).startswith("EAA") or time.time() - float(d.get("t", 0)) < 7 * 86400:
+            return   # Facebook (EAA…) / Unified login anahtarı: Instagram'ın yenileme adresi kabul etmez, gerek de yok
         try:
             j = _json(self.http.get("https://graph.instagram.com/refresh_access_token",
                                     params={"grant_type": "ig_refresh_token", "access_token": self.token}))
@@ -698,6 +698,12 @@ class YouTube:
 
     def kapak_koy(self, video_id: str, jpg: Path, deneme: int = 6, bekle: float = 40.0) -> bool:
         """Shorts kapağı (YouTube video işlendikten sonra kabul eder: birkaç kez dener)."""
+        isaret = self.jeton_yolu.with_suffix(".kapak_yok")
+        try:
+            if time.time() - isaret.stat().st_mtime < 7 * 86400:
+                return False       # bu kanal kapak kabul etmiyor (doğrulanmamış): haftada bir tekrar denenir
+        except OSError:
+            pass
         veri = Path(jpg).read_bytes()
         for i in range(deneme):
             try:
@@ -707,7 +713,13 @@ class YouTube:
                 if r.status_code < 300:
                     return True
                 if r.status_code == 403:   # kanal doğrulanmamış (telefon doğrulaması gerekir) ya da yetki yok
-                    log.warning("YouTube kapak kabul edilmedi (403): kanalda telefon doğrulaması gerekebilir")
+                    log.warning("YouTube kapak kabul edilmedi (%s kanalı doğrulanmamış). Video kapaksız gitti, sorun yok. "
+                                "Özel kapak istersen: youtube.com/verify (telefonla 1 dk). 7 gün tekrar sorulmaz.",
+                                self.jeton_yolu.stem)
+                    try:
+                        isaret.write_text("403", encoding="utf-8")
+                    except OSError:
+                        pass
                     return False
             except Exception as e:  # noqa: BLE001
                 log.debug("kapak denemesi: %r", e)

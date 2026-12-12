@@ -158,7 +158,8 @@ class Uygulama:
         # yeniden başlayınca (güncelleme) öğrenilen sınırı unutma: yoksa her açılışta kare kaybı yeniden başlıyor
         try:
             _o = (json.loads(self.durum_yolu.read_text(encoding="utf-8")).get("ogrenilen_sinir") or {})
-            if time.time() - float(_o.get("t", 0)) < 24 * 3600:
+            # (v178 öncesi öğrenilenler sayılmaz: o kayıplar parça adlandırma hatasındandı, internetten değil)
+            if time.time() - float(_o.get("t", 0)) < 24 * 3600 and _o.get("v", 0) >= 178:
                 self.etkin_sinir = max(3, min(self.etkin_sinir, int(_o.get("n", self.etkin_sinir))))
                 self._dusuk_kalite = bool(_o.get("dusuk"))
         except (OSError, ValueError, TypeError):
@@ -1227,7 +1228,15 @@ class Uygulama:
             hid_k, i = f"{zd}{i}_hikaye_{h['ad']}", i + 1
         klasor = self.klasor / "bekleyen" / hid_k
         klasor.mkdir(parents=True, exist_ok=True)
-        konsol.yaz(f"🎬 {h['ad']}: hikaye videosu çiziliyor — {hid} bölüm {anahtar}")
+        kal_ = ""
+        try:
+            from . import hikaye3d
+            if hikaye3d.kalite_oku() == "oto":
+                kal_ = hikaye3d.oto_kalite(len(self._hikaye_videolari(h["ad"])))
+        except Exception:  # noqa: BLE001
+            pass
+        konsol.yaz(f"🎬 {h['ad']}: hikaye videosu çiziliyor — {hid} PART {anahtar}"
+                   + (f" (kalite: {kal_}, hazır video azsa hızlı çizilir)" if kal_ == "orta" else ""))
         hikaye.GEMINI_ZORUNLU[0] = bool(self.cfg.get("gemini_zorunlu", True))
         self._cizim_var = getattr(self, "_cizim_var", 0) + 1
         try:
@@ -1748,7 +1757,7 @@ class Uygulama:
                                "alınacak — internet hızı yetmiyor olabilir")
                 if self._sinir() != eski or kayipli:
                     d_ = self._durum_oku()
-                    d_["ogrenilen_sinir"] = {"n": self.etkin_sinir or self._sinir(), "t": simdi,
+                    d_["ogrenilen_sinir"] = {"n": self.etkin_sinir or self._sinir(), "t": simdi, "v": 178,
                                              "dusuk": bool(getattr(self, "_dusuk_kalite", False))}
                     self._durum_yaz(d_)
                 if self._sinir() != eski:
@@ -2337,6 +2346,9 @@ class Uygulama:
             return
         if not sonuc:
             neden = iz.kayit.son_neden or "bilinmiyor"
+            if iz.kanal.anahtar not in self.izleyiciler and "kayıt dosyası yok" in neden:
+                log.info("klip iptal (%s): yayın bu arada bırakıldı, kaydı silindi", iz.kanal.anahtar)
+                return
             log.warning("klip kesilemedi (%s): %s", iz.kanal.anahtar, neden)
             self.sayac["kesilemedi"] += 1
             self.son_sorun = f"{iz.kanal.gorunen}: {neden}"[:300]
@@ -3275,13 +3287,14 @@ class Uygulama:
             if parca[:1] == ["kalite"]:
                 if len(parca) < 2:
                     return (f"Şu anki kalite: {hikaye3d.kalite_oku().upper()}\n"
-                            "• dusuk: hızlı, bulanık\n• orta: eski ayar (15 kare/sn)\n"
-                            "• yuksek: net ve akıcı (önerilen, ~2-3 kat uzun sürer)\n"
+                            "• oto: (önerilen) hazır video azsa hızlı ORTA, yeterince birikince YÜKSEK — saatler boş kalmaz\n"
+                            "• dusuk: hızlı, bulanık\n• orta: 15 kare/sn, ~6 kat hızlı\n"
+                            "• yuksek: net ve akıcı (bir video 4-5 saat sürebilir)\n"
                             "• ultra: en temiz ışık/gölge, çok uzun sürer\nÖrnek: /blender kalite yuksek")
                 try:
                     ad = hikaye3d.kalite_uygula(parca[1])
                 except ValueError:
-                    return "Böyle bir kalite yok. Seç: dusuk, orta, yuksek, ultra"
+                    return "Böyle bir kalite yok. Seç: oto, dusuk, orta, yuksek, ultra"
                 return f"✅ Kalite {ad.upper()} yapıldı. Sonraki hikaye videosundan itibaren geçerli.\n" + hikaye3d.durum_metni()
             if parca[:1] in (["guncelle"], ["güncelle"]) or (not hikaye3d.blender_bul() and parca[:1] in (["indir"], ["kur"])):
                 ok = await asyncio.to_thread(hikaye3d.blender_indir, None, True)
@@ -3866,17 +3879,13 @@ class Uygulama:
                         await self.duello_uret()
                     except Exception:  # noqa: BLE001
                         log.exception("düello hatası")
-                if (self._uretim_acik("arena") and simdi.hour >= int(self.cfg.get("arena_saati", 9))
-                        and self._durum_oku().get("son_arena_gun") != simdi.date().isoformat()
-                        and any(h.get("arena") for h in self._hesaplar(arena=True))):
-                    d = self._durum_oku()
-                    d["son_arena_gun"] = simdi.date().isoformat()
-                    self._durum_yaz(d)
-                    try:
-                        n = await self.arena_uret()
-                        log.info("⚔️ günün arena videoları hazır: %d", n)
-                    except Exception:  # noqa: BLE001
-                        log.exception("arena hatası")
+                if (self._uretim_acik("arena")
+                        and not (getattr(self, "_arena_gorev", None) and not self._arena_gorev.done())):
+                    # eksik tamamlama: her arena hesabında (bugün kalan paylaşım + 1 yedek) kadar hazır video olsun.
+                    # Program yeniden başlasa da kaldığı yerden devam eder (eskiden günde bir kez yapıp yarıda kalıyordu)
+                    eksik = self._arena_eksik()
+                    if eksik:
+                        self._arena_gorev = asyncio.create_task(self._arena_tamamla(eksik))
                 if (self._uretim_acik("hikaye") and self._hikaye_havuz_acik()
                         and time.time() - getattr(self, "_son_hikaye_havuz", 0) > 10 * 60
                         and not (getattr(self, "_hikaye_gorev", None) and not self._hikaye_gorev.done())
@@ -4225,6 +4234,31 @@ class Uygulama:
                 return a, b, False
         a, b = sorted(rnd.sample(ids, 2))
         return a, b, False
+
+    def _hazir_sayisi(self, ad: str) -> int:
+        return len([k for k in list(self._bekleyen(ad)) + list((self.klasor / "hazir" / ad).glob("*"))
+                    if k.is_dir() and list(k.glob("*.mp4")) and not self.plan.planli_mi(k.name)])
+
+    def _arena_eksik(self) -> list[str]:
+        """Hazır videosu bugün kalan paylaşımlarına (+1 yedek) yetmeyen arena hesapları (en eksik önce)."""
+        out = []
+        for h in self._hesaplar(arena=True):
+            if not h.get("arena") or h["arena"] == "hikaye":
+                continue
+            fark = self._kalan_saat(h["ad"]) + 1 - self._hazir_sayisi(h["ad"])
+            if fark > 0:
+                out.append((fark, h["ad"]))
+        return [ad for _, ad in sorted(out, reverse=True)]
+
+    async def _arena_tamamla(self, hesaplar: list[str]) -> None:
+        for ad in hesaplar:
+            try:
+                n = await self.arena_uret(ad, 1)
+                if n:
+                    konsol.yaz(f"⚔️ {ad}: arena videosu hazır ({self._hazir_sayisi(ad)} hazır, bugün "
+                               f"{self._kalan_saat(ad)} paylaşım kaldı)")
+            except Exception:  # noqa: BLE001
+                log.exception("arena hatası (%s)", ad)
 
     async def arena_uret(self, hesap: str = "", adet: int = 0, cift: tuple[str, str] | None = None) -> int:
         """Arena hesapları için dövüş videoları: önce yorumlarda istenen eşleşmeler ("goku vs naruto"), yoksa yeni ve

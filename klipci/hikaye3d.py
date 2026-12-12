@@ -51,18 +51,25 @@ def kalite_oku() -> str:
         ad = KALITE_DOSYA.read_text(encoding="utf-8").strip()
     except OSError:
         ad = ""
-    return ad if ad in KALITELER else "yuksek"
+    return ad if ad in KALITELER or ad == "oto" else "oto"
+
+
+def oto_kalite(hazir: int) -> str:
+    """'oto' kalitede: hazır hikaye videosu azsa (paylaşım saatleri boş kalmasın) hızlı ORTA, yeterliyse YÜKSEK."""
+    ad = "orta" if hazir < 3 else "yuksek"
+    AYAR.update(KALITELER[ad])
+    return ad
 
 
 def kalite_uygula(ad: str | None = None) -> str:
     """Kaliteyi seç (ad verilirse kaydet) ve AYAR'a uygula. Seçilen adı döndürür."""
     if ad is not None:
         ad = {"düşük": "dusuk", "yüksek": "yuksek", "en": "ultra", "max": "ultra"}.get(ad, ad)
-        if ad not in KALITELER:
+        if ad not in KALITELER and ad != "oto":
             raise ValueError(ad)
         KALITE_DOSYA.write_text(ad, encoding="utf-8")
     ad = kalite_oku()
-    AYAR.update(KALITELER[ad])
+    AYAR.update(KALITELER["yuksek" if ad == "oto" else ad])
     return ad
 _INDIRME_DENENDI = False
 # Windows: Blender "normalin altı" öncelikle çalışsın -> yayın kayıtları (ffmpeg) işlemciyi önce alır, kare kaybı olmaz

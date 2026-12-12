@@ -31,6 +31,17 @@ def arac(ad: str) -> str:
 
 
 def parca_zamani(p: Path) -> float:
+    """Parçanın başladığı an. Yeni kayıtlar sıra numaralı (p00000012.ts): zamanı dosyanın oluşturulma anı.
+    (Eskiden ad saatti: yayın verisi toplu gelince aynı saniyede açılan iki parçanın adı aynı oluyor, ikincisi
+    birincinin ÜSTÜNE yazılıyordu -> kayıtların 1/3'ü kayboluyordu.)"""
+    if p.stem.startswith("p") and p.stem[1:].isdigit():
+        st = p.stat()
+        dogum = getattr(st, "st_birthtime", None)
+        if dogum:
+            return float(dogum)
+        if os.name == "nt":
+            return float(st.st_ctime)            # Windows'ta ctime = oluşturulma anı
+        return float(st.st_mtime) - PARCA_SN     # (Linux: yaklaşık)
     return time.mktime(datetime.strptime(p.stem, _FMT).timetuple())
 
 
@@ -63,7 +74,7 @@ class Kaydedici:
         ff_cmd = [arac("ffmpeg"), "-hide_banner", "-loglevel", "error", "-i", "pipe:0",
                   "-map", "0:v:0", "-map", "0:a:0?", "-c", "copy",
                   "-f", "segment", "-segment_time", str(PARCA_SN), "-reset_timestamps", "1",
-                  "-strftime", "1", str(self.klasor / f"{_FMT}.ts")]
+                  str(self.klasor / "p%08d.ts")]
         self._baslama = time.time()
         # streamlink'in hata mesajı dosyaya: kayıt neden koptu görülebilsin
         self._hata_yolu = self.klasor.with_name(self.klasor.name + "_hata.txt")
@@ -171,9 +182,15 @@ class Kaydedici:
         for p in self.klasor.glob("*.ts"):
             try:
                 out.append((p, parca_zamani(p)))
-            except ValueError:
+            except (ValueError, OSError):
                 pass
-        out.sort(key=lambda x: x[1])
+        # sıra numaralılar numaraya göre (aynı anda açılanların sırası karışmasın), eskiler saate göre
+        out.sort(key=lambda x: (x[1] if not x[0].stem[1:].isdigit() else 0, x[0].stem))
+        if any(x[0].stem[1:].isdigit() for x in out):
+            duz: list[tuple[Path, float]] = []
+            for p, t in out:                      # zaman hiç geri gitmesin
+                duz.append((p, max(t, duz[-1][1] + 0.01) if duz else t))
+            out = duz
         # Dosya adındaki saat ile gerçek saat arasında sabit bir fark varsa (ör. ffmpeg UTC yazıyorsa,
         # Türkiye'de 3 saat), en yeni parçanın diskteki zamanına bakarak farkı bul ve düzelt
         if out:

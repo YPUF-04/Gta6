@@ -182,11 +182,12 @@ def _analiz_et(video: Path, baslangic: float, sure: float, kare_sayisi: int = 14
     w, h = 960, 540
     try:
         cik = subprocess.run(
-            [arac("ffmpeg"), "-v", "error", "-ss", f"{baslangic:.2f}", "-t", f"{sure:.2f}", "-i", str(video),
+            [arac("ffmpeg"), "-v", "error", "-skip_frame", "nokey", "-ss", f"{baslangic:.2f}", "-t", f"{sure:.2f}",
+             "-i", str(video),
              "-vf", f"fps={kare_sayisi / max(sure, 1):.4f},scale={w}:{h}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"],
-            capture_output=True, timeout=120, creationflags=_PENCERESIZ).stdout
+            capture_output=True, timeout=300, creationflags=_PENCERESIZ).stdout
     except Exception as e:  # noqa: BLE001
-        log.warning("kare çıkarılamadı: %s", e)
+        log.warning("kare çıkarılamadı (yüzsüz düzen kullanılacak): %s", str(e)[:120])
         return Analiz(None, 0.0)
     boy = w * h * 3
     for i in range(len(cik) // boy):
