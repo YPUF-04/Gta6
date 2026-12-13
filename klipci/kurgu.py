@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import subprocess
 from pathlib import Path
 
@@ -78,12 +79,33 @@ MOR = "&H00E43F7B&"   # (eski mor kutu — artık kullanılmıyor)
 VURGU = "&H004BE1FF&"  # söylenen kelime: sarı (#FFE14B, ASS'de BGR) — kutu yok, sade ve şık
 
 
+# Küfür altyazıda yıldızlanır (f***): yaş kısıtlaması / "reklama uygun değil" olmasın, para kazanma açık kalsın
+_KUFUR = re.compile(
+    r"^(amk|aq|amq|amına?\w*|amina\w*|amcık\w*|orospu\w*|orsp\w*|oç|siktir\w*|sik(?:e|er|erim|im|tim|iyim|ecem|eyim|"
+    r"iş|ik|me|meyi)\w*|yarra\w*|yarak\w*|piç\w*|ibne\w*|göt(?:ü|veren|lek|oş)?|gavat\w*|pezevenk\w*|"
+    r"kahpe\w*|fuck\w*|motherfuck\w*|fck\w*|shit\w*|bullshit|bitch\w*|nigg\w*|fagg?\w*|cunt\w*|whore\w*|"
+    r"slut\w*|retard\w*|dick\w*|pussy\w*|asshole\w*)$")
+
+
+def sansur(metin: str) -> str:
+    """Küfürlü kelimeleri ilk harfi kalacak şekilde yıldızla ("siktir" -> "s*****")."""
+    def tek(w: str) -> str:
+        cekirdek = w.strip(".,!?…:;\"'()-")
+        tr_kucuk = cekirdek.replace("I", "ı").replace("İ", "i").lower()
+        if cekirdek and (_KUFUR.match(tr_kucuk) or _KUFUR.match(cekirdek.lower().replace("i̇", "i"))):
+            return w.replace(cekirdek, cekirdek[0] + "*" * (len(cekirdek) - 1))
+        return w
+    return " ".join(tek(w) for w in str(metin).split(" "))
+
+
 def _altyazi_olaylari(altyazilar, sure: float, x: int, y: int, katman: int = 3) -> list[str]:
     """Kelime zamanı varsa: o an söylenen kelime mor kutulu (CapCut tarzı). Yoksa düz 2-3 kelime."""
     out = []
     for parca in altyazilar:
-        bas, bit, metin = parca[0], parca[1], parca[2]
+        bas, bit, metin = parca[0], parca[1], sansur(parca[2])
         kelimeler = parca[3] if len(parca) > 3 else None
+        if kelimeler:
+            kelimeler = [(a_, b_, sansur(w_)) for a_, b_, w_ in kelimeler]
         if bit <= 0 or bas >= sure or not metin.strip():
             continue
         konum = f"{{\\pos({x},{y})}}"

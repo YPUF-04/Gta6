@@ -110,8 +110,9 @@ def _yazi_pil(img: np.ndarray, satirlar: list[str], etiket: str) -> np.ndarray:
     fe = _font(46)
     g = d.textlength(etiket, font=fe)
     ey = y - 100 if satirlar else int(H * 0.68)
-    d.rounded_rectangle(((W - g) / 2 - 26, ey, (W + g) / 2 + 26, ey + 72), radius=20, fill=(228, 63, 124)[::-1])
-    d.text(((W - g) / 2, ey + 8), etiket, font=fe, fill=(255, 255, 255))
+    if etiket:   # sohbet yayınında oyun etiketi yok
+        d.rounded_rectangle(((W - g) / 2 - 26, ey, (W + g) / 2 + 26, ey + 72), radius=20, fill=(228, 63, 124)[::-1])
+        d.text(((W - g) / 2, ey + 8), etiket, font=fe, fill=(255, 255, 255))
     for s in satirlar:
         g = d.textlength(s, font=f)
         d.text(((W - g) / 2, y), s, font=f, fill=(255, 255, 255), stroke_width=8, stroke_fill=(0, 0, 0))
@@ -133,8 +134,11 @@ def _yazi_cv2(img: np.ndarray, satirlar: list[str], etiket: str) -> np.ndarray:
         cv2.putText(img, s, (x, y + 90), cv2.FONT_HERSHEY_DUPLEX, 2.8, (0, 0, 0), 22, cv2.LINE_AA)
         cv2.putText(img, s, (x, y + 90), cv2.FONT_HERSHEY_DUPLEX, 2.8, (255, 255, 255), 8, cv2.LINE_AA)
         y += 110
-    cv2.rectangle(img, (44, 120), (290, 190), (228, 63, 124), -1)
-    cv2.putText(img, etiket, (66, 172), cv2.FONT_HERSHEY_DUPLEX, 1.5, (255, 255, 255), 3, cv2.LINE_AA)
+    if etiket:
+        etiket = etiket.translate(_ASCII)
+        (g, _), _ = cv2.getTextSize(etiket, cv2.FONT_HERSHEY_DUPLEX, 1.5, 3)
+        cv2.rectangle(img, (44, 120), (88 + g, 190), (228, 63, 124), -1)
+        cv2.putText(img, etiket, (66, 172), cv2.FONT_HERSHEY_DUPLEX, 1.5, (255, 255, 255), 3, cv2.LINE_AA)
     return img
 
 

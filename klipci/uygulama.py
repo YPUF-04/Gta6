@@ -1483,12 +1483,70 @@ class Uygulama:
         return (f"📊 👀 {len(self.izleyiciler)} yayın izleniyor · ⚙️ {isl} video hazırlanıyor · "
                 f"📦 hazır: {', '.join(hazir) or '-'} · 📤 bugün: {', '.join(giden) or '-'}")
 
+    def _yayin_oyunu(self, kanal) -> dict:
+        """Yayının şu anki kategorisi (10 dk önbellek) -> oyun.yayin_oyunu: {"kisa", "etiket", "ana"}."""
+        from .oyun import yayin_oyunu
+        ob = self.__dict__.setdefault("_kategori_ob", {})
+        kat, t = ob.get(kanal.anahtar, ("", 0.0))
+        if time.time() - t > 600:
+            kat = kesif.kategori_bul(kanal)
+            ob[kanal.anahtar] = (kat, time.time())
+            if kat:
+                log.info("🎮 %s şu an: %s", kanal.anahtar, kat)
+        return yayin_oyunu(kat)
+
     def _kalan_saat(self, hesap: str) -> int:
-        """Bugün bu hesap için henüz gelmemiş paylaşım saati sayısı."""
+        """Bugün bu hesap için videosu henüz seçilmemiş paylaşım saati sayısı (saati geçmiş ama video beklenenler dahil)."""
         simdi = zaman.now()
-        su_an = simdi.strftime("%H:%M")
         return sum(1 for it in (self.plan.gun_plani(simdi.date()).get(hesap) or [])
-                   if it.get("durum") == "bekliyor" and not it.get("hid") and it.get("saat", "") > su_an)
+                   if it.get("durum") == "bekliyor" and not it.get("hid"))
+
+    ARENA_ISIM = {"ARENA1": "Toplar EN", "ARENA2": "Heroes EN", "ARENA3": "Meslekler EN", "ARENA4": "Toplar TR",
+                  "ARENA5": "Kahramanlar TR"}
+
+    def _arena_durum(self) -> str:
+        """/arena durum: her arena hesabı nereye bağlı, bugün kaç paylaşım gitti, kaç video hazır."""
+        bugun = zaman.now().date()
+        plan = self.plan.gun_plani(bugun)
+        satir = ["⚔️ ARENA DURUMU (bugün)\n"]
+        for h in self._hesaplar(hepsi=True):
+            if not h.get("arena") or h["arena"] == "hikaye":
+                continue
+            ad = h["ad"]
+            bag = [x for x, v in (("📸", h["instagram_token"]), ("📘", h["facebook_token"]),
+                                  ("🧵", h["threads_token"]), ("▶️", (self.kok / "youtube" / f"{ad}.json").exists())) if v]
+            lst = plan.get(ad) or []
+            giden = sum(1 for it in lst if it.get("durum") in ("gonderildi", "paylasildi"))
+            bos = sum(1 for it in lst if it.get("durum") == "bos")
+            satir.append(f"{ad} · {self.ARENA_ISIM.get(ad, h['arena'])}\n"
+                         f"   bağlı: {' '.join(bag) or '❌ hiçbir yere bağlı değil'}\n"
+                         f"   paylaşım: {giden}/{len(lst)} gitti" + (f" · {bos} atlandı" if bos else "")
+                         + f" · hazır video: {self._hazir_sayisi(ad)}")
+        tekrar = [k for k in (self._durum_oku().get("tekrar") or []) if k.get("hesap", "").startswith("ARENA")]
+        if tekrar:
+            satir.append(f"\n♻️ tekrar denenecek: {len(tekrar)} paylaşım")
+        return "\n".join(satir)
+
+    def _arena_saat_bekle(self, simdi: datetime, hesap: str, it: dict) -> bool:
+        """Arena hesabının paylaşım saati geldi ama hazır video yok: saati atlamak yerine (günde 6 paylaşım tam
+        olsun) hemen video üret, 2 saate kadar bekle. True = beklemeye devam."""
+        try:
+            hh, mm = map(int, str(it.get("saat", "00:00")).split(":"))
+        except ValueError:
+            return False
+        gecen = (simdi.hour * 60 + simdi.minute) - (hh * 60 + mm)
+        if gecen > int(self.cfg.get("arena_bekleme_dk", 120)) or not self._uretim_acik("arena"):
+            return False
+        anahtar = (hesap, it.get("saat"), simdi.date().isoformat())
+        bekleyen = self.__dict__.setdefault("_arena_bekleyen", set())
+        if anahtar not in bekleyen:
+            bekleyen.add(anahtar)
+            log.info("⏳ %s %s: hazır video yok, hemen üretiliyor (paylaşım hazır olunca yapılacak)", hesap, it.get("saat"))
+            konsol.yaz(f"⏳ {hesap} {it.get('saat')}: hazır video yok, şimdi üretiliyor; hazır olunca paylaşılacak")
+        if not (getattr(self, "_arena_gorev", None) and not self._arena_gorev.done()):
+            self._arena_gorev = asyncio.create_task(self._arena_tamamla([hesap] + [
+                a for a in self._arena_eksik() if a != hesap]))
+        return True
 
     def _havuz_buda(self, hesap: str) -> list[str]:
         """HAZIR VİDEO HAVUZU: bu hesapta (TR / EN) sadece en güzel (bugün kalan paylaşım + 12 yedek) video
@@ -1536,15 +1594,21 @@ class Uygulama:
                 if gemini and not hikaye.gemini_anahtari():
                     sonuc.append("Gemini: anahtar yok (/sesanahtar)")
                     continue
-                eski = hikaye.gemini_anahtari
+                eski, eski_z = hikaye.gemini_anahtari, hikaye.GEMINI_ZORUNLU[0]
                 try:
-                    if not gemini:
+                    if not gemini:   # sadece karşılaştırma için: videolarda Microsoft sesi kullanılmaz
                         hikaye.gemini_anahtari = lambda: ""
-                    x, _ = await asyncio.to_thread(hikaye.seslendir, metin, hikaye.SES["tr"], td, ad, "korku")
+                        hikaye.GEMINI_ZORUNLU[0] = False
+                    try:
+                        x, _ = await asyncio.to_thread(hikaye.seslendir, metin, hikaye.SES["tr"], td, ad, "korku")
+                    except hikaye.GeminiSesYok as e:
+                        sonuc.append(f"Gemini: ÇALIŞMADI. Sebep: {e}")
+                        continue
                 finally:
                     hikaye.gemini_anahtari = eski
+                    hikaye.GEMINI_ZORUNLU[0] = eski_z
                 if gemini and (hikaye._GEMINI_DURUM.get("kapali") or hikaye._GEMINI_DURUM.get("dustu")):
-                    sonuc.append("Gemini: ÇALIŞMADI — eski ses kullanılacak. Sebep: "
+                    sonuc.append("Gemini: ÇALIŞMADI — kota gelince video yapılacak (Microsoft sesi kullanılmaz). Sebep: "
                                  + (hikaye._GEMINI_DURUM.get("hata") or "bilinmiyor"))
                     continue
                 yol = td / f"{ad}.mp3"
@@ -2543,6 +2607,8 @@ class Uygulama:
         en_dusuk = float(self.cfg.get("en_dusuk_puan", 0))
 
         kareler = await asyncio.to_thread(self._kareler, is_) if self.yazar.client else []
+        # yayıncı GTA 6 dışında bir şey oynuyorsa (ya da sohbet yayınıysa) yazılarda doğru ad geçsin
+        oyun_b = await asyncio.to_thread(self._yayin_oyunu, is_.kanal)
         uretildi = False
         for h in self._hedef_hesaplar(kaynak_dil or is_.kanal.dil):
             dil, ad = h.get("dil", "tr"), h.get("ad", "TR")
@@ -2602,7 +2668,7 @@ class Uygulama:
                 tur = acmod.an_turu(self._gulme_orani(is_), aksiyon, ses_tepki, oyun_ani,
                                     is_.spike.neden == "tekrar")
                 veri.update(acmod.yaz(dil, is_.kanal.gorunen, is_.kanal.platform, hedef_seg, is_.an, tur, hid,
-                                      bool(facecam)))
+                                      bool(facecam), oyun_b))
 
             # 2) puan (senin beğenilerine göre ayarlanır)
             oz = puan.ozellik_cikar(is_.spike.kat, is_.chat, is_.sure, ses, analiz.aksiyon,
@@ -2655,9 +2721,10 @@ class Uygulama:
                     veri["baslik"] = veri["kanca_yazi"]
             if duzen == "yarim" and not veri.get("baslik"):
                 # ortadaki beyaz bant boş kalmasın: gerçek bilgi ("Yayıncı · GTA 6"), uydurma cümle yok
-                veri["baslik"] = str(veri.get("aciklama") or f"{is_.kanal.gorunen} · GTA 6").strip("“”\"")[:48]
+                veri["baslik"] = str(veri.get("aciklama") or " · ".join(
+                    x for x in (is_.kanal.gorunen, oyun_b["kisa"]) if x)).strip("“”\"")[:48]
             tepki = None   # "chat koptu" gibi ekrana yazı ASLA basılmaz (kullanıcı istemedi)
-            if oyun_ani and not facecam and self.cfg.get("pov_duzeni", True):
+            if oyun_ani and not facecam and self.cfg.get("pov_duzeni", True) and oyun_b["ana"]:
                 # karakter anı (kamerası olmayan yayın): oyun tam ekran, üstte GTA VI + pembe POV yazısı,
                 # yayıncı konuştuysa altyazısı yine altta
                 duzen = "pov"
@@ -2668,6 +2735,11 @@ class Uygulama:
                 self._asama(is_.takip, f"🎞 video kurgulanıyor ({ad})")
                 if duzen == "tweet":
                     sayfa = self._sayfa(h)
+                    if not oyun_b["ana"] and OYUN.kisa.upper() in str(sayfa.get("ust", "")):
+                        from .aciklama import tr_ek
+                        k_ = oyun_b["kisa"]
+                        sayfa["ust"] = ((tr_ek(k_, "in").upper() if k_ else "YAYININ") + " EN İYİ ANLARI"
+                                        if dil == "tr" else f"{(k_ or 'STREAM').upper()} MOMENTS YOU NEED TO SEE")
                     ass_yaz(ass, is_.sure, veri.get("baslik", ""), f"🎥 {is_.kanal.kredi}", h.get("imza", ""), alt,
                             [], "tweet", sayfa, tepki)
                     await asyncio.to_thread(tweet_video, is_.kaynak, is_.ofset, is_.sure, mp4, ass,
@@ -2706,10 +2778,11 @@ class Uygulama:
                 ek = await asyncio.to_thread(on_izleme, mp4, is_.an)
             soz = (veri.get("aciklama") or "") if (veri.get("aciklama") or "").startswith("“") else ""
             await asyncio.to_thread(self._kapak, mp4, soz or is_.kanal.gorunen, is_.an + ek, is_.sure + ek,
-                                    "GTA 6", dil)
+                                    oyun_b["kisa"], dil)
             metin = paylasim_metni(veri, is_.kanal, dil)
             # en çok izlenen GTA 6 Shorts'larındaki popüler etiket (GTA ile ilgili olan) açıklamaya eklenir
-            tr_et = [e for e in self.trend.populer_etiketler(6) if "gta" in e and e not in veri.get("hashtagler", [])]
+            tr_et = [e for e in self.trend.populer_etiketler(6) if "gta" in e and e not in veri.get("hashtagler", [])
+                     ] if oyun_b["ana"] else []
             if tr_et and veri.get("hashtagler"):
                 veri["hashtagler"] = veri["hashtagler"][:3] + tr_et[:1] + veri["hashtagler"][3:]
             pm = platform_metinleri(veri, is_.kanal, dil)
@@ -2903,6 +2976,7 @@ class Uygulama:
             "⚔️ Arena (top dövüşleri)\n"
             "/arena ARENA1 — yeni dövüş videosu\n"
             "/arena ARENA2 goku naruto — istediğin iki karakter\n"
+            "/arena durum — arena hesapları nereye bağlı, bugün kaç paylaşım gitti\n"
             "💡 Yorumda istenen maç yapılınca, isteyenin yorumu videonun altında görünür\n\n"
             "📖 Hikaye (Sen Karar Ver)\n"
             "/hikaye yeni — rastgele yeni hikaye yaz ve videosunu yap\n"
@@ -3169,6 +3243,8 @@ class Uygulama:
         if komut == "/performans":
             await asyncio.to_thread(self.performans.guncelle, self._istatistik_cek)
             return self.performans.rapor()
+        if komut in ("/arena",) and arg.strip().lower() in ("durum", "rapor"):
+            return self._arena_durum()
         if komut in ("/arena",):    # /arena  ·  /arena ARENA2  ·  /arena ARENA2 goku naruto
             p2 = arg.split()
             hes = p2[0].upper() if p2 and p2[0].upper() in self.ARENA_HESAP else ""   # (hikaye hesapları hariç)
@@ -3780,6 +3856,8 @@ class Uygulama:
                         hid, neden = await asyncio.to_thread(self._en_iyi_aday, hesap, True)
                         if hid:
                             log.info("🏆 %s %s için en güzel bulduğum: %s (%s)", it.get("saat"), hesap, hid, neden)
+                        if not hid and hesap in self.ARENA_HESAP and self._arena_saat_bekle(simdi, hesap, it):
+                            continue   # arena: video şu an üretiliyor, saat kaçmasın (en çok 2 saat beklenir)
                         if not hid:
                             self.plan.ata(simdi.date().isoformat(), hesap, it["saat"], "-", "bos")
                             log.info("⏰ %s %s: paylaşılacak yeterince iyi klip yok, bu saat atlandı", hesap, it["saat"])
@@ -3800,9 +3878,9 @@ class Uygulama:
                     self._durum_yaz(d)
                     try:
                         await asyncio.to_thread(self.performans.guncelle, self._istatistik_cek)
-                        await self._paylas_botu().mesaj(self._hesap_izlenme(kaydet=True))
-                        await self._paylas_botu().mesaj(self._paylasim_ozeti(simdi.date() - timedelta(days=1), "Dün")
-                                                        + "\n\n" + self.performans.rapor())
+                        # ana bota: dünün paylaşım özeti (2. bota sadece TikTok videoları + 15:00 istatistik gider)
+                        await self.bot.mesaj(self._paylasim_ozeti(simdi.date() - timedelta(days=1), "Dün")
+                                             + "\n\n" + self.performans.rapor())
                     except Exception as e:  # noqa: BLE001
                         log.warning("günlük özet gönderilemedi: %r", e)
                 uyari = self._durum_oku().get("yt_uyari") or {}
@@ -3826,7 +3904,7 @@ class Uygulama:
                     self._durum_yaz(d)
                     for hsp, ne in kota_u.items():
                         log.info("⏸ YouTube (%s) günlük yükleme sınırı doldu (%s) — bağlantı sağlam, yarın devam", hsp, ne)
-                if (self.cfg.get("tiktok_gunun_enisi", True) and simdi.strftime("%H:%M") >= str(self.cfg.get("tiktok_saati", "23:45"))
+                if (self.cfg.get("tiktok_gunun_enisi", True) and simdi.strftime("%H:%M") >= str(self.cfg.get("tiktok_saati", "15:00"))
                         and self._durum_oku().get("son_tiktok_gun") != simdi.date().isoformat()):
                     d = self._durum_oku()
                     d["son_tiktok_gun"] = simdi.date().isoformat()
@@ -3851,7 +3929,7 @@ class Uygulama:
                     try:
                         yr = await asyncio.to_thread(self._yorum_raporu, True)
                         if yr:
-                            await self._paylas_botu().mesaj(yr)
+                            await self.bot.mesaj(yr)
                     except Exception as e:  # noqa: BLE001
                         log.warning("yorum bildirimi olmadı: %r", e)
                 if time.time() - self._son_istatistik > 6 * 3600:
@@ -5037,7 +5115,7 @@ class Uygulama:
         if basarili:
             ikon = {"instagram": "📸 Instagram", "facebook": "📘 Facebook", "youtube": "▶️ YouTube", "threads": "🧵 Threads"}
             try:
-                await self._paylas_botu().mesaj("♻️ Daha önce paylaşılamayanlar şimdi paylaşıldı:\n" + "\n".join(
+                await self.bot.mesaj("♻️ Daha önce paylaşılamayanlar şimdi paylaşıldı:\n" + "\n".join(
                     f"{ikon[k['plat']]} [{k['hesap']}] {planmod.yayinci_adi(k['hid'])}: ✅ {v}" for k, v in basarili))
             except Exception as e:  # noqa: BLE001
                 log.warning("tekrar bildirimi gönderilemedi: %r", e)
@@ -5317,6 +5395,11 @@ class Uygulama:
         son_hata: Exception | None = None
         for deneme, video in enumerate((mp4, None)):
             try:
+                # aynı video bu hesapta zaten var mı? (Instagram hata deyip yine de yayınlayabiliyor: çift olmasın)
+                onceki = ig.ayni_var(pm.get("instagram", ""))
+                if onceki:
+                    log.info("📸 Instagram (%s): bu video zaten paylaşılmış, tekrar atılmadı: %s", hesap, onceki)
+                    return {"instagram": onceki, "_instagram_id": ig.son_medya_id, "_ig_adres": ""}
                 if video is None:   # ilk deneme reddedildiyse: Instagram'ın kurallarına tam uygun kopya ile tekrar
                     video = guvenli_kopya(mp4)
                     log.info("Instagram videoyu reddetti, uyumlu kopya ile tekrar deneniyor (%s)", hesap)
@@ -5494,7 +5577,8 @@ class Uygulama:
         if not elle:
             log.info("📤 %s %s paylaşıldı (paylaşım kanalına gönderilmedi: TikTok'luk değil, hata yok)", hesap, it["hid"])
             return True
-        bot = self._paylas_botu()
+        # 2. bota SADECE TikTok'a atılacaklar gider; hata / elle yükleme uyarıları ana bota
+        bot = self._paylas_botu() if tiktok_mu else self.bot
         try:
             tt_ust = "🔥 TİKTOK'A AT — günün en iyilerinden\n" if tiktok_mu else ""
             await bot.video_gonder(mp4, tt_ust + f"📤 {hesap} — {it['saat']}  ({planmod.yayinci_adi(it['hid'])})\n"
@@ -5555,22 +5639,58 @@ class Uygulama:
     def _gunun_enisi(self, hesap: str, saat: float = 24) -> tuple[str, int] | None:
         """Son 24 saatte bu hesapta paylaşılan videolardan EN ÇOK İZLENEN (bütün platformların toplamı)."""
         d = self.performans._oku()
-        lst = [(self.performans._toplam(r, "izlenme"), hid) for hid, r in d.items()
-               if r.get("hesap") == hesap and time.time() - float(r.get("t", 0)) <= saat * 3600]
-        lst = [x for x in lst if self._klip_yeri(x[1])]
+        P = self.performans
+        # en çok izlenen VE beğenilen: izlenme + beğeni x10 + yorum x20 (beğeni/yorum izlenmeden çok daha değerli)
+        bugun0 = zaman.combine(zaman.now().date(), zaman.min.time()).timestamp()
+
+        def sec(icinde):
+            out = [(P._toplam(r, "izlenme") + 10 * P._toplam(r, "begeni") + 20 * P._toplam(r, "yorum"),
+                    P._toplam(r, "izlenme"), hid) for hid, r in d.items()
+                   if r.get("hesap") == hesap and icinde(float(r.get("t", 0)))]
+            return [x for x in out if self._klip_yeri(x[2])]
+        # ÖNCEKİ GÜNÜN paylaşımları (bir gün boyunca izlenme toplamış olurlar); yoksa son `saat` saat
+        lst = sec(lambda t: bugun0 - 86400 <= t < bugun0) or sec(lambda t: time.time() - t <= saat * 3600)
         if not lst:
             return None
-        izl, hid = max(lst)
+        _p, izl, hid = max(lst)
         return hid, izl
 
+    def _hesap_adi(self, ad: str) -> str:
+        isim = {**self.ARENA_ISIM, "TR": "GTA TR", "EN": "GTA EN", "HIKAYE_TR": "Hikaye TR", "HIKAYE_EN": "Hikaye EN"}
+        return f"{ad} ({isim[ad]})" if ad in isim else ad
+
+    def _gunluk_istatistik(self) -> str:
+        """Son 24 saatte paylaşılan videolar: her hesapta kaç video, izlenme, beğeni, yorum ve en iyisi."""
+        P = self.performans
+        d = P._oku()
+        satir = [f"📊 GÜNÜN İSTATİSTİĞİ ({zaman.now().strftime('%d.%m %H:%M')}, son 24 saat)"]
+        g_iz = g_bg = g_yr = g_n = 0
+        for h in self._hesaplar(arena=True):
+            kay = [(hid, r) for hid, r in d.items() if r.get("hesap") == h["ad"]
+                   and time.time() - float(r.get("t", 0)) <= 24 * 3600]
+            iz = sum(P._toplam(r, "izlenme") for _, r in kay)
+            bg = sum(P._toplam(r, "begeni") for _, r in kay)
+            yr = sum(P._toplam(r, "yorum") for _, r in kay)
+            g_iz, g_bg, g_yr, g_n = g_iz + iz, g_bg + bg, g_yr + yr, g_n + len(kay)
+            satir += ["", f"🔹 {self._hesap_adi(h['ad'])} — {len(kay)} video",
+                      f"   👁 {iz:,} · ❤️ {bg:,} · 💬 {yr:,}".replace(",", ".")]
+        satir += ["", f"TOPLAM: {g_n} video · 👁 {g_iz:,} · ❤️ {g_bg:,} · 💬 {g_yr:,}".replace(",", "."),
+                  "ℹ️ TikTok'u bot göremiyor; onu TikTok uygulamasından bak."]
+        return "\n".join(satir)
+
     async def gunun_tiktok_videosu(self) -> int:
-        """Günde 1 kez (tiktok_saati, varsayılan 23:45): her hesabın o gün paylaşılan videolarından en çok izleneni
-        paylaşım kanalına gelir — sadece onu TikTok'a atarsın."""
+        """Günde 1 kez (tiktok_saati, varsayılan 15:00): 2. bota önce günün istatistiği, sonra her hesabın son 24
+        saatte paylaşılan videolarından en çok izlenen + beğenileni gelir — sadece onları TikTok'a atarsın."""
         try:
             await asyncio.to_thread(self.performans.guncelle, self._istatistik_cek)
         except Exception as e:  # noqa: BLE001
             log.warning("istatistik güncellenemedi: %r", e)
         bot = self._paylas_botu()
+        try:
+            await bot.mesaj(self._gunluk_istatistik())
+            await bot.mesaj(self._hesap_izlenme(kaydet=True))
+        except Exception as e:  # noqa: BLE001
+            log.warning("günün istatistiği gönderilemedi: %r", e)
         n = 0
         for h in self._hesaplar(arena=True):
             sec = self._gunun_enisi(h["ad"])
@@ -5587,8 +5707,8 @@ class Uygulama:
             except (OSError, ValueError):
                 pm = {}
             try:
-                await bot.video_gonder(mp4, f"🏆 GÜNÜN EN ÇOK İZLENENİ — {h['ad']} ({izl:,} izlenme)\n"
-                                            "🎵 Bunu TikTok'a at (bugün sadece bu).".replace(",", "."), hid,
+                await bot.video_gonder(mp4, f"🏆 GÜNÜN EN İYİSİ — {self._hesap_adi(h['ad'])} ({izl:,} izlenme)\n"
+                                            "🎵 Bunu TikTok'a at (bu hesaptan bugün sadece bu).".replace(",", "."), hid,
                                        butonlar=[[{"text": "🎵 TikTok'a paylaştım", "callback_data": f"tt:{hid}"[:64]}]])
                 if pm.get("tiktok"):
                     await bot.html(f"🎵 TikTok açıklaması (dokun → kopyalanır):\n<code>{escape(pm['tiktok'])}</code>")

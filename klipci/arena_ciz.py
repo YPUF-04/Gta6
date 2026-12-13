@@ -3054,7 +3054,14 @@ def _L(en: str, tr: str) -> str:
 
 
 async def _spiker_tts(metin: str, yol: Path, deneme: int = 4) -> bool:
-    """Heyecanlı dövüş spikeri sesi (edge-tts, ücretsiz). Servis ara sıra boş döner: birkaç kez dener."""
+    """Heyecanlı dövüş spikeri sesi: SADECE Gemini. Gemini yoksa / kota bittiyse o cümle sessiz geçer
+    (config "gemini_zorunlu": false ise eski Microsoft sesi)."""
+    from .hikaye import GEMINI_ZORUNLU, gemini_dosya
+    if await asyncio.to_thread(gemini_dosya, metin, yol, "spiker"):
+        return True
+    if GEMINI_ZORUNLU[0]:
+        log.info("spiker cümlesi Gemini ile okunamadı, sessiz geçildi: %s", metin[:40])
+        return False
     from .hikaye import YEDEK_SES
     ana = SPIKER_SES_TR if DIL == "tr" else SPIKER_SES
     sesler = [ana] + [x for x in YEDEK_SES.get(ana[:5], []) if x != ana]
@@ -3289,7 +3296,7 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
         td = Path(td)
         konusmalar = []
         for i, (t, metin) in enumerate(plan_v):
-            yol = td / f"s{i}.mp3"
+            yol = td / f"s{i}.wav"
             if asyncio.run(_spiker_tts(metin, yol)):
                 konusmalar.append((t, yol))
         (td / "ses.raw").write_bytes(_ses(olay_v, sure_out, konusmalar).astype(np.float32).tobytes())

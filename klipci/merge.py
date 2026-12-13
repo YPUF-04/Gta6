@@ -206,6 +206,12 @@ def _ses(olaylar, sure: float, konusmalar: list[tuple[float, Path]]) -> np.ndarr
 
 
 async def _tts(metin: str, dil: str, yol: Path) -> bool:
+    """Seslendirme: SADECE Gemini (olmazsa o cümle sessiz; "gemini_zorunlu": false ise eski Microsoft sesi)."""
+    from .hikaye import GEMINI_ZORUNLU, gemini_dosya
+    if await asyncio.to_thread(gemini_dosya, metin, yol, "heyecan", "Puck"):
+        return True
+    if GEMINI_ZORUNLU[0]:
+        return False
     try:
         import edge_tts
         import os
@@ -274,7 +280,7 @@ def merge_video(cikti: Path, dil: str, bolum: int, tohum: int | None = None, sur
         konusma_plani.append((sure - 2.8, m["ses_cikis"]))
         konusmalar = []
         for i, (t, metin) in enumerate(konusma_plani):
-            yol = td / f"s{i}.mp3"
+            yol = td / f"s{i}.wav"
             if asyncio.run(_tts(metin, dil, yol)):
                 konusmalar.append((t, yol))
         ses = _ses(olaylar, sure, konusmalar)

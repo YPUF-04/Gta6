@@ -1169,3 +1169,35 @@ def test_gemini_cok_anahtar_kota_bitince_siradakine_gecer(tmp_path, monkeypatch)
     x = hikaye._gemini_cumle("naber ahmet", "normal", None)
     assert x is not None and "B" in kullanilan and "A" in kullanilan
     assert hikaye.gemini_anahtari().startswith("B")      # A'nın kotası bitti, artık B
+
+
+def test_arena_durum_istatistik_ve_saat_bekleme(tmp_path, monkeypatch):
+    from datetime import datetime
+    u = _app(tmp_path, monkeypatch)
+    assert "ARENA DURUMU" in asyncio.run(u._komut("/arena durum"))
+    assert "GÜNÜN İSTATİSTİĞİ" in u._gunluk_istatistik()
+    # arena: saati gelen ama videosu olmayan paylaşım 2 saat beklenir, sonra atlanır
+    cagri = []
+
+    async def tamamla(h):
+        cagri.append(h)
+    monkeypatch.setattr(u, "_arena_tamamla", tamamla)
+
+    async def dene():
+        simdi = datetime(2026, 12, 13, 15, 0)
+        assert u._arena_saat_bekle(simdi, "ARENA2", {"saat": "14:30"})
+        assert not u._arena_saat_bekle(simdi, "ARENA2", {"saat": "12:30"})
+        await asyncio.sleep(0)
+    asyncio.run(dene())
+    assert cagri and cagri[0][0] == "ARENA2"
+
+
+def test_gta_disi_yayin_yazilari():
+    from klipci import aciklama
+    from klipci.oyun import yayin_oyunu
+    r = aciklama.yaz("tr", "Elraenn", "kick", [], 5, "npc", "x", oyun=yayin_oyunu("Minecraft"))
+    metin = " ".join(str(v) for v in r.values())
+    assert "GTA" not in metin and "#minecraft" in r["hashtagler"]
+    r = aciklama.yaz("en", "Elraenn", "kick", [], 5, "komik", "x", oyun=yayin_oyunu("Just Chatting"))
+    assert "GTA" not in " ".join(str(v) for v in r.values())
+    assert "#gta6" in aciklama.yaz("en", "Kai", "twitch", [], 5, "komik", "x")["hashtagler"]

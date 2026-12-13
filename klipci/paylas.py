@@ -249,18 +249,74 @@ class Instagram:
         else:
             raise PaylasimHatasi("Instagram videoyu 10 dakikada işleyemedi")
         son: Exception | None = None
+        bas = time.time()
         for deneme in range(3):     # yayınlama adımı ara sıra 'Fatal/2207085' veriyor: biraz bekleyip tekrar
             try:
                 return _json(self.http.post(f"{api}/{uid}/media_publish",
                                             data={"creation_id": cid, "access_token": self.token}))["id"]
-            except PaylasimHatasi as e:
+            except Exception as e:  # noqa: BLE001
                 son = e
-                if not any(x in str(e) for x in ("2207085", "Fatal", "2207027", "not ready")):
+                # Instagram bazen hata döndürüp videoyu YİNE DE yayınlıyor: tekrar denemeden önce mutlaka bak,
+                # yoksa aynı video 2-3 kez paylaşılıyor
+                time.sleep(self.bekle * 3)
+                mid = self._yayinlandi_mi(uid, cid, bas)
+                if mid:
+                    log.info("Instagram hata dedi ama video yayınlanmış (%s): tekrar paylaşılmadı", str(e)[:80])
+                    return mid
+                if not isinstance(e, PaylasimHatasi) or not any(
+                        x in str(e) for x in ("2207085", "Fatal", "2207027", "not ready")):
                     raise
                 log.info("Instagram yayınlama adımı olmadı (%s), %s", str(e)[:120],
                          "biraz sonra tekrar" if deneme < 2 else "vazgeçildi")
                 time.sleep(self.bekle * 6 * (deneme + 1))
+                mid = self._yayinlandi_mi(uid, cid, bas)
+                if mid:
+                    return mid
         raise son or PaylasimHatasi("Instagram yayınlanamadı")
+
+    def ayni_var(self, aciklama: str, saat: float = 72) -> str:
+        """Bu hesapta son `saat` içinde AYNI açıklamayla paylaşılmış video var mı? (varsa adresi / kimliği)
+        Hata verip aslında yayınlanmış paylaşımları ikinci kez atmamak için."""
+        hedef = " ".join((aciklama or "").split())[:300]
+        if len(hedef) < 15:
+            return ""
+        try:
+            uid = self.hesap()["id"]
+            j = _json(self.http.get(f"{self.api}/{uid}/media", params={
+                "fields": "id,caption,timestamp,permalink", "limit": 25, "access_token": self.token}))
+        except Exception as e:  # noqa: BLE001
+            log.debug("Instagram son paylaşımlar okunamadı: %r", e)
+            return ""
+        from datetime import datetime
+        for m in j.get("data") or []:
+            try:
+                yas = time.time() - datetime.strptime(str(m.get("timestamp", "")), "%Y-%m-%dT%H:%M:%S%z").timestamp()
+            except ValueError:
+                yas = 0.0
+            if yas > saat * 3600:
+                continue
+            if " ".join(str(m.get("caption") or "").split())[:300] == hedef:
+                self.son_medya_id = str(m.get("id") or "")
+                return str(m.get("permalink") or "") or "paylaşılmıştı"
+        return ""
+
+    def _yayinlandi_mi(self, uid: str, cid: str, bas: float) -> str:
+        """Kap yayınlandıysa yayınlanan medyanın kimliği (yoksa "")."""
+        try:
+            d = _json(self.http.get(f"{self.api}/{cid}", params={"fields": "status_code",
+                                                                    "access_token": self.token}))
+            if d.get("status_code") != "PUBLISHED":
+                return ""
+        except Exception:  # noqa: BLE001
+            return ""
+        try:   # en yeni medyayı bul (kimliği istatistik için lazım)
+            j = _json(self.http.get(f"{self.api}/{uid}/media", params={"fields": "id,timestamp", "limit": 3,
+                                                                         "access_token": self.token}))
+            for m in j.get("data") or []:
+                return str(m.get("id") or "") or "yayinlandi"
+        except Exception:  # noqa: BLE001
+            pass
+        return "yayinlandi"
 
 
 def ig_istatistik(ig: "Instagram", medya_id: str) -> dict:
@@ -535,8 +591,21 @@ class Threads:
             if d.get("status") in ("ERROR", "EXPIRED"):
                 raise PaylasimHatasi(f"Threads videoyu işleyemedi: {d.get('error_message') or d.get('status')}")
             time.sleep(self.bekle)
-        mid = _json(self.http.post(f"{TH_API}/{uid}/threads_publish",
-                                   data={"creation_id": cid, "access_token": self.token}))["id"]
+        try:
+            mid = _json(self.http.post(f"{TH_API}/{uid}/threads_publish",
+                                       data={"creation_id": cid, "access_token": self.token}))["id"]
+        except Exception:
+            # hata dese bile yayınlanmış olabilir: öyleyse tekrar deneme (yoksa aynı gönderi 2 kez çıkar)
+            time.sleep(self.bekle * 2)
+            try:
+                d = _json(self.http.get(f"{TH_API}/{cid}", params={"fields": "status", "access_token": self.token}))
+            except Exception:  # noqa: BLE001
+                d = {}
+            if d.get("status") != "PUBLISHED":
+                raise
+            log.info("Threads hata dedi ama gönderi yayınlanmış: tekrar atılmadı")
+            self.son_id = ""
+            return "paylaşıldı"
         self.son_id = str(mid)
         try:
             return _json(self.http.get(f"{TH_API}/{mid}", params={"fields": "permalink",

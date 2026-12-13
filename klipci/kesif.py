@@ -174,12 +174,31 @@ def kick_bilgi(slug: str) -> dict | None:
         log.warning("Kick kanal bilgisi alınamadı (%s): %s", slug, e)
         return None
     canli = bool(j.get("livestream"))
+    kat = ((j.get("livestream") or {}).get("categories") or [{}])[0] or {}
     return {
+        "kategori": str(kat.get("name") or ""),
         "chatroom_id": int((j.get("chatroom") or {}).get("id") or 0) or None,
         "canli": canli,
         "playback_url": j.get("playback_url") or "",
         "isim": (j.get("user") or {}).get("username") or slug,
     }
+
+
+def kategori_bul(k: "Kanal") -> str:
+    """Yayıncının şu an oynadığı oyun / kategori ("Grand Theft Auto VI", "Just Chatting", "Minecraft"...).
+    Bilinmiyorsa "". Bloklayan çağrı."""
+    try:
+        if k.platform == "kick":
+            return str((kick_bilgi(k.ad) or {}).get("kategori") or "")
+        if k.platform == "twitch":
+            r = httpx.post("https://gql.twitch.tv/gql", headers={"Client-Id": TWITCH_WEB_CLIENT}, timeout=15,
+                           json={"query": 'query($l:String!){user(login:$l){stream{game{name}}}}',
+                                 "variables": {"l": k.ad}})
+            st = (((r.json() or {}).get("data") or {}).get("user") or {}).get("stream") or {}
+            return str((st.get("game") or {}).get("name") or "")
+    except Exception as e:  # noqa: BLE001
+        log.debug("kategori okunamadı (%s): %r", k.anahtar, e)
+    return ""
 
 
 def kick_chatroom_id(slug: str) -> int | None:

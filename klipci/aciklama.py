@@ -128,29 +128,52 @@ def en_iyi_soz(segler: list[tuple[float, float, str]], an: float) -> str:
     return min(adaylar)[1] if adaylar else ""
 
 
+def _gtasiz(lst: list[str], yedek: list[str]) -> list[str]:
+    return [x for x in lst if "GTA" not in x] or yedek
+
+
 def yaz(dil: str, yayinci: str, platform: str, segler: list[tuple[float, float, str]], an: float, tur: str,
-        tohum: str = "", yuz: bool = False) -> dict:
-    """{'baslik', 'aciklama', 'baglam', 'youtube_baslik', 'hashtagler'}"""
+        tohum: str = "", yuz: bool = False, oyun: dict | None = None) -> dict:
+    """{'baslik', 'aciklama', 'baglam', 'youtube_baslik', 'hashtagler'}
+    oyun: oyun.yayin_oyunu(kategori) — GTA 6 dışı yayınlarda yazılarda doğru oyun adı geçer (ya da hiç geçmez)."""
     dil = dil if dil in KANCA else "en"
     rnd = random.Random(tohum)
     soz = en_iyi_soz(segler, an)
     ekler = {"ad": yayinci, "ad_in": tr_ek(yayinci, "in")}
     if dil == "en":
         ekler["ad_in"] = f"{yayinci}'s"
-    kanca = rnd.choice(KANCA[dil]).format(**ekler)
-    baglam = rnd.choice(BAGLAM[dil][tur])
+    gta = not oyun or oyun.get("ana", True)
+    kisa = "GTA 6" if gta else str(oyun.get("kisa") or "")
+    if gta:
+        kancalar, baglamlar, sorular = KANCA[dil], BAGLAM[dil][tur], SORU[dil]
+        kanca_yazilari = KANCA_YAZI[dil].get(tur) or KANCA_YAZI[dil]["komik"]
+        etiketler = [ETIKET[dil][0], ETIKET[dil][1], "#" + re.sub(r"[^\w]", "", yayinci.lower())]
+        etiketler += [PLATFORM_ETIKET.get(platform, ETIKET[dil][3]), ETIKET[dil][2]]
+    else:
+        kancalar = ([f"{{ad}} · {kisa}", f"{kisa} · {{ad}}"] if kisa else
+                    ["{ad_in} yayınından" if dil == "tr" else "From {ad_in} stream", "{ad}"])
+        genel = ["Yayının en dikkat çeken anı."] if dil == "tr" else ["The standout moment of the stream."]
+        baglamlar = _gtasiz(BAGLAM[dil][tur], genel)
+        sorular = _gtasiz(SORU[dil], SORU[dil][1:2])
+        kanca_yazilari = _gtasiz(KANCA_YAZI[dil].get(tur) or KANCA_YAZI[dil]["komik"], ["Sonunu bekle 👀"])
+        etiketler = [str(oyun.get("etiket") or "#streamclips"), "#oyun" if dil == "tr" and kisa else "#gaming",
+                     "#" + re.sub(r"[^\w]", "", yayinci.lower()), PLATFORM_ETIKET.get(platform, "#streamclips"),
+                     "#streamer"]
+        if not kisa:   # sohbet / IRL yayını: oyun etiketi yok
+            etiketler = [e for e in etiketler if e not in ("#gaming", "#oyun")]
+    kanca = rnd.choice(kancalar).format(**ekler)
+    baglam = rnd.choice(baglamlar)
     ana = f"“{soz}”" if soz else kanca
-    etiketler = [ETIKET[dil][0], ETIKET[dil][1], "#" + re.sub(r"[^\w]", "", yayinci.lower())]
-    etiketler += [PLATFORM_ETIKET.get(platform, ETIKET[dil][3]), ETIKET[dil][2]]
-    yt = f"{ana} — {yayinci} | GTA 6" if soz else f"{kanca} | GTA 6"
+    son = f" | {kisa}" if kisa else ""
+    yt = f"{ana} — {yayinci}{son}" if soz else f"{kanca}{son if kisa not in kanca else ''}"
     if len(yt) > 90:
-        yt = f"{kanca} | GTA 6"
+        yt = f"{kanca}{son if kisa not in kanca else ''}"
     return {
         "baslik": soz if soz and len(soz) <= 48 else "",
-        "kanca_yazi": rnd.choice(KANCA_YAZI[dil].get(tur) or KANCA_YAZI[dil]["komik"]),
+        "kanca_yazi": rnd.choice(kanca_yazilari),
         "aciklama": ana,
         "baglam": baglam,
-        "soru": rnd.choice(SORU[dil]),
+        "soru": rnd.choice(sorular),
         "youtube_baslik": yt,
         "hashtagler": list(dict.fromkeys(etiketler)),
     }

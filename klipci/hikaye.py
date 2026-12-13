@@ -256,6 +256,8 @@ GEMINI_DUYGU = {"normal": "in a calm, natural, conversational storytelling voice
                 "sok": "a little surprised" + _DOGAL,
                 "fisilti": "softly, a bit quieter" + _DOGAL,
                 "mutlu": "warmly, with a slight smile" + _DOGAL}
+GEMINI_DUYGU["spiker"] = ("like an excited sports fight announcer: energetic, punchy and loud, but clear. "
+                          "Read the text EXACTLY as written, word for word")
 GEMINI_ONBELLEK = Path("ses_onbellek")
 # Gemini anahtarı varsa ses HEP Gemini olsun: kota biterse Microsoft sesine düşmek yerine video ertelenir
 # (aynı videoda/hesapta iki farklı ses olmasın). config: "gemini_zorunlu": false -> eski davranış.
@@ -530,12 +532,35 @@ def _tahmini_kelimeler(c: str, sure: float) -> list[tuple[float, float, str]]:
     return [(float(sinir[i]), float(sinir[i + 1]) - 0.03, k.strip(".,!?…:;\"'")) for i, k in enumerate(kel)]
 
 
+def gemini_dosya(metin: str, yol: Path, duygu: str = "spiker", ses_adi: str = "Fenrir") -> bool:
+    """Kısa bir cümleyi Gemini sesiyle WAV dosyasına yaz (arena spikeri, merge videoları). Microsoft sesine
+    DÜŞMEZ: Gemini olmazsa False döner, o cümle sessiz geçer. Aynı cümle önbellekten gelir (kota harcamaz)."""
+    import wave
+    try:
+        x = _gemini_cumle(metin, duygu, {"gemini": ses_adi})
+    except Exception as e:  # noqa: BLE001
+        log.debug("Gemini kısa ses olmadı: %r", e)
+        x = None
+    if x is None or len(x) < SR // 5:
+        return False
+    x, _k = _sessizligi_kirp(x)
+    v = (np.clip(np.asarray(x, np.float32), -1, 1) * 32767).astype("<i2")
+    with wave.open(str(yol), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(v.tobytes())
+    return Path(yol).exists() and Path(yol).stat().st_size > 1000
+
+
 def seslendir(metin: str, ses: str, td: Path, ad: str, duygu: str = "normal",
               ses_ayar: dict | None = None) -> tuple[np.ndarray, list[tuple[float, float, str]]]:
     """Cümle cümle, doğal duraklarla, duyguya göre okunmuş ve işlenmiş ses + kelime zamanları.
     Soru cümlesi soru tonuyla biter; sahnenin son cümlesi biraz daha yavaş ve vurgulu; '...' sonrası daha uzun es."""
     def sayi(v):
         return int(str(v).rstrip("%Hz").replace("+", "") or 0)
+    if not gemini_anahtari() and GEMINI_ZORUNLU[0]:
+        raise GeminiSesYok("Gemini anahtarı yok: /sesanahtar ile anahtar gir (ses sadece Gemini)")
     if gemini_anahtari():
         # Gemini: sahnenin tamamı tek istekte (doğal akış + günlük kotayı az harcar)
         g = _gemini_cumle(metin, duygu, ses_ayar)
@@ -791,16 +816,14 @@ def _bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorse
         t = 0.0
         for i, s in enumerate(b["sahneler"]):
             yol = td / f"a{i}.mp3"
-            kel = asyncio.run(_tts_kelimeli(_m(s, "metin", dil), ses_adi, yol))
-            x = _mp3_oku(yol)
+            x, kel = seslendir(_m(s, "metin", dil), ses_adi, td, f"a{i}")   # Gemini sesi
             parcalar.append((t, x, kel))
             t += len(x) / SR + (0.25 if i else 0.15)
         kart_bas = t + 0.2
         b = {**b, **{k: _m(b, k, dil) for k in ("soru", "a", "b", "kapanis")}}
         kart_metin = f"{b['soru']} A: {b['a']} B: {b['b']} {b['kapanis']}"
         yol = td / "kart.mp3"
-        kart_kel = asyncio.run(_tts_kelimeli(kart_metin, ses_adi, yol))
-        kart_ses = _mp3_oku(yol)
+        kart_ses, kart_kel = seslendir(kart_metin, ses_adi, td, "kart", "merak")   # Gemini sesi
         sure = kart_bas + len(kart_ses) / SR + 1.6
         sahne_bas = [p[0] for p in parcalar] + [kart_bas]
         # 3) ses karışımı

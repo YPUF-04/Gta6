@@ -42,3 +42,19 @@ def ayarla(cfg: dict) -> Oyun:
         kelimeler = {re.escape(x.lower()) for x in (OYUN.ad, OYUN.kisa) if x}
         OYUN.eslesme = "|".join(sorted(kelimeler))
     return OYUN
+
+
+SOHBET = ("just chatting", "irl", "talk shows", "podcast", "music", "asmr", "art", "pools", "sohbet", "special events")
+
+
+def yayin_oyunu(kategori: str) -> dict:
+    """Yayının kategorisine göre yazılarda geçecek ad ve etiket. Kategori bilinmiyorsa ya da GTA 6 ise eski hâli.
+    {"kisa": "Minecraft" | "" (sohbet yayını), "etiket": "#minecraft", "ana": True (asıl oyun mu)}"""
+    k = " ".join(str(kategori or "").split())
+    if not k or OYUN.regex.search(k):
+        return {"kisa": OYUN.kisa, "etiket": OYUN.etiket, "ana": True}
+    if k.lower() in SOHBET:
+        return {"kisa": "", "etiket": "#streamclips", "ana": False}
+    kisa = k if len(k) <= 26 else k[:26].rsplit(" ", 1)[0]
+    etiket = "#" + re.sub(r"[^\w]", "", kisa.lower())
+    return {"kisa": kisa, "etiket": etiket if len(etiket) > 2 else "#gaming", "ana": False}
