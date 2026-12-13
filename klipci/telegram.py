@@ -131,7 +131,7 @@ class Bot:
                     ("ad", "Tweet tarzı: sayfa adı"), ("ustyazi", "Tweet tarzı: büyük başlık"), ("guncelle", "Programı güncelle (uzaktan)"), ("plan", "Bugünün paylaşım planı"), ("stok", "Hesaplarda kaç video hazır"),
                     ("isim", "Videonun altındaki kullanıcı adı: /isim @hesap"),
                     ("hesap", "TR / EN hesaplarını aç-kapat"),
-                    ("twitch", "Twitch yayıncısı ekle: /twitch kaicenat"), ("kick", "Kick yayıncısı ekle: /kick adinross"),
+                    ("oyun", "Hangi oyunun yayınları bulunsun: /oyun lol · /oyun hepsi"), ("twitch", "Twitch yayıncısı ekle: /twitch kaicenat"), ("kick", "Kick yayıncısı ekle: /kick adinross"),
                     ("youtube", "YouTube kanalı ekle: /youtube @IShowSpeed"),
                     ("cikar", "Yayıncıyı listeden çıkar"), ("yasakla", "Bu yayıncıyı asla klipleme"),
                     ("liste", "Eklediklerim ve yasaklılar"), ("duraklat", "Kliplemeyi durdur"),

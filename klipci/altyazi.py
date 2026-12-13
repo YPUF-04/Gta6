@@ -149,7 +149,7 @@ class Yaziya:
             log.debug("parça dili ölçülemedi: %r", e)
             return True
 
-    def coz(self, wav: Path, dil: str = "", cevir: bool = True, ipucu: str = "") -> Cozum | None:
+    def coz(self, wav: Path, dil: str = "", cevir: bool = True, ipucu: str = "", oyun: str = "GTA 6") -> Cozum | None:
         """dil: yayının dili biliniyorsa ("tr"/"en") verilir — oyun sesi varken dili tahmin etmek zor."""
         try:
             m = self._yukle()
@@ -160,7 +160,8 @@ class Yaziya:
         ayar = dict(word_timestamps=True, beam_size=5, condition_on_previous_text=False,
                     vad_filter=True, vad_parameters={"threshold": 0.35, "min_silence_duration_ms": 400})
         # ipucu: konu ve kelime dağarcığı (yayıncı adı, GTA terimleri) — doğru yazım ve noktalama için
-        istem = IPUCU.get(dil if dil in IPUCU else "en", "").format(ipucu=ipucu)
+        kalip = IPUCU if oyun == "GTA 6" else IPUCU_GENEL   # başka oyunda GTA kelimeleri ipucu olmasın
+        istem = kalip.get(dil if dil in kalip else "en", "").format(ipucu=ipucu, oyun=oyun or "")
         if istem:
             ayar["initial_prompt"] = istem
         # önce dili kendisi anlasın (yayıncı dilini yanlış seçmiş olabilir); emin değilse yayının dilini kullan
@@ -259,6 +260,12 @@ IPUCU = {
           "kaza, soygun, abi, kanka, ne yapıyorsun, olamaz.",
     "en": "{ipucu} GTA 6 stream. The streamer talks to chat: cops, car, chase, wanted level, heist, bro, "
           "what is he doing, no way.",
+}
+
+
+IPUCU_GENEL = {
+    "tr": "{ipucu} {oyun} yayını. Yayıncı chat ile Türkçe konuşuyor: abi, kanka, ne yapıyorsun, olamaz, aynen.",
+    "en": "{ipucu} {oyun} stream. The streamer talks to chat: bro, what is he doing, no way, let's go.",
 }
 
 

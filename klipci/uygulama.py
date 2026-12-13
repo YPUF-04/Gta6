@@ -123,12 +123,15 @@ class Uygulama:
         dil = ob.get("dil", eski.get("dil", ""))
         self.en_az_izleyici = int(ob.get("en_az_izleyici", eski.get("en_az_izleyici", 300)))
         self.kesifler: dict[str, object] = {}
+        # hangi oyunların yayınları otomatik bulunsun: /oyun lol, /oyun gta6 lol, /oyun hepsi (config: oyunlar)
+        oyunlar = self._durum_oku().get("oyunlar") or ob.get("oyunlar") or [oyun]
         if ob.get("twitch", True):
-            self.kesifler["twitch"] = kesif.TwitchKesif(oyun, ob.get("twitch_client_id", eski.get("client_id", "")),
-                                                        ob.get("twitch_client_secret", eski.get("client_secret", "")), dil)
+            tw = (ob.get("twitch_client_id", eski.get("client_id", "")),
+                  ob.get("twitch_client_secret", eski.get("client_secret", "")))
+            self.kesifler["twitch"] = kesif.CokluKesif(lambda o: kesif.TwitchKesif(o, tw[0], tw[1], dil), oyunlar)
         if ob.get("kick", True):
-            self.kesifler["kick"] = kesif.KickKesif(oyun, ob.get("kick_client_id", ""),
-                                                    ob.get("kick_client_secret", ""), dil)
+            kc = (ob.get("kick_client_id", ""), ob.get("kick_client_secret", ""))
+            self.kesifler["kick"] = kesif.CokluKesif(lambda o: kesif.KickKesif(o, kc[0], kc[1], dil), oyunlar)
         if ob.get("youtube", True):
             self.kesifler["youtube"] = kesif.YoutubeKesif(ob.get("youtube_arama", ""))
         self.izleyiciler: dict[str, Izleyici] = {}
@@ -572,21 +575,61 @@ class Uygulama:
     def _platform_acik_mi(self, ad: str) -> bool:
         return bool((self._durum_oku().get("platform") or {}).get(ad, True))
 
+    def _oyunlar(self) -> list[str]:
+        k = self.kesifler.get("twitch") or self.kesifler.get("kick")
+        return list(getattr(k, "oyunlar", None) or [OYUN.ad])
+
+    def _oyun_metni(self) -> str:
+        o = self._oyunlar()
+        return "bütün (oyun fark etmez)" if o == ["*"] else " + ".join(OYUN.kisa if x == OYUN.ad else x for x in o)
+
+    def _oyun_ayarla(self, arg: str) -> str:
+        """/oyun lol · /oyun gta6, lol, valorant · /oyun hepsi · /oyun (şu anki)."""
+        from .oyun import oyun_coz
+        if not arg.strip():
+            return (f"🎮 Otomatik bulunan yayınlar: {self._oyun_metni()}\n\n"
+                    "Değiştirmek için:\n/oyun lol\n/oyun gta6, lol, valorant\n/oyun hepsi  (oyun fark etmez, "
+                    "en çok izlenenler)\n\nKısa adlar: gta6, gta5 (RP), lol, valo, cs2, mc, fortnite, sohbet, "
+                    "pubg, apex, dota, warzone, fc, roblox, tarkov...\n"
+                    "💡 Belli bir yayıncıyı her zaman izletmek için (oyun fark etmez): /ekle kick adinross")
+        oyunlar = oyun_coz(arg)
+        if not oyunlar:
+            return "Anlayamadım. Örnek: /oyun lol"
+        for k in self.kesifler.values():
+            if hasattr(k, "ayarla"):
+                k.ayarla(oyunlar)
+        d = self._durum_oku()
+        d["oyunlar"] = oyunlar
+        self._durum_yaz(d)
+        self.son_tarama = 0
+        self._uyandir.set()
+        return (f"✅ Artık otomatik bulunan yayınlar: {self._oyun_metni()}\n"
+                "Şu an izlenenler yayın bitene kadar devam eder; yeni yer açıldıkça yeni oyunun yayınları girer.\n"
+                "Videoların yazı / etiket / kapağında yayının gerçek oyunu yazar.")
+
     async def _tara(self, adet: int) -> list[tuple[kesif.Kanal, int]]:
         """Açık platformlarda şu an yayında olan GTA 6 yayınlarını bul (en çok izlenen önce)."""
-        secili = {a: k for a, k in self.kesifler.items() if self._platform_acik_mi(a)}
+        secili = {a: k for a, k in self.kesifler.items() if self._platform_acik_mi(a)
+                  # YouTube araması GTA 6'ya göre: başka oyun seçildiyse YouTube'da otomatik arama yok
+                  and not (a == "youtube" and OYUN.ad not in self._oyunlar())}
         out: list[tuple[kesif.Kanal, int]] = []
         async with httpx.AsyncClient(timeout=25, follow_redirects=True) as c:
             sonuclar = await asyncio.gather(*(k.bul(c, adet) for k in secili.values()), return_exceptions=True)
+        sira: dict[str, int] = {}
         for ad, r in zip(secili, sonuclar):
             if isinstance(r, BaseException):
                 log.warning("%s yayın bulma hatası: %r%s", ad, r,
                             " — config.yaml'a Twitch anahtarı girersen düzelir" if ad == "twitch" else "")
                 continue
-            log.info("%s: %d %s yayını bulundu", ad, len(r), OYUN.kisa)
+            log.info("%s: %d %s yayını bulundu", ad, len(r), self._oyun_metni())
+            sira.update({k.anahtar: i for i, (k, _) in enumerate(r)})
             out += r
-        # YouTube Shorts'larda klipleri patlayan yayıncılar öne (izleyici sayısı x 1.5'e kadar)
-        out.sort(key=lambda x: -x[1] * (1 + 0.5 * min(1.0, self.trend.yayinci_puani(x[0].ad, x[0].gorunen))))
+        if len(self._oyunlar()) > 1:
+            # birden fazla oyun: her oyundan sırayla (büyük oyun listeyi tek başına doldurmasın)
+            out.sort(key=lambda x: (sira.get(x[0].anahtar, 999), -x[1]))
+        else:
+            # YouTube Shorts'larda klipleri patlayan yayıncılar öne (izleyici sayısı x 1.5'e kadar)
+            out.sort(key=lambda x: -x[1] * (1 + 0.5 * min(1.0, self.trend.yayinci_puani(x[0].ad, x[0].gorunen))))
         self.son_bulunan, self.son_tarama = out, time.time()
         return out
 
@@ -1720,9 +1763,12 @@ class Uygulama:
         kick_kanallar = [k.ad for k, _ in (self.son_bulunan or []) if k.platform == "kick"]
         klipler: list[dict] = []
         async with httpx.AsyncClient(timeout=25, follow_redirects=True) as c:
-            for ad, f in (("twitch", lambda: twitch_klipleri(c, self.kesifler["twitch"].oyun_adi
-                                                              if "twitch" in self.kesifler else OYUN.ad)),
-                          ("kick", lambda: kick_klipleri(c, OYUN.ad, kick_kanallar))):
+            isler = []
+            for oyun in self._oyunlar():   # seçili her oyunun en çok izlenen izleyici klipleri
+                if oyun != "*":
+                    isler.append(("twitch", lambda o=oyun: twitch_klipleri(c, o)))
+                isler.append(("kick", lambda o=oyun: kick_klipleri(c, o, kick_kanallar)))
+            for ad, f in isler:
                 if not self._platform_acik_mi(ad):
                     continue
                 try:
@@ -2467,8 +2513,9 @@ class Uygulama:
             wav = is_.kaynak.with_suffix(".wav")
             try:
                 await asyncio.to_thread(ses_cikar, is_.kaynak, is_.ofset, is_.sure, wav)
+                ob_ = await asyncio.to_thread(self._yayin_oyunu, is_.kanal)
                 return await asyncio.wait_for(asyncio.to_thread(self.yaziya.coz, wav, is_.kanal.dil, True,
-                                                                is_.kanal.gorunen), 240)
+                                                                is_.kanal.gorunen, ob_["kisa"]), 240)
             except asyncio.TimeoutError:
                 alt_not.append(f"altyazı aracı yetişmedi ({self.yaziya.durum})")
                 return None
@@ -2995,7 +3042,8 @@ class Uygulama:
             "🎮 YAYINCILAR\n"
             "━━━━━━━━━━━━━━━━━━━━\n\n"
             "/yayinlar — şu an açık yayınlar (dokun: ⭐ sevdim / ⛔ istemiyorum)\n"
-            "/twitch kaicenat — Twitch yayıncısı ekle (birden çok: /twitch a b)\n"
+            "/oyun lol — otomatik bulunacak oyun (birden çok: /oyun gta6, lol · hepsi: /oyun hepsi)\n"
+            "/twitch kaicenat — Twitch yayıncısı ekle, oyun fark etmez, yayın açınca hep izlenir\n"
             "/kick adinross — Kick yayıncısı ekle\n"
             "/youtube @IShowSpeed — YouTube kanalı ekle\n"
             "   ya da direkt yayının linkini at\n"
@@ -3262,6 +3310,8 @@ class Uygulama:
             self._arka.add(g)
             g.add_done_callback(self._arka.discard)
             return "⚔️ Arena videosu hazırlanıyor (1-3 dk)... Bitince buraya gelecek."
+        if komut in ("/oyun", "/oyunlar", "/kategori"):
+            return self._oyun_ayarla(arg)
         if komut in ("/bul", "/ara"):
             return await self._bul(arg)
         if komut in ("/temizle", "/disk"):
@@ -3672,7 +3722,7 @@ class Uygulama:
                          "callback_data": "pl:oto"}]]
         metin = ("📡 Hangi platformlara bakayım?\n"
                  "Dokununca açılır/kapanır.\n\n"
-                 f"🤖 Otomatik bul AÇIK: en çok izlenen {OYUN.kisa} yayınlarını kendim seçerim (+ senin eklediklerin).\n"
+                 f"🤖 Otomatik bul AÇIK: en çok izlenen {self._oyun_metni()} yayınlarını kendim seçerim (+ senin eklediklerin).\n"
                  "⭐ Sadece benim seçtiklerim: sadece /yayinlar'dan ⭐ yaptıklarını izlerim.")
         return metin, klavye
 
@@ -3693,7 +3743,7 @@ class Uygulama:
             ])
         klavye.append([{"text": "🔄 Yenile", "callback_data": "yy:"}, {"text": "📡 Platformlar", "callback_data": "pm:"}])
         ne_zaman = int((time.time() - self.son_tarama) / 60) if self.son_tarama else None
-        metin = (f"🎮 Şu an açık {OYUN.kisa} yayınları ({len(self.son_bulunan)})"
+        metin = (f"🎮 Şu an açık {self._oyun_metni()} yayınları ({len(self.son_bulunan)})"
                  + (f" — {ne_zaman} dk önce" if ne_zaman else "") + "\n\n"
                  "Dokun: ⭐ izle listeme ekle (tekrar dokun: çıkar) · ⛔ asla klipleme\n"
                  "👁 = şu an izleniyor · ➕ = izlenmiyor")

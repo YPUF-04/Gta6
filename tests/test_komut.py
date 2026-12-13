@@ -1201,3 +1201,28 @@ def test_gta_disi_yayin_yazilari():
     r = aciklama.yaz("en", "Elraenn", "kick", [], 5, "komik", "x", oyun=yayin_oyunu("Just Chatting"))
     assert "GTA" not in " ".join(str(v) for v in r.values())
     assert "#gta6" in aciklama.yaz("en", "Kai", "twitch", [], 5, "komik", "x")["hashtagler"]
+
+
+def test_oyun_secimi_ve_coklu_kesif(tmp_path, monkeypatch):
+    from klipci import kesif as ks
+    u = _app(tmp_path, monkeypatch)
+    assert "GTA 6" in asyncio.run(u._komut("/oyun"))
+    assert "League of Legends" in asyncio.run(u._komut("/oyun gta6, lol"))
+    assert u._oyunlar() == ["Grand Theft Auto VI", "League of Legends"]
+    assert _app(tmp_path, monkeypatch)._oyunlar() == ["Grand Theft Auto VI", "League of Legends"]   # kalıcı
+    assert "oyun fark etmez" in asyncio.run(u._komut("/oyun hepsi"))
+
+    class Sahte:
+        def __init__(self, o):
+            self.o = o
+
+        async def bul(self, c, adet):
+            n = 5000 if self.o == "LoL" else 100
+            return [(ks.Kanal("twitch", f"{self.o}{i}"), n - i) for i in range(3)]
+    k = ks.CokluKesif(Sahte, ["GTA", "LoL"])
+    r = asyncio.run(k.bul(None, 4))
+    assert [x[0].ad for x in r] == ["GTA0", "LoL0", "GTA1", "LoL1"]   # her oyundan sırayla
+    assert ks.kick_kategori_slug("Counter-Strike") == "counter-strike-2"
+    assert ks._oyun_esler("League of Legends", '{"name": "League of Legends"}')
+    assert not ks._oyun_esler("League of Legends", '{"name": "VALORANT"}')
+    assert ks._oyun_esler("Grand Theft Auto VI", "GTA 6 RP") and ks._oyun_esler("*", "x")

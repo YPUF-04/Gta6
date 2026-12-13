@@ -26,7 +26,8 @@ TW_KLIP_TOKEN = "36b89d2507fce29e5ca551df756d27c1cfe079e2609642b4390aa4c35796eb1
 
 
 def _slug(ad: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", ad.lower()).strip("-")
+    from .kesif import kick_kategori_slug
+    return kick_kategori_slug(ad)
 
 
 def _sayi(x) -> int:
@@ -63,10 +64,11 @@ def kick_ayikla(j) -> list[dict]:
 async def kick_klipleri(c: httpx.AsyncClient, oyun_adi: str, kanallar: list[str], adet: int = 20) -> list[dict]:
     out: list[dict] = []
     try:
-        r = await c.get(f"https://kick.com/api/v2/categories/{_slug(oyun_adi)}/clips",
-                        params={"sort": "view", "time": "day"}, headers=KICK_UA)
-        if r.status_code == 200:
-            out = kick_ayikla(r.json())
+        if oyun_adi != "*":
+            r = await c.get(f"https://kick.com/api/v2/categories/{_slug(oyun_adi)}/clips",
+                            params={"sort": "view", "time": "day"}, headers=KICK_UA)
+            if r.status_code == 200:
+                out = kick_ayikla(r.json())
     except Exception as e:  # noqa: BLE001
         log.debug("kick kategori klipleri alınamadı: %r", e)
     if len(out) < 5:   # yedek: şu an izlediğimiz / bulduğumuz Kick kanallarının klipleri
@@ -75,8 +77,9 @@ async def kick_klipleri(c: httpx.AsyncClient, oyun_adi: str, kanallar: list[str]
                 r = await c.get(f"https://kick.com/api/v2/channels/{k}/clips",
                                 params={"sort": "view", "time": "day"}, headers=KICK_UA)
                 if r.status_code == 200:
+                    from .kesif import _oyun_esler
                     out += [x for x in kick_ayikla(r.json())
-                            if not x["kategori"] or "grand theft" in x["kategori"].lower() or "gta" in x["kategori"].lower()]
+                            if not x["kategori"] or _oyun_esler(oyun_adi, x["kategori"])]
             except Exception as e:  # noqa: BLE001
                 log.debug("kick kanal klipleri alınamadı (%s): %r", k, e)
     out.sort(key=lambda x: -x["izlenme"])

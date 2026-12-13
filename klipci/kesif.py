@@ -120,6 +120,13 @@ class TwitchKesif:
             j = r.json()
             self._token, self._token_bitis = j["access_token"], time.time() + j["expires_in"]
         h = {"Client-Id": self.cid, "Authorization": f"Bearer {self._token}"}
+        if self.oyun_adi == "*":       # oyun fark etmez: en çok izlenen bütün yayınlar
+            p = {"first": 100, "type": "live", **({"language": self.dil} if self.dil else {})}
+            r = await c.get("https://api.twitch.tv/helix/streams", params=p, headers=h)
+            r.raise_for_status()
+            return [(Kanal("twitch", s["user_login"], s.get("user_name", ""),
+                           dil=(s.get("language") or "").lower()[:2], izleyici=int(s["viewer_count"])),
+                     int(s["viewer_count"])) for s in r.json()["data"]][:adet]
         if not self._oyun_id:
             r = await c.get("https://api.twitch.tv/helix/games", params={"name": self.oyun_adi}, headers=h)
             r.raise_for_status()
@@ -136,6 +143,14 @@ class TwitchKesif:
                        izleyici=int(s["viewer_count"])), int(s["viewer_count"])) for s in r.json()["data"]][:adet]
 
     async def _gql(self, c, adet):
+        if self.oyun_adi == "*":       # oyun fark etmez: Twitch'te şu an en çok izlenen yayınlar
+            q = ("query($f:Int!){streams(first:$f,options:{sort:VIEWER_COUNT}){edges{node{viewersCount "
+                 "broadcaster{login displayName broadcastSettings{language}}}}}}")
+            r = await c.post("https://gql.twitch.tv/gql", headers={"Client-Id": TWITCH_WEB_CLIENT},
+                             json={"query": q, "variables": {"f": min(100, max(adet, 30))}})
+            r.raise_for_status()
+            j = r.json()
+            return twitch_gql_ayikla({"data": {"game": (j.get("data") or {})}})[:adet]
         degisken = {"n": self.oyun_adi, "f": min(100, max(adet, 30))}
         for alanlar in ("login displayName broadcastSettings{language}", "login displayName"):
             q = ("query($n:String!,$f:Int!){game(name:$n){streams(first:$f,options:{sort:VIEWER_COUNT})"
@@ -229,16 +244,17 @@ class KickKesif:
             j = r.json()
             self._token, self._token_bitis = j["access_token"], time.time() + int(j.get("expires_in", 3600))
         h = {"Authorization": f"Bearer {self._token}"}
-        if not self._kat_id:
+        hepsi = self.oyun_adi == "*"
+        if not self._kat_id and not hepsi:
             r = await c.get("https://api.kick.com/public/v2/categories", params={"name": self.oyun_adi}, headers=h)
             r.raise_for_status()
-            kat = [k for k in r.json().get("data", []) if OYUN.regex.search(k.get("name", ""))]
+            kat = [k for k in r.json().get("data", []) if _oyun_esler(self.oyun_adi, k.get("name", ""))]
             if not kat:
-                raise RuntimeError(f"Kick'te {OYUN.kisa} kategorisi bulunamadı")
+                raise RuntimeError(f"Kick'te {self.oyun_adi} kategorisi bulunamadı")
             self._kat_id = kat[0]["id"]
         out, cursor = [], None
         for _ in range(3):
-            p = {"category_id": self._kat_id, "limit": 1000}
+            p = {"limit": 1000, **({} if hepsi else {"category_id": self._kat_id})}
             if self.dil:
                 p["language_code"] = self.dil
             if cursor:
@@ -273,9 +289,11 @@ class KickKesif:
         slug = kick_kategori_slug(self.oyun_adi)
         out: list[tuple[Kanal, int]] = []
         for sayfa in range(1, min(6, adet // 24 + 2) + 1):
+            p = {"page": sayfa, "limit": 24, "sort": "desc"}
+            if self.oyun_adi != "*":
+                p["subcategory"] = slug
             r = await c.get(f"https://kick.com/stream/livestreams/{'tr' if self.dil == 'tr' else 'en'}",
-                            params={"page": sayfa, "limit": 24, "subcategory": slug, "sort": "desc"},
-                            headers=KICK_UA)
+                            params=p, headers=KICK_UA)
             r.raise_for_status()
             j = r.json()
             out += kick_kategori_ayikla(j)
@@ -292,7 +310,7 @@ class KickKesif:
             r = await c.get("https://api.kick.com/private/v1/livestreams", params=p, headers=KICK_UA)
             r.raise_for_status()
             j = r.json()
-            out += kick_site_ayikla(j)
+            out += kick_site_ayikla(j, self.oyun_adi)
             cursor = ((j.get("data") or {}).get("pagination") or {}).get("next_cursor") \
                 or (j.get("pagination") or {}).get("next_cursor") or j.get("next_cursor")
             if len(out) >= adet or not cursor:
@@ -310,8 +328,21 @@ def dil_kodu(d: str) -> str:
     return DIL_KODU.get(d, d[:2] if len(d) <= 3 else "")
 
 
+def _oyun_esler(oyun_adi: str, metin: str) -> bool:
+    """Bu kategori / metin aranan oyun mu? ('*' her şey; GTA 6 için eski esnek eşleşme)"""
+    if oyun_adi == "*":
+        return True
+    if oyun_adi == OYUN.ad or OYUN.regex.search(oyun_adi):
+        return bool(OYUN.regex.search(metin))
+    sade = lambda x: re.sub(r"[^a-z0-9]", "", x.lower())
+    return bool(sade(oyun_adi)) and sade(oyun_adi) in sade(metin)
+
+
 def kick_kategori_slug(oyun_adi: str) -> str:
     """'Grand Theft Auto VI' -> 'grand-theft-auto-vi' (Kick'in kategori adresi)."""
+    from .oyun import KICK_SLUG
+    if oyun_adi in KICK_SLUG:
+        return KICK_SLUG[oyun_adi]
     return re.sub(r"[^a-z0-9]+", "-", re.sub(r"\(.*?\)", "", oyun_adi.lower())).strip("-")
 
 
@@ -328,7 +359,7 @@ def kick_kategori_ayikla(j: dict) -> list[tuple[Kanal, int]]:
     return out
 
 
-def kick_site_ayikla(j) -> list[tuple[Kanal, int]]:
+def kick_site_ayikla(j, oyun_adi: str = "") -> list[tuple[Kanal, int]]:
     """Belgelenmemiş Kick listesinden GTA 6 yayınlarını çıkar (biçim değişebilir; esnek okur)."""
     out: list[tuple[Kanal, int]] = []
 
@@ -338,7 +369,7 @@ def kick_site_ayikla(j) -> list[tuple[Kanal, int]]:
             slug = (o.get("channel") or {}).get("slug") if isinstance(o.get("channel"), dict) else None
             slug = slug or o.get("slug") or o.get("channel_slug")
             izl = o.get("viewer_count", o.get("viewers"))
-            if slug and izl is not None and OYUN.regex.search(metin):
+            if slug and izl is not None and _oyun_esler(oyun_adi or OYUN.ad, metin):
                 dil = dil_kodu(o.get("language_code") or o.get("language"))
                 out.append((Kanal("kick", str(slug), dil=dil, izleyici=_sayi(izl)), _sayi(izl)))
                 return
@@ -481,3 +512,41 @@ def kanal_coz(metin: str) -> tuple[str, str] | None:
         if re.fullmatch(r"[A-Za-z0-9_\-]{2,30}", ad):
             return platform, ad.lower()
     return None
+
+
+
+class CokluKesif:
+    """Birden fazla oyunu (ya da '*' = hepsi) aynı anda arar. Her oyundan sırayla alır (en çok izlenen oyun
+    listeyi tek başına doldurmasın: GTA 6 + LoL seçildiyse ikisinden de yayın gelir)."""
+
+    def __init__(self, yap, oyunlar: list[str]):
+        self.yap = yap
+        self.ayarla(oyunlar)
+
+    def ayarla(self, oyunlar: list[str]) -> None:
+        self.oyunlar = list(dict.fromkeys(oyunlar)) or [OYUN.ad]
+        eski = getattr(self, "alt", {})
+        self.alt = {o: eski.get(o) or self.yap(o) for o in self.oyunlar}
+
+    @property
+    def oyun_adi(self) -> str:
+        return next((o for o in self.oyunlar if o != "*"), OYUN.ad)
+
+    async def bul(self, c, adet: int) -> list[tuple[Kanal, int]]:
+        import asyncio
+        sonuc = await asyncio.gather(*(k.bul(c, adet) for k in self.alt.values()), return_exceptions=True)
+        listeler = []
+        for o, r in zip(self.alt, sonuc):
+            if isinstance(r, BaseException):
+                log.warning("%s yayınları bulunamadı: %r", o, r)
+                continue
+            listeler.append(sorted(r, key=lambda x: -x[1]))
+        if not listeler and isinstance(sonuc[0], BaseException):
+            raise sonuc[0]
+        out, gorulen = [], set()
+        for i in range(max((len(x) for x in listeler), default=0)):   # sırayla: her oyundan 1
+            for lst in listeler:
+                if i < len(lst) and lst[i][0].anahtar not in gorulen:
+                    gorulen.add(lst[i][0].anahtar)
+                    out.append(lst[i])
+        return out[:adet]
