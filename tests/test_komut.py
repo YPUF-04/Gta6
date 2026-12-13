@@ -1314,3 +1314,40 @@ def test_meta_istek_siniri_istatistigi_dinlendirir(tmp_path):
     assert u._meta_dinleniyor()
     assert u._istatistik_cek("instagram", "1", "TR") is None and u._istatistik_cek("youtube", "1", "TR") == {"izlenme": 5}
     assert cagri == ["instagram", "youtube"]
+
+
+def test_claude_cli_yoksa_gemini_ve_varsa_once_claude(tmp_path, monkeypatch):
+    import json as _json
+    from klipci import claude_cli, hikaye_yazar
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(claude_cli, "yol", lambda: "")
+    monkeypatch.setattr(hikaye_yazar, "gemini_yaz", lambda *a, **k: "gemini")
+    assert hikaye_yazar.yazdir("x") == "gemini"
+    assert "bağlı değil" in claude_cli.durum()
+
+    class R:
+        returncode = 0
+        stdout = _json.dumps({"is_error": False, "result": "claude metni"})
+        stderr = ""
+    gorulen = {}
+
+    def kos(komut, **k):
+        gorulen.update(k)
+        gorulen["komut"] = komut
+        return R()
+    monkeypatch.setattr(claude_cli, "yol", lambda: "/bin/claude")
+    monkeypatch.setattr(claude_cli.subprocess, "run", kos)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "gizli")
+    claude_cli._DINLEN[0] = 0.0
+    assert hikaye_yazar.yazdir("x") == "claude metni"
+    assert "ANTHROPIC_API_KEY" not in gorulen["env"]          # abonelik kullanılsın, ücretli API değil
+    assert gorulen["input"] == "x" and "-p" in gorulen["komut"]
+    # limit dolunca Gemini'ye geçer ve bir süre Claude'a sormaz
+    R.stdout = _json.dumps({"is_error": True, "result": "Claude usage limit reached"})
+    assert hikaye_yazar.yazdir("x") == "gemini"
+    assert not claude_cli.acik()
+    claude_cli._DINLEN[0] = 0.0
+    claude_cli.ac_kapat(False)
+    assert not claude_cli.acik() and "kapalı" in claude_cli.durum()
+    claude_cli.ac_kapat(True)
+    assert claude_cli.acik()

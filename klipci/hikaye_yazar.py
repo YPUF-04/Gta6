@@ -62,7 +62,18 @@ def _gun() -> str:
 
 
 def acik() -> bool:
-    return bool(hikaye.gemini_anahtari())
+    from . import claude_cli
+    return claude_cli.acik() or bool(hikaye.gemini_anahtari())
+
+
+def yazdir(istem: str, arama: bool = False, sicaklik: float = 1.0) -> str:
+    """Önce Claude (Pro aboneliği, bilgisayardaki Claude Code), olmazsa ücretsiz Gemini."""
+    from . import claude_cli
+    if claude_cli.acik():
+        metin = claude_cli.yaz(istem, arama=arama)
+        if metin.strip():
+            return metin
+    return gemini_yaz(istem, arama=arama, sicaklik=sicaklik)
 
 
 def gemini_yaz(istem: str, arama: bool = False, sicaklik: float = 1.0) -> str:
@@ -243,10 +254,10 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str]) -> str:
         ' "bolumler": {"1": EPISODE}}\n\nEPISODE:\n' + SEMA)
     sorun = ""
     for deneme in range(3):
-        metin = gemini_yaz(istem + (f"\n\nYOUR PREVIOUS ATTEMPT WAS REJECTED: {sorun}. Fix it." if sorun else ""),
+        metin = yazdir(istem + (f"\n\nYOUR PREVIOUS ATTEMPT WAS REJECTED: {sorun}. Fix it." if sorun else ""),
                            arama=(deneme == 0), sicaklik=(1.0, 0.8, 0.6)[deneme])
         if not metin:
-            raise ValueError("Gemini yazamadı (anahtar yok ya da kota doldu)")
+            raise ValueError("Claude/Gemini yazamadı (bağlı değil ya da kota doldu)")
         try:
             h = json_cikar(metin)
             h["karakterler"] = _karakter_duzelt(h.get("karakterler"))
@@ -306,10 +317,10 @@ def bolum_yaz(klasor: Path, hid: str, yol: list[str], anahtar: str) -> None:
             " Keep the main mystery open; end on a cliffhanger.") + "\n\n" + SEMA)
     sorun = ""
     for deneme in range(3):
-        metin = gemini_yaz(istem + (f"\n\nYOUR PREVIOUS ATTEMPT WAS REJECTED: {sorun}. Fix it." if sorun else ""),
+        metin = yazdir(istem + (f"\n\nYOUR PREVIOUS ATTEMPT WAS REJECTED: {sorun}. Fix it." if sorun else ""),
                            sicaklik=(0.95, 0.75, 0.6)[deneme])
         if not metin:
-            raise ValueError("Gemini yazamadı (anahtar yok ya da kota doldu)")
+            raise ValueError("Claude/Gemini yazamadı (bağlı değil ya da kota doldu)")
         try:
             b = bolum_duzelt(json_cikar(metin), h["karakterler"])
             break

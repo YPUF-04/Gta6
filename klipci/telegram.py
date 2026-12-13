@@ -123,7 +123,7 @@ class Bot:
         """Telegram'da / yazınca çıkan komut listesi."""
         komutlar = [("info", "📋 Komutlar (en çok kullanılanlar)"), ("dene", "🔧 Paylaşım çalışıyor mu? (yayınlamadan)"),
                     ("yorumkontrol", "💬 Yorumlar okunuyor mu"), ("meta_tekrar", "🔁 Meta engeli bitti, tekrar dene"),
-                    ("oylar", "🗳 Hikaye A/B oyları"), ("sesanahtar", "🔑 Gemini ses anahtarları"), ("sesdurum", "📊 Ses kotası durumu"),
+                    ("oylar", "🗳 Hikaye A/B oyları"), ("sesanahtar", "🔑 Gemini ses anahtarları"), ("sesdurum", "📊 Ses kotası durumu"), ("claude", "🤖 Claude bağlantısı"),
                     ("blender", "🎬 3D çizim kurulu mu / kalite"), ("hikaye", "📖 Hikaye videosu yap: /hikaye yeni"),
                     ("arena", "⚔️ Arena dövüş videosu yap"), ("profiller", "👤 Hesap profil yazıları"), ("durum", "Neler izleniyor, kaç klip çıktı"), ("sira", "Hazırlanan klipler, hangi aşamada"), ("kayit", "Her yayının kayıt durumu"), ("yayinlar", "Şu an açık yayınlar — dokun, seç"),
                     ("platform", "Twitch / Kick / YouTube aç-kapat"), ("istatistik", "Neyi sevdiğimi öğrendin?"),

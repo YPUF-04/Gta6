@@ -3194,6 +3194,7 @@ class Uygulama:
             "/meta_tekrar — Meta engeli kalktıysa beklemeyi bitir\n\n"
             "🗝 Ücretsiz anahtarlar\n"
             "/sesanahtar — Gemini ses anahtarları: kaç tane, hangisi çalışıyor\n"
+            "/claude — Claude (Pro hesabı) bağlı mı; /claude dene · kapat · ac\n"
             "/sesdurum — ses kotası: bugün kaç ses okundu, hangi anahtar doldu, ne zaman yenilenir\n"
             "/sesanahtar AIza… — yeni ses anahtarı ekle (en fazla 10)\n"
             "/ytanahtar AIza… — YouTube yorumlarını okumak için Google API anahtarı\n\n"
@@ -3622,6 +3623,18 @@ class Uygulama:
                 return ("✅ Blender indirildi ve kuruldu.\n" + hikaye3d.durum_metni()) if ok else \
                     "❌ Blender indirilemedi. Ayrıntı: logs\\klipci.log"
             return hikaye3d.durum_metni() + ("\n\nHemen indirmek için: /blender indir" if not hikaye3d.blender_bul() else "")
+        if komut == "/claude":
+            from . import claude_cli
+            a = arg.strip().lower()
+            if a in ("dene", "test"):
+                return await asyncio.to_thread(claude_cli.dene)
+            if a in ("kapat", "kapa"):
+                claude_cli.ac_kapat(False)
+                return "⏸ Claude kapatıldı: hikayeleri ücretsiz Gemini yazacak."
+            if a in ("ac", "aç"):
+                claude_cli.ac_kapat(True)
+                return "▶️ Claude açıldı.\n" + claude_cli.durum()
+            return claude_cli.durum()
         if komut in ("/sesdurum", "/seskota", "/kota"):
             return self._ses_anahtar_durumu()
         if komut in ("/sesanahtar",):   # ücretsiz Gemini anahtarı: hikaye seslendirmesi duygulu, oyuncu gibi
