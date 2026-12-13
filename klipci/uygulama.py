@@ -252,7 +252,31 @@ class Uygulama:
                 "/istatistik — en çok izlenenler ve öneri · /yorumlar — videolara gelen yorumlar\n"
                 "/plan — paylaşım saatleri · /stok")
 
+    META = ("instagram", "facebook", "threads")
+
+    def _meta_dinleniyor(self) -> bool:
+        """Meta '(#4) istek sınırı doldu' dediyse 1 saat istatistik / yorum okuma yok (paylaşımlar öncelikli)."""
+        return time.time() < float(self._durum_oku().get("meta_yavas", 0))
+
+    def _meta_sinir_bak(self, metin) -> None:
+        m = str(metin).lower()
+        if "(#4)" in m or "request limit reached" in m or "(#17)" in m or "(#32)" in m or "(#613)" in m:
+            d = self._durum_oku()
+            if time.time() >= float(d.get("meta_yavas", 0)):
+                d["meta_yavas"] = time.time() + 3600
+                self._durum_yaz(d)
+                log.warning("Meta istek sınırı doldu: 1 saat istatistik / yorum okunmayacak, paylaşımlar sonra tekrar")
+
     def _istatistik_cek(self, plat: str, kimlik: str, hesap: str) -> dict | None:
+        if plat in self.META and self._meta_dinleniyor():
+            return None
+        try:
+            return self._istatistik_cek_ham(plat, kimlik, hesap)
+        except Exception as e:
+            self._meta_sinir_bak(e)
+            raise
+
+    def _istatistik_cek_ham(self, plat: str, kimlik: str, hesap: str) -> dict | None:
         from . import paylas
         h = next((x for x in self._hesaplar(hepsi=True) if x["ad"] == hesap), {})
         if plat == "instagram" and h.get("instagram_token"):
@@ -278,6 +302,22 @@ class Uygulama:
         return None
 
     def _yorum_cek(self, plat: str, kimlik: str, hesap: str) -> list[dict]:
+        """Yorumlar 30 dk akılda tutulur (aynı video arena / hikaye / rapor için tekrar tekrar okunmasın)."""
+        ob = self.__dict__.setdefault("_yorum_ob", {})
+        t, y = ob.get((plat, kimlik), (0.0, None))
+        if y is not None and time.time() - t < 1800:
+            return y
+        if plat in self.META and self._meta_dinleniyor():
+            return y or []
+        try:
+            y = self._yorum_cek_ham(plat, kimlik, hesap)
+        except Exception as e:
+            self._meta_sinir_bak(e)
+            raise
+        ob[(plat, kimlik)] = (time.time(), y)
+        return y
+
+    def _yorum_cek_ham(self, plat: str, kimlik: str, hesap: str) -> list[dict]:
         from . import paylas
         h = next((x for x in self._hesaplar(hepsi=True) if x["ad"] == hesap), {})
         onbellek = self.__dict__.setdefault("_ist_istemci", {})
@@ -1341,6 +1381,7 @@ class Uygulama:
         konsol.yaz(f"🎬 {h['ad']}: hikaye videosu çiziliyor — {hid} PART {anahtar}"
                    + (f" (kalite: {kal_}, hazır video azsa hızlı çizilir)" if kal_ == "orta" else ""))
         hikaye.GEMINI_ZORUNLU[0] = bool(self.cfg.get("gemini_zorunlu", True))
+        hikaye.GEMINI_KISA_SINIR[0] = int(self.cfg.get("arena_gemini_gunluk", 25))
         self._cizim_var = getattr(self, "_cizim_var", 0) + 1
         try:
             try:
@@ -1549,6 +1590,18 @@ class Uygulama:
         su_an = hikaye.gemini_anahtari()
         if su_an:
             satir.append(f"Şu an kullanılan: …{su_an[-4:]}")
+        k = D.get("kapali")
+        if k and k is not True and time.time() < float(k):
+            satir.append(f"⏸ Bütün anahtarlar dolu: {int((float(k) - time.time()) // 60) + 1} dk sonra tekrar denenecek")
+        sy = hikaye.gemini_sayac()
+        satir += ["", "📊 Bugün okunan sesler:",
+                  f"• Hikaye: {sy.get('hikaye', 0)}",
+                  f"• Arena spikeri: {sy.get('arena', 0)} / {hikaye.GEMINI_KISA_SINIR[0]} (sınır, hikayelere kota kalsın)",
+                  f"• Önbellekten (kota harcamadı): {sy.get('onbellek', 0)}",
+                  f"• Olmadı (kota/hata): {sy.get('olmadi', 0)}"]
+        if D.get("hata"):
+            satir.append(f"Son hata: {D['hata'][:120]}")
+        satir.append("🔄 Ücretsiz kota her gün Türkiye saatiyle 11:00'de yenilenir.")
         return "\n".join(satir)
 
     @staticmethod
@@ -3141,6 +3194,7 @@ class Uygulama:
             "/meta_tekrar — Meta engeli kalktıysa beklemeyi bitir\n\n"
             "🗝 Ücretsiz anahtarlar\n"
             "/sesanahtar — Gemini ses anahtarları: kaç tane, hangisi çalışıyor\n"
+            "/sesdurum — ses kotası: bugün kaç ses okundu, hangi anahtar doldu, ne zaman yenilenir\n"
             "/sesanahtar AIza… — yeni ses anahtarı ekle (en fazla 10)\n"
             "/ytanahtar AIza… — YouTube yorumlarını okumak için Google API anahtarı\n\n"
             "💬 Yorumlar ve oylar\n"
@@ -3568,6 +3622,8 @@ class Uygulama:
                 return ("✅ Blender indirildi ve kuruldu.\n" + hikaye3d.durum_metni()) if ok else \
                     "❌ Blender indirilemedi. Ayrıntı: logs\\klipci.log"
             return hikaye3d.durum_metni() + ("\n\nHemen indirmek için: /blender indir" if not hikaye3d.blender_bul() else "")
+        if komut in ("/sesdurum", "/seskota", "/kota"):
+            return self._ses_anahtar_durumu()
         if komut in ("/sesanahtar",):   # ücretsiz Gemini anahtarı: hikaye seslendirmesi duygulu, oyuncu gibi
             from .hikaye import GEMINI_ANAHTAR_DOSYA
             a = arg.strip().strip('"\'<>`')
@@ -5541,7 +5597,8 @@ class Uygulama:
         if h.get("threads_token"):
             sonuc.update(self._th_paylas(h, hesap, mp4, pm, sonuc.get("_ig_adres", ""), sonuc.get("_fb_id", "")))
         # "Hikayen" (Story): paylaşılan video Instagram ve Facebook hikayesine de konur (24 saat görünür)
-        if self.cfg.get("story_paylas", True):
+        if self.cfg.get("story_paylas", False) and not self._meta_dinleniyor():
+            # varsayılan KAPALI: her videoyu bir de story olarak yüklemek Meta'nın istek sınırını dolduruyordu
             sonuc.update(self._story_paylas(h, hesap, mp4, sonuc))
         sonuc.pop("_ig_adres", None)
         if sonuc.get("_fb_id"):
@@ -5552,6 +5609,8 @@ class Uygulama:
         for p_ in ("instagram", "facebook", "youtube"):
             if dolu[p_] and p_ not in sonuc and (izinli is None or p_ in izinli):
                 sonuc[p_] = f"SINIR: bugünkü {p_} sınırı ({self._platform_sinir(p_)}) doldu, hesap korunuyor"
+        for v in sonuc.values():
+            self._meta_sinir_bak(v)
         if any("api access blocked" in str(v).lower() for v in sonuc.values()):
             d = self._durum_oku()
             d["meta_engel"] = time.time() + 12 * 3600

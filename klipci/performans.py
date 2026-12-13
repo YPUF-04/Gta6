@@ -48,8 +48,15 @@ class Performans:
         d = self._oku()
         n = 0
         for hid, r in d.items():
-            if time.time() - r.get("t", 0) > 7 * 86400:
+            yas = time.time() - r.get("t", 0)
+            if yas > 7 * 86400:
                 continue
+            # eski videolar daha seyrek okunur (Meta'nın istek sınırı dolmasın): 1 gün içi her seferinde,
+            # 1-3 gün 6 saatte bir, daha eskisi günde bir
+            ara = 0 if yas < 86400 else 6 * 3600 if yas < 3 * 86400 else 20 * 3600
+            if ara and time.time() - float(r.get("son_cek", 0)) < ara:
+                continue
+            r["son_cek"] = time.time()
             for plat, kimlik in (r.get("kimlik") or {}).items():
                 try:
                     s = cek(plat, kimlik, r.get("hesap", ""))
@@ -63,6 +70,8 @@ class Performans:
             for hid, r in d.items():
                 if hid in guncel:
                     guncel[hid]["sayilar"] = r.get("sayilar", {})
+                    if r.get("son_cek"):
+                        guncel[hid]["son_cek"] = r["son_cek"]
             self._yaz(guncel)
         return n
 

@@ -60,6 +60,9 @@ def ig_sayfa_anahtari(kullanici_anahtari: str, ig_id: str, http: httpx.Client | 
     return ""
 
 
+_HESAP_OB: dict = {}   # (tür, anahtar) -> (zaman, hesap bilgisi, api adresi)
+
+
 class Instagram:
     """Instagram Reels'e doğrudan bilgisayardan yükler (video herkese açık bir adrese konmadan)."""
 
@@ -70,7 +73,7 @@ class Instagram:
         self.son_video_adresi = ""
         self.son_medya_id = ""
         self.kayit = kayit
-        self.http = http or httpx.Client(timeout=httpx.Timeout(120, connect=20))
+        self.http = http or httpx.Client(timeout=httpx.Timeout(120, connect=20, write=900))
         self.bekle = bekle
         d = self._oku()
         # config'teki anahtar değiştiyse yenisini kullan; değişmediyse daha önce yenilenmiş olanı
@@ -106,7 +109,17 @@ class Instagram:
             log.warning("Instagram anahtarı yenilenemedi: %r", e)
 
     def hesap(self) -> dict:
-        """Anahtarın türünü anla (Instagram girişi / Unified login) ve Instagram hesap numarasını bul."""
+        """Anahtarın türünü anla ve Instagram hesap numarasını bul. 6 saat akılda tutulur (Meta'nın istek sınırı
+        dolmasın: eskiden her paylaşım / istatistik / yorum okumada yeniden soruluyordu)."""
+        ob = _HESAP_OB.get(("ig", self.token, self.ig_id))
+        if ob and time.time() - ob[0] < 6 * 3600:
+            self.api = ob[2]
+            return dict(ob[1])
+        sonuc = self._hesap_bul()
+        _HESAP_OB[("ig", self.token, self.ig_id)] = (time.time(), dict(sonuc), self.api)
+        return sonuc
+
+    def _hesap_bul(self) -> dict:
         secici = self.ig_id.lstrip("@").lower()
         if self.ig_id and self.ig_id.isdigit():   # hesap numarası verildiyse doğrudan
             for api in (FB_API, IG_API):
@@ -237,7 +250,8 @@ class Instagram:
                 v2["video_url"] = gecici_adres(Path(mp4))
                 cid = _json(self.http.post(f"{api}/{uid}/media", data=v2))["id"]
         # Instagram videoyu işlerken bekle (genelde 20-60 sn)
-        for _ in range(120):
+        time.sleep(self.bekle * 3)   # işleme en az ~15 sn sürer: boşuna sorma (Meta'nın istek sınırı dolmasın)
+        for i in range(120):
             d = _json(self.http.get(f"{api}/{cid}", params={"fields": "status_code,status",
                                                                 "access_token": self.token}))
             durum = d.get("status_code")
@@ -245,7 +259,7 @@ class Instagram:
                 break
             if durum in ("ERROR", "EXPIRED"):
                 raise PaylasimHatasi(f"Instagram videoyu işleyemedi: {d.get('status') or durum}")
-            time.sleep(self.bekle)
+            time.sleep(min(15.0, self.bekle * (1 + i // 3)))   # gittikçe seyrek sor
         else:
             raise PaylasimHatasi("Instagram videoyu 10 dakikada işleyemedi")
         son: Exception | None = None
@@ -551,7 +565,11 @@ class Threads:
             log.warning("Threads anahtarı yenilenemedi: %r", e)
 
     def hesap(self) -> dict:
+        ob = _HESAP_OB.get(("th", self.token))
+        if ob and time.time() - ob[0] < 6 * 3600:
+            return dict(ob[1])
         j = _json(self.http.get(f"{TH_API}/me", params={"fields": "id,username", "access_token": self.token}))
+        _HESAP_OB[("th", self.token)] = (time.time(), {"id": str(j["id"]), "kullanici": j.get("username", "")}, "")
         return {"id": str(j["id"]), "kullanici": j.get("username", "")}
 
     def video(self, video_adresi, metin: str) -> str:
@@ -577,20 +595,23 @@ class Threads:
                 except PaylasimHatasi as e:
                     son_hata = e
                     log.info("Threads denemesi olmadı (%s), tekrar/başka kaynak deneniyor", e)
+                    if "işleyemedi" in str(e) or "limit" in str(e).lower():
+                        break   # bu adres işlenemiyor (UNKNOWN): aynısını tekrar deneme, sıradaki kaynağa geç
                     time.sleep(self.bekle * 4 if deneme == 0 else 0)
         raise son_hata or PaylasimHatasi("Threads paylaşılamadı")
 
     def _video_tek(self, uid: str, video_adresi: str, metin: str) -> str:
         cid = _json(self.http.post(f"{TH_API}/{uid}/threads", data={
             "media_type": "VIDEO", "video_url": video_adresi, "text": metin[:500], "access_token": self.token}))["id"]
-        for _ in range(120):
+        time.sleep(self.bekle * 3)
+        for i in range(120):
             d = _json(self.http.get(f"{TH_API}/{cid}", params={"fields": "status,error_message",
                                                                "access_token": self.token}))
             if d.get("status") == "FINISHED":
                 break
             if d.get("status") in ("ERROR", "EXPIRED"):
                 raise PaylasimHatasi(f"Threads videoyu işleyemedi: {d.get('error_message') or d.get('status')}")
-            time.sleep(self.bekle)
+            time.sleep(min(15.0, self.bekle * (1 + i // 3)))
         try:
             mid = _json(self.http.post(f"{TH_API}/{uid}/threads_publish",
                                        data={"creation_id": cid, "access_token": self.token}))["id"]

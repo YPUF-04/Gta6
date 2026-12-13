@@ -272,6 +272,39 @@ _GEMINI_DURUM = {"model": None, "bicim": None, "kapali": False, "biten": {}, "ha
                  "kullanildi": False, "dustu": False}
 
 
+# kim okuttu? (hikaye / arena) — günlük sayaç ses_onbellek/sayac.json'da tutulur (/sesdurum gösterir)
+GEMINI_KAYNAK = ["hikaye"]
+# arena spikeri / merge kısa sesleri günde en fazla bu kadar YENİ okuma (önbellekten gelenler sayılmaz).
+# Böylece ücretsiz kota hikaye seslerine kalır. config: "arena_gemini_gunluk"
+GEMINI_KISA_SINIR = [25]
+
+
+def _sayac_yol() -> Path:
+    return GEMINI_ONBELLEK / "sayac.json"
+
+
+def gemini_sayac() -> dict:
+    """Bugünkü Gemini okuma sayıları: {"gun":..., "hikaye": n, "arena": n, "onbellek": n, "olmadi": n}"""
+    import json
+    gun = _gemini_gun()
+    try:
+        d = json.loads(_sayac_yol().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        d = {}
+    return d if d.get("gun") == gun else {"gun": gun}
+
+
+def _sayac_arttir(ad: str) -> None:
+    import json
+    d = gemini_sayac()
+    d[ad] = int(d.get(ad, 0)) + 1
+    try:
+        GEMINI_ONBELLEK.mkdir(exist_ok=True)
+        _sayac_yol().write_text(json.dumps(d), encoding="utf-8")
+    except OSError:
+        pass
+
+
 def gemini_anahtarlari() -> list[str]:
     """Bütün Gemini anahtarları (dosyada her satırda bir tane). Birinin günlük kotası bitince sıradakine geçilir."""
     ham = os.environ.get("GEMINI_API_KEY", "")
@@ -417,9 +450,13 @@ def _gemini_cumle(c: str, duygu: str, ses_ayar: dict | None) -> np.ndarray | Non
         if ob.exists():
             x = _gemini_coz(ob.read_bytes(), "")
             if len(x) > SR // 5:
+                _sayac_arttir("onbellek")
                 return x
     except OSError:
         pass
+    if GEMINI_KAYNAK[0] != "hikaye" and int(gemini_sayac().get(GEMINI_KAYNAK[0], 0)) >= GEMINI_KISA_SINIR[0]:
+        D["hata_kisa"] = "arena günlük sınırı doldu (kota hikayelere kalsın)"
+        return None
     D.setdefault("kotu", {})
     for anahtar in gemini_anahtarlari():               # kota bitince / reddedilince sıradaki anahtar
         if D["kotu"].get(anahtar, 0) > time.time():
@@ -427,7 +464,9 @@ def _gemini_cumle(c: str, duygu: str, ses_ayar: dict | None) -> np.ndarray | Non
         x = _gemini_cumle_tek(c, stil, ses, anahtar, ob)
         if isinstance(x, str):                         # "SONRAKI": bu anahtar bugün olmuyor
             continue
+        _sayac_arttir(GEMINI_KAYNAK[0] if x is not None else "olmadi")
         return x
+    _sayac_arttir("olmadi")
     D["kapali"] = time.time() + 3600            # bütün anahtarlar bitti: 1 saat sonra tekrar dener
     log.warning("Gemini sesi kullanılamadı (%s)", D["hata"] or "bilinmiyor")
     return None
@@ -536,11 +575,15 @@ def gemini_dosya(metin: str, yol: Path, duygu: str = "spiker", ses_adi: str = "F
     """Kısa bir cümleyi Gemini sesiyle WAV dosyasına yaz (arena spikeri, merge videoları). Microsoft sesine
     DÜŞMEZ: Gemini olmazsa False döner, o cümle sessiz geçer. Aynı cümle önbellekten gelir (kota harcamaz)."""
     import wave
+    eski = GEMINI_KAYNAK[0]
+    GEMINI_KAYNAK[0] = "arena"
     try:
         x = _gemini_cumle(metin, duygu, {"gemini": ses_adi})
     except Exception as e:  # noqa: BLE001
         log.debug("Gemini kısa ses olmadı: %r", e)
         x = None
+    finally:
+        GEMINI_KAYNAK[0] = eski
     if x is None or len(x) < SR // 5:
         return False
     x, _k = _sessizligi_kirp(x)

@@ -247,7 +247,7 @@ def test_threads_instagram_olmazsa_facebook_kopyasi(tmp_path):
         return httpx.Response(200, json={"permalink": "https://threads.net/@gtaen/post/1"})
     th = paylas.Threads("TT", tmp_path / "th.json", httpx.Client(transport=httpx.MockTransport(isle)), bekle=0)
     assert th.video(["https://instagram.cdn/v.mp4", "https://fbcdn/v.mp4"], "x").startswith("https://threads.net")
-    assert denenen == ["https://instagram.cdn/v.mp4", "https://instagram.cdn/v.mp4", "https://fbcdn/v.mp4"]
+    assert denenen == ["https://instagram.cdn/v.mp4", "https://fbcdn/v.mp4"]  # işleyemedi → hemen sonraki adres
 
 
 def test_wav_oku(tmp_path):

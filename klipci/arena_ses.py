@@ -51,11 +51,29 @@ def _chirp(f0: float, f1: float, sure: float) -> np.ndarray:
 # ================================================================ ses efektleri
 @lru_cache(maxsize=None)
 def sfx(ad: str) -> np.ndarray:
-    if ad == "yumruk":       # tok yumruk
-        t = _t(0.25)
-        g = np.sin(2 * np.pi * (90 - 40 * t / 0.25) * t) * np.exp(-t * 18)
-        c = _suz(_gurultu(0.25, 1), 800, 5000) * np.exp(-t * 60) * 0.6
-        return _norm(g + c, 0.8)
+    if ad == "yumruk":       # tok yumruk: alt gümleme + gövde + "şak" + kısa tık
+        t = _t(0.3)
+        alt = np.sin(2 * np.pi * np.cumsum(48 + 70 * np.exp(-t * 40)) / SR) * np.exp(-t * 14)
+        g = np.sin(2 * np.pi * (110 - 50 * t / 0.3) * t) * np.exp(-t * 22) * 0.7
+        c = _suz(_gurultu(0.3, 1), 900, 5000) * np.exp(-t * 55) * 0.55
+        tik = _suz(_gurultu(0.3, 31), 4000, 12000) * np.exp(-t * 400) * 0.5
+        return _norm(np.tanh((alt + g + c + tik) * 1.6), 0.85)
+    if ad == "kalabalik":    # seyirci coşkusu (nakavtta): birçok sesin karışımı gibi dalgalanan gürültü
+        t = _t(2.6)
+        x = np.zeros(len(t), np.float32)
+        for k, (a, u) in enumerate(((300, 900), (700, 1800), (1500, 3500))):
+            lfo = 1 + 0.35 * np.sin(2 * np.pi * (3.1 + k * 1.7) * t + k)
+            x += _suz(_gurultu(2.6, 40 + k), a, u) * lfo
+        x *= np.minimum(1, t / 0.25) * np.exp(-np.maximum(0, t - 1.2) * 1.8)
+        return _norm(x, 0.5)
+    if ad == "on_whoosh":    # büyük darbeden hemen önce yükselen hava sesi
+        t = _t(0.3)
+        x = _suz(_gurultu(0.3, 41), 300, 4000) * (t / 0.3) ** 2.5
+        return _norm(x, 0.45)
+    if ad == "dusus":        # nakavtta derin "boom" düşüşü
+        t = _t(1.4)
+        x = np.sin(2 * np.pi * np.cumsum(80 * np.exp(-t * 2.2) + 28) / SR) * np.exp(-t * 2.2)
+        return _norm(np.tanh(x * 1.5), 0.9)
     if ad == "smash":        # dev darbe
         t = _t(0.7)
         g = np.sin(2 * np.pi * (60 - 25 * t / 0.7) * t) * np.exp(-t * 6)
@@ -152,6 +170,46 @@ def sfx(ad: str) -> np.ndarray:
         t = _t(0.18)
         return _norm(_chirp(900, 300, 0.18) * _zarf(len(t), 0.002, 18), 0.35)
     return np.zeros(1, np.float32)
+
+
+def _varyant(x: np.ndarray, k: int) -> np.ndarray:
+    """Aynı efekt her seferinde birebir aynı duyulmasın: küçük perde/hız farkı (± ~1.5 yarım ton)."""
+    if k % 4 == 0 or len(x) < 16:
+        return x
+    oran = 2 ** ((-1.5, 0.8, 1.6, -0.7)[k % 4] / 12)
+    yeni = np.arange(0, len(x) - 1, oran)
+    return np.interp(yeni, np.arange(len(x)), x).astype(np.float32)
+
+
+@lru_cache(maxsize=4)
+def _yanki_ir(uzun: float = 0.7) -> np.ndarray:
+    """Kısa salon yankısı (kapalı arena hissi): sönen gürültü, tizleri kısılmış."""
+    t = _t(uzun)
+    ir = _suz(_gurultu(uzun, 77), 80, 5000) * np.exp(-t * 6.5)
+    ir[: int(0.012 * SR)] = 0.0             # ilk yansıma ~12 ms sonra
+    return (ir / (np.sqrt(np.sum(ir ** 2)) + 1e-9)).astype(np.float32)
+
+
+def _yanki(x: np.ndarray, oran: float = 0.22) -> np.ndarray:
+    if len(x) == 0 or not np.any(x):
+        return x
+    ir = _yanki_ir()
+    n = len(x) + len(ir) - 1
+    L = 1 << (n - 1).bit_length()
+    y = np.fft.irfft(np.fft.rfft(x, L) * np.fft.rfft(ir, L), L)[: len(x)]
+    return (x + y.astype(np.float32) * oran).astype(np.float32)
+
+
+def _sinirla(x: np.ndarray, esik: float = 0.7) -> np.ndarray:
+    """Yumuşak sıkıştırıcı + sınırlayıcı: patlamalar kulak tırmalamaz, sessiz yerler kaybolmaz."""
+    k = int(0.01 * SR)
+    zarf = np.sqrt(np.convolve(x.astype(np.float32) ** 2, np.ones(k, np.float32) / k, mode="same")) + 1e-9
+    kazanc = np.where(zarf > esik, (esik + (zarf - esik) * 0.35) / zarf, 1.0)
+    # kazanç ani değişmesin (pompalama olmasın)
+    kk = int(0.03 * SR)
+    kazanc = np.convolve(kazanc, np.ones(kk) / kk, mode="same")
+    y = x * kazanc
+    return (np.tanh(y * 1.05) * 0.95).astype(np.float32)
 
 
 # olay türü → ses
@@ -266,6 +324,8 @@ def miks(olaylar, sure: float, konusmalar: list[tuple[float, np.ndarray]], tohum
     n = int((sure + 1) * SR)
     efekt = np.zeros(n, np.float32)
     son_cal: dict[str, float] = {}
+    sayac: dict[str, int] = {}
+    buyuk = ("smash", "patlama", "ko", "yildirim")
 
     def ekle(buf, t, x, kat=1.0):
         i = int(t * SR)
@@ -293,8 +353,23 @@ def miks(olaylar, sure: float, konusmalar: list[tuple[float, np.ndarray]], tohum
             continue
         son_cal[ad] = t
         kat = {"atis_hafif": 0.5, "silah": 0.55, "yumruk": 0.7, "ray": 0.5, "karga": 0.6}.get(ad, 0.85)
-        ekle(efekt, t, sfx(ad), kat)
+        if tur == "temas" and isinstance(deger, (int, float)):
+            kat *= float(np.clip(0.75 + deger / 20, 0.75, 1.15))   # güçlü vuruş daha gür
+        sayac[ad] = sayac.get(ad, 0) + 1
+        x = _varyant(sfx(ad), sayac[ad] + tohum)
+        if ad in buyuk and t > 0.3:
+            ekle(efekt, t - 0.28, sfx("on_whoosh"), 0.6)
+        ekle(efekt, t, x, kat)
+        if ad == "ko":
+            ekle(efekt, t, sfx("dusus"), 0.7)
+            ekle(efekt, t + 0.15, sfx("kalabalik"), 0.55)
     ekle(efekt, 0.05, sfx("zil"), 0.7)
+    efekt = _yanki(efekt)
+    # hafif seyirci uğultusu (arena dolu hissi), konuşmayı bastırmayacak kadar alçak
+    tt = np.arange(n) / SR
+    ugultu = _suz(np.random.default_rng(tohum + 5).normal(0, 1, n).astype(np.float32), 250, 1600)
+    ugultu *= (0.6 + 0.4 * np.sin(2 * np.pi * 0.13 * tt + tohum)).astype(np.float32)
+    ugultu = _norm(ugultu, 0.05)
     muz = muzik(sure, yogun, bitis, tohum)[:n]
     if len(muz) < n:
         muz = np.pad(muz, (0, n - len(muz)))
@@ -310,6 +385,5 @@ def miks(olaylar, sure: float, konusmalar: list[tuple[float, np.ndarray]], tohum
         duck = 1 - np.clip(zarf * 6, 0, 0.65)
     else:
         duck = 1.0
-    toplam = muz * 0.42 * duck + efekt * 0.9 + ses
-    toplam = np.tanh(toplam * 1.1) * 0.92
-    return toplam.astype(np.float32)
+    toplam = muz * 0.42 * duck + efekt * 0.9 + ugultu * duck + ses
+    return _sinirla(toplam)

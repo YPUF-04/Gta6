@@ -1269,3 +1269,48 @@ def test_gta_ve_hikaye_saati_bos_gecmez_kontrol(tmp_path, monkeypatch):
     assert not u._saat_bekle(simdi, "TR", {"saat": "11:00"})        # 4 saat geçti: atlanır
     assert u._saat_bekle(simdi, "HIKAYE_TR", {"saat": "12:00"})     # hikaye 4 saate kadar bekler
     assert "GÜNLÜK KONTROL" in asyncio.run(u._komut("/kontrol"))
+
+
+def test_ses_kotasi_sayac_arena_siniri_ve_meta_dinlenme(tmp_path, monkeypatch):
+    import time as _t
+    import numpy as np
+    from klipci import hikaye, arena_ses
+    monkeypatch.setattr(hikaye, "GEMINI_ONBELLEK", tmp_path / "ob")
+    monkeypatch.setattr(hikaye, "gemini_anahtarlari", lambda: ["A" * 30])
+    monkeypatch.setattr(hikaye, "gemini_acik", lambda: True)
+    cagri = []
+
+    def tek(c, stil, ses, anahtar, ob):
+        cagri.append(c)
+        return np.ones(hikaye.SR, np.float32) * 0.1
+    monkeypatch.setattr(hikaye, "_gemini_cumle_tek", tek)
+    monkeypatch.setattr(hikaye, "GEMINI_KISA_SINIR", [2])
+    assert hikaye._gemini_cumle("bir", "normal", None) is not None
+    for i in range(4):     # arena: günde en fazla 2 yeni okuma
+        hikaye.gemini_dosya(f"spiker {i}", tmp_path / f"s{i}.wav")
+    sy = hikaye.gemini_sayac()
+    assert sy["hikaye"] == 1 and sy["arena"] == 2 and len(cagri) == 3
+    assert hikaye.GEMINI_KAYNAK[0] == "hikaye"
+    assert hikaye._gemini_cumle("iki", "normal", None) is not None    # hikaye sınırsız
+    # /sesdurum
+    from klipci.uygulama import Uygulama
+    metin = Uygulama._ses_anahtar_durumu()
+    assert "Bugün okunan" in metin and "Arena spikeri: 2 / 2" in metin and "11:00" in metin
+    # arena sesi: güzelleştirilmiş miks bozulmadan çıkar
+    x = arena_ses.miks([(1.0, "temas", 10, 0), (2.0, "ko", 0, 0)], 4.0, [], 1)
+    assert np.isfinite(x).all() and np.abs(x).max() <= 1.0 and np.abs(x[int(2.2 * arena_ses.SR):]).max() > 0.05
+
+
+def test_meta_istek_siniri_istatistigi_dinlendirir(tmp_path):
+    from klipci.uygulama import Uygulama
+    u = Uygulama.__new__(Uygulama)
+    d = {}
+    u._durum_oku = lambda: d
+    u._durum_yaz = lambda x: d.update(x)
+    cagri = []
+    u._istatistik_cek_ham = lambda p, k, h: cagri.append(p) or {"izlenme": 5}
+    assert u._istatistik_cek("instagram", "1", "TR") == {"izlenme": 5}
+    u._meta_sinir_bak("403: (#4) Application request limit reached")
+    assert u._meta_dinleniyor()
+    assert u._istatistik_cek("instagram", "1", "TR") is None and u._istatistik_cek("youtube", "1", "TR") == {"izlenme": 5}
+    assert cagri == ["instagram", "youtube"]
