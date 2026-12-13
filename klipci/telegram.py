@@ -247,6 +247,12 @@ class Bot:
                 await self._api("deleteMessage", data={"chat_id": self.chat_id, "message_id": mid})
             elif islem not in ("x", "") and self.on_buton:
                 cevap, yeni_metin, yeni_klavye = await self.on_buton(veri)
+                if islem in ("hi", "hk") and yeni_klavye:
+                    # ⭐ hep izle düğmesi: sadece o düğme değişir, klibin diğer düğmeleri kalır
+                    eski = ((q.get("message") or {}).get("reply_markup") or {}).get("inline_keyboard") or []
+                    satirlar = [r for r in eski if not any(str(b.get("callback_data", "")).startswith(("hi:", "hk:"))
+                                                           for b in r)]
+                    yeni_klavye = satirlar + yeni_klavye
                 await self._duzenle(mid, yeni_metin, yeni_klavye)
                 if cevap and islem in ("ek", "ya"):
                     await self.mesaj(cevap)

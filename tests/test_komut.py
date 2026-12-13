@@ -1226,3 +1226,36 @@ def test_oyun_secimi_ve_coklu_kesif(tmp_path, monkeypatch):
     assert ks._oyun_esler("League of Legends", '{"name": "League of Legends"}')
     assert not ks._oyun_esler("League of Legends", '{"name": "VALORANT"}')
     assert ks._oyun_esler("Grand Theft Auto VI", "GTA 6 RP") and ks._oyun_esler("*", "x")
+
+
+def test_oyun_payi_ve_hep_izle_dugmesi_haftalik(tmp_path, monkeypatch):
+    import json
+    import time as _t
+    from klipci import kesif as ks
+    u = _app(tmp_path, monkeypatch)
+    asyncio.run(u._komut("/oyun gta6, lol"))
+    # TR hesabında LoL klipleri çok daha fazla izlendi
+    kayit = {}
+    for i, (oyun, izl) in enumerate([("League of Legends", 9000), ("Grand Theft Auto VI", 1000)]):
+        hid = f"2026121{i}_x_TR"
+        k = u.klasor / "paylasildi" / "TR" / hid
+        k.mkdir(parents=True)
+        (k / "bilgi.json").write_text(json.dumps({"oyun": oyun}), encoding="utf-8")
+        (k / f"{hid}.mp4").write_bytes(b"x")
+        kayit[hid] = {"hesap": "TR", "t": _t.time() - 3600, "sayilar": {"instagram": {"izlenme": izl}}}
+    monkeypatch.setattr(u.performans, "_oku", lambda: kayit)
+    ag = u._oyun_agirliklari()
+    assert ag["tr"]["League of Legends"] > 0.6 and "en" not in ag
+    tr = [(ks.Kanal("kick", f"l{i}", dil="tr", kategori="League of Legends"), 10) for i in range(10)] + \
+         [(ks.Kanal("kick", f"g{i}", dil="tr", kategori="Grand Theft Auto VI"), 10) for i in range(10)]
+    ilk10 = ks.agirlikli_sirala(tr, ag["tr"], lambda x: x[0].kategori)[:10]
+    assert sum(1 for x in ilk10 if x[0].kategori == "League of Legends") >= 6
+    assert "Yayın payı" in u._gunluk_istatistik() and "HAFTALIK RAPOR" in u._haftalik_rapor()
+    # ⭐ hep izle düğmesi
+    b = u._klip_butonlari("kid1", "kick:adinross")
+    assert b[-1][0]["callback_data"] == "hi:kick:adinross"
+    cevap, _m, kl = asyncio.run(u._buton("hi:kick:adinross"))
+    assert "adinross" in u._liste("kick") and kl[0][0]["callback_data"] == "hk:kick:adinross"
+    asyncio.run(u._buton("hk:kick:adinross"))
+    assert "adinross" not in u._liste("kick")
+    assert u._klip_butonlari("kid1", "youtube:abc") is None

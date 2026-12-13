@@ -31,6 +31,7 @@ class Kanal:
     tutamac: str = field(default="", compare=False)  # YouTube kanal adresi (@kullanici)
     dil: str = field(default="", compare=False)      # yayının dili ("tr", "en"...), biliniyorsa
     izleyici: int = field(default=0, compare=False)  # bulunduğu andaki izleyici sayısı
+    kategori: str = field(default="", compare=False)  # hangi oyun için bulundu ("League of Legends"...), biliniyorsa
 
     @property
     def url(self) -> str:
@@ -540,6 +541,9 @@ class CokluKesif:
             if isinstance(r, BaseException):
                 log.warning("%s yayınları bulunamadı: %r", o, r)
                 continue
+            if o != "*":
+                from dataclasses import replace
+                r = [(k_ if k_.kategori else replace(k_, kategori=o), n_) for k_, n_ in r]
             listeler.append(sorted(r, key=lambda x: -x[1]))
         if not listeler and isinstance(sonuc[0], BaseException):
             raise sonuc[0]
@@ -550,3 +554,23 @@ class CokluKesif:
                     gorulen.add(lst[i][0].anahtar)
                     out.append(lst[i])
         return out[:adet]
+
+
+def agirlikli_sirala(liste: list, agirlik: dict[str, float], oyun_bul) -> list:
+    """Yayınları oyun ağırlığına göre sırala: ağırlık {oyun: pay} (toplam 1). Her adımda, payına göre en geride
+    kalan oyunun sıradaki yayını alınır. Ör. LoL 0.6, GTA 0.4 -> ilk 10 yayının 6'sı LoL, 4'ü GTA.
+    Ağırlığı olmayan (bilinmeyen) oyunlar en küçük pay ile araya girer."""
+    if not agirlik or not liste:
+        return list(liste)
+    kuyruk: dict[str, list] = {}
+    for x in liste:
+        kuyruk.setdefault(oyun_bul(x), []).append(x)
+    en_az = min(agirlik.values())
+    pay = {o: max(1e-6, agirlik.get(o, en_az)) for o in kuyruk}
+    alinan = {o: 0 for o in kuyruk}
+    out = []
+    while any(kuyruk.values()):
+        o = min((o for o in kuyruk if kuyruk[o]), key=lambda o: ((alinan[o] + 1) / pay[o], -pay[o]))
+        out.append(kuyruk[o].pop(0))
+        alinan[o] += 1
+    return out

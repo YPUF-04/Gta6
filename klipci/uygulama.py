@@ -5,6 +5,7 @@ import asyncio
 import os
 import random
 import re
+import itertools
 import json
 import logging
 import shutil
@@ -583,11 +584,62 @@ class Uygulama:
         o = self._oyunlar()
         return "bütün (oyun fark etmez)" if o == ["*"] else " + ".join(OYUN.kisa if x == OYUN.ad else x for x in o)
 
+    def _oyun_agirliklari(self, gun: int = 3) -> dict[str, dict[str, float]]:
+        """Son `gun` günde TR / EN hesabında paylaşılan kliplerin oyunlara göre izlenmesi -> yayın payı.
+        Oyunlar birbirine yakınsa (en büyüğü eşit payın 1.5 katından azsa) {} = normal (eşit) dağılım.
+        Pay yumuşatılır: yarısı izlenmeden, yarısı eşit (ör. LoL %70 izlendiyse 10 yayının ~6'sı LoL)."""
+        oyunlar = [o for o in self._oyunlar() if o != "*"]
+        if len(oyunlar) < 2:
+            return {}
+        ob = self.__dict__.get("_oyun_ag_ob")
+        if ob and time.time() - ob[0] < 3600 and ob[1] == oyunlar:
+            return ob[2]
+        sayi: dict[str, dict[str, int]] = {"tr": {}, "en": {}}
+        for hid, r in self.performans._oku().items():
+            dil = {"TR": "tr", "EN": "en"}.get(str(r.get("hesap")))
+            if not dil or time.time() - float(r.get("t", 0)) > gun * 86400:
+                continue
+            yer = self._klip_yeri(hid)
+            try:
+                kat = json.loads((yer[1] / "bilgi.json").read_text(encoding="utf-8")).get("oyun", "") if yer else ""
+            except (OSError, ValueError):
+                kat = ""
+            o = next((o for o in oyunlar if kat and kesif._oyun_esler(o, kat)), None)
+            if o:
+                sayi[dil][o] = sayi[dil].get(o, 0) + self.performans._toplam(r, "izlenme")
+        out: dict[str, dict[str, float]] = {}
+        n = len(oyunlar)
+        for dil, s_ in sayi.items():
+            top = sum(s_.values())
+            if top < int(self.cfg.get("oyun_agirlik_en_az_izlenme", 1000)):
+                continue   # yeterli veri yok: normal
+            pay = {o: s_.get(o, 0) / top for o in oyunlar}
+            if max(pay.values()) < 1.5 / n:
+                continue   # oyunlar birbirine yakın: normal
+            out[dil] = {o: 0.5 * p + 0.5 / n for o, p in pay.items()}
+        self._oyun_ag_ob = (time.time(), oyunlar, out)
+        if out:
+            log.info("🎮 oyun payları (izlenmeye göre): %s", {d: {o: round(p, 2) for o, p in v.items()}
+                                                              for d, v in out.items()})
+        return out
+
+    def _oyun_pay_metni(self) -> str:
+        ag = self._oyun_agirliklari()
+        if not ag:
+            return ""
+        satir = []
+        for dil, v in ag.items():
+            parca = " · ".join(f"{OYUN.kisa if o == OYUN.ad else o} %{round(p * 100)}"
+                               for o, p in sorted(v.items(), key=lambda x: -x[1]))
+            satir.append(f"{dil.upper()}: {parca}")
+        return "🎮 Yayın payı (en çok izlenen oyuna daha çok yayın):\n" + "\n".join(satir)
+
     def _oyun_ayarla(self, arg: str) -> str:
         """/oyun lol · /oyun gta6, lol, valorant · /oyun hepsi · /oyun (şu anki)."""
         from .oyun import oyun_coz
         if not arg.strip():
-            return (f"🎮 Otomatik bulunan yayınlar: {self._oyun_metni()}\n\n"
+            pay = self._oyun_pay_metni()
+            return (f"🎮 Otomatik bulunan yayınlar: {self._oyun_metni()}\n" + (f"{pay}\n" if pay else "") + "\n"
                     "Değiştirmek için:\n/oyun lol\n/oyun gta6, lol, valorant\n/oyun hepsi  (oyun fark etmez, "
                     "en çok izlenenler)\n\nKısa adlar: gta6, gta5 (RP), lol, valo, cs2, mc, fortnite, sohbet, "
                     "pubg, apex, dota, warzone, fc, roblox, tarkov...\n"
@@ -627,6 +679,14 @@ class Uygulama:
         if len(self._oyunlar()) > 1:
             # birden fazla oyun: her oyundan sırayla (büyük oyun listeyi tek başına doldurmasın)
             out.sort(key=lambda x: (sira.get(x[0].anahtar, 999), -x[1]))
+            # klipleri en çok izlenen oyuna daha çok yayın (TR ve EN hesabı ayrı ayrı); oyunlar yakınsa eşit
+            ag = self._oyun_agirliklari()
+            if ag:
+                tr = [x for x in out if x[0].dil == "tr"]
+                diger = [x for x in out if x[0].dil != "tr"]
+                tr = kesif.agirlikli_sirala(tr, ag.get("tr") or {}, lambda x: x[0].kategori)
+                diger = kesif.agirlikli_sirala(diger, ag.get("en") or {}, lambda x: x[0].kategori)
+                out = [x for ikili in itertools.zip_longest(tr, diger) for x in ikili if x is not None]
         else:
             # YouTube Shorts'larda klipleri patlayan yayıncılar öne (izleyici sayısı x 1.5'e kadar)
             out.sort(key=lambda x: -x[1] * (1 + 0.5 * min(1.0, self.trend.yayinci_puani(x[0].ad, x[0].gorunen))))
@@ -1536,7 +1596,8 @@ class Uygulama:
             ob[kanal.anahtar] = (kat, time.time())
             if kat:
                 log.info("🎮 %s şu an: %s", kanal.anahtar, kat)
-        return yayin_oyunu(kat)
+        kat = kat or getattr(kanal, "kategori", "")
+        return {**yayin_oyunu(kat), "kategori": kat or (OYUN.ad if not getattr(kanal, "kategori", "") else "")}
 
     def _kalan_saat(self, hesap: str) -> int:
         """Bugün bu hesap için videosu henüz seçilmemiş paylaşım saati sayısı (saati geçmiş ama video beklenenler dahil)."""
@@ -2760,12 +2821,8 @@ class Uygulama:
             dram = False
             if not veri.get("baslik") and veri.get("kanca_yazi") and duzen != "pov":
                 # gerçek söz yoksa ekrana merak uyandıran kanca ("Sonunu bekle 👀"); işe yarıyor mu A/B ile öğrenir
-                kullan = True
-                if ab:
-                    deney["kanca_yazi"] = self.performans.deney_sec("kanca_yazi", ["1", "0"])
-                    kullan = deney["kanca_yazi"] == "1"
-                if kullan:
-                    veri["baslik"] = veri["kanca_yazi"]
+                # kanca HER videoda (kullanıcı isteği): ilk saniyede izleyiciyi tutar
+                veri["baslik"] = veri["kanca_yazi"]
             if duzen == "yarim" and not veri.get("baslik"):
                 # ortadaki beyaz bant boş kalmasın: gerçek bilgi ("Yayıncı · GTA 6"), uydurma cümle yok
                 veri["baslik"] = str(veri.get("aciklama") or " · ".join(
@@ -2816,10 +2873,8 @@ class Uygulama:
                 continue
             # ilk saniye kancası: olay 3. sn'den sonraysa, en çarpıcı an videonun başında bir kez gösterilir
             ek = 0.0
-            kanca_uygun = self.cfg.get("ilk_saniye_kancasi", True) and is_.an >= 3.0 and is_.sure - is_.an >= 1.5
-            if kanca_uygun and ab:
-                deney["kanca"] = self.performans.deney_sec("kanca", ["1", "0"])
-                kanca_uygun = deney["kanca"] == "1"
+            # ilk saniye kancası HER uygun videoda: en çarpıcı an videonun başında bir kez gösterilir
+            kanca_uygun = self.cfg.get("ilk_saniye_kancasi", True) and is_.an >= 2.0 and is_.sure - is_.an >= 1.5
             if kanca_uygun:
                 from .kurgu import on_izleme
                 ek = await asyncio.to_thread(on_izleme, mp4, is_.an)
@@ -2844,6 +2899,7 @@ class Uygulama:
                 "hesap": ad, "dil": dil, "puan": skor, "neden": neden, "ozellikler": oz,
                 "surum": SURUM, "sure": round(is_.sure, 1), "an_video": round(is_.an + ek + 0.1, 2), "deney": deney,
                 "facecam": bool(facecam), "chat_kat": round(is_.spike.kat, 1), "kelimeler": is_.spike.kelimeler,
+                "oyun": oyun_b.get("kategori", ""),
                 "transkript": [t for _, _, t in segler],
                 "altyazi_notu": "; ".join(dict.fromkeys(alt_not)) or (f"{len(alt)} satır altyazı" if alt else "")}, ensure_ascii=False, indent=1), encoding="utf-8")
             self.sayac["klip"] += 1
@@ -2914,7 +2970,8 @@ class Uygulama:
         except (OSError, ValueError):
             bilgi, metin = {}, ""
         try:
-            mid = await self.bot.video_gonder(mp4s[0], self._baslik_metni(bilgi, metin, klasor.name), klasor.name)
+            mid = await self.bot.video_gonder(mp4s[0], self._baslik_metni(bilgi, metin, klasor.name), klasor.name,
+                                              self._klip_butonlari(klasor.name, bilgi.get("kanal", "")))
         except Exception as e:  # noqa: BLE001
             log.warning("Telegram'a gönderilemedi, sonra tekrar denenecek: %r", e)
             return False
@@ -2980,6 +3037,7 @@ class Uygulama:
             "/plan — bugünün paylaşım saatleri\n"
             "/bugun — bugün paylaşılanlar\n"
             "/izlenme — dün kaç izlenme geldi\n"
+            "/hafta — haftalık rapor (pazar 15:00 kendiliğinden de gelir)\n"
             "/yorumlar — videolara gelen yorumlar\n\n"
             "🔧 BİR ŞEY TERS GİDERSE\n"
             "/dene — paylaşım çalışıyor mu? (hiçbir şey yayınlamadan dener)\n"
@@ -3310,6 +3368,9 @@ class Uygulama:
             self._arka.add(g)
             g.add_done_callback(self._arka.discard)
             return "⚔️ Arena videosu hazırlanıyor (1-3 dk)... Bitince buraya gelecek."
+        if komut in ("/haftalik_rapor", "/hafta", "/haftalikrapor"):
+            await asyncio.to_thread(self.performans.guncelle, self._istatistik_cek)
+            return self._haftalik_rapor()
         if komut in ("/oyun", "/oyunlar", "/kategori"):
             return self._oyun_ayarla(arg)
         if komut in ("/bul", "/ara"):
@@ -3768,8 +3829,38 @@ class Uygulama:
                 log.warning("tarama hatası: %r", e)
         await self.bot.butonlu(*self._yayin_menusu())
 
+    def _hep_izleniyor_mu(self, kanal: str) -> bool:
+        platform, _, ad = str(kanal).partition(":")
+        return bool(ad) and ad.lower() in [x.lower() for x in self._liste(platform)]
+
+    def _klip_butonlari(self, kid: str, kanal: str) -> list | None:
+        """Klip mesajının düğmeleri: her zamankiler + (Twitch/Kick klibiyse) ⭐ Hep izle / ❌ Hep izleme."""
+        platform, _, ad = str(kanal).partition(":")
+        if platform not in ("twitch", "kick") or not ad:
+            return None
+        hep = self._hep_izleniyor_mu(kanal)
+        return [
+            [{"text": "📤 Hemen paylaş", "callback_data": f"hp:{kid}"[:64]},
+             {"text": "✅ Sıraya ekle", "callback_data": f"ok:{kid}"[:64]}],
+            [{"text": "😍 Bayıldım", "callback_data": f"by:{kid}"[:64]},
+             {"text": "👍 Beğendim", "callback_data": f"bg:{kid}"[:64]},
+             {"text": "👎", "callback_data": f"sil:{kid}"[:64]}],
+            [{"text": f"❌ {ad} hep izlenmesin" if hep else f"⭐ {ad} hep izlensin",
+              "callback_data": (f"hk:{platform}:{ad}" if hep else f"hi:{platform}:{ad}")[:64]}],
+        ]
+
     async def _buton(self, data: str) -> tuple:
         tur, _, kalan = data.partition(":")
+        if tur in ("hi", "hk"):   # ⭐ bu yayıncıyı hep izle / ❌ artık hep izleme (oyun fark etmez)
+            platform, _, ad = kalan.partition(":")
+            if tur == "hi":
+                cevap = await self._ekle(f"{platform} {ad}")
+                yeni = [[{"text": f"❌ {ad} hep izlenmesin", "callback_data": f"hk:{platform}:{ad}"[:64]}]]
+            else:
+                cevap = await self._komut(f"/cikar {platform} {ad}")
+                yeni = [[{"text": f"⭐ {ad} hep izlensin", "callback_data": f"hi:{platform}:{ad}"[:64]}]]
+            await self.bot.mesaj(cevap)
+            return (cevap, None, yeni)
         if tur == "pl":
             d = self._durum_oku()
             if kalan == "oto":
@@ -5709,6 +5800,46 @@ class Uygulama:
         isim = {**self.ARENA_ISIM, "TR": "GTA TR", "EN": "GTA EN", "HIKAYE_TR": "Hikaye TR", "HIKAYE_EN": "Hikaye EN"}
         return f"{ad} ({isim[ad]})" if ad in isim else ad
 
+    def _haftalik_rapor(self) -> str:
+        """Pazar 15:00: son 7 gün — her hesap video / izlenme / beğeni / yorum, geçen haftaya göre büyüme,
+        en iyi video, en iyi ve en çok büyüyen hesap, en çok izlenen oyun."""
+        P = self.performans
+        d = P._oku()
+        simdi = time.time()
+
+        def hafta(hesap: str, kac: int) -> list:
+            return [(hid, r) for hid, r in d.items() if r.get("hesap") == hesap
+                    and kac * 7 * 86400 <= simdi - float(r.get("t", 0)) < (kac + 1) * 7 * 86400]
+        satir = [f"📅 HAFTALIK RAPOR ({zaman.fromtimestamp(simdi - 6 * 86400).strftime('%d.%m')} – "
+                 f"{zaman.now().strftime('%d.%m')})"]
+        ozet = []
+        for h in self._hesaplar(arena=True):
+            bu, once = hafta(h["ad"], 0), hafta(h["ad"], 1)
+            iz = sum(P._toplam(r, "izlenme") for _, r in bu)
+            iz0 = sum(P._toplam(r, "izlenme") for _, r in once)
+            bg = sum(P._toplam(r, "begeni") for _, r in bu)
+            yr = sum(P._toplam(r, "yorum") for _, r in bu)
+            buyume = (iz - iz0) / iz0 * 100 if iz0 else None
+            en = max(bu, key=lambda x: P._toplam(x[1], "izlenme"), default=None)
+            ozet.append((h["ad"], iz, buyume))
+            satir += ["", f"🔹 {self._hesap_adi(h['ad'])} — {len(bu)} video",
+                      f"   👁 {iz:,} · ❤️ {bg:,} · 💬 {yr:,}".replace(",", ".")
+                      + (f" · geçen haftaya göre {'📈 +' if buyume >= 0 else '📉 '}{buyume:.0f}%" if buyume is not None
+                         else "")]
+            if en and P._toplam(en[1], "izlenme"):
+                satir.append(f"   🏆 en iyisi: {planmod.yayinci_adi(en[0])} ({P._toplam(en[1], 'izlenme'):,} izlenme)"
+                             .replace(",", "."))
+        if ozet:
+            en_iyi = max(ozet, key=lambda x: x[1])
+            buyuyen = max((x for x in ozet if x[2] is not None), key=lambda x: x[2], default=None)
+            satir += ["", f"👑 En çok izlenen hesap: {self._hesap_adi(en_iyi[0])} ({en_iyi[1]:,})".replace(",", ".")]
+            if buyuyen and buyuyen[2] > 0:
+                satir.append(f"🚀 En çok büyüyen: {self._hesap_adi(buyuyen[0])} (+{buyuyen[2]:.0f}%)")
+        pay = self._oyun_pay_metni()
+        if pay:
+            satir += ["", pay]
+        return "\n".join(satir)
+
     def _gunluk_istatistik(self) -> str:
         """Son 24 saatte paylaşılan videolar: her hesapta kaç video, izlenme, beğeni, yorum ve en iyisi."""
         P = self.performans
@@ -5724,6 +5855,9 @@ class Uygulama:
             g_iz, g_bg, g_yr, g_n = g_iz + iz, g_bg + bg, g_yr + yr, g_n + len(kay)
             satir += ["", f"🔹 {self._hesap_adi(h['ad'])} — {len(kay)} video",
                       f"   👁 {iz:,} · ❤️ {bg:,} · 💬 {yr:,}".replace(",", ".")]
+        pay = self._oyun_pay_metni()
+        if pay:
+            satir += ["", pay]
         satir += ["", f"TOPLAM: {g_n} video · 👁 {g_iz:,} · ❤️ {g_bg:,} · 💬 {g_yr:,}".replace(",", "."),
                   "ℹ️ TikTok'u bot göremiyor; onu TikTok uygulamasından bak."]
         return "\n".join(satir)
@@ -5739,6 +5873,8 @@ class Uygulama:
         try:
             await bot.mesaj(self._gunluk_istatistik())
             await bot.mesaj(self._hesap_izlenme(kaydet=True))
+            if zaman.now().weekday() == 6:   # pazar: haftalık rapor
+                await bot.mesaj(self._haftalik_rapor())
         except Exception as e:  # noqa: BLE001
             log.warning("günün istatistiği gönderilemedi: %r", e)
         n = 0
