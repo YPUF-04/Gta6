@@ -1259,3 +1259,13 @@ def test_oyun_payi_ve_hep_izle_dugmesi_haftalik(tmp_path, monkeypatch):
     asyncio.run(u._buton("hk:kick:adinross"))
     assert "adinross" not in u._liste("kick")
     assert u._klip_butonlari("kid1", "youtube:abc") is None
+
+
+def test_gta_ve_hikaye_saati_bos_gecmez_kontrol(tmp_path, monkeypatch):
+    from datetime import datetime
+    u = _app(tmp_path, monkeypatch)
+    simdi = datetime(2026, 12, 13, 15, 0)
+    assert u._saat_bekle(simdi, "TR", {"saat": "13:30"})            # 90 dk: yeni klip bekleniyor
+    assert not u._saat_bekle(simdi, "TR", {"saat": "11:00"})        # 4 saat geçti: atlanır
+    assert u._saat_bekle(simdi, "HIKAYE_TR", {"saat": "12:00"})     # hikaye 4 saate kadar bekler
+    assert "GÜNLÜK KONTROL" in asyncio.run(u._komut("/kontrol"))

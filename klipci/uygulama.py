@@ -1608,6 +1608,58 @@ class Uygulama:
     ARENA_ISIM = {"ARENA1": "Toplar EN", "ARENA2": "Heroes EN", "ARENA3": "Meslekler EN", "ARENA4": "Toplar TR",
                   "ARENA5": "Kahramanlar TR"}
 
+    def _gunluk_kontrol(self) -> str:
+        """/kontrol: bugün her hesap her platformda kaç paylaşım yaptı (hedef 6/6), eksikse neden."""
+        bugun = zaman.now().date()
+        plan = self.plan.gun_plani(bugun)
+        su_an = zaman.now().strftime("%H:%M")
+        PL = (("instagram", "📸"), ("facebook", "📘"), ("threads", "🧵"), ("youtube", "▶️"))
+        satir = [f"✅ GÜNLÜK KONTROL ({bugun.strftime('%d.%m')}, saat {su_an}) — hedef her hesapta 6/6\n"]
+        yt_ortak = []
+        for h in self._hesaplar(arena=True):
+            ad = h["ad"]
+            lst = plan.get(ad) or []
+            giden = [it for it in lst if it.get("durum") in ("gonderildi", "paylasildi")]
+            bos = [it["saat"] for it in lst if it.get("durum") == "bos"]
+            bekleyen = [it["saat"] for it in lst if it.get("durum") == "bekliyor" and it.get("saat", "") <= su_an]
+            gelecek = sum(1 for it in lst if it.get("durum") == "bekliyor" and it.get("saat", "") > su_an)
+            bag = {"instagram": h["instagram_token"], "facebook": h["facebook_token"], "threads": h["threads_token"],
+                   "youtube": (self.kok / "youtube" / f"{ad}.json").exists()}
+            parca = []
+            for p_, ik in PL:
+                if not bag[p_]:
+                    parca.append(f"{ik} bağlı değil")
+                    continue
+                ok = sum(1 for it in giden if str((it.get("sonuclar") or {}).get(p_, "")).startswith("http")
+                         or str((it.get("sonuclar") or {}).get(p_, "")) in ("paylaşıldı", "paylaşılmıştı"))
+                parca.append(f"{ik} {ok}/{len(lst)}")
+            satir.append(f"🔹 {self._hesap_adi(ad)}: {len(giden)}/{len(lst)} saat gitti"
+                         + (f" · {gelecek} saat sırada" if gelecek else ""))
+            satir.append("   " + " · ".join(parca))
+            if bos:
+                satir.append(f"   ⏭ atlanan saat (video yoktu): {', '.join(bos)}")
+            if bekleyen:
+                satir.append(f"   ⏳ video bekleniyor: {', '.join(bekleyen)}")
+            hatalar = {}
+            for it in giden:
+                for p_, v in (it.get("sonuclar") or {}).items():
+                    if str(v).startswith(("HATA", "SINIR")):
+                        hatalar.setdefault(p_, str(v)[:90])
+            for p_, v in hatalar.items():
+                satir.append(f"   ⚠️ {p_}: {v}")
+            if bag["youtube"] and self._yt_istemci(ad).name == "client_secret.json":
+                yt_ortak.append(ad)
+        if len(yt_ortak) > 1:
+            satir += ["", f"▶️ DİKKAT: {len(yt_ortak)} hesap YouTube için AYNI Google projesini kullanıyor "
+                          f"({', '.join(yt_ortak)}). Google bir projeye günde ~6 yükleme izin veriyor: hepsinde 6/6 için "
+                          "her hesaba ayrı ücretsiz proje gerekir (youtube klasörüne client_secret_HESAP.json)."]
+        if time.time() < float(self._durum_oku().get("meta_engel", 0)):
+            satir += ["", "⛔ Meta (Instagram/Facebook/Threads) şu an geçici engelli; engel kalkınca kaçanlar tekrar denenir."]
+        tekrar = self._durum_oku().get("tekrar") or []
+        if tekrar:
+            satir += ["", f"♻️ {len(tekrar)} paylaşım tekrar denenecek (20 dakikada bir)."]
+        return "\n".join(satir)
+
     def _arena_durum(self) -> str:
         """/arena durum: her arena hesabı nereye bağlı, bugün kaç paylaşım gitti, kaç video hazır."""
         bugun = zaman.now().date()
@@ -1631,14 +1683,39 @@ class Uygulama:
             satir.append(f"\n♻️ tekrar denenecek: {len(tekrar)} paylaşım")
         return "\n".join(satir)
 
-    def _arena_saat_bekle(self, simdi: datetime, hesap: str, it: dict) -> bool:
-        """Arena hesabının paylaşım saati geldi ama hazır video yok: saati atlamak yerine (günde 6 paylaşım tam
-        olsun) hemen video üret, 2 saate kadar bekle. True = beklemeye devam."""
+    @staticmethod
+    def _gecen_dk(simdi: datetime, it: dict) -> int:
         try:
             hh, mm = map(int, str(it.get("saat", "00:00")).split(":"))
         except ValueError:
+            return 0
+        return (simdi.hour * 60 + simdi.minute) - (hh * 60 + mm)
+
+    def _saat_bekle(self, simdi: datetime, hesap: str, it: dict) -> bool:
+        """Paylaşım saati geldi ama video yok: saati hemen atlama (günde 6/6 olsun). Arena: hemen üret (2 saat);
+        hikaye: sıradaki bölümün çizimini hızlandır (4 saat); GTA: yeni klip bekle (3 saat). True = bekle."""
+        if hesap in self.ARENA_HESAP:
+            return self._arena_saat_bekle(simdi, hesap, it)
+        gecen = self._gecen_dk(simdi, it)
+        hikaye = hesap in self.HIKAYE_HESAP
+        sinir = int(self.cfg.get("hikaye_bekleme_dk" if hikaye else "gta_bekleme_dk", 240 if hikaye else 180))
+        if gecen > sinir:
             return False
-        gecen = (simdi.hour * 60 + simdi.minute) - (hh * 60 + mm)
+        anahtar = (hesap, it.get("saat"), simdi.date().isoformat())
+        bekleyen = self.__dict__.setdefault("_saat_bekleyen", set())
+        if anahtar not in bekleyen:
+            bekleyen.add(anahtar)
+            ne = "hikaye bölümü çiziliyor" if hikaye else "yeni klip bekleniyor"
+            log.info("⏳ %s %s: hazır video yok, %s (en çok %d dk)", hesap, it.get("saat"), ne, sinir)
+            konsol.yaz(f"⏳ {hesap} {it.get('saat')}: hazır video yok, {ne}; gelince paylaşılacak")
+            if hikaye:
+                self._son_hikaye_havuz = 0.0   # havuz döngüsü hemen çalışsın
+        return True
+
+    def _arena_saat_bekle(self, simdi: datetime, hesap: str, it: dict) -> bool:
+        """Arena hesabının paylaşım saati geldi ama hazır video yok: saati atlamak yerine (günde 6 paylaşım tam
+        olsun) hemen video üret, 2 saate kadar bekle. True = beklemeye devam."""
+        gecen = self._gecen_dk(simdi, it)
         if gecen > int(self.cfg.get("arena_bekleme_dk", 120)) or not self._uretim_acik("arena"):
             return False
         anahtar = (hesap, it.get("saat"), simdi.date().isoformat())
@@ -3038,6 +3115,7 @@ class Uygulama:
             "/bugun — bugün paylaşılanlar\n"
             "/izlenme — dün kaç izlenme geldi\n"
             "/hafta — haftalık rapor (pazar 15:00 kendiliğinden de gelir)\n"
+            "/kontrol — bugün her hesap her platformda kaç paylaşım yaptı (6/6), eksikse neden\n"
             "/yorumlar — videolara gelen yorumlar\n\n"
             "🔧 BİR ŞEY TERS GİDERSE\n"
             "/dene — paylaşım çalışıyor mu? (hiçbir şey yayınlamadan dener)\n"
@@ -3368,6 +3446,8 @@ class Uygulama:
             self._arka.add(g)
             g.add_done_callback(self._arka.discard)
             return "⚔️ Arena videosu hazırlanıyor (1-3 dk)... Bitince buraya gelecek."
+        if komut in ("/kontrol", "/66", "/altialti"):
+            return self._gunluk_kontrol()
         if komut in ("/haftalik_rapor", "/hafta", "/haftalikrapor"):
             await asyncio.to_thread(self.performans.guncelle, self._istatistik_cek)
             return self._haftalik_rapor()
@@ -3997,8 +4077,17 @@ class Uygulama:
                         hid, neden = await asyncio.to_thread(self._en_iyi_aday, hesap, True)
                         if hid:
                             log.info("🏆 %s %s için en güzel bulduğum: %s (%s)", it.get("saat"), hesap, hid, neden)
-                        if not hid and hesap in self.ARENA_HESAP and self._arena_saat_bekle(simdi, hesap, it):
-                            continue   # arena: video şu an üretiliyor, saat kaçmasın (en çok 2 saat beklenir)
+                        if not hid and hesap not in self.ARENA_HESAP and hesap not in self.HIKAYE_HESAP \
+                                and self._gecen_dk(simdi, it) >= int(self.cfg.get("gta_yedek_dk", 45)):
+                            # GTA: 45 dk içinde iyi klip çıkmadı -> elimizdeki en iyi düzgün klip (saat boş geçmesin)
+                            ad_ = self._aday_listesi(hesap, float(self.cfg.get("oto_son_puan", 4.5)))
+                            if ad_:
+                                en_ = max(ad_)
+                                hid = en_[1]
+                                log.info("🏆 %s %s: beklenen kalitede klip gelmedi, en iyisi gidiyor: %s (%.1f)",
+                                         it.get("saat"), hesap, hid, en_[0])
+                        if not hid and self._saat_bekle(simdi, hesap, it):
+                            continue   # video yok: üretiliyor / bekleniyor, saat kaçmasın
                         if not hid:
                             self.plan.ata(simdi.date().isoformat(), hesap, it["saat"], "-", "bos")
                             log.info("⏰ %s %s: paylaşılacak yeterince iyi klip yok, bu saat atlandı", hesap, it["saat"])
@@ -5217,7 +5306,7 @@ class Uygulama:
                    >= int(self.cfg.get("youtube_gunluk", 6)) for h in {k["hesap"] for k in kuyruk}}
         basarili, kalan, islenen = [], [], 0
         for k in kuyruk:
-            if islenen >= 4 or (k["plat"] in ("instagram", "facebook", "threads") and meta_engelli) or (
+            if islenen >= 8 or (k["plat"] in ("instagram", "facebook", "threads") and meta_engelli) or (
                     k["plat"] == "youtube" and yt_dolu.get(k["hesap"])):
                 kalan.append(k)
                 continue
