@@ -37,10 +37,14 @@ _MAT = {}
 
 
 _TOON = [False]      # karakter kurulurken True: düz, çizgi film gölgelemesi
+_TOON_ACIK = [False]  # kafa/ten: gölgesi çok hafif, neredeyse düz beyaz (örnek videolardaki gibi)
+# kafa biçimi: tam top değil, hafif dikey yumurta + önü biraz basık (yüz daha düz, çizgi film gibi durur)
+KAFA_OLCEK = (0.95, 0.88, 1.05)
 
 
-def _toon_mat(renk, isik=0.0):
-    """Çizgi film gölgelemesi: ışık iki-üç kademe (aydınlık / gölge), üstüne hafif parlaklık."""
+def _toon_mat(renk, isik=0.0, acik=False):
+    """Çizgi film gölgelemesi: ışık iki-üç kademe (aydınlık / gölge), üstüne hafif parlaklık.
+    acik: ten/kafa için gölge çok yumuşak (yüz neredeyse düz beyaz kalır, sadece kenarda hafif gölge)."""
     m = bpy.data.materials.new("toon")
     m.use_nodes = True
     nt = m.node_tree
@@ -51,8 +55,8 @@ def _toon_mat(renk, isik=0.0):
     rmp = nt.nodes.new("ShaderNodeValToRGB")
     rmp.color_ramp.interpolation = "CONSTANT"
     e = rmp.color_ramp.elements
-    e[0].position, e[0].color = 0.0, (0.52, 0.5, 0.58, 1)
-    e[1].position, e[1].color = 0.5, (0.8, 0.79, 0.84, 1)
+    e[0].position, e[0].color = 0.0, ((0.74, 0.72, 0.78, 1) if acik else (0.52, 0.5, 0.58, 1))
+    e[1].position, e[1].color = (0.3, (0.93, 0.92, 0.95, 1)) if acik else (0.5, (0.8, 0.79, 0.84, 1))
     e3 = e.new(1.6)
     e3.color = (1.0, 1.0, 1.0, 1)
     e3.position = 0.95
@@ -63,7 +67,7 @@ def _toon_mat(renk, isik=0.0):
     renkli = [i for i in mx.inputs if i.type == "RGBA"]
     renkli[0].default_value = _lin(renk)
     em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Strength"].default_value = 1.2 + isik
+    em.inputs["Strength"].default_value = (1.5 if acik else 1.2) + isik   # yüz bembeyaz dursun
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     nt.links.new(dif.outputs[0], s2r.inputs[0])
     nt.links.new(s2r.outputs["Color"], rmp.inputs[0])
@@ -76,10 +80,10 @@ def _toon_mat(renk, isik=0.0):
 def mat(renk, puruz=0.55, metal=0.0, isik=0.0, doku=0.0, olcek=6.0):
     """doku > 0: yüzeyde hafif renk dalgalanması (asfalt, duvar, tahta gibi dursun diye)."""
     if _TOON[0] and not metal:
-        anahtar = ("toon", tuple(int(x) for x in renk), isik)
+        anahtar = ("toon", tuple(int(x) for x in renk), isik, _TOON_ACIK[0])
         if anahtar not in _MAT:
             try:
-                _MAT[anahtar] = _toon_mat(renk, isik if isik >= 1 else 0.0)
+                _MAT[anahtar] = _toon_mat(renk, isik if isik >= 1 else 0.0, _TOON_ACIK[0])
             except Exception:  # noqa: BLE001
                 _TOON[0] = False
                 return mat(renk, puruz, metal, isik, doku, olcek)
@@ -321,7 +325,77 @@ def silindir(ad, konum, r, h, renk, ebeveyn=None, don=None, r2=None, seg=24, pur
     return _boya(ob, mat(renk, puruz, metal, isik, doku, 40.0 if doku else 6.0))
 
 
-def yay(ad, noktalar, kalin, renk, ebeveyn=None):
+def _duz_mat(renk):
+    """Işıktan etkilenmeyen düz renk (çizgi film gözü: hep bembeyaz / kapkara kalır, yüzle karışmaz)."""
+    anahtar = ("duz", tuple(int(x) for x in renk))
+    if anahtar not in _MAT:
+        m = bpy.data.materials.new("duz")
+        m.use_nodes = True
+        nt = m.node_tree
+        nt.nodes.clear()
+        e = nt.nodes.new("ShaderNodeEmission")
+        e.inputs["Color"].default_value = _lin(renk)
+        # sahnede pozlama -0.5: beyaz göz gri kalmasın diye biraz daha güçlü
+        e.inputs["Strength"].default_value = 1.45 if min(renk) > 200 else 1.0
+        o = nt.nodes.new("ShaderNodeOutputMaterial")
+        nt.links.new(e.outputs[0], o.inputs[0])
+        _MAT[anahtar] = m
+    return _MAT[anahtar]
+
+
+def _kirp(cokgen, uzaklik):
+    """Dışbükey çokgeni bir yarım düzlemle kes (uzaklik(p) >= 0 olan taraf kalır)."""
+    out = []
+    n = len(cokgen)
+    for i in range(n):
+        a, b = cokgen[i], cokgen[(i + 1) % n]
+        da, db = uzaklik(a), uzaklik(b)
+        if da >= 0:
+            out.append(a)
+        if (da >= 0) != (db >= 0):
+            u = da / (da - db)
+            out.append((a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u))
+    return out
+
+
+def _icine_kirp(cokgen, kalip, pay=0.0):
+    """cokgen ∩ (kalıp çokgeni, kenarlardan 'pay' kadar içeri) — ikisi de dışbükey, saat yönü tersine."""
+    for i in range(len(kalip)):
+        a, b = kalip[i], kalip[(i + 1) % len(kalip)]
+        ex, ez = b[0] - a[0], b[1] - a[1]
+        L = math.hypot(ex, ez) or 1e-9
+        cokgen = _kirp(cokgen, lambda p, a=a, ex=ex, ez=ez, L=L: (ex * (p[1] - a[1]) - ez * (p[0] - a[0])) / L - pay)
+        if len(cokgen) < 3:
+            return []
+    return cokgen
+
+
+def _elips(rx, rz, cx=0.0, cz=0.0, n=40):
+    return [(cx + rx * math.cos(2 * math.pi * i / n), cz + rz * math.sin(2 * math.pi * i / n)) for i in range(n)]
+
+
+def yuz_cikartma(ad, merkez, cokgen, ileri, renk, ebeveyn, olcek=1.0, yuzf=None):
+    """Kafa yüzeyine yapışık düz şekil (göz beyazı, göz bebeği...). merkez=(x, z) yüzeydeki yer, cokgen merkeze göre.
+    Nesnenin kökü merkezde: scale.z küçülünce göz kırpar. olcek: ebeveyn ölçekliyse köşeler ona bölünür."""
+    yuzf = yuzf or _yuz
+    cx, cz = merkez
+    o = Vector(yuzf(cx, cz, ileri))
+    cm = (sum(p[0] for p in cokgen) / len(cokgen), sum(p[1] for p in cokgen) / len(cokgen))
+    kose = [(Vector(yuzf(cx + px, cz + pz, ileri)) - o) / olcek for px, pz in [cm] + list(cokgen)]
+    n = len(cokgen)
+    me = bpy.data.meshes.new(ad)
+    me.from_pydata([tuple(k) for k in kose], [], [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)])
+    me.update()
+    me.materials.append(_duz_mat(renk))
+    ob = bpy.data.objects.new(ad, me)
+    bpy.context.scene.collection.objects.link(ob)
+    if ebeveyn is not None:
+        ob.parent = ebeveyn
+    ob.location = o / olcek if olcek != 1.0 else o
+    return ob
+
+
+def yay(ad, noktalar, kalin, renk, ebeveyn=None, kapali=False):
     """Noktalardan geçen yuvarlak kesitli tüp (ağız, kaş çizgisi, kulp...)."""
     cu = bpy.data.curves.new(ad, "CURVE")
     cu.dimensions = "3D"
@@ -336,7 +410,8 @@ def yay(ad, noktalar, kalin, renk, ebeveyn=None):
         p.co = (n[0], n[1], n[2], 1)
     if len(noktalar) >= 3:
         sp.order_u = 3
-        sp.use_endpoint_u = True
+        sp.use_endpoint_u = not kapali
+        sp.use_cyclic_u = kapali
     ob = bpy.data.objects.new(ad, cu)
     bpy.context.scene.collection.objects.link(ob)
     ob.data.materials.append(mat(renk, 0.4))
@@ -501,6 +576,7 @@ def _karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
         kollar.append((pv, s))
     # kafa
     kafa = bos(f"{ad}_kafa", (0, 0, kz), kok_ana)
+    kafa.scale = KAFA_OLCEK
     sevimli = stil == "sevimli"
     ten = tuple(tarif.get("ten", [240, 198, 165] if sevimli else [248, 244, 238]))
     if ifade == "kizgin":                 # öfkeden kızaran yüz
@@ -508,8 +584,12 @@ def _karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
     elif ifade == "korku":                # korkudan solgun, hafif mavimsi
         ten = _karistir(ten, (200, 215, 235), 0.25)
     bebekler, kas_nesne, damlalar = [], [], []
-    cerceveler.append(kure(f"{ad}_bas", (0, 0, 0), KAFA_R, ten, kafa, (1, 1, 0.97), puruz=0.45, seg=48,
-                           isik=0.05 if sevimli else 0.12))
+    _TOON_ACIK[0] = True
+    try:
+        cerceveler.append(kure(f"{ad}_bas", (0, 0, 0), KAFA_R, ten, kafa, (1, 1, 0.97), puruz=0.45, seg=48,
+                               isik=0.05 if sevimli else 0.12))
+    finally:
+        _TOON_ACIK[0] = False
     kaslar, goz_r, egri, gen = IFADE.get(ifade, IFADE["normal"])
     gozler = []
     if sevimli:       # yanaklar + küçük burun
@@ -533,25 +613,41 @@ def _karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
                               for dx in [(-0.08 + i * 0.02) for i in range(9)]], 0.022, (15, 15, 18), kafa)
         else:
             kapanma, egim, bebek_r = GOZ_KAPAK.get(ifade, GOZ_KAPAK["normal"])
-            ez, yr = 0.05, 0.07 * 1.12 * goz_r
-            gz = kure(f"{ad}_goz", _yuz(gx + dusun, ez, -0.03), 0.07, (252, 252, 250), kafa,
-                      (1.0, 0.45, 1.12 * goz_r), puruz=0.25)
-            gozler.append((gz, gz.scale.z))
-            cerceve(gz, 0.012)
-            bb = kure(f"{ad}_bebek", (0.08 * dusun / 0.04 if dusun else 0, -0.96, -0.06), bebek_r, (14, 14, 16), gz,
-                      (1.0, 0.5, 1.0 / (1.12 * goz_r)), puruz=0.15)
-            kure(f"{ad}_parilti", (0.35, -0.9, 0.4), 0.32, (255, 255, 255), bb, isik=2.0, seg=12)
-            bebekler.append((bb, tuple(bb.location)))
-            if kapanma > 0:     # göz kapağı: ten rengi elips gözün üstünü örter, alt kenarı duyguya göre eğik
-                kenar = ez + yr - kapanma * 2 * yr
+            # Gözler kafaya yapışık DÜZ çizgi film şekilleri: bembeyaz göz + kara bebek + parıltı, üstü duyguya göre
+            # eğik kesik (göz kapağı). Eskiden göz kapağı ten rengi bir küre idi: ışığı yüzden farklı alıp kaşın
+            # altında beyaz leke gibi görünüyordu; göz beyazı da yüzle aynı renge karışıyordu.
+            ex, ez = gx + dusun, 0.05
+            rx, rz = 0.072, 0.072 * 1.12 * goz_r
+            beyaz = _elips(rx, rz)
+            if kapanma > 0:
+                kenar = rz - kapanma * 2 * rz
                 eg = egim * s
-                th = -math.atan(eg)
-                R = 0.1
-                merkez = (gx + dusun + R * math.sin(th), kenar + R * math.cos(th))
-                kure(f"{ad}_kapak", _yuz(merkez[0], merkez[1], -0.004), R, ten, kafa, (1.05, 0.32, 1.0),
-                     (0, th, 0), puruz=0.45)
-                yay(f"{ad}_kapakcizgi", [_yuz(gx + dusun + dx, kenar + eg * dx, 0.02)
-                                         for dx in [(-0.085 + i * 0.0213) for i in range(9)]],
+                beyaz = _kirp(beyaz, lambda p, k=kenar, e=eg: (k + e * p[0]) - p[1])
+            gz = yuz_cikartma(f"{ad}_goz", (ex, ez), beyaz, 0.004, (255, 255, 255), kafa)
+            gozler.append((gz, gz.scale.z))
+            gz_cizgi = yay(f"{ad}_gozcizgi", [_yuz(ex + px, ez + pz, 0.009) for px, pz in beyaz], 0.0105,
+                           (15, 15, 18), gz, kapali=True)
+            gz_cizgi.location = Vector(gz_cizgi.location) - Vector(gz.location)   # çizgi göze bağlı: kırpınca o da kapanır
+            # göz bebeği: gözün içinde kalacak şekilde kırpılır; bakış için küçük ölçekli bir kökte kayar
+            K = 0.05
+            bkok = bos(f"{ad}_bebekkok", (0, 0, 0), gz)
+            bkok.scale = (K, K, K)
+            br = 0.072 * bebek_r
+            bz = -0.004
+            bebek = _icine_kirp(_elips(br, br * min(1.0, 1.05), 0.0, bz, 28), beyaz, 0.006)
+            if len(bebek) >= 3:
+                bb = yuz_cikartma(f"{ad}_bebek", (ex, ez), bebek, 0.016, (14, 14, 16), bkok, K)
+                bb.location = Vector(bb.location) - Vector(gz.location) / K
+                bebekler.append((bb, tuple(bb.location)))
+                pr = br * 0.36
+                pc = (br * 0.38, bz + br * 0.38)
+                parilti = _icine_kirp(_elips(pr, pr, pc[0], pc[1], 16), bebek, 0.0)
+                if len(parilti) >= 3:
+                    pp = yuz_cikartma(f"{ad}_parilti", (ex, ez), parilti, 0.021, (255, 255, 255), bb, K)
+                    pp.location = Vector(pp.location) - Vector(gz.location) / K - Vector(bb.location)
+            if kapanma > 0:     # göz kapağı çizgisi (eğik): duyguyu bu verir
+                yay(f"{ad}_kapakcizgi", [_yuz(ex + dx, ez + kenar + eg * dx, 0.02)
+                                         for dx in [(-0.088 + i * 0.022) for i in range(9)]],
                     0.017, (15, 15, 18), kafa)
         # kaş: iç uç / dış uç yüksekliği ifadeye göre
         ic, dis = kaslar
@@ -679,8 +775,8 @@ def _karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
         elif sp == "fotr":
             silindir(f"{ad}_fkenar", (0, 0, 0.36), 0.62, 0.04, sr, kafa)
             cerceveler.append(silindir(f"{ad}_fust", (0, 0, 0.5), 0.36, 0.28, sr, kafa, r2=0.32))
-    for ob in cerceveler:
-        cerceve(ob, 0.024)
+    for ob in cerceveler:      # kalın siyah dış çizgi (örneklerdeki gibi belirgin)
+        cerceve(ob, 0.034 if ob.name.startswith(f"{ad}_bas") else 0.028)
     return {"kok": kok_ana, "kafa": kafa, "gozler": gozler, "kapali": kapali, "acik": acik, "goz_olcek": goz_r,
             "kafa_z": kz, "acik_olcek": tuple(acik_olcek), "kollar": kollar, "bebekler": bebekler, "bacaklar": bacaklar,
             "kaslar": kas_nesne, "damlalar": damlalar}
@@ -1443,6 +1539,84 @@ def ortam_isik(sc):
     d.rotation_euler = Euler((math.radians(70), 0, math.radians(150)))
 
 
+def sinema_son_islem(sc):
+    """Sinematik görünüm (örnek videolardaki gibi): parlak yerlerde hafif ışık hâlesi, biraz daha canlı renk ve
+    kontrast, kenarlarda yumuşak karartma. Blender sürümü desteklemezse sessizce atlanır."""
+    try:
+        sc.use_nodes = True
+        nt = sc.node_tree
+        nt.nodes.clear()
+        rl = nt.nodes.new("CompositorNodeRLayers")
+        son = rl.outputs["Image"]
+        gl = nt.nodes.new("CompositorNodeGlare")
+        for ad, d in (("glare_type", "BLOOM"), ("glare_type", "FOG_GLOW")):
+            try:
+                setattr(gl, ad, d)
+                break
+            except Exception:  # noqa: BLE001
+                continue
+        for ad, d in (("threshold", 0.85), ("mix", -0.75), ("size", 7), ("quality", "MEDIUM")):
+            try:
+                setattr(gl, ad, d)
+            except Exception:  # noqa: BLE001
+                pass
+        for ad, d in (("Threshold", 0.85), ("Strength", 0.25), ("Size", 0.6)):
+            if ad in gl.inputs:
+                try:
+                    gl.inputs[ad].default_value = d
+                except Exception:  # noqa: BLE001
+                    pass
+        nt.links.new(son, gl.inputs["Image"])
+        son = gl.outputs["Image"]
+        hs = nt.nodes.new("CompositorNodeHueSat")
+        for ad, d in (("Saturation", 1.07), ("Value", 1.0)):
+            if ad in hs.inputs:
+                hs.inputs[ad].default_value = d
+        nt.links.new(son, hs.inputs["Image"])
+        son = hs.outputs["Image"]
+        bc = nt.nodes.new("CompositorNodeBrightContrast")
+        if "Contrast" in bc.inputs:
+            bc.inputs["Contrast"].default_value = 2.0
+        nt.links.new(son, bc.inputs["Image"])
+        son = bc.outputs["Image"]
+        # kenar karartma: bulanık elips maske ile çarp
+        try:
+            el = nt.nodes.new("CompositorNodeEllipseMask")
+            try:
+                el.width, el.height = 1.1, 1.0
+            except Exception:  # noqa: BLE001
+                for ad, d in (("Size", (0.95, 0.85)),):
+                    if ad in el.inputs:
+                        el.inputs[ad].default_value = d
+            bl = nt.nodes.new("CompositorNodeBlur")
+            try:
+                bl.size_x, bl.size_y = 260, 260
+                bl.use_relative = False
+            except Exception:  # noqa: BLE001
+                if "Size" in bl.inputs:
+                    bl.inputs["Size"].default_value = (260, 260)
+            nt.links.new(el.outputs[0], bl.inputs[0])
+            mr = nt.nodes.new("CompositorNodeMapRange")
+            mr.inputs[3].default_value, mr.inputs[4].default_value = 0.86, 1.03
+            nt.links.new(bl.outputs[0], mr.inputs[0])
+            mx = nt.nodes.new("CompositorNodeMixRGB")
+            mx.blend_type = "MULTIPLY"
+            mx.inputs[0].default_value = 1.0
+            nt.links.new(son, mx.inputs[1])
+            nt.links.new(mr.outputs[0], mx.inputs[2])
+            son = mx.outputs[0]
+        except Exception as e:  # noqa: BLE001
+            print("KARARTMA YOK", e, flush=True)
+        cp = nt.nodes.new("CompositorNodeComposite")
+        nt.links.new(son, cp.inputs["Image"])
+    except Exception as e:  # noqa: BLE001
+        print("SON ISLEM YOK", e, flush=True)
+        try:
+            sc.use_nodes = False
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def _motor(sc, ornek):
     for ad in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
         try:
@@ -1611,6 +1785,10 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
         egil_x += 0.06 * (1 - u)
     elif dt < yuru + 0.25 and c.get("giris", True):
         ezil = 1 - 0.05 * math.sin(math.pi * (dt - yuru) / 0.25)            # durunca hafif çöküp toparlanır
+    if konusuyor:      # konuşurken canlı baş: cümle vurgusunda hafif baş sallama + yana eğme, gövde yaylanır
+        kx += 0.045 * math.sin(t * 5.3 + faz) + 0.02 * math.sin(t * 11.7 + faz)
+        ky += 0.035 * math.sin(t * 2.1 + faz)
+        zip_ += 0.012 * abs(math.sin(t * 7.9 + faz))
     kok.location = c["yer0"] + kay + Vector((0, 0, zip_ + gz))
     kok.rotation_euler = Euler((egil_x, egil_y, don))
     nefes = 1 + 0.012 * math.sin(t * 2.6 + j)
@@ -1645,9 +1823,15 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
         else:
             d.location = (yer[0] + 0.004 * math.sin(t * 25), yer[1], yer[2] - 0.03 * ((t * 0.6) % 1))
     # göz kırpma + ağız
-    kirp = ((t + j * 1.3) % 3.4) < 0.12
+    # göz kırpma: yumuşak kapanıp açılır, ara ara çift kırpar (canlı dursun)
+    dongu = 3.1 + 0.9 * ((j * 7) % 3)
+    p_ = (t + j * 1.3) % dongu
+    kapan = 0.0
+    for bas_ in ((0.0, 0.42) if int((t + j * 1.3) / dongu) % 3 == 1 else (0.0,)):
+        if bas_ <= p_ < bas_ + 0.16:
+            kapan = math.sin(math.pi * (p_ - bas_) / 0.16)
     for g, taban in c["gozler"]:
-        g.scale.z = taban * (0.1 if kirp else 1.0)
+        g.scale.z = taban * (1.0 - 0.92 * kapan)
     if konusuyor:
         ac = 0.45 + 0.55 * abs(math.sin(t * 17 + j))
         ax, ay, az = c["acik_olcek"]
@@ -1699,6 +1883,8 @@ def calistir(plan, cikti):
     sc.render.film_transparent = False
     _motor(sc, int(plan.get("ornek", 16)))
     ortam_isik(sc)
+    if plan.get("sinema", True):
+        sinema_son_islem(sc)
     fps = float(plan.get("fps", 30))
     tarifler = plan["karakterler"]
     sahneler = []
