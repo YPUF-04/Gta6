@@ -1885,8 +1885,13 @@ def _bina(O, x, y, gen, yuk, renk, kat_y=1.4, cati=True):
     kutu("kapi", O + Vector((x - gen * 0.2, y - 0.04, 1.05)), (0.9, 0.1, 2.1), (110, 70, 45), pah=0.03)
     kutu("vitrin", O + Vector((x + gen * 0.18, y - 0.05, 1.2)), (min(1.8, gen * 0.4), 0.06, 1.3), pencere, pah=0.0, puruz=0.1)
     tente = [(220, 60, 60), (60, 120, 200), (240, 170, 40), (60, 160, 110)][int(abs(x * 7 + y)) % 4]
-    kutu("tente", O + Vector((x + gen * 0.18, y - 0.45, 2.15)), (min(2.1, gen * 0.45), 0.9, 0.08), tente,
-         don=(math.radians(-18), 0, 0), pah=0.02)
+    t_ = kutu("tente", O + Vector((x + gen * 0.18, y - 0.45, 2.15)), (min(2.1, gen * 0.45), 0.9, 0.08), tente,
+              don=(math.radians(-18), 0, 0), pah=0.02)
+    if SINEMA[0] and t_ is not None:      # çizgili tente + saçak (eski dönem dükkân önü)
+        _boya(t_, desen_mat("serit", tente, (245, 240, 228), 0.22))
+        for k in range(int(min(2.1, gen * 0.45) / 0.18)):
+            kure("tentesacak", O + Vector((x + gen * 0.18 - min(2.1, gen * 0.45) / 2 + 0.09 + k * 0.18, y - 0.9, 2.0)),
+                 0.075, tente, olcek=(1, 0.4, 1.3), seg=10)
 
 
 def _araba(O, x, y, renk, don=0.0):
@@ -1936,8 +1941,9 @@ def m_sokak(O, agac=True):
         _agac(O, xx, 3.4, 1.0)
     for xx in (-7.5, 1.8, 9):
         _lamba(O, xx, 0.6)
-    _araba(O, -2.6, -4.5, (200, 60, 50), math.radians(90))
-    _araba(O, 6.5, -7.5, (60, 110, 190), math.radians(90))
+    ay = -10.0 if SINEMA[0] else 0.0       # sinema kamerası yola kadar geriler: arabalar mercekle çakışmasın
+    _araba(O, -2.6, -4.5 + ay, (200, 60, 50), math.radians(90))
+    _araba(O, 6.5, -7.5 + ay, (60, 110, 190), math.radians(90))
     if agac:
         kutu("bank", O + Vector((2.8, 1.8, 0.45)), (1.6, 0.5, 0.1), (140, 95, 60), pah=0.03)
 
@@ -3022,6 +3028,14 @@ def _figuran_sinema(ad, konum, renk, olcek=1.0, sapka=None):
     import zlib
     rr = random.Random(zlib.crc32(repr((tuple(round(c, 2) for c in konum), tuple(renk))).encode()))
     cer = [g, bas]
+    # yüz: boş beyaz kafa yerine iki göz, kaş ve ağız (yürürken profilden de yüz okunsun)
+    for s_ in (-1, 1):
+        kure("fgozb", (s_ * 0.15, -0.44, 0.06), 0.085, (250, 250, 248), kf, (1.0, 0.45, 1.2), seg=14, puruz=0.4)
+        kure("fgoz", (s_ * 0.15, -0.5, 0.05), 0.04, (20, 20, 24), kf, (1.0, 0.5, 1.15), seg=10, puruz=0.4)
+        kutu("fkas", (s_ * 0.15, -0.47, 0.2), (0.13, 0.03, 0.025), (25, 22, 22), kf,
+             don=(0, s_ * math.radians(rr.uniform(-12, 18)), 0), pah=0.008)
+    yay("fagiz", [Vector((x_ * 0.09, -0.47 - 0.02 * (1 - x_ * x_), -0.17 - 0.035 * (1 - x_ * x_) * rr.choice([1, 1, -0.5])))
+                  for x_ in (-1, -0.5, 0, 0.5, 1)], 0.014, (40, 18, 22), kf)
     if sapka:
         kure("fsapka", (0, 0, 0.3), 0.54, sapka, kf, olcek=(1.0, 1.0, 0.5), seg=24, malz=_toon2(tuple(sapka), 0.6))
     else:                       # figüranlar da kostümlü: şapka + yakalı ceket / yelek
