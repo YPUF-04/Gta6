@@ -32,6 +32,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
    "duygu": one of {DUYGU},
    "damga": {{"metin": "SHORT TURKISH STAMP", "metin_en": "SHORT ENGLISH STAMP", "renk": [B,G,R]}}   (optional, every 2-3 scenes),
    "nesne": "para|sozlesme|canta|telefon|kalem" (optional),
+   "kanca": true   (on exactly ONE scene, not the first or the last: the most striking moment of the episode; its
+                    first sentence is also played at the very start of the video as a hook, then the story starts over),
    "metin": "Turkish line (1-2 short sentences)", "metin_en": "English line"}} ],
  "soru": "Turkish question?", "a": "option A (max 6 words)", "b": "option B (max 6 words)",
  "kapanis": "Yorumlara A ya da B yaz. Çoğunluk ne derse, sıradaki bölüm öyle olacak.",

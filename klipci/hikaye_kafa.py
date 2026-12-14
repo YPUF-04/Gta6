@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from .hikaye import (seslendir, ses_seviyele, SES, SR, YAZI, H, W, FPS, _m, _mp3_oku, _muzik, _pil_yaz, _tts_kelimeli, _vus, buyuk, hikaye_oku,
-                     soru_karti)
+                     soru_karti, konusma_araliklari, cumlelere_bol)
 from .kayit import _PENCERESIZ, arac
 
 SIYAH = (22, 22, 26)
@@ -283,17 +283,33 @@ def _yapistir(img, bgra, x, y, olcek=1.0, aci=0.0):
 
 @lru_cache(maxsize=64)
 def _damga(metin: str, renk: tuple) -> np.ndarray:
-    """Kırmızı/mavi 'İFLAS' damgası (çift çerçeveli)."""
-    from PIL import Image, ImageDraw
+    """Ekran yazısı ('SON 100 ₺', 'ERTESİ SABAH'): kutusuz, kalın, renkli harf + koyu kalın kenar + aşağı doğru
+    kabartma gölgesi (örnek videolardaki '50 SEATS' gibi). Renk sahnenin damga rengi, biraz aydınlatılmış."""
+    from PIL import Image, ImageDraw, ImageFilter
     from .hikaye import _font
-    f = _font(110)
-    w = int(ImageDraw.Draw(Image.new("RGB", (1, 1))).textlength(metin, font=f)) + 110
-    im = Image.new("RGBA", (w, 230), (0, 0, 0, 0))
+    boy = 128
+    f = _font(boy)
+    olc = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    while olc.textlength(metin, font=f) > 900 and boy > 60:
+        boy -= 8
+        f = _font(boy)
+    bb = olc.textbbox((0, 0), metin, font=f, stroke_width=24)
+    w, h = bb[2] - bb[0] + 60, bb[3] - bb[1] + 80
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    r = tuple(renk[::-1])
-    d.rounded_rectangle((6, 6, w - 6, 224), radius=26, fill=(255, 255, 255, 235), outline=r + (255,), width=14)
-    d.rounded_rectangle((26, 26, w - 26, 204), radius=16, outline=r + (255,), width=6)
-    d.text((55, 50), metin, font=f, fill=r + (255,))
+    x0, y0 = 30 - bb[0], 24 - bb[1]
+    r = np.array(renk[::-1], float)
+    dolgu = tuple(int(v) for v in np.clip(r * 0.8 + 255 * 0.2 + 20, 0, 255))
+    koyu = tuple(int(v) for v in r * 0.22 + 8)
+    golge = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(golge).text((x0 + 4, y0 + 16), metin, font=f, fill=(0, 0, 0, 150), stroke_width=16,
+                               stroke_fill=(0, 0, 0, 150))
+    im.alpha_composite(golge.filter(ImageFilter.GaussianBlur(6)))
+    for k in range(12, -1, -2):         # beyaz çıkartma kenarı (her arka planda okunsun), kabartmayla birlikte
+        d.text((x0, y0 + k), metin, font=f, fill=(255, 255, 255, 255), stroke_width=24, stroke_fill=(255, 255, 255, 255))
+    for k in range(10, 0, -2):          # kabartma: koyu katmanlar aşağı doğru
+        d.text((x0, y0 + k), metin, font=f, fill=koyu + (255,), stroke_width=12, stroke_fill=koyu + (255,))
+    d.text((x0, y0), metin, font=f, fill=dolgu + (255,), stroke_width=12, stroke_fill=(18, 18, 28, 255))
     a = np.array(im)
     return np.dstack([a[:, :, 2], a[:, :, 1], a[:, :, 0], a[:, :, 3]])
 
@@ -359,6 +375,14 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
 
 
 def _ses_efekti(tur: str) -> np.ndarray:
+    if tur == "geri":       # geri sarma: hızlanan bant cızırtısı, perdesi yükselen "vıııınn"
+        tt = np.arange(int(0.9 * SR)) / SR
+        frek = 300 + 2200 * (tt / 0.9) ** 1.6
+        faz = 2 * np.pi * np.cumsum(frek) / SR
+        ton = np.sign(np.sin(faz)) * 0.04 + np.sin(faz * 1.5) * 0.04
+        g = _bant(np.random.default_rng(5).standard_normal(len(tt)).astype(np.float32), 1500, 7000) * 0.05
+        zarf = np.clip(tt / 0.08, 0, 1) * np.clip((0.9 - tt) / 0.15, 0, 1) * (0.8 + 0.2 * np.sin(tt * 90))
+        return ((ton + g) * zarf).astype(np.float32)
     t = np.arange(int(0.5 * SR)) / SR
     if tur == "damga":      # tok "güm"
         return (np.sin(2 * np.pi * 70 * t) * np.exp(-t * 14) * 0.7 +
@@ -425,6 +449,99 @@ def _cekim_plani(sahneler, parcalar, kart_bas):
         for j, x in enumerate(sinir):
             out.append((bas + x, i, *dongu[j % len(dongu)]))
     return out
+
+
+def _bgra(im) -> np.ndarray:
+    a = np.array(im)
+    return np.dstack([a[:, :, 2], a[:, :, 1], a[:, :, 0], a[:, :, 3]])
+
+
+def _bindir(img: np.ndarray, bgra: np.ndarray, x0: int, y0: int, alfa: float = 1.0) -> None:
+    """BGRA resmi sol üst köşesi (x0, y0) olacak şekilde, saydamlıkla bindir."""
+    h, w = bgra.shape[:2]
+    ax0, ay0, ax1, ay1 = max(0, x0), max(0, y0), min(W, x0 + w), min(H, y0 + h)
+    if ax0 >= ax1 or ay0 >= ay1 or alfa <= 0:
+        return
+    p = bgra[ay0 - y0:ay1 - y0, ax0 - x0:ax1 - x0].astype(np.float32)
+    a = p[:, :, 3:4] / 255 * alfa
+    img[ay0:ay1, ax0:ax1] = (img[ay0:ay1, ax0:ax1] * (1 - a) + p[:, :, :3] * a).astype(np.uint8)
+
+
+def _cumle_harfi(m: str) -> str:
+    m = m.strip()
+    return (buyuk(m[0]) + m[1:]) if m else m
+
+
+@lru_cache(maxsize=32)
+def _soru_resmi(soru: str) -> np.ndarray:
+    from PIL import Image, ImageDraw
+    from .hikaye import _font
+    f = _font(80)
+    satir = _satirlara_bol(soru, 20)
+    im = Image.new("RGBA", (W, 110 * len(satir) + 40), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for j, st in enumerate(satir):
+        d.text((W / 2, 20 + j * 110 + 50), st, font=f, anchor="mm", fill=(255, 255, 255, 255), stroke_width=10,
+               stroke_fill=(10, 10, 18, 255))
+    return _bgra(im)
+
+
+@lru_cache(maxsize=32)
+def _secenek_resmi(harf: str, metin: str, renk: tuple) -> np.ndarray:
+    """Beyaz yuvarlak köşeli kart, solda renkli harf rozeti, koyu yazı (cümle düzeni), altında yumuşak gölge."""
+    from PIL import Image, ImageDraw, ImageFilter
+    from .hikaye import _font, _secenek_satirlari
+    f = _font(52)
+    satir = _secenek_satirlari(metin, 22)
+    gw, gh = 940, max(176, 66 * len(satir) + 74)
+    pay = 30
+    im = Image.new("RGBA", (gw + 2 * pay, gh + 2 * pay), (0, 0, 0, 0))
+    gol = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(gol).rounded_rectangle((pay, pay + 12, pay + gw, pay + gh + 12), 40, fill=(0, 0, 0, 140))
+    im.alpha_composite(gol.filter(ImageFilter.GaussianBlur(12)))
+    d = ImageDraw.Draw(im)
+    r = tuple(renk[::-1])
+    d.rounded_rectangle((pay, pay, pay + gw, pay + gh), 40, fill=(255, 255, 255, 250))
+    d.rounded_rectangle((pay, pay, pay + 26, pay + gh), 13, fill=r + (255,))         # sol renk şeridi
+    cx, cy = pay + 112, pay + gh // 2
+    d.ellipse((cx - 60, cy - 60, cx + 60, cy + 60), fill=r + (255,))
+    d.text((cx, cy + 2), harf, font=_font(84), anchor="mm", fill=(255, 255, 255, 255))
+    for k, st in enumerate(satir):
+        d.text((pay + 205, cy + (k - (len(satir) - 1) / 2) * 66), st, font=f, anchor="lm", fill=(28, 28, 38, 255))
+    return _bgra(im)
+
+
+def secim_karti(img, t: float, kart_bas: float, b: dict, dil: str):
+    """Bölüm sonu A/B kartı (yeni): sahne arkada bulanıklaşıp kararır; soru yukarıda, iki temiz kart sırayla
+    aşağıdan kayarak gelir; altında 'yorumlara A ya da B yaz'. Hepsi Instagram'ın alt yazılarının üstünde kalır."""
+    import cv2
+    u = t - kart_bas
+    ku = min(1.0, u / 0.3)
+    k = int(1 + 30 * ku) | 1
+    arka = cv2.GaussianBlur(img, (k, k), 0) if k > 1 else img
+    img = cv2.addWeighted(arka, 1 - 0.45 * ku, np.zeros_like(img), 0.45 * ku, 0)
+
+    def yumusak(v):
+        v = min(1.0, max(0.0, v))
+        return 1 - (1 - v) ** 3
+    sr = _soru_resmi(buyuk(b["soru"]) if dil == "tr" else b["soru"].upper())
+    g = yumusak(u / 0.3)
+    _bindir(img, sr, 0, int(470 - sr.shape[0] / 2 + 40 * (1 - g)), g)
+    y = 470 + sr.shape[0] // 2 + 40
+    for j, (harf, metin, renk) in enumerate((("A", b["a"], (30, 175, 255)), ("B", b["b"], (220, 80, 160)))):
+        g = yumusak((u - 0.25 - 0.3 * j) / 0.3)
+        kr = _secenek_resmi(harf, _cumle_harfi(metin), renk)
+        if g > 0:
+            nab = 1 + 0.015 * math.sin((t + j) * 5) * g
+            kr_ = cv2.resize(kr, None, fx=nab, fy=nab, interpolation=cv2.INTER_LINEAR) if abs(nab - 1) > 0.002 else kr
+            _bindir(img, kr_, (W - kr_.shape[1]) // 2, int(y + 160 * (1 - g)), g)
+        y += kr.shape[0] - 10
+    if u > 0.9:
+        nab = 0.5 + 0.5 * math.sin(t * 6)
+        _pil_yaz(img, [(YAZI[dil]["yorum"], (255, int(205 + 50 * nab), 40))], min(1470, y + 70), 64, 10)
+    if u > 1.4:      # DM paylaşımı Instagram'da en güçlü sinyal: arkadaşına sorsun
+        _pil_yaz(img, [(YAZI[dil]["gonder"], (255, 255, 255))], min(1550, y + 160), 42, 7)
+    return img
 
 
 def bilgi_karti(img, t: float, kart_bas: float, b: dict, dil: str):
@@ -525,7 +642,88 @@ KANCA = {"tr": ["Sonunu sen seçiyorsun", "Bunu kimse beklemiyordu...", "Sonuna 
 
 KART_SORU = {"tr": "A mı, B mi? Yorumlara yaz.", "en": "A or B? Comment below."}
 UST_SURE = 2.2      # dizi adı şeridi ve kanca yazısı kaç saniye görünsün
-GECIS_SURE = 0.3    # sinema: çekimler arası bulanık geçiş süresi (sn)
+ALTYAZI_Y = 0.66    # altyazı ekranın %66'sında (ortada değil, biraz aşağıda; Instagram yazılarının üstünde)
+KOPRU = {"tr": ["Peki her şey nasıl başladı?", "Ama önce baştan başlayalım.", "Peki buraya nasıl gelindi?"],
+         "en": ["So how did it all begin?", "But let's start from the beginning.", "So how did we get here?"]}
+KANCA_DUYGU = ("sok", "korku", "ofke", "heyecan", "sinsi")
+
+
+def kanca_sec(sahneler: list) -> int | None:
+    """Videonun başına konacak en çarpıcı sahne: yazar 'kanca' işaretlediyse o; yoksa damgalı, sert duygulu,
+    replikli ve hikayenin ilerisindeki sahne. İlk sahne (zaten baş) ve son sahne (soruya bağlanıyor) hariç."""
+    n = len(sahneler)
+    if n < 3:
+        return None
+    for i, s in enumerate(sahneler):
+        if s.get("kanca") and 0 < i:
+            return i
+
+    def puan(i):
+        s = sahneler[i]
+        m = s.get("metin", "")
+        return (2 * bool(s.get("damga")) + 2 * (s.get("duygu") in KANCA_DUYGU) + bool(s.get("replik"))
+                + 1.5 * i / n + ("..." in m or "…" in m or "!" in m))
+    return max(range(1, n - 1), key=puan)
+
+
+def _kisalt(metin: str, en_cok: int = 12) -> str:
+    """Kanca için: ilk cümle(ler), en çok ~12 kelime."""
+    out = []
+    for c in cumlelere_bol(metin) or [metin]:
+        if out and len(" ".join(out + [c]).split()) > en_cok:
+            break
+        out.append(c)
+        if len(" ".join(out).split()) >= 8:
+            break
+    return " ".join(out)
+
+
+def kancali(sahneler: list) -> list:
+    """Sahnelerin başına en çarpıcı sahnenin kısa bir kopyasını ekle (kanca). Sonra hikaye baştan anlatılır."""
+    i = kanca_sec(sahneler)
+    if i is None:
+        return list(sahneler)
+    k = {a: v for a, v in sahneler[i].items() if a not in ("sayac", "kanca", "efekt")}
+    for a in [a for a in k if a == "metin" or a.startswith("metin_")]:
+        k[a] = _kisalt(k[a])
+    k["kamera"] = "yakin"
+    k["kanca_mi"] = True
+    return [k] + list(sahneler)
+
+
+def oyuncu_sec(h: dict, sh: dict, dil: str = "tr") -> str | None:
+    """Anlatıcı okurken ağzı ve beden diliyle sahneyi taşıyan karakter: metinde adı ilk geçen, yoksa ilki."""
+    kisiler = sh.get("kisiler", [])
+    if not kisiler:
+        return None
+    metin = (sh.get("metin", "") + " " + sh.get(f"metin_{dil}", "")).lower()
+    kar = h.get("karakterler") or {}
+
+    def ilk(kid):
+        t = kar.get(kid) or {}
+        yer = [metin.find(x.lower()) for x in (kid.split("_")[0], t.get("ad_tr"), t.get("ad_en")) if x]
+        yer = [y for y in yer if y >= 0]
+        return min(yer) if yer else 10 ** 6
+    return min(kisiler, key=lambda k: ilk(k["id"]))["id"]
+
+
+def _geri_sar(img: np.ndarray, u: float, t: float) -> np.ndarray:
+    """Kancadan sonra 'geri sarma' görüntüsü: renk biraz solar, yatay bant kayar, köşede ◀◀."""
+    import cv2
+    gri = cv2.cvtColor(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR)
+    img = cv2.addWeighted(img, 0.55, gri, 0.45, 0)
+    img = cv2.addWeighted(img, 0.9, np.full_like(img, (60, 30, 10)), 0.1, 0)
+    rnd = random.Random(int(t * 1000))
+    for _ in range(3):                       # kayan bantlar
+        y0 = rnd.randrange(0, H - 60)
+        hh = rnd.randrange(8, 40)
+        img[y0:y0 + hh] = np.roll(img[y0:y0 + hh], rnd.randrange(-40, 40), axis=1)
+    img[::4] = (img[::4].astype(np.float32) * 0.85).astype(np.uint8)
+    if int(t * 4) % 2 == 0:                  # yanıp sönen ◀◀
+        for dx in (0, 70):
+            pts = np.array([[150 + dx, 150], [90 + dx, 195], [150 + dx, 240]], np.int32)
+            cv2.fillPoly(img, [pts], (255, 255, 255), cv2.LINE_AA)
+    return img
 DAMGA_SURE = 1.9    # damga sahnenin başında vurur, bu saniyede kaybolur (bütün sahne boyunca yüzü kapatmasın)
 
 
@@ -550,6 +748,14 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
     bolum_i = sum(map(ord, str(bolum)))
     h = hikaye_oku(hid)
     b = h["bolumler"][str(bolum)]
+    if h.get("tur") != "bilgi":
+        # KANCA: en çarpıcı an başa, sonra hikaye baştan anlatılır
+        sahneler_ = kancali(b["sahneler"])
+        # anlatıcı okurken de sahnede biri ağzı ve bedeniyle anlatsın (iki kişilik sahnede ağızlar duruyordu)
+        b = {**b, "sahneler": [s if s.get("konusan") or not s.get("kisiler") else {**s, "konusan": oyuncu_sec(h, s, dil)}
+                               for s in sahneler_]}
+    kanca_var = bool(b["sahneler"] and b["sahneler"][0].get("kanca_mi"))
+    kopru = None        # (başlangıç, bitiş) sn: kanca cümlesinden sonra anlatıcının "her şey nasıl başladı?" kısmı
     ses_adi = SES.get(dil, SES["tr"])
     tarifler = {ad: json.dumps(t, sort_keys=True) for ad, t in h["karakterler"].items()}
     for yer in dict.fromkeys(sh.get("yer", "sokak") for sh in b["sahneler"]):   # mekânları bir kez üret
@@ -567,6 +773,13 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             ayar = (h["karakterler"].get(kim) or {}).get("ses") if kim else None
             x, kel = seslendir(_m(s, "metin", dil), ((ayar or {}).get(dil) or ses_adi), td, f"a{i}",
                                s.get("duygu", "normal"), ayar)
+            if i == 0 and kanca_var:     # kanca cümlesi + kısa es + anlatıcı: "Peki her şey nasıl başladı?"
+                kl = KOPRU.get(dil, KOPRU["en"])
+                xb, kb_ = seslendir(kl[(sum(map(ord, hid)) + bolum_i) % len(kl)], ses_adi, td, "kopru", "merak")
+                k0 = len(x) / SR + 0.35
+                kopru = (t + k0, t + k0 + len(xb) / SR)
+                x = np.concatenate([x, np.zeros(int(0.35 * SR), np.float32), xb])
+                kel = list(kel) + [(k0 + a, k0 + e, k) for a, e, k in kb_]
             parcalar.append((t, x, kel))
             t += len(x) / SR + 0.3
         kart_bas = t + 0.2
@@ -603,6 +816,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 for tk in np.arange(bas + 0.2, son_t - 0.3, 0.75):
                     s0 = int(tk * SR)
                     ana[s0:s0 + len(kalp)] += kalp[: max(0, n - s0)]
+            if i == 0 and kopru:
+                e = _ses_efekti("geri")
+                s0 = int(kopru[0] * SR) - int(0.1 * SR)
+                ana[s0:s0 + len(e)] += e[: max(0, n - s0)]
             for tur in ("damga", "sayac"):
                 if s.get(tur):
                     e = _ses_efekti(tur)
@@ -638,12 +855,21 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         # 3D görüntü (Blender): yoksa ya da hata verirse aşağıdaki 2D çizim kullanılır
         kareler3d = None
         sinema = False         # örnek videolar görünümü: ortada karışık harfli altyazı, bulanık geçiş, üst bant yok
-        gecis = {"c": None, "kare": None}
         try:
             from . import hikaye3d
             komut = hikaye3d.hazir_mi(BILDIR)
             if komut:
                 plan = hikaye3d.plan_yap(h, b, sahne_bas, kart_bas, sure, cekimler, kelimeler, FPS)
+                # ağız: tahmini kelime zamanına değil SESİN KENDİSİNE göre açılıp kapanır
+                for i, (bas, x, _kel) in enumerate(parcalar):
+                    ps = plan["sahneler"][i]
+                    if ps.get("konusan"):
+                        son_t = kopru[0] - 0.2 if (i == 0 and kopru) else 1e9
+                        ps["agiz"] = {ps["konusan"]: [[bas + a, min(bas + e_, son_t)]
+                                                      for a, e_ in konusma_araliklari(x) if bas + a < son_t]}
+                if kopru:        # geri sarma sırasında kanca kareleri tersten oynar: o aralık yeniden çizilmez
+                    plan["kareler"] = [f for f in plan["kareler"]
+                                       if not (kopru[0] + 1.0 / FPS <= f / FPS < sahne_bas[1])]
                 if hikaye3d.ciz(plan, td / "3d", komut):
                     kareler3d = hikaye3d.Kareler(td / "3d", plan, W, H)
                     sinema = kareler3d.sinema
@@ -713,57 +939,58 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 if u > 0:
                     _yapistir(img, _nesne(sh["nesne"]), W / 2 + (300 if yakin else 0), 1300 if yakin else 1290,
                               (0.6 + 0.4 * (1 - (1 - u) ** 3)) * (1.25 if yakin else 1.0), -6 if yakin else 0)
-            if sinema:     # çekim değişince bulanık geçiş (sert kesme + flaş yerine)
-                if gecis["c"] is not None and gecis["c"] != c_bas and gecis["kare"] is not None:
-                    gecis["onceki"], gecis["t0"] = gecis["kare"], t
-                gecis["c"] = c_bas
-                gecis["kare"] = img.copy()
-                if gecis.get("onceki") is not None and t - gecis["t0"] < GECIS_SURE:
-                    a = 1 - (t - gecis["t0"]) / GECIS_SURE
-                    k = int(2 + 40 * a) | 1
-                    img = cv2.addWeighted(cv2.GaussianBlur(img, (k, k), 0), 1 - 0.6 * a,
-                                          cv2.GaussianBlur(gecis["onceki"], (k, k), 0), 0.6 * a, 0)
-            else:
+            # çekim değişince temiz kesme (silinerek/bulanık geçiş yok)
+            if not sinema:
                 img = (img.astype(np.float32) * vin).astype(np.uint8)
+            if kopru and kopru[0] <= t < sahne_bas[1]:      # kanca bitti: geri sarılır, hikaye baştan başlar
+                u = (t - kopru[0]) / max(0.1, sahne_bas[1] - kopru[0])
+                kaynak = kopru[0] - u * (kopru[0] - 0.0)
+                img = _geri_sar(kareler3d.al(int(kaynak * FPS)) if kareler3d is not None else img, u, t)
             yakin = mod not in ("genis", "uzak")
             if not kart:
                 if 0.15 < t < UST_SURE:     # KANCA: ilk saniyelerde üstte merak uyandıran yazı (kaydırmasın)
                     kanca = KANCA[dil if dil in KANCA else "en"][(sum(map(ord, hid)) + bolum_i) % len(KANCA["tr"])]
                     _pil_yaz(img, [(buyuk(kanca) if dil == "tr" else kanca.upper(), (255, 255, 255))], 250, 66, 10, 980)
                 damga_m = _ekran_metni(sh.get("damga"), dil)
-                if damga_m and 0.35 < dt < DAMGA_SURE:      # damga vurur, kısa durur, kaybolur
-                    u = min(1.0, (dt - 0.35) / 0.18)
-                    _yapistir(img, _damga(buyuk(damga_m) if dil == "tr" else damga_m.upper(),
-                                          tuple(sh["damga"].get("renk", [40, 40, 220]))),
-                              W / 2, (1270 if kareler3d is None else 1620) if yakin else 520, 2.2 - 1.2 * u, -7)
+                if damga_m and 0.35 < dt < DAMGA_SURE + 0.4:      # yazı patlayarak gelir, kısa durur, küçülüp kaybolur
+                    u = (dt - 0.35) / 0.22
+                    v = min(1.0, u) - 1
+                    gir = 1.6 - 0.6 * (1 + 2.70158 * v ** 3 + 1.70158 * v ** 2)     # büyükten gelir, hafif sekerek oturur
+                    cik = min(1.0, max(0.0, (dt - DAMGA_SURE) / 0.4))
+                    olc = gir * (1 - 0.7 * cik) * (1 + 0.02 * math.sin(dt * 9))
+                    if olc > 0.3:
+                        _yapistir(img, _damga(buyuk(damga_m) if dil == "tr" else damga_m.upper(),
+                                              tuple(sh["damga"].get("renk", [40, 40, 220]))),
+                                  W / 2, (1270 if kareler3d is None else 1060) if yakin else 500, olc, -3)
                     # yakında yüzü kapatmasın: göğse; genişte/uzakta üste
                 sayac_m = _ekran_metni(sh.get("sayac"), dil)
-                if sayac_m and dt > 0.2:
-                    u = min(1.0, (dt - 0.2) / 0.8)
+                sayac_t0 = DAMGA_SURE + 0.4 if damga_m else 0.2      # damgayla üst üste binmesin
+                if sayac_m and dt > sayac_t0:
+                    u = min(1.0, (dt - sayac_t0) / 0.8)
                     _yapistir(img, _sayac_resmi(_sayac_metni(sayac_m, u),
                                                 tuple(sh["sayac"].get("renk", [60, 200, 90]))),
-                              W / 2, 1300 if (sinema and yakin) else 420, 0.8 + 0.2 * min(1.0, dt / 0.15))
+                              W / 2, 1060 if (sinema and yakin) else 420, 0.8 + 0.2 * min(1.0, (dt - sayac_t0) / 0.15))
                     # sinema yakın planında yüz üstte: sayaç göğse iner, gözleri kapatmasın
                 # tek kelime altyazı (söylenen kelime, büyük)
                 if kareler3d is None:
                     kel = next((k for kb, ke, k, i in kelimeler if kb - 0.03 <= t <= ke + 0.12 and i == gi), None)
                     if kel:
                         _pil_yaz(img, [(kel, (255, 255, 255))], 1560, 104, 12)
-                elif sinema:     # örnek videolar: ekranın ortasında 1-2 kelime, normal harf, kalın siyah kenar
+                elif sinema:     # örnek videolar: 1-2 kelime, normal harf, kalın siyah kenar; ortanın biraz altında
                     grp = next((g for g in gruplar if g[0] - 0.03 <= t <= g[1] + 0.15 and g[3] == gi), None)
                     if grp:
                         pop = min(1.0, max(0.0, (t - grp[0] + 0.03) / 0.08))
                         _pil_yaz(img, [(" ".join(k for _kb, _ke, k in grp[2]), (255, 255, 255))],
-                                 int(H * 0.53), int(96 + 10 * (1 - pop)), 13)
+                                 int(H * ALTYAZI_Y), int(86 + 10 * (1 - pop)), 12)
                 else:      # 3D: 1-2 kelime, sade beyaz, kelime gelince hafif büyüyerek "pop" eder
                     grp = next((g for g in gruplar if g[0] - 0.03 <= t <= g[1] + 0.15 and g[3] == gi), None)
                     if grp:
                         pop = min(1.0, max(0.0, (t - grp[0] + 0.03) / 0.09))
                         _pil_yaz(img, [(" ".join(k for _kb, _ke, k in grp[2]).upper() if dil != "tr"
                                         else buyuk(" ".join(k for _kb, _ke, k in grp[2])), (255, 255, 255))],
-                                 1250, int(104 + 22 * (1 - pop)), 12)
+                                 int(H * ALTYAZI_Y), int(96 + 20 * (1 - pop)), 12)
             else:
-                img = bilgi_karti(img, t, kart_bas, b, dil) if bilgi else soru_karti(img, t, kart_bas, b, dil)
+                img = bilgi_karti(img, t, kart_bas, b, dil) if bilgi else secim_karti(img, t, kart_bas, b, dil)
             # üst şerit: sadece ilk saniyelerde (sonra ekran temiz kalsın, örnek videolardaki gibi)
             if t < UST_SURE and not sinema:
                 from .hikaye import _kutu

@@ -578,11 +578,66 @@ def _gemini_cumle_tek(c: str, stil: str, ses: str, anahtar: str, ob: Path):
     return "SONRAKI"
 
 
-def _tahmini_kelimeler(c: str, sure: float) -> list[tuple[float, float, str]]:
-    """Gemini kelime zamanı vermez: kelimeleri uzunluklarına göre süreye dağıt (altyazı / ağız için yeterli)."""
+def konusma_araliklari(x, esik_oran: float = 0.1, bosluk: float = 0.09, en_kisa: float = 0.05) -> list:
+    """Seste gerçekten konuşulan aralıklar [(bas, bit)] (sn). Ağız tam sesle birlikte açılıp kapansın diye
+    (Gemini kelime zamanı vermez; tahmini zamanla ağız bazen susarken oynuyor, konuşurken duruyordu)."""
+    x = np.asarray(x, np.float32)
+    p = int(0.02 * SR)
+    n = len(x) // p
+    if n == 0:
+        return []
+    e = np.sqrt((x[:n * p].reshape(n, p) ** 2).mean(1))
+    tepe = float(np.percentile(e, 95))
+    if tepe <= 1e-5:
+        return []
+    ses = e > tepe * esik_oran
+    out: list = []
+    i = 0
+    while i < n:
+        if ses[i]:
+            j = i
+            while j < n and ses[j]:
+                j += 1
+            if out and i * p / SR - out[-1][1] < bosluk:
+                out[-1][1] = j * p / SR
+            else:
+                out.append([i * p / SR, j * p / SR])
+            i = j
+        else:
+            i += 1
+    return [(a, b) for a, b in out if b - a >= en_kisa]
+
+
+def _tahmini_kelimeler(c: str, sure: float, x=None) -> list[tuple[float, float, str]]:
+    """Gemini kelime zamanı vermez: kelimeleri uzunluklarına göre süreye dağıt (altyazı / ağız için yeterli).
+    Ses verilirse kelimeler sadece konuşulan yerlere dağılır (duraklarda altyazı ilerlemesin)."""
     kel = c.split()
     if not kel:
         return []
+    seg = konusma_araliklari(x, bosluk=0.16) if x is not None else []
+    S = sum(b - a for a, b in seg)
+    if seg and S > 0.25 * sure:
+        agirlik = np.array([len(re.sub(r"\W", "", k)) + 2 for k in kel], float)
+        sinir = np.concatenate([[0], np.cumsum(agirlik) / agirlik.sum() * S])
+
+        def gercek(s: float) -> float:
+            for a, b in seg:
+                if s <= b - a:
+                    return a + s
+                s -= b - a
+            return seg[-1][1]
+        out = []
+        for i, k in enumerate(kel):
+            kb, ke = gercek(sinir[i] + 1e-6), gercek(sinir[i + 1])
+            for a, b in seg:     # iki parçaya taşan kelime: büyük payı olan parçaya otursun (durağı kapsamasın)
+                if a < ke and b > kb and b < ke:
+                    if b - kb >= ke - b:
+                        ke = b
+                    else:
+                        kb = next((a2 for a2, _b2 in seg if a2 >= b), kb)
+                    break
+            out.append((float(kb), float(max(kb + 0.05, ke - 0.03)), k.strip(".,!?…:;\"'")))
+        return out
     # cümle sonu / virgülden sonra okuyucu durur: o kelimeye biraz daha süre ver
     agirlik = np.array([len(re.sub(r"\W", "", k)) + 2 + (4 if k.endswith((".", "!", "?", "…")) else
                                                           2 if k.endswith((",", ":", ";")) else 0) for k in kel], float)
@@ -629,7 +684,7 @@ def seslendir(metin: str, ses: str, td: Path, ad: str, duygu: str = "normal",
         if g is not None and len(g) > SR // 5:
             _GEMINI_DURUM["kullanildi"] = True
             x, _k = _sessizligi_kirp(g)
-            return ses_guzellestir(x), _tahmini_kelimeler(metin, len(x) / SR)
+            return ses_guzellestir(x), _tahmini_kelimeler(metin, len(x) / SR, x)
         _GEMINI_DURUM["dustu"] = True
         if GEMINI_ZORUNLU[0]:
             raise GeminiSesYok(_GEMINI_DURUM.get("hata") or "Gemini sesi alınamadı")
