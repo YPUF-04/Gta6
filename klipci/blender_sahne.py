@@ -1571,13 +1571,17 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
     kok.rotation_euler = Euler((0, 0, don_z))
     kok.scale = (olcek, olcek, olcek)
     SIYAH = (22, 22, 26)
-    govde = tuple(tarif.get("govde", [40, 110, 70]))
+
+    def koyu_ac(r, alt):      # simsiyah giysi karanlık odada kayboluyordu: en koyu kumaş bile biraz seçilsin
+        m = max(r)
+        return tuple(r) if m >= alt else tuple(int(c + (alt - m)) for c in r)
+    govde = koyu_ac(tarif.get("govde", [40, 110, 70]), 50)
     ten = tuple(tarif.get("ten", [236, 232, 222]))
     cer = []
     siyah_m = _toon2(SIYAH, 0.7)
     # bacaklar: kumaş pantolon (çubuk değil) + yuvarlak burunlu ayakkabı; örneklerdeki gibi giyinik
     bacaklar = []
-    pant = tuple(tarif.get("pantolon") or (46, 50, 62))
+    pant = koyu_ac(tarif.get("pantolon") or (46, 50, 62), 46)
     pant_m = _toon2(pant, 0.62)
     ayk = tuple(tarif.get("ayakkabi") or ((70, 44, 30) if sum(pant) > 260 else (30, 28, 30)))
     ayk_m = _toon2(ayk, 0.45)
