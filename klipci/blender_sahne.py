@@ -1942,10 +1942,77 @@ def m_sokak(O, agac=True):
         kutu("bank", O + Vector((2.8, 1.8, 0.45)), (1.6, 0.5, 0.1), (140, 95, 60), pah=0.03)
 
 
-def _oda(O, duvar, zemin, yuk=6.5, gen=14):
-    _zemin(O, zemin, (gen + 6, 40), 0.88, 0.22)       # mat zemin: ışığı yansıtıp beyaz görünmesin
-    kutu("duvar", O + Vector((0, 3.0, yuk / 2)), (gen, 0.2, yuk), duvar, pah=0, puruz=0.9, doku=0.08)
-    _parke(O, gen, zemin)
+def desen_mat(tur, renk1, renk2, boy=0.5, puruz=0.8):
+    """Desenli yüzey: 'dama' (satranç zemin), 'serit' (dikey çizgili duvar kâğıdı), 'hali' (baklava halı)."""
+    anahtar = ("desen", tur, tuple(renk1), tuple(renk2), boy, puruz)
+    if anahtar in _MAT:
+        return _MAT[anahtar]
+    m = bpy.data.materials.new("desen")
+    m.use_nodes = True
+    nt = m.node_tree
+    p = nt.nodes.get("Principled BSDF")
+    p.inputs["Roughness"].default_value = puruz
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    ayr = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], ayr.inputs[0])
+
+    def islem(op, a, b=None):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = op
+        for i, v in enumerate((a, b)):
+            if v is None:
+                continue
+            if isinstance(v, (int, float)):
+                n.inputs[i].default_value = v
+            else:
+                nt.links.new(v, n.inputs[i])
+        return n.outputs[0]
+
+    def kare(eksen):       # floor(x / boy) mod 2
+        return islem("FLOORED_MODULO", islem("FLOOR", islem("DIVIDE", ayr.outputs[eksen], boy)), 2.0)
+    if tur == "dama":
+        fac = islem("FLOORED_MODULO", islem("ADD", kare("X"), kare("Y")), 2.0)
+    elif tur == "hali":     # 45° döndürülmüş dama: baklava
+        u = islem("ADD", ayr.outputs["X"], ayr.outputs["Y"])
+        v = islem("SUBTRACT", ayr.outputs["X"], ayr.outputs["Y"])
+        ku = islem("FLOORED_MODULO", islem("FLOOR", islem("DIVIDE", u, boy)), 2.0)
+        kv = islem("FLOORED_MODULO", islem("FLOOR", islem("DIVIDE", v, boy)), 2.0)
+        fac = islem("FLOORED_MODULO", islem("ADD", ku, kv), 2.0)
+    else:                   # serit: x boyunca, şerit genişliği boy, ince ayraç çizgisiyle
+        fr = islem("FRACT", islem("DIVIDE", ayr.outputs["X"], boy))
+        fac = islem("GREATER_THAN", fr, 0.5)
+    mx = nt.nodes.new("ShaderNodeMix")
+    mx.data_type = "RGBA"
+    renkli = [i for i in mx.inputs if i.type == "RGBA"]
+    renkli[0].default_value = _lin(renk1)
+    renkli[1].default_value = _lin(renk2)
+    nt.links.new(fac, mx.inputs[0])
+    nt.links.new([o for o in mx.outputs if o.type == "RGBA"][0], p.inputs["Base Color"])
+    _MAT[anahtar] = m
+    return m
+
+
+def _oda(O, duvar, zemin, yuk=6.5, gen=14, tema=None):
+    """tema (yalnız sinema görünümünde): {"zemin": (tür, r1, r2, boy), "duvar": (tür, r1, r2, boy),
+    "lambri": (renk, yükseklik), "pervaz": renk}."""
+    tema = tema if SINEMA[0] else None
+    tema = tema or {}
+    z_ = _zemin(O, zemin, (gen + 6, 40), 0.88, 0.22)       # mat zemin: ışığı yansıtıp beyaz görünmesin
+    if tema.get("zemin") and z_ is not None:
+        _boya(z_, desen_mat(*tema["zemin"]))
+    d_ = kutu("duvar", O + Vector((0, 3.0, yuk / 2)), (gen, 0.2, yuk), duvar, pah=0, puruz=0.9, doku=0.08)
+    if tema.get("duvar") and d_ is not None:
+        _boya(d_, desen_mat(*tema["duvar"]))
+    if not tema.get("zemin"):
+        _parke(O, gen, zemin)
+    if tema.get("lambri"):        # duvarın altında ahşap lambri + üstünde parlak pervaz
+        lr, lh = tema["lambri"]
+        kutu("lambri", O + Vector((0, 2.885, lh / 2)), (gen, 0.03, lh), lr, pah=0, puruz=0.6, doku=0.12)
+        for i in range(int(gen / 0.9)):
+            kutu("lambripanel", O + Vector((-gen / 2 + 0.45 + i * 0.9, 2.865, lh * 0.5)), (0.7, 0.012, lh * 0.62),
+                 tuple(int(c * 0.82) for c in lr), pah=0)
+        kutu("pervaz", O + Vector((0, 2.86, lh + 0.03)), (gen, 0.06, 0.07), tema.get("pervaz", (205, 160, 60)),
+             pah=0.01, puruz=0.35, metal=0.4)
     kutu("supurgelik", O + Vector((0, 2.88, 0.08)), (gen, 0.06, 0.16), tuple(int(c * 0.6) for c in duvar), pah=0.01)
     for s in (-1, 1):
         kutu("yan", O + Vector((s * gen / 2, -5, yuk / 2)), (0.2, 16, yuk), tuple(int(c * 0.92) for c in duvar), pah=0)
@@ -2100,7 +2167,9 @@ def _susle(O, tema, tohum):
 
 
 def m_ofis(O):
-    _oda(O, (225, 230, 235), (165, 160, 155))
+    _oda(O, (225, 230, 235), (165, 160, 155), tema={"zemin": ("hali", (120, 128, 150), (104, 112, 135), 0.45),
+                                                   "duvar": ("serit", (214, 222, 214), (200, 210, 202), 0.4),
+                                                   "lambri": ((120, 95, 70), 0.9), "pervaz": (200, 170, 110)})
     for x in (-3.2, 0.0, 3.2):
         _pencere(O, x, 2.2, 2.6, 2.4, "sehir")
     _masa(O, -1.7, 1.6, 2.2, (235, 235, 235))
@@ -2121,7 +2190,8 @@ def m_ofis(O):
 
 
 def m_ev(O):
-    _oda(O, (235, 205, 170), (175, 125, 85))
+    _oda(O, (235, 205, 170), (175, 125, 85), tema={"duvar": ("serit", (232, 205, 165), (218, 188, 150), 0.28),
+                                                  "lambri": ((130, 90, 60), 0.9), "pervaz": (240, 225, 200)})
     _pencere(O, -2.6, 2.2, 1.8, 1.9, "sehir")
     kutu("koltuk", O + Vector((1.8, 2.3, 0.45)), (2.6, 0.9, 0.5), (90, 120, 170), pah=0.15)
     kutu("koltuksirt", O + Vector((1.8, 2.7, 0.95)), (2.6, 0.35, 0.8), (90, 120, 170), pah=0.15)
@@ -2145,7 +2215,9 @@ def m_ev(O):
 
 
 def m_kafe(O):
-    _oda(O, (196, 132, 96), (122, 82, 60))
+    _oda(O, (196, 132, 96), (122, 82, 60), tema={"zemin": ("dama", (225, 212, 185), (125, 38, 36), 0.6),
+                                                 "duvar": ("serit", (150, 46, 44), (128, 36, 38), 0.32),
+                                                 "lambri": ((92, 56, 36), 1.0), "pervaz": (210, 165, 65)})
     for i in range(14):
         kutu("tugla", O + Vector((-7 + i, 2.88, 3.6)), (0.48, 0.04, 0.22), (150, 90, 65), pah=0.01)
     kutu("tezgah", O + Vector((-2.5, 2.0, 0.55)), (4.0, 0.8, 1.1), (70, 45, 30), pah=0.04)
@@ -2200,7 +2272,8 @@ def m_park(O):
 
 
 def m_hastane(O):
-    _oda(O, (215, 235, 240), (200, 210, 215))
+    _oda(O, (215, 235, 240), (200, 210, 215), tema={"zemin": ("dama", (228, 232, 226), (160, 196, 190), 0.5),
+                                                   "lambri": ((150, 190, 195), 1.0), "pervaz": (235, 240, 240)})
     kutu("yatak", O + Vector((2.5, 1.8, 0.55)), (1.2, 2.2, 0.3), (245, 245, 245), pah=0.1)
     kutu("yatakbas", O + Vector((2.5, 2.85, 0.9)), (1.3, 0.08, 1.0), (150, 170, 180), pah=0.03)
     kutu("monitor", O + Vector((-1.5, 2.6, 1.6)), (0.8, 0.1, 0.6), (30, 30, 35), pah=0.03)
