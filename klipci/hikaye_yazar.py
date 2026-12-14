@@ -30,7 +30,7 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
    "kisiler": [{{"id": "CHARACTER_ID", "ifade": one of {IFADE}, "x": 0.3}}],
    "konusan": "CHARACTER_ID (only if a character speaks the line)", "replik": true/false,
    "duygu": one of {DUYGU},
-   "damga": {{"metin": "SHORT STAMP", "renk": [B,G,R]}}   (optional, every 2-3 scenes),
+   "damga": {{"metin": "SHORT TURKISH STAMP", "metin_en": "SHORT ENGLISH STAMP", "renk": [B,G,R]}}   (optional, every 2-3 scenes),
    "nesne": "para|sozlesme|canta|telefon|kalem" (optional),
    "metin": "Turkish line (1-2 short sentences)", "metin_en": "English line"}} ],
  "soru": "Turkish question?", "a": "option A (max 6 words)", "b": "option B (max 6 words)",
@@ -39,7 +39,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
  "kapanis_en": "Comment A or B. Whatever the majority picks, the next episode will follow.",
  "ozet": "2-3 sentence English summary of what happened in THIS episode (for the writer, not shown)",
  "gercekler": ["short English facts that must stay true from now on: names, amounts, secrets, who knows what"]}}
-RULES: 8-9 scenes (~50 seconds of narration, then a 10 second question card; total ~60 s).
+RULES: 9-10 scenes (~52 seconds of narration, then a 3-4 second question card; total ~56 s). The narrator only asks
+"soru" at the end; A and B are shown on screen, not read aloud, so keep them short (max 6 words).
 STORY LOGIC (most important): every scene is caused by the previous one; no random coincidences, no characters
 suddenly knowing things they could not know, no forgotten objects or money. Never contradict the story so far.
 One clear goal and one clear danger per episode; the viewer must understand who wants what in the first 2 scenes.

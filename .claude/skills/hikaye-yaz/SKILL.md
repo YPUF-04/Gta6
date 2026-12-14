@@ -34,7 +34,7 @@ yazmak, videoyu üretmek, karelerini kontrol etmek.
      "kisiler": [{"id": "AD", "ifade": "normal|saskin|uzgun|mutlu|sinsi|dusunceli|ciddi|kizgin", "x": 0.3, "olcek": 1.0}],
      "konusan": "AD", "replik": true,
      "duygu": "normal|korku|heyecan|uzgun|sinsi|ofke|merak|sok|fisilti|mutlu",
-     "damga": {"metin": "İFLAS", "renk": [B,G,R]},
+     "damga": {"metin": "İFLAS", "metin_en": "BROKE", "renk": [B,G,R]},
      "sayac": {"metin": "1.000.000 ₺", "renk": [B,G,R]},
      "nesne": "para|sozlesme|canta|telefon",
      "metin": "Türkçe anlatım ya da replik", "metin_en": "English line"}
@@ -57,9 +57,10 @@ yazmak, videoyu üretmek, karelerini kontrol etmek.
 
 ## 3. Yazım kuralları (izlenme için şart)
 1. **İlk sahne = en çarpıcı an** (ilk 3 saniye kimse kaydırmasın): bölümün sonucunu değil, merak uyandıran şoku göster.
-2. 8-9 sahne, her sahnede **1-2 kısa cümle**. Hikaye kısmı ~50 saniye, sonra ~10 saniyelik "ne seçelim" kartı
-   (toplam ~60 sn). Dizi 6-12 bölüm sürer (hikayeye göre); son bölüme `"son": true` yaz.
+2. 9-10 sahne, her sahnede **1-2 kısa cümle**. Hikaye kısmı ~52 saniye, sonra 3-4 saniyelik "ne seçelim" kartı
+   (toplam ~56 sn). Anlatıcı sadece soruyu sorar; A ve B ekranda yazar, okunmaz (uzun kartta izleyen kaydırıp gidiyor). Dizi 6-12 bölüm sürer (hikayeye göre); son bölüme `"son": true` yaz.
 3. Somut sayılar ve eşyalar (para, sözleşme, çanta) kullan; her 2-3 sahnede bir `damga` ya da `sayac`.
+   Damganın İngilizcesini `metin_en` ile yaz: İngilizce videoda çevirisi olmayan damga hiç gösterilmez.
 4. Duygu değişsin: merak → üzüntü → sürpriz → gerilim. Her bölümde en az bir ters köşe.
 5. Son sahne gerilimin en yüksek yeri; sonra soru: **iki seçenek de cazip** olsun (ikisi de mantıklı, bedeli farklı).
 5b. **ANA KARAKTER YOK.** Tek bir kahraman / sunucu / sabit anlatıcı karakter kurma. Kadro geniş olsun (3-6 kişi); her sahnede o anı yaşayan kişiler görünsün, sahneden sahneye farklı karakterler öne çıksın. Hiçbir karakter her sahnede olmasın; olayı anlatıcının sesi (karakter değil) bağlar.

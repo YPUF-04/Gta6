@@ -83,7 +83,7 @@
       }
      ],
      "damga": {
-      "metin": "NEDEN ZİKZAK?",
+      "metin": "NEDEN ZİKZAK?", "metin_en": "WHY ZIGZAG?",
       "renk": [
        30,
        160,
@@ -123,7 +123,7 @@
       }
      ],
      "damga": {
-      "metin": "BOOM!",
+      "metin": "BOOM!", "metin_en": "BOOM!",
       "renk": [
        40,
        40,
@@ -164,7 +164,7 @@
       }
      ],
      "damga": {
-      "metin": "TRAVERS",
+      "metin": "TRAVERS", "metin_en": "TRAVERSE",
       "renk": [
        40,
        170,

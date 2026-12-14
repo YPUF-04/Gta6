@@ -981,7 +981,7 @@ def test_hikaye3d_plan_ve_kareler(tmp_path, monkeypatch):
 
 
 def test_bilgi_videosu_verisi_ve_altyazi_gruplari():
-    """Bilgi konuları ayrı klasörden okunur; altyazı 2-3 kelimelik gruplara bölünür, noktalama grubu bitirir."""
+    """Bilgi konuları ayrı klasörden okunur; altyazı 1-2 kısa kelimelik gruplara bölünür, noktalama grubu bitirir."""
     from klipci import hikaye
     from klipci.hikaye_kafa import _kelime_gruplari
     assert "siper_zikzak" in hikaye.bilgiler()
@@ -990,7 +990,9 @@ def test_bilgi_videosu_verisi_ve_altyazi_gruplari():
     for sh in h["bolumler"]["1"]["sahneler"]:
         assert sh["metin"] and sh["metin_en"] and all(k["id"] in h["karakterler"] for k in sh["kisiler"])
     g = _kelime_gruplari([(0, .2, "Neden", 0), (.3, .5, "siperler", 0), (.6, .8, "zikzak?", 0), (1, 1.2, "Çünkü", 1)])
-    assert [[k for _a, _b, k in x[2]] for x in g] == [["Neden", "siperler"], ["zikzak?"], ["Çünkü"]]
+    assert [[k for _a, _b, k in x[2]] for x in g] == [["Neden"], ["siperler"], ["zikzak?"], ["Çünkü"]]
+    g = _kelime_gruplari([(0, .2, "Bu", 0), (.3, .5, "adam", 0), (.6, .8, "kim", 0), (.9, 1, "olabilir?", 0)])
+    assert [[k for _a, _b, k in x[2]] for x in g] == [["Bu", "adam"], ["kim"], ["olabilir?"]]
     a = hikaye.bilgi_aciklama({"baslik": "X?", "soru": "Sence?"}, h, "tr")
     assert "Kaynak:" in a and "#shorts" in a
 
@@ -1351,3 +1353,12 @@ def test_claude_cli_yoksa_gemini_ve_varsa_once_claude(tmp_path, monkeypatch):
     assert not claude_cli.acik() and "kapalı" in claude_cli.durum()
     claude_cli.ac_kapat(True)
     assert claude_cli.acik()
+
+
+def test_ekran_yazisi_videonun_dilinde():
+    """İngilizce videoda Türkçe damga çıkmaz: çevirisi varsa o, sayıysa para birimsiz sayı, yoksa hiç."""
+    from klipci.hikaye_kafa import _ekran_metni
+    assert _ekran_metni({"metin": "ERTESİ SABAH", "metin_en": "NEXT MORNING"}, "en") == "NEXT MORNING"
+    assert _ekran_metni({"metin": "ERTESİ SABAH"}, "en") is None
+    assert _ekran_metni({"metin": "1.000.000 ₺"}, "en") == "1,000,000"
+    assert _ekran_metni({"metin": "İFLAS"}, "tr") == "İFLAS" and _ekran_metni(None, "tr") is None

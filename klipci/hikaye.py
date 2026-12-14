@@ -189,11 +189,28 @@ def ses_guzellestir(x: np.ndarray, sr: int = SR) -> np.ndarray:
         return x
 
 
-def ses_seviyele(stereo: np.ndarray, sr: int = SR) -> np.ndarray:
-    """Son karışımı sosyal medya ses seviyesine getir (-14 LUFS, tepe -1.5 dB)."""
+def _loudnorm_olc(stereo: np.ndarray, sr: int) -> str:
+    """loudnorm 1. geçiş: ölçülen değerler (2. geçişte kullanılırsa hedefe tam oturur; tek geçiş ~-15.5'te kalıyordu)."""
+    import json as _json
     try:
+        r = subprocess.run([arac("ffmpeg"), "-hide_banner", "-f", "f32le", "-ar", str(sr), "-ac", "2", "-i", "-",
+                            "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"],
+                           input=stereo.astype(np.float32).tobytes(), capture_output=True, timeout=300,
+                           creationflags=_PENCERESIZ)
+        m = _json.loads(r.stderr.decode("utf-8", "replace")[r.stderr.decode("utf-8", "replace").rindex("{"):])
+        return (f":measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
+                f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def ses_seviyele(stereo: np.ndarray, sr: int = SR) -> np.ndarray:
+    """Son karışımı sosyal medya ses seviyesine getir (-14 LUFS, tepe -1.5 dB), iki geçişli."""
+    try:
+        olcum = _loudnorm_olc(stereo, sr)
         r = subprocess.run([arac("ffmpeg"), "-v", "error", "-f", "f32le", "-ar", str(sr), "-ac", "2", "-i", "-",
-                            "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-f", "f32le", "-ar", str(sr), "-ac", "2", "-"],
+                            "-af", "loudnorm=I=-14:TP=-1.5:LRA=11" + olcum, "-ar", str(sr),
+                            "-f", "f32le", "-ac", "2", "-"],
                            input=stereo.astype(np.float32).tobytes(), capture_output=True, timeout=300,
                            creationflags=_PENCERESIZ)
         y = np.frombuffer(r.stdout, np.float32).reshape(-1, 2).copy()
@@ -785,13 +802,13 @@ def _secenek_satirlari(metin: str, uzun: int = 22) -> list[str]:
 
 
 def soru_karti(img: np.ndarray, t: float, kart_bas: float, b: dict, dil: str) -> np.ndarray:
-    """Bölüm sonu A/B kartı (karartılmış görüntü üstünde soru + iki seçenek + 'yoruma yaz')."""
+    """Bölüm sonu A/B kartı: sahne arkada oynamaya devam eder (hafif karartılır), soru + iki seçenek hızla gelir."""
     import cv2
-    ku = min(1.0, (t - kart_bas) / 0.4)
-    img = cv2.addWeighted(img, 1 - 0.55 * ku, np.zeros_like(img), 0.55 * ku, 0)
+    ku = min(1.0, (t - kart_bas) / 0.25)
+    img = cv2.addWeighted(img, 1 - 0.35 * ku, np.zeros_like(img), 0.35 * ku, 0)
     _pil_yaz(img, [(buyuk(b["soru"]) if dil == "tr" else b["soru"].upper(), (255, 255, 255))], int(560 - 40 * (1 - ku)), 92, 11)
     for j, (harf, metin, renk) in enumerate((("A", b["a"], (40, 190, 255)), ("B", b["b"], (230, 90, 170)))):
-        gor = min(1.0, max(0.0, (t - kart_bas - 0.5 - 0.5 * j) / 0.3))
+        gor = min(1.0, max(0.0, (t - kart_bas - 0.2 - 0.25 * j) / 0.2))
         if gor <= 0:
             continue
         yy = 720 + j * 400                      # kutunun üstü

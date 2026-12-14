@@ -81,7 +81,7 @@
       }
      ],
      "damga": {
-      "metin": "SON 100 ₺",
+      "metin": "SON 100 ₺", "metin_en": "LAST 100",
       "renk": [
        40,
        40,
@@ -170,7 +170,7 @@
       }
      ],
      "damga": {
-      "metin": "ERTESİ SABAH",
+      "metin": "ERTESİ SABAH", "metin_en": "NEXT MORNING",
       "renk": [
        30,
        140,
@@ -192,7 +192,7 @@
       }
      ],
      "damga": {
-      "metin": "MİLYARDER",
+      "metin": "MİLYARDER", "metin_en": "BILLIONAIRE",
       "renk": [
        20,
        170,

@@ -115,7 +115,7 @@
       }
      ],
      "damga": {
-      "metin": "12.000.000 ₺",
+      "metin": "12.000.000 ₺", "metin_en": "12,000,000",
       "renk": [
        40,
        40,
@@ -215,7 +215,7 @@
      "konusan": "BEKIR",
      "replik": true,
      "damga": {
-      "metin": "KİM ALDI?",
+      "metin": "KİM ALDI?", "metin_en": "WHO TOOK IT?",
       "renk": [
        30,
        30,
@@ -262,7 +262,7 @@
       }
      ],
      "damga": {
-      "metin": "TEK İSİM",
+      "metin": "TEK İSİM", "metin_en": "ONE NAME",
       "renk": [
        40,
        40,

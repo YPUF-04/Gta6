@@ -19,6 +19,7 @@ import bpy  # noqa: I001  (bpy önce yüklenmeli; bmesh onunla gelir)
 import bmesh
 from mathutils import Euler, Vector
 
+SIS = [True]          # uzak plan pus (derinlik hissi); plan "sis": false ile kapanır
 ARALIK = 60.0          # her sahne dünyada kendi yerine kurulur (x = sahne_no * ARALIK)
 KAFA_R = 0.5
 KAFA_Z = 1.42
@@ -931,15 +932,19 @@ def _gelincikler(O, alan, adet=40, tohum=4):
 def _bayrak(O, x, y, z, renkler=((200, 30, 40), (245, 245, 245), (200, 30, 40))):
     silindir("bdirek", O + Vector((x, y, z / 2)), 0.04, z, (90, 70, 50))
     for i, c in enumerate(renkler):
-        kutu("bez", O + Vector((x + 0.65, y, z - 0.15 - i * 0.22)), (1.2, 0.02, 0.22), c, pah=0,
-             don=(0, 0, math.radians(8 * math.sin(i))), doku=0.15)
+        ob = kutu("bez", O + Vector((x + 0.65, y, z - 0.15 - i * 0.22)), (1.2, 0.02, 0.22), c, pah=0,
+                  don=(0, 0, math.radians(8 * math.sin(i))), doku=0.15)
+        if ob is not None:
+            _CANLI["bez"].append((ob, math.radians(8 * math.sin(i))))
 
 
 def _bulutlar(O):
     for i, (x, z, r) in enumerate(((-9, 15, 2.2), (-2, 17, 1.6), (6, 14.5, 2.5), (13, 16.5, 1.8), (-15, 13, 1.9))):
         for dx, dz, k in ((0, 0, 1.0), (r * 0.8, -0.2, 0.75), (-r * 0.8, -0.25, 0.7), (r * 0.3, r * 0.4, 0.8)):
-            kure("bulut", O + Vector((x + dx, 30, z + dz)), r * k, (255, 255, 255), olcek=(1.2, 0.6, 0.8), seg=16,
-                 puruz=1.0, isik=0.35)
+            ob = kure("bulut", O + Vector((x + dx, 30, z + dz)), r * k, (255, 255, 255), olcek=(1.2, 0.6, 0.8), seg=16,
+                      puruz=1.0, isik=0.35)
+            if ob is not None:
+                _CANLI["bulut"].append(ob)
 
 
 def _cop(O, x, y):
@@ -1548,6 +1553,8 @@ def sinema_son_islem(sc):
         nt.nodes.clear()
         rl = nt.nodes.new("CompositorNodeRLayers")
         son = rl.outputs["Image"]
+        if SIS[0]:
+            son = derinlik_sisi(sc, nt, son, rl)
         gl = nt.nodes.new("CompositorNodeGlare")
         for ad, d in (("glare_type", "BLOOM"), ("glare_type", "FOG_GLOW")):
             try:
@@ -1659,8 +1666,8 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
     olc = c["olcek"]
     faz = j * 1.7
     zip_ = 0.0
-    egil_x = math.sin(t * 1.3 + faz) * 0.015                    # öne/arkaya hafif salınım
-    egil_y = math.sin(t * 0.8 + faz) * 0.025                    # sağa/sola ağırlık aktarma
+    egil_x = math.sin(t * 1.3 + faz) * 0.025                    # öne/arkaya salınım (durağan kalmasın)
+    egil_y = math.sin(t * 0.8 + faz) * 0.04                     # sağa/sola ağırlık aktarma
     don = c.get("don", 0.0)
     kx, ky, kzr = math.sin(t * 1.7 + faz) * 0.03, math.sin(t * 1.1 + faz * 2) * 0.04, math.sin(t * 0.9 + faz) * 0.05
     kollar = {s: [0.08 + 0.03 * math.sin(t * 1.4 + s + faz), 0.1 + 0.03 * math.sin(t * 1.1 + faz)] for s in (-1, 1)}
@@ -1731,7 +1738,7 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
         if ifade not in ("korku", "dusunceli", "sinsi") and jest >= 0:
             s_j = 1 if (dilim + j) % 2 == 0 else -1
             if jest == 0:            # anlatır: bir el önde, vuruşla iner kalkar
-                kollar[s_j] = [guc * (0.75 + 0.35 * vurus), 0.25 + 0.25 * guc + 0.15 * math.sin(t * 3.3)]
+                kollar[s_j] = [guc * (0.75 + 0.5 * vurus), 0.25 + 0.3 * guc + 0.2 * math.sin(t * 3.3)]
             elif jest == 1:          # omuz silker: iki kol yana açılır, avuçlar yukarı
                 for s_ in (-1, 1):
                     kollar[s_] = [0.45 * guc, 0.25 + 0.75 * guc]
@@ -1785,10 +1792,12 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
         egil_x += 0.06 * (1 - u)
     elif dt < yuru + 0.25 and c.get("giris", True):
         ezil = 1 - 0.05 * math.sin(math.pi * (dt - yuru) / 0.25)            # durunca hafif çöküp toparlanır
-    if konusuyor:      # konuşurken canlı baş: cümle vurgusunda hafif baş sallama + yana eğme, gövde yaylanır
-        kx += 0.045 * math.sin(t * 5.3 + faz) + 0.02 * math.sin(t * 11.7 + faz)
-        ky += 0.035 * math.sin(t * 2.1 + faz)
-        zip_ += 0.012 * abs(math.sin(t * 7.9 + faz))
+    if konusuyor or anlatiyor:   # konuşurken canlı baş + gövde her vurguda yaylanır (zıplayıp hafif ezilir/uzar)
+        kx += 0.05 * math.sin(t * 5.3 + faz) + 0.02 * math.sin(t * 11.7 + faz)
+        ky += 0.04 * math.sin(t * 2.1 + faz)
+        yay_ = abs(math.sin(t * 3.95 + faz))
+        zip_ += 0.035 * yay_
+        ezil *= 1 + 0.04 * (yay_ - 0.5)
     kok.location = c["yer0"] + kay + Vector((0, 0, zip_ + gz))
     kok.rotation_euler = Euler((egil_x, egil_y, don))
     nefes = 1 + 0.012 * math.sin(t * 2.6 + j)
@@ -1871,6 +1880,224 @@ def kamera_duygu(duygu, cdt, t, mod):
     return lens, kon, don
 
 
+# ----------------------------------------------------------------------------------------------- CANLI DÜNYA
+# Örnek videolardaki "canlı" his: arka planda yürüyen insanlar, uçan kuşlar, tüten duman, havada uçuşan toz,
+# dalgalanan bayrak, kayan bulut; her çekimde kamera belirgin hareket eder (itme, yay, vinç, alçak açı, kaydırma).
+_CANLI = {"bez": [], "bulut": []}       # mekân kurulurken oluşan, sonra oynatılacak nesneler
+_FIG_RENK = [(200, 70, 60), (60, 110, 190), (235, 180, 60), (90, 160, 110), (150, 90, 170), (230, 130, 160),
+             (70, 70, 80), (240, 240, 235), (120, 85, 60)]
+_ASKER_RENK = [(110, 105, 70), (95, 90, 60), (125, 115, 80)]
+# mekâna göre figüranların yürüdüğü şeritler: (y, yarım uzunluk)
+_SERIT = {"sokak": [(3.3, 13), (4.4, 13)], "otobus": [(4.8, 13), (1.9, 13)], "park": [(4.6, 12), (7.8, 14)],
+          "havaalani": [(4.0, 12), (11.5, 16)], "siper": [], "orman": [(6.0, 12)]}
+
+
+def figuran(ad, konum, renk, olcek=1.0, sapka=None):
+    """Arka plan insanı: basit gövde + kafa + sallanan bacaklar (yüzsüz, uzakta durur)."""
+    k = bos(ad, konum)
+    kure("fkafa", (0, 0, 1.58), 0.19, (248, 244, 238), k, seg=14)
+    if sapka:
+        kure("fsapka", (0, 0, 1.7), 0.21, sapka, k, olcek=(1.15, 1.15, 0.45), seg=12)
+    silindir("fgovde", (0, 0, 1.06), 0.21, 0.72, renk, k, r2=0.17, seg=12)
+    bacak = []
+    for s in (-1, 1):
+        pv = bos("fkalca", (s * 0.09, 0, 0.72), k)
+        silindir("fbacak", (0, 0, -0.35), 0.065, 0.7, (50, 55, 70), pv, seg=8)
+        bacak.append(pv)
+    kol = []
+    for s in (-1, 1):
+        pv = bos("fomuz", (s * 0.24, 0, 1.35), k)
+        silindir("fkol", (0, 0, -0.28), 0.05, 0.56, renk, pv, seg=8)
+        kol.append(pv)
+    k.scale = (olcek, olcek, olcek)
+    return {"kok": k, "bacak": bacak, "kol": kol}
+
+
+def _kus(ad, konum):
+    k = bos(ad, konum)
+    kanat = []
+    for s in (-1, 1):
+        pv = bos("kpv", (0, 0, 0), k)
+        kutu("kanat", (s * 0.22, 0, 0), (0.44, 0.13, 0.025), (35, 35, 40), pv, pah=0)
+        kanat.append(pv)
+    kure("kgovde", (0, 0, 0), 0.07, (35, 35, 40), k, olcek=(1.0, 2.0, 0.8), seg=8)
+    return {"kok": k, "kanat": kanat}
+
+
+def hayat_kur(O, mekan, tur, tohum):
+    """Sahnenin arka plan hayatını kur. Dönen sözlük her karede hayat_oynat ile oynatılır."""
+    import random
+    rnd = random.Random(tohum)
+    dis = tur == "dis"
+    h = {"O": O, "yuruyen": [], "kus": [], "duman": [], "toz": [], "patlama": [],
+         "bez": _CANLI["bez"][:], "bulut": [(o, o.location.copy()) for o in _CANLI["bulut"]], "dis": dis}
+    _CANLI["bez"].clear()
+    _CANLI["bulut"].clear()
+    seritler = _SERIT.get(mekan, [(2.35, 5.5)] if not dis else [(4.0, 12)])
+    asker = mekan == "siper"
+    for i in range((6 if dis else 2) if seritler else 0):
+        y, L = seritler[i % len(seritler)]
+        renk = rnd.choice(_ASKER_RENK if asker else _FIG_RENK)
+        f = figuran("fig", O + Vector((0, y, 0)), renk, rnd.uniform(0.85, 1.05),
+                    sapka=(95, 90, 60) if asker else None)
+        f.update(y=y, L=L, yon=rnd.choice((1, -1)), hiz=rnd.uniform(0.9, 1.5), x0=rnd.uniform(-L, L),
+                 faz=rnd.uniform(0, 6.28))
+        h["yuruyen"].append(f)
+    if dis:
+        for i in range(7):                                           # kuş sürüsü
+            b = _kus("kus", O)
+            b.update(dx=rnd.uniform(-2.5, 2.5), dy=rnd.uniform(-1.5, 1.5), dz=rnd.uniform(-0.8, 0.8),
+                     faz=rnd.uniform(0, 6.28))
+            h["kus"].append(b)
+        h["kus_y"], h["kus_z"], h["kus_hiz"] = rnd.uniform(12, 18), rnd.uniform(8, 11), rnd.uniform(3.0, 4.5)
+        h["kus_faz"] = rnd.uniform(0, 40)
+        n_duman = 3 if asker else 1
+        for d in range(n_duman):                                     # uzakta tüten duman
+            dx, dy, dz = rnd.uniform(-12, 12), rnd.uniform(12, 22), (0.0 if asker else rnd.uniform(5, 9))
+            parca = [kure("duman", O + Vector((dx, dy, dz)), 1.0, (150, 146, 140) if asker else (225, 225, 228),
+                          seg=10, puruz=1.0, isik=0.25) for _p in range(9)]
+            h["duman"].append({"x": dx, "y": dy, "z": dz, "parca": parca, "buyuk": 1.6 if asker else 1.0,
+                               "sap": [(rnd.uniform(-1, 1), rnd.uniform(-1, 1)) for _p in range(9)],
+                               "hiz": rnd.uniform(0.16, 0.26)})
+        if asker:                                                    # ufukta patlama parlamaları
+            for p in range(2):
+                ob = kure("patlama", O + Vector((rnd.uniform(-14, 14), rnd.uniform(18, 26), 1.0)), 1.0,
+                          (255, 170, 70), seg=12, isik=8.0)
+                h["patlama"].append({"ob": ob, "faz": rnd.uniform(0, 5), "per": rnd.uniform(3.5, 6.0)})
+    for i in range(22):                                              # havada uçuşan toz / polen (bokeh olur)
+        ob = kure("toz", O + Vector((0, 0, 0)), 0.011, (255, 240, 210), seg=6, isik=1.2)
+        h["toz"].append({"ob": ob, "x": rnd.uniform(-3.5, 3.5), "y": rnd.uniform(-0.6, 2.6),
+                         "z": rnd.uniform(0.4, 2.6), "faz": rnd.uniform(0, 6.28), "hiz": rnd.uniform(0.15, 0.4)})
+    return h
+
+
+def hayat_oynat(h, t):
+    """O karedeki arka plan hayatı."""
+    O = h["O"]
+    for f in h["yuruyen"]:
+        L = f["L"]
+        x = (f["x0"] + f["yon"] * f["hiz"] * t + L) % (2 * L) - L
+        adim = t * f["hiz"] * 5.2 + f["faz"]
+        f["kok"].location = O + Vector((x, f["y"], 0.035 * abs(math.sin(adim))))
+        for j, pv in enumerate(f["bacak"]):
+            pv.rotation_euler = Euler((0, f["yon"] * 0.45 * math.sin(adim + j * math.pi), 0))
+        for j, pv in enumerate(f["kol"]):
+            pv.rotation_euler = Euler((0, -f["yon"] * 0.35 * math.sin(adim + j * math.pi), 0))
+    if h["kus"]:
+        bx = ((t * h["kus_hiz"] + h["kus_faz"]) % 60) - 30
+        for b in h["kus"]:
+            b["kok"].location = O + Vector((bx + b["dx"], h["kus_y"] + b["dy"],
+                                            h["kus_z"] + b["dz"] + 0.3 * math.sin(t * 1.3 + b["faz"])))
+            ac = 0.75 * math.sin(t * 13 + b["faz"])
+            b["kanat"][0].rotation_euler = Euler((0, ac, 0))
+            b["kanat"][1].rotation_euler = Euler((0, -ac, 0))
+    for d in h["duman"]:
+        n = len(d["parca"])
+        for p, ob in enumerate(d["parca"]):
+            yas = (t * d["hiz"] + p / n) % 1.0
+            r = (0.35 + 1.5 * yas) * d["buyuk"]
+            sx, sz = d["sap"][p]
+            ob.location = O + Vector((d["x"] + (3.5 * yas ** 1.5 + 0.8 * sx * yas) * d["buyuk"] + 0.3 * math.sin(t + p),
+                                      d["y"] + sz, d["z"] + (5.0 * yas + 0.6 * sz) * d["buyuk"]))
+            s = r * (1 - max(0.0, yas - 0.8) / 0.2)                  # tepede söner
+            ob.scale = (s, s, s * 0.85)
+    for p in h["patlama"]:
+        u = ((t + p["faz"]) % p["per"]) / 0.5
+        s = 0.0 if u > 1 else (math.sin(math.pi * u) * 2.6)
+        p["ob"].scale = (s, s, s * 0.7)
+    for z in h["toz"]:
+        a = t * z["hiz"] + z["faz"]
+        z["ob"].location = O + Vector((z["x"] + 0.35 * math.sin(a), z["y"] + 0.2 * math.cos(a * 0.7),
+                                       z["z"] + 0.25 * math.sin(a * 1.3)))
+    for i, (ob, r0) in enumerate(h["bez"]):
+        ob.rotation_euler = Euler((0.08 * math.sin(t * 5 + i), 0.05 * math.sin(t * 3.7 + i * 2),
+                                   r0 + 0.35 * math.sin(t * 3.1 + i * 0.9)))
+    for ob, p0 in h["bulut"]:
+        ob.location = p0 + Vector((0.45 * t, 0, 0))
+
+
+# ışık: sahnenin duygusuna göre günün saati (gerilimde akşam mavisi, üzüntüde bulutlu, heyecanda sıcak)
+ISIK = {"normal": (5.0, (1.0, 0.86, 0.68), 1.35), "mutlu": (5.4, (1.0, 0.88, 0.66), 1.45),
+        "merak": (4.4, (1.0, 0.8, 0.62), 1.2), "heyecan": (6.0, (1.0, 0.76, 0.52), 1.3),
+        "ofke": (6.0, (1.0, 0.68, 0.48), 1.2), "sok": (5.6, (1.0, 0.8, 0.62), 1.25),
+        "uzgun": (2.6, (0.82, 0.88, 1.0), 1.0), "korku": (2.2, (0.62, 0.72, 1.0), 0.7),
+        "sinsi": (2.8, (0.75, 0.75, 1.0), 0.85), "fisilti": (3.0, (0.85, 0.82, 1.0), 0.9)}
+
+
+def isik_ayarla(sc, onceki, simdiki, u):
+    """İki duygunun ışığı arasında yumuşak geçiş (u: 0 -> 1)."""
+    a, b = ISIK.get(onceki, ISIK["normal"]), ISIK.get(simdiki, ISIK["normal"])
+    u = _yumusak(max(0.0, min(1.0, u)))
+    g = bpy.data.objects.get("gunes")
+    if g is not None:
+        g.data.energy = a[0] + (b[0] - a[0]) * u
+        g.data.color = tuple(a[1][k] + (b[1][k] - a[1][k]) * u for k in range(3))
+    try:
+        sc.world.node_tree.nodes["Background"].inputs[1].default_value = a[2] + (b[2] - a[2]) * u
+    except Exception:  # noqa: BLE001
+        pass
+
+
+# kamera stilleri: (sapma açısı başı, sonu [derece], uzaklık çarpanı başı, sonu, yükseklik başı, sonu, yana kayma başı, sonu)
+STIL = {
+    "itme":   (12, 4, 1.25, 0.82, 0.0, -0.1, 0.0, 0.0),
+    "cekil":  (-8, -16, 0.85, 1.25, 0.1, 0.35, 0.0, 0.0),
+    "yay_sag": (-28, 22, 1.0, 0.95, 0.05, 0.1, 0.0, 0.0),
+    "yay_sol": (28, -22, 1.0, 0.95, 0.05, 0.1, 0.0, 0.0),
+    "vinc":   (18, 8, 1.05, 1.15, -0.5, 1.3, 0.0, 0.0),
+    "alcak":  (-22, -12, 1.0, 0.9, -0.85, -0.7, 0.0, 0.0),
+    "kayma":  (30, 30, 1.0, 1.0, 0.0, 0.0, -0.9, 0.9),
+    "kus":    (15, -12, 1.25, 1.1, 2.6, 2.1, 0.0, 0.0),
+}
+STIL_YAKIN = ["itme", "yay_sag", "alcak", "kayma", "yay_sol", "itme", "vinc"]
+STIL_GENIS = ["yay_sol", "vinc", "kus", "kayma", "cekil", "yay_sag", "alcak"]
+
+
+def kamera_stil(cam, hedef, mod, sira, u, ic):
+    """Çekimin kamera hareketi: hedefin etrafında döner, yaklaşır/uzaklaşır, yükselir/alçalır, yana kayar."""
+    liste = STIL_GENIS if mod in ("genis", "uzak") else STIL_YAKIN
+    ad = liste[sira % len(liste)]
+    if ic and ad == "kus" and mod == "uzak":
+        ad = "vinc"
+    a0, a1, d0, d1, z0, z1, k0, k1 = STIL[ad]
+    u = _yumusak(max(0.0, min(1.0, u)))
+    sinir = 22 if (ic and mod == "uzak") else 45       # iç mekânda uzak çekim duvarın dışına çıkmasın
+    aci = math.radians(max(-sinir, min(sinir, a0 + (a1 - a0) * u)))
+    gor = cam.location - hedef
+    gor = Vector((gor.x * math.cos(aci) - gor.y * math.sin(aci), gor.x * math.sin(aci) + gor.y * math.cos(aci), gor.z))
+    gor *= d0 + (d1 - d0) * u
+    olc = 0.55 if mod in ("cok_yakin", "yakin_kayik") else 1.0
+    gor.z += (z0 + (z1 - z0) * u) * olc
+    kay = Vector(((k0 + (k1 - k0) * u) * olc, 0, 0))
+    cam.location = hedef + gor + kay
+    return hedef + kay * 0.6
+
+
+def derinlik_sisi(sc, nt, son, rl):
+    """Uzaktaki her şey hafif sise karışır: derinlik hissi (örnek videolardaki pus)."""
+    try:
+        bpy.context.view_layer.use_pass_z = True
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        z = rl.outputs.get("Depth") or rl.outputs.get("Z")
+        mr = nt.nodes.new("CompositorNodeMapRange")
+        mr.use_clamp = True
+        for k, v in enumerate((None, 7.0, 55.0, 0.0, 0.5)):
+            if v is not None:
+                mr.inputs[k].default_value = v
+        nt.links.new(z, mr.inputs[0])
+        mx = nt.nodes.new("CompositorNodeMixRGB")
+        mx.blend_type = "MIX"
+        mx.inputs[2].default_value = (0.8, 0.84, 0.92, 1.0)
+        nt.links.new(mr.outputs[0], mx.inputs[0])
+        nt.links.new(son, mx.inputs[1])
+        return mx.outputs[0]
+    except Exception as e:  # noqa: BLE001
+        print("SIS YOK", e, flush=True)
+        return son
+
+
 def calistir(plan, cikti):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
@@ -1883,6 +2110,8 @@ def calistir(plan, cikti):
     sc.render.film_transparent = False
     _motor(sc, int(plan.get("ornek", 16)))
     ortam_isik(sc)
+    SIS[0] = bool(plan.get("sis", True))
+    canli = plan.get("canli", True)
     if plan.get("sinema", True):
         sinema_son_islem(sc)
     fps = float(plan.get("fps", 30))
@@ -1896,6 +2125,14 @@ def calistir(plan, cikti):
             mekan_esyalari(O, plan.get("yerlesim") or {}, plan.get("varliklar") or {})
         except Exception as e:  # noqa: BLE001
             print("ESYA HATASI", e, flush=True)
+        hayat = None
+        if canli:
+            try:
+                hayat = hayat_kur(O, _SON_MEKAN[0], tur, i * 31 + 7)
+            except Exception as e:  # noqa: BLE001
+                print("HAYAT HATASI", e, flush=True)
+        _CANLI["bez"].clear()
+        _CANLI["bulut"].clear()
         kisiler = sh.get("kisiler", [])
         n = len(kisiler)
         ks = []
@@ -1927,7 +2164,7 @@ def calistir(plan, cikti):
         sahneler.append({"O": O, "kisiler": ks, "tur": tur, "esya": es, "mekan": _SON_MEKAN[0],
                          "bas": sh["bas"], "bit": sh["bit"], "agiz": sh.get("agiz", {}),
                          "anlatim": sh.get("anlatim", {}), "jestler": sh.get("jestler", {}), "esya_t": sh.get("esya_t", 0.5),
-                         "duygu": sh.get("duygu", "normal")})
+                         "duygu": sh.get("duygu", "normal"), "hayat": hayat})
     cam_d = bpy.data.cameras.new("kamera")
     cam = bpy.data.objects.new("kamera", cam_d)
     sc.collection.objects.link(cam)
@@ -1952,6 +2189,17 @@ def calistir(plan, cikti):
         cek = max((c for c in cekimler if c["bas"] <= t + 1e-6), key=lambda c: c["bas"], default=cekimler[0])
         sh = sahneler[min(cek["sahne"], len(sahneler) - 1)]
         cdt = t - cek["bas"]
+        ci = cekimler.index(cek)
+        c_sure = max(0.6, (cekimler[ci + 1]["bas"] if ci + 1 < len(cekimler) else sh["bit"]) - cek["bas"])
+        si = sahneler.index(sh)
+        if canli:
+            if sh["hayat"] is not None:
+                try:
+                    hayat_oynat(sh["hayat"], t)
+                except Exception as e:  # noqa: BLE001
+                    print("HAYAT HATASI", e, flush=True)
+            onceki = sahneler[si - 1]["duygu"] if si > 0 else sh["duygu"]
+            isik_ayarla(sc, onceki, sh["duygu"], (t - sh["bas"]) / 0.6)
         dt = t - sh["bas"]
         ks = sh["kisiler"]
         O = sh["O"]
@@ -2022,6 +2270,9 @@ def calistir(plan, cikti):
             gor = cam.location - hedef
             cam.location = hedef + Vector((gor.x * math.cos(yay_a) - gor.y * math.sin(yay_a),
                                            gor.x * math.sin(yay_a) + gor.y * math.cos(yay_a), gor.z))
+            _bak(cam, hedef)
+        if canli:     # çekim boyunca belirgin kamera hareketi (yay, itme, vinç, alçak açı, kayma)
+            hedef = kamera_stil(cam, hedef, mod, ci + si, cdt / c_sure, sh["tur"] == "ic")
             _bak(cam, hedef)
         cam_d.lens = cam_d.lens * lens_c
         if mod == "yakin_kayik":
