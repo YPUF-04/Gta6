@@ -20,6 +20,8 @@ import bmesh
 from mathutils import Euler, Vector
 
 SIS = [True]          # uzak plan pus (derinlik hissi); plan "sis": false ile kapanır
+SINEMA = [False]      # plan["gorunum"] == "sinema": sinematik karakter, kamera, ışık
+_TUR = ["dis"]        # o an çizilen sahnenin türü (ic / dis)
 ARALIK = 60.0          # her sahne dünyada kendi yerine kurulur (x = sahne_no * ARALIK)
 KAFA_R = 0.5
 KAFA_Z = 1.42
@@ -70,8 +72,9 @@ def _toon_mat(renk, isik=0.0, acik=False):
     em = nt.nodes.new("ShaderNodeEmission")
     em.inputs["Strength"].default_value = (1.5 if acik else 1.2) + isik   # yüz bembeyaz dursun
     out = nt.nodes.new("ShaderNodeOutputMaterial")
-    nt.links.new(dif.outputs[0], s2r.inputs[0])
-    nt.links.new(s2r.outputs["Color"], rmp.inputs[0])
+    nt.links.new(geo.outputs["Normal"], vt.inputs[0])
+    nt.links.new(vt.outputs[0], dot.inputs[0])
+    nt.links.new(dot.outputs["Value"], rmp.inputs[0])
     nt.links.new(rmp.outputs[0], renkli[1])
     nt.links.new([o for o in mx.outputs if o.type == "RGBA"][0], em.inputs["Color"])
     nt.links.new(em.outputs[0], out.inputs[0])
@@ -494,6 +497,8 @@ def karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
 
 def _karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
     stil = tarif.get("stil", "kafa")
+    if stil == "sinema" or SINEMA[0]:
+        return karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek, don_z)
     if stil == "blok":
         return karakter_blok(ad, tarif, ifade, konum, ebeveyn_sahne, olcek, don_z)
     if stil == "cubuk":
@@ -889,6 +894,258 @@ def karakter_blok(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
         cerceve(ob, 0.012)
     return {"kok": kok, "kafa": kafa, "gozler": gozler, "kapali": kapali, "acik": acik, "goz_olcek": gr,
             "kafa_z": kz, "acik_olcek": olc, "kollar": kollar}
+
+
+# ----------------------------------------------------------------------------------------------- SİNEMA karakteri
+# Kili / Cyanide tarzı: kocaman yuvarlak kafa (sahnenin ışığıyla belirgin iki tonlu gölge), küçük yüz (nokta göz,
+# kalın kaş, ince ağız çizgisi), sivri uçlu saç kabuğu, ceket gövde, çubuk gibi ince siyah kol ve bacaklar.
+# Duygu yüzden okunur; beden dili sakin.
+IFADE_S = {  # kaş iç, kaş dış, göz tipi, göz ölçeği, ağız eğriliği (None: 'o' ağız), ağız genişliği
+    "normal": (0.0, 0.0, "nokta", 1.0, 0.18, 0.075),
+    "saskin": (0.09, 0.07, "yuvarlak", 1.0, None, 0.045),
+    "korku": (0.08, -0.02, "yuvarlak", 1.15, -0.35, 0.085),
+    "mutlu": (0.035, 0.035, "gulen", 1.0, 0.9, 0.11),
+    "sinsi": (-0.05, 0.035, "yarim", 1.0, 0.55, 0.095),
+    "kizgin": (-0.08, 0.035, "nokta", 0.9, -0.45, 0.075),
+    "uzgun": (0.07, -0.045, "nokta", 0.9, -0.55, 0.07),
+    "dusunceli": (0.055, -0.01, "yarim", 1.0, -0.12, 0.06),
+    "ciddi": (-0.035, 0.0, "yarim", 1.0, 0.0, 0.075),
+}
+_TOON2 = {}
+
+
+def _toon2(renk, golge=0.6, sinir=0.42, isik=0.0):
+    """İki tonlu çizgi film gölgesi: aydınlık taraf kendi rengi, gölge tarafı koyu ve hafif mavimsi (keskin sınır)."""
+    anahtar = (tuple(int(x) for x in renk), golge, sinir, isik)
+    if anahtar in _TOON2:
+        return _TOON2[anahtar]
+    m = bpy.data.materials.new("toon2")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    # Işık sahne ışıklarından değil, kameraya göre sabit bir yönden hesaplanır: gürültüsüz, her
+    # çekimde aynı temiz iki ton (yüz hep aydınlık, kafanın bir yanında hilal gölge).
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    vt = nt.nodes.new("ShaderNodeVectorTransform")
+    vt.vector_type, vt.convert_from, vt.convert_to = "NORMAL", "WORLD", "CAMERA"
+    dot = nt.nodes.new("ShaderNodeVectorMath")
+    dot.operation = "DOT_PRODUCT"
+    dot.inputs[1].default_value = Vector((-0.45, 0.38, -0.81)).normalized()  # kamera uzayında +Z ileri: sol-üst-ön
+    s2r = None
+    rmp = nt.nodes.new("ShaderNodeValToRGB")
+    rmp.color_ramp.interpolation = "EASE"
+    e = rmp.color_ramp.elements
+    e[0].position, e[0].color = sinir - 0.03, (golge * 0.86, golge * 0.9, golge, 1)
+    e[1].position, e[1].color = sinir + 0.03, (1.0, 1.0, 1.0, 1)
+    mx = nt.nodes.new("ShaderNodeMix")
+    mx.data_type = "RGBA"
+    mx.blend_type = "MULTIPLY"
+    mx.inputs[0].default_value = 1.0
+    renkli = [i for i in mx.inputs if i.type == "RGBA"]
+    renkli[0].default_value = _lin(renk)
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Strength"].default_value = 1.4 + isik       # pozlama -0.5'i dengeler: açık taraf kendi renginde
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(geo.outputs["Normal"], vt.inputs[0])
+    nt.links.new(vt.outputs[0], dot.inputs[0])
+    nt.links.new(dot.outputs["Value"], rmp.inputs[0])
+    nt.links.new(rmp.outputs[0], renkli[1])
+    nt.links.new([o for o in mx.outputs if o.type == "RGBA"][0], em.inputs["Color"])
+    nt.links.new(em.outputs[0], out.inputs[0])
+    _TOON2[anahtar] = m
+    return m
+
+
+def _sac_esik(tip, x, y):
+    dis = abs(((x * 7.5) % 1.0) - 0.5) * 2              # 0..1 zikzak (sivri perçem uçları)
+    if tip == "yan":       # yana taranmış: alının bir tarafını kapatan çapraz perçem
+        on = 0.36 - 0.3 * x + 0.1 * dis
+    elif tip == "kisa":
+        on = 0.5 + 0.06 * dis
+    else:                  # dağınık: tepeden sarkan sivri uçlar
+        on = 0.38 + 0.14 * dis
+    u = max(0.0, min(1.0, (y + 0.15) / 0.55))      # y>0 arka (karakter -Y'ye bakar)
+    return on * (1 - u) - 0.35 * u
+
+
+def _sac_me(tip):
+    """Saç kabuğu: tepe + ense + yanlar; alında çapraz, sivri uçlu kesim. Kesim kenarı eğriye oturtulur."""
+    if ("sac2", tip) not in _ME:
+        me = bpy.data.meshes.new(f"sac2_{tip}")
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=128, v_segments=64, radius=1.0)
+        sil = [f for f in bm.faces if f.calc_center_median().z < _sac_esik(tip, *f.calc_center_median().xy)]
+        bmesh.ops.delete(bm, geom=sil, context="FACES")
+        for v in bm.verts:
+            if v.is_boundary:
+                for _ in range(3):
+                    z = _sac_esik(tip, v.co.x, v.co.y)
+                    rxy = math.sqrt(max(1e-6, 1 - z * z))
+                    xy = Vector((v.co.x, v.co.y))
+                    if xy.length > 1e-6:
+                        xy = xy.normalized() * rxy
+                    v.co = Vector((xy.x, xy.y, z))
+        bm.to_mesh(me)
+        bm.free()
+        for p in me.polygons:
+            p.use_smooth = True
+        me["yum"] = 1
+        _ME[("sac2", tip)] = me
+    return _ME[("sac2", tip)]
+
+
+def _esarp_me():
+    """Başörtüsü kabuğu: kafayı saran küre, önde yumuşak oval yüz açıklığı (kenar eğriye oturtulur, diken yok)."""
+    if ("esarp2",) not in _ME:
+        me = bpy.data.meshes.new("esarp2")
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=96, v_segments=48, radius=1.0)
+
+        def ic(c):          # yüz açıklığı içinde mi (önden bakınca oval)
+            return c.y < -0.2 and (c.x / 0.66) ** 2 + ((c.z + 0.02) / 0.78) ** 2 < 1.0
+        sil = [f for f in bm.faces if ic(f.calc_center_median())]
+        bmesh.ops.delete(bm, geom=sil, context="FACES")
+        for v in bm.verts:
+            if v.is_boundary:
+                a = math.atan2(v.co.z + 0.02, v.co.x / 0.66 * 0.78)
+                x, z = 0.66 * math.cos(a), 0.78 * math.sin(a) - 0.02
+                y = -math.sqrt(max(1e-6, 1 - x * x - z * z))
+                v.co = Vector((x, y, z))
+        bm.to_mesh(me)
+        bm.free()
+        for p_ in me.polygons:
+            p_.use_smooth = True
+        me["yum"] = 1
+        _ME[("esarp2",)] = me
+    return _ME[("esarp2",)]
+
+
+def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
+    kok = bos(ad, konum, ebeveyn_sahne)
+    kok.rotation_euler = Euler((0, 0, don_z))
+    kok.scale = (olcek, olcek, olcek)
+    SIYAH = (22, 22, 26)
+    govde = tuple(tarif.get("govde", [40, 110, 70]))
+    ten = tuple(tarif.get("ten", [236, 232, 222]))
+    cer = []
+    siyah_m = _toon2(SIYAH, 0.7)
+    # bacaklar: ince siyah çubuk + küçük ayakkabı (boy oranı: bacak ~ gövde ~ kafa çapı)
+    bacaklar = []
+    for s in (-1, 1):
+        kalca = bos(f"{ad}_kalca", (s * 0.1, 0, 0.82), kok)
+        bacaklar.append((kalca, s))
+        b = silindir(f"{ad}_bacak", (0, 0, -0.4), 0.028, 0.8, SIYAH, kalca)
+        b.material_slots[0].material = siyah_m
+        kure(f"{ad}_ayak", (0, -0.05, -0.8), 0.065, SIYAH, kalca, (0.9, 1.6, 0.6), malz=siyah_m)
+    # gövde: aşağı doğru hafif genişleyen uzun ceket + yuvarlak omuz
+    gm = _toon2(govde, 0.58)
+    g = silindir(f"{ad}_govde", (0, 0, 1.18), 0.3, 0.84, govde, kok, r2=0.23, seg=32)
+    g.material_slots[0].material = gm
+    cer.append(g)
+    o = kure(f"{ad}_omuz", (0, 0, 1.58), 0.235, govde, kok, (1.0, 0.9, 0.5), malz=gm)
+    cer.append(o)
+    yaka = tarif.get("yaka", "takim")
+    if yaka in ("takim", "duz"):     # beyaz gömlek üçgeni (V yaka) + düğmeler
+        kure(f"{ad}_gomlek", (0, -0.2, 1.5), 0.08, (240, 240, 236), kok, (0.9, 0.3, 1.5), malz=_toon2((240, 240, 236), 0.7))
+        if yaka == "takim":
+            for i in range(3):
+                kure(f"{ad}_dugme", (0, -0.255 - i * 0.008, 1.34 - i * 0.16), 0.018, (235, 235, 225), kok,
+                     (1, 0.5, 1), malz=_toon2((235, 235, 225), 0.7))
+    if tarif.get("onluk"):
+        cer.append(kure(f"{ad}_onluk", (0, -0.262, 1.13), 1.0, tuple(tarif["onluk"]), kok, (0.19, 0.045, 0.3),
+                        malz=_toon2(tuple(tarif["onluk"]), 0.65)))
+    # kollar: omuzdan dönen eklem, ince siyah çubuk + ten rengi yumru el
+    kollar = []
+    for s in (-1, 1):
+        pv = bos(f"{ad}_kolk", (s * 0.23, 0, 1.56), kok)
+        kollar.append((pv, s))
+        k = silindir(f"{ad}_kol", (0, 0, -0.3), 0.026, 0.6, SIYAH, pv)
+        k.material_slots[0].material = siyah_m
+        el = kure(f"{ad}_el", (0, 0, -0.62), 0.055, ten, pv, malz=_toon2(ten, 0.65))
+        cer.append(el)
+    # kafa
+    kz = 2.06
+    R = 0.5
+    kafa = bos(f"{ad}_kafa", (0, 0, kz), kok)
+    km = _toon2(ten, 0.66, 0.12)
+    bas = kure(f"{ad}_bas", (0, 0, 0), R, ten, kafa, (1.0, 0.96, 1.0), seg=64, malz=km)
+    cer.append(bas)
+
+    def yuzf(x, z, ileri=0.0):
+        r = R + ileri
+        return (x, -0.96 * math.sqrt(max(1e-6, r * r - x * x - z * z)), z)
+    kiv, kdis, gtip, gol, egri, gen = IFADE_S.get(ifade, IFADE_S["normal"])
+    gozler, bebekler = [], []
+    for s in (-1, 1):
+        gx, gz = s * 0.15, 0.02
+        if gtip == "yuvarlak":      # şaşkın: beyaz yuvarlak göz + siyah çerçeve + küçük bebek
+            gz_ = kure(f"{ad}_goz", yuzf(gx, gz, -0.02), 0.085 * gol, (250, 250, 248), kafa, (1.0, 0.4, 1.05),
+                       malz=_toon2((250, 250, 248), 0.85))
+            cerceve(gz_, 0.014)
+            kure(f"{ad}_bebek", (0, -0.9, 0), 0.32, SIYAH, gz_, (1, 0.5, 1), malz=siyah_m)
+            gozler.append((gz_, gz_.scale.z))
+        elif gtip in ("yarim", "gulen"):     # yarı kapalı düz çizgi ya da ters U (gülen)
+            n = 7
+            pts = []
+            for i in range(n):
+                u = i / (n - 1) * 2 - 1
+                dz = (0.035 * (1 - u * u)) if gtip == "gulen" else (-0.008 * u * s)
+                pts.append(yuzf(gx + u * 0.06, gz + dz, 0.006))
+            gz_ = yay(f"{ad}_goz", pts, 0.017, SIYAH, kafa)
+            gozler.append((gz_, gz_.scale.z))
+        else:                        # siyah nokta göz (dikey elips)
+            gz_ = kure(f"{ad}_goz", yuzf(gx, gz, -0.012), 0.042 * gol, SIYAH, kafa, (0.85, 0.35, 1.25), malz=siyah_m)
+            gozler.append((gz_, gz_.scale.z))
+        # kalın kaş
+        pts = [yuzf(s * 0.07, 0.15 + kiv, 0.01), yuzf(s * 0.15, 0.165 + (kiv + kdis) / 2, 0.01),
+               yuzf(s * 0.24, 0.155 + kdis, 0.01)]
+        yay(f"{ad}_kas", pts, 0.026, SIYAH, kafa)
+    if egri is None:
+        kapali = kure(f"{ad}_agiz", yuzf(0.0, -0.2, -0.01), 0.035, SIYAH, kafa, (0.9, 0.4, 1.15), malz=siyah_m)
+    else:
+        n = [yuzf(u * gen, -0.19 - egri * 0.045 * (1 - u * u) + (0.015 * u if ifade == "sinsi" else 0.0), 0.008)
+             for u in [i / 8 * 2 - 1 for i in range(9)]]
+        kapali = yay(f"{ad}_agiz", n, 0.012, SIYAH, kafa)
+    acik = kure(f"{ad}_agizacik", yuzf(0.0, -0.2, -0.015), 0.055, (40, 14, 20), kafa, (1.0, 0.4, 0.75),
+                malz=_toon2((40, 14, 20), 0.8))
+    acik_olc = tuple(acik.scale)
+    acik.scale = (0, 0, 0)
+    # saç / şapka / eşarp
+    renkler = {"siyah": (24, 22, 24), "kahve": (70, 45, 30), "sari": (220, 180, 90), "kizil": (160, 65, 35),
+               "beyaz": (225, 225, 228)}
+    sac = tarif.get("sac", "siyah")
+    sr = renkler.get(sac, tuple(sac) if isinstance(sac, list) else (24, 22, 24))
+    if tarif.get("esarp"):
+        e = tuple(tarif["esarp"])
+        es = _nesne(f"{ad}_esarp", _esarp_me(), (0, 0, -0.02), kafa, None, (R * 1.07, R * 1.05, R * 1.08))
+        _boya(es, _toon2(e, 0.58))
+        md = es.modifiers.new("kalin", "SOLIDIFY")
+        md.thickness = 0.035 / R
+        md.offset = 1.0
+        cer.append(es)
+        # çene altında toplanan kumaş: başörtüsü boyuna iner
+        cer.append(kure(f"{ad}_esarp_alt", (0, 0.02, -0.46), 0.36, e, kafa, (1.0, 0.9, 0.55), malz=_toon2(e, 0.58)))
+    elif sac != "yok":
+        tip = tarif.get("sac_tip", "yan" if sac in ("siyah", "kahve") else "dagik")
+        tip = tip if tip in ("yan", "kisa", "dagik") else "yan"
+        sc_ = _nesne(f"{ad}_sac", _sac_me(tip), (0, 0, 0), kafa, None, (R * 1.02, R * 0.98, R * 1.02))
+        _boya(sc_, _toon2(sr, 0.6))
+        md = sc_.modifiers.new("kalin", "SOLIDIFY")
+        md.thickness = 0.03 / R
+        md.offset = 1.0
+        cer.append(sc_)
+    if tarif.get("sapka") == "kep":
+        spr = tuple(tarif.get("sapka_renk", [40, 90, 110]))
+        sm = _toon2(spr, 0.6)
+        cer.append(kure(f"{ad}_kep", (0, 0.03, 0.2), R * 1.04, spr, kafa, (1.0, 1.0, 0.62), malz=sm))
+        cer.append(kure(f"{ad}_siper", (0, -0.42, 0.22), 0.28, spr, kafa, (1.0, 0.75, 0.08), malz=sm))
+    if tarif.get("biyik"):
+        for s in (-1, 1):
+            kure(f"{ad}_biyik", yuzf(s * 0.055, -0.14, 0.0), 0.06, sr, kafa, (1.0, 0.4, 0.4), malz=_toon2(sr, 0.6))
+    for ob in cer:
+        cerceve(ob, 0.022)
+    return {"kok": kok, "kafa": kafa, "gozler": gozler, "kapali": kapali, "acik": acik, "goz_olcek": gol,
+            "kafa_z": kz, "acik_olcek": acik_olc, "kollar": kollar, "bacaklar": bacaklar, "sakin": True}
 
 
 # ----------------------------------------------------------------------------------------------- mekânlar
@@ -1674,8 +1931,8 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
     # dinleyen konuşana döner, başını ona çevirir
     if konusanlar and not konusuyor:
         yon = 1 if konusanlar[0]["x"] > c["x"] else -1
-        don += yon * 0.3
-        kzr += yon * 0.18
+        don += yon * (0.08 if c.get("sakin") else 0.3)
+        kzr += yon * (0.08 if c.get("sakin") else 0.18)
         ky += yon * 0.06
     # ifadeye göre duruş
     if ifade in ("saskin", "korku"):
@@ -1798,6 +2055,13 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
         yay_ = abs(math.sin(t * 3.95 + faz))
         zip_ += 0.035 * yay_
         ezil *= 1 + 0.04 * (yay_ - 0.5)
+    if c.get("sakin"):       # sinema karakteri: duygu yüzde; beden küçük ve yavaş hareket eder
+        zip_ *= 0.3
+        egil_x *= 0.5
+        egil_y *= 0.5
+        ezil = 1 + (ezil - 1) * 0.4
+        for s_ in (-1, 1):
+            kollar[s_] = [kollar[s_][0] * 0.4, 0.1 + 0.18 * min(1.0, max(0.0, kollar[s_][1] - 0.1))]
     kok.location = c["yer0"] + kay + Vector((0, 0, zip_ + gz))
     kok.rotation_euler = Euler((egil_x, egil_y, don))
     nefes = 1 + 0.012 * math.sin(t * 2.6 + j)
@@ -2029,11 +2293,19 @@ def isik_ayarla(sc, onceki, simdiki, u):
     a, b = ISIK.get(onceki, ISIK["normal"]), ISIK.get(simdiki, ISIK["normal"])
     u = _yumusak(max(0.0, min(1.0, u)))
     g = bpy.data.objects.get("gunes")
+    ec, wc = (0.62, 0.42) if SINEMA[0] else (1.0, 1.0)     # sinema: belirgin gölge için ortam kısık
+    if SINEMA[0] and _TUR[0] == "ic":     # iç mekân loş + sıcak pratik ışıklar; karakter (toon) yine parlak kalır
+        ec, wc = 0.3, 0.2
+    if SINEMA[0] and g is not None:
+        try:
+            g.data.use_shadow = _TUR[0] != "ic"       # iç mekânda duvar/tavan güneşi kesmesin
+        except Exception:  # noqa: BLE001
+            pass
     if g is not None:
-        g.data.energy = a[0] + (b[0] - a[0]) * u
+        g.data.energy = (a[0] + (b[0] - a[0]) * u) * ec
         g.data.color = tuple(a[1][k] + (b[1][k] - a[1][k]) * u for k in range(3))
     try:
-        sc.world.node_tree.nodes["Background"].inputs[1].default_value = a[2] + (b[2] - a[2]) * u
+        sc.world.node_tree.nodes["Background"].inputs[1].default_value = (a[2] + (b[2] - a[2]) * u) * wc
     except Exception:  # noqa: BLE001
         pass
 
@@ -2098,6 +2370,192 @@ def derinlik_sisi(sc, nt, son, rl):
         return son
 
 
+# ----------------------------------------------------------------------------------------------- SİNEMA mekân dolgusu
+# Örnek videolarda arka plan dolu dolu (raf raf renkli eşya, afiş, sıcak lambalar) ama çok bulanık: göz
+# karakterde kalır, sahne yine de zengin ve sıcak görünür. Buradaki eşyalar ucuz kutulardır; bulanıklık
+# onları "detay" gibi gösterir. Küçük parlak lambalar bulanıklaşınca yuvarlak ışık topları (bokeh) olur.
+_CANLI_RENK = [(214, 72, 60), (236, 176, 52), (64, 132, 196), (92, 168, 104), (226, 120, 150), (150, 96, 184),
+               (240, 220, 190), (60, 180, 170), (230, 130, 60), (200, 50, 80)]
+
+
+def _raf_dolu(O, x, y, gen, yuk, don_z, rnd, govde=(110, 78, 52)):
+    """Renkli eşyayla tıka basa dolu raf (market rafı, kitaplık, kiler)."""
+    kok = bos("raf", O + Vector((x, y, 0)))
+    kok.rotation_euler = Euler((0, 0, don_z))
+    kat = max(3, int(yuk / 0.48))
+    kutu("rafarka", (0, 0.2, yuk / 2), (gen, 0.04, yuk), tuple(int(c * 0.7) for c in govde), kok, pah=0)
+    for s in (-1, 1):
+        kutu("rafyan", (s * gen / 2, 0, yuk / 2), (0.05, 0.45, yuk), govde, kok, pah=0.01)
+    for i in range(kat):
+        z = 0.12 + i * (yuk - 0.2) / kat
+        kutu("rafkat", (0, 0, z), (gen, 0.45, 0.04), govde, kok, pah=0.01)
+        xx = -gen / 2 + 0.06
+        while xx < gen / 2 - 0.12:
+            w = rnd.uniform(0.07, 0.2)
+            h = rnd.uniform(0.15, 0.36)
+            r = rnd.choice(_CANLI_RENK)
+            if rnd.random() < 0.3:
+                silindir("kavanoz", (xx + w / 2, -0.02, z + 0.02 + h / 2), w / 2, h, r, kok, seg=10)
+            else:
+                kutu("urun", (xx + w / 2, -0.02, z + 0.02 + h / 2), (w * 0.92, 0.3, h), r, kok, pah=0.01)
+            xx += w + rnd.uniform(0.0, 0.03)
+    return kok
+
+
+def _isik_dizisi(O, x0, x1, y, z, rnd, renk=(255, 196, 120), adet=14):
+    """Duvar boyunca sarkan küçük sıcak ampuller (bulanıkta ışık topları)."""
+    for i in range(adet):
+        u = i / (adet - 1)
+        x = x0 + (x1 - x0) * u
+        zz = z - 0.25 * math.sin(math.pi * ((u * 3) % 1.0))
+        kure("ampul", O + Vector((x, y, zz)), 0.05, renk, isik=9.0, seg=10)
+
+
+def _afis(O, x, y, z, gen, yuk, rnd, don_z=0.0):
+    kok = bos("afis", O + Vector((x, y, z)))
+    kok.rotation_euler = Euler((0, 0, don_z))
+    kutu("afiszemin", (0, 0, 0), (gen, 0.03, yuk), rnd.choice(_CANLI_RENK), kok, pah=0)
+    kutu("afisbant", (0, -0.02, yuk * 0.18), (gen * 0.8, 0.02, yuk * 0.14), (245, 240, 225), kok, pah=0)
+    kure("afisdaire", (gen * 0.1, -0.02, -yuk * 0.12), min(gen, yuk) * 0.22, rnd.choice(_CANLI_RENK), kok, (1, 0.1, 1), seg=16)
+
+
+def sinema_dolgu(O, mekan, tur, tohum=1):
+    """İç mekânın arka ve yan duvarlarını doldurur; sıcak pratik ışıklar ekler."""
+    import random
+    rnd = random.Random(tohum)
+    if tur != "ic":
+        for i in range(3):     # dışarıda: sokak boyunca asılı ampul dizileri
+            _isik_dizisi(O, -7, 7, 6 + i * 3.5, 3.6 + i * 0.3, rnd, adet=18)
+        return
+    # arka duvar (y≈2.6): iki yanda dolu raflar, arada afiş ve ampul dizisi
+    for x in (-4.6, 4.4):
+        _raf_dolu(O, x + rnd.uniform(-0.3, 0.3), 2.55, 2.2, 2.6, 0.0, rnd)
+    for x in (-2.2, 2.6):
+        _afis(O, x, 2.86, 3.3, 0.8, 1.1, rnd)
+    _isik_dizisi(O, -6.5, 6.5, 2.75, 4.4, rnd, adet=22)
+    # yan duvarlar: kameranın 3/4 açıda gördüğü yerler
+    for s in (-1, 1):
+        for i, y in enumerate((1.0, -1.6)):
+            _raf_dolu(O, s * 6.55, y, 2.4, 2.4 - 0.3 * i, -s * math.pi / 2, rnd)
+        _afis(O, s * 6.85, -3.8, 2.4, 1.0, 1.3, rnd, -s * math.pi / 2)
+    # tavandan sarkan sıcak lambalar + ışık havuzları
+    for x, y in ((-2.5, 0.8), (2.5, 0.2), (0.0, -2.5)):
+        silindir("lambakablo", O + Vector((x, y, 5.4)), 0.01, 2.2, (30, 30, 30))
+        silindir("lambasapka", O + Vector((x, y, 4.25)), 0.32, 0.3, (40, 50, 45), r2=0.06)
+        kure("lambaampul", O + Vector((x, y, 4.08)), 0.11, (255, 210, 150), isik=12.0, seg=12)
+    for x, y, z, e in ((-3.5, 1.8, 3.2, 260), (3.8, 1.6, 3.0, 220), (0, -3.0, 3.6, 160)):
+        nk = bpy.data.lights.new("pratik", "POINT")
+        nk.energy = e
+        nk.color = (1.0, 0.7, 0.42)
+        nk.shadow_soft_size = 0.6
+        ob = bpy.data.objects.new("pratik", nk)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.location = O + Vector((x, y, z))
+
+
+# ----------------------------------------------------------------------------------------------- SİNEMA kamerası
+def kamera_sinema(cam, cam_d, sh, cek, ks, odak, t, cdt, c_sure):
+    """Sinematik çekim: yakın planda yüz kadrajın üst üçte birinde, 3/4 açı, çok sığ alan derinliği (arka plan
+    bulanık); karşıda biri varsa omuz üstü (önde bulanık kafa). Kamera çekim boyunca yavaşça içeri kayar."""
+    O = sh["O"]
+    mod = cek.get("mod", "genis")
+    u = _yumusak(min(1.0, cdt / max(1.5, c_sure)))
+    sira = int(cek.get("bas", 0) * 7 + cek.get("sahne", 0) * 3)
+    yan = 1 if sira % 2 else -1
+    el = Vector((math.sin(t * 0.61) * 0.012 + math.sin(t * 1.37) * 0.005, 0,
+                 math.sin(t * 0.83 + 1) * 0.01 + math.sin(t * 1.9) * 0.004))
+    if odak is None or not ks:
+        hedef = O + Vector((0, 0, 1.2))
+        cam.location = hedef + Vector((0, -7, 0.3))
+        cam_d.lens, cam_d.dof.aperture_fstop = 24, 4.0
+        _bak(cam, hedef)
+        return hedef
+
+    def kafa(c):     # karakterin o anki yeri (giriş yürüyüşünde de kadrajda kalsın)
+        kl = c["kok"].location if c.get("kok") is not None else Vector((c["x"], 0, 0))
+        return O + Vector((kl.x, kl.y, c["kafa_z"] * c["olcek"]))
+    k = kafa(odak)
+    diger = [c for c in ks if c is not odak]
+    if mod in ("uzak", "genis"):
+        cx = sum(c["x"] for c in ks) / len(ks)
+        hedef = O + Vector((cx, 0, 1.35))
+        if mod == "uzak":
+            lens, d, z, f = 20, 7.5 - 0.6 * u, 1.6, 5.6
+        else:
+            lens, d, z, f = 26, 4.6 - 0.5 * u, 0.55, 1.2
+        aci = math.radians(yan * (24 - 10 * u))
+        cam.location = hedef + Vector((math.sin(aci) * d, -math.cos(aci) * d, z)) + el
+        cam_d.lens, cam_d.dof.aperture_fstop = lens, f
+        _bak(cam, hedef)
+        cam_d.dof.focus_distance = (k - cam.location).length
+        return k
+    if mod == "yakin_kayik" and diger:     # omuz üstü: dinleyenin arkasından konuşana
+        o = kafa(diger[0])
+        yon = (k - o)
+        yon.z = 0
+        yon.normalize()
+        sag = Vector((-yon.y, yon.x, 0))
+        if sag.y > 0:            # kamera hep karakterlerin önünde (yüzlerin gördüğü tarafta) kalsın
+            sag = -sag
+        cam.location = o - yon * (1.5 + 0.15 * (1 - u)) + sag * 1.05 + Vector((0, 0, 0.1)) + el
+        hedef = k + Vector((0, 0, -0.45)) + sag * 0.35
+        cam_d.lens, cam_d.dof.aperture_fstop = 30, 0.6
+        _bak(cam, hedef)
+        cam_d.dof.focus_distance = (k - cam.location).length
+        return k
+    # yakın / çok yakın: 3/4 açı, yüz kadrajın üstünde, karşıdaki tarafa bakar
+    if diger:
+        yan = 1 if diger[0]["x"] > odak["x"] else -1
+    if mod == "cok_yakin":       # H: kadrajın kafa hizasındaki dünya yüksekliği (küçüldükçe yüz büyür)
+        lens, H, aci_d, alc, f = 28, 1.8 - 0.15 * u, 14, -0.04, 0.45
+    else:
+        lens, H, aci_d, alc, f = 32, 2.6 - 0.2 * u, 26, -0.12, 0.6
+    d = H * lens / 24.0
+    # karakterin o an baktığı yön (kok dönüşü): kamera yüzün gördüğü tarafta, bakış ile tam ön arasında
+    bakis = odak["kok"].rotation_euler.z if odak.get("kok") is not None else 0.0
+    aci = bakis * 0.55 + math.radians(yan * (aci_d - 16) + yan * 5 * (u - 0.5))
+    goz = k + Vector((math.sin(aci) * d, -math.cos(aci) * d, alc))
+    cam.location = goz + el
+    hedef = k + Vector((0, 0, -0.2 * H))        # kafa üst üçte birde kalsın
+    cam_d.lens, cam_d.dof.aperture_fstop = lens, f
+    _bak(cam, hedef)
+    cam_d.dof.focus_distance = (k - cam.location).length - 0.35
+    return k
+
+
+def isik_sinema(sc, tur):
+    """Belirgin ana ışık (yüzün bir yanı aydınlık, öbür yanı gölgeli) + arkadan soğuk kenar ışığı + kısık ortam."""
+    for ob in list(sc.collection.objects):
+        if ob.type == "LIGHT" and ob.name.startswith(("gunes", "dolgu")):
+            if ob.name.startswith("gunes"):
+                if tur == "ic":           # iç mekânda duvar/tavan güneşi kesmesin: karakter yüzü net iki tonlu kalsın
+                    try:
+                        ob.data.use_shadow = False
+                    except Exception:  # noqa: BLE001
+                        pass
+                ob.data.energy = 1.6 if tur == "ic" else 4.2
+                ob.data.color = (1.0, 0.88, 0.72)
+                # ışık kameranın olduğu önden, hafif yandan ve yukarıdan: birbirine dönük iki kişinin de yüzü aydınlık,
+                # kafanın arka yanında hilal gölge kalır
+                ob.rotation_euler = Euler((math.radians(57), 0, math.radians(-18)))
+            else:
+                ob.data.energy = 0.0
+    kenar = bpy.data.lights.new("kenar", "SUN")
+    kenar.energy = 2.0
+    kenar.color = (0.65, 0.8, 1.0)
+    try:
+        kenar.use_shadow = False
+    except Exception:  # noqa: BLE001
+        pass
+    k = bpy.data.objects.new("kenar", kenar)
+    sc.collection.objects.link(k)
+    k.rotation_euler = Euler((math.radians(-60), 0, math.radians(20)))
+    try:
+        sc.world.node_tree.nodes.get("Background").inputs[1].default_value = 0.3 if tur == "ic" else 0.8
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def calistir(plan, cikti):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
@@ -2111,6 +2569,7 @@ def calistir(plan, cikti):
     _motor(sc, int(plan.get("ornek", 16)))
     ortam_isik(sc)
     SIS[0] = bool(plan.get("sis", True))
+    SINEMA[0] = plan.get("gorunum") == "sinema"
     canli = plan.get("canli", True)
     if plan.get("sinema", True):
         sinema_son_islem(sc)
@@ -2125,6 +2584,11 @@ def calistir(plan, cikti):
             mekan_esyalari(O, plan.get("yerlesim") or {}, plan.get("varliklar") or {})
         except Exception as e:  # noqa: BLE001
             print("ESYA HATASI", e, flush=True)
+        if SINEMA[0]:
+            try:
+                sinema_dolgu(O, _SON_MEKAN[0], tur, i * 17 + 3)
+            except Exception as e:  # noqa: BLE001
+                print("DOLGU HATASI", e, flush=True)
         hayat = None
         if canli:
             try:
@@ -2139,6 +2603,8 @@ def calistir(plan, cikti):
         for j, k in enumerate(kisiler):
             x = (k.get("x", 0.5 if n == 1 else (0.3 if j == 0 else 0.7)) - 0.5) * 3.3
             don = 0.0 if n == 1 else (-0.32 if x < 0 else 0.32)
+            if SINEMA[0] and n > 1:       # sinema: iki kişi birbirine dönük (omuz üstü çekim yüzü görsün)
+                don = 0.7 if x < 0 else -0.7
             olc = float(k.get("olcek", 1.0))
             c = karakter(f"s{i}_{k['id']}", tarifler.get(k["id"], {}), k.get("ifade", "normal"),
                          (x, 0, 0), kok, olc, don)
@@ -2165,6 +2631,8 @@ def calistir(plan, cikti):
                          "bas": sh["bas"], "bit": sh["bit"], "agiz": sh.get("agiz", {}),
                          "anlatim": sh.get("anlatim", {}), "jestler": sh.get("jestler", {}), "esya_t": sh.get("esya_t", 0.5),
                          "duygu": sh.get("duygu", "normal"), "hayat": hayat})
+    if SINEMA[0]:
+        isik_sinema(sc, sahneler[0]["tur"] if sahneler else "dis")
     cam_d = bpy.data.cameras.new("kamera")
     cam = bpy.data.objects.new("kamera", cam_d)
     sc.collection.objects.link(cam)
@@ -2198,6 +2666,7 @@ def calistir(plan, cikti):
                     hayat_oynat(sh["hayat"], t)
                 except Exception as e:  # noqa: BLE001
                     print("HAYAT HATASI", e, flush=True)
+            _TUR[0] = sh["tur"]
             onceki = sahneler[si - 1]["duygu"] if si > 0 else sh["duygu"]
             isik_ayarla(sc, onceki, sh["duygu"], (t - sh["bas"]) / 0.6)
         dt = t - sh["bas"]
@@ -2214,72 +2683,81 @@ def calistir(plan, cikti):
             s = 0.0 if u <= 0 else (1 - (1 - u) ** 3) * (1 + 0.15 * math.sin(u * math.pi))
             sh["esya"].scale = (s, s, s)
         # --- kamera
-        mod = cek.get("mod", "genis")
-        odak = ks[min(cek.get("odak", 0), len(ks) - 1)] if ks else None
-        hareket = _yumusak(min(1.0, cdt / 4.0))           # çekim boyunca yavaş, yumuşak kayma (dolly)
-        el = Vector((math.sin(t * 0.7) * 0.015, 0, math.sin(t * 0.9 + 1) * 0.012))
-        duygu = sh.get("duygu", "normal")
-        try:
-            lens_c, ek_konum, ek_don = kamera_duygu(duygu, cdt, t, mod)
-        except Exception:  # noqa: BLE001
-            lens_c, ek_konum, ek_don = 1.0, Vector((0, 0, 0)), 0.0
-        el += ek_konum
-        if mod == "uzak":
-            cx = sum(c["x"] for c in ks) / len(ks) if ks else 0.0
-            hedef = O + Vector((cx, 0.8, 1.1))
-            cam.location = hedef + Vector((-0.8 + 0.6 * hareket, -10.5 + 1.5 * hareket, 1.3 - 0.2 * hareket)) + el
-            cam_d.lens = 17
-            cam_d.dof.aperture_fstop = 8.0
-        elif odak is None or mod == "genis":
-            cx = sum(c["x"] for c in ks) / len(ks) if ks else 0.0
-            hedef = O + Vector((cx, 0, 1.15))
-            uz = (4.7 if len(ks) > 1 else 4.0) - 0.5 * hareket
-            cam.location = hedef + Vector((0.3 + 0.25 * hareket, -uz, 0.05)) + el
-            cam_d.lens = 22
-            cam_d.dof.aperture_fstop = 4.0
+        if SINEMA[0]:
+            odak = ks[min(cek.get("odak", 0), len(ks) - 1)] if ks else None
+            if cek.get("konusan") is not None:
+                odak = next((c for c in ks if c["id"] == cek["konusan"]), odak)
+            kamera_sinema(cam, cam_d, sh, cek, ks, odak, t, cdt, c_sure)
+            on_plan.hide_render = True
+            for o in on_plan.children:
+                o.hide_render = True
         else:
-            kafa_m = O + Vector((odak["x"], 0, odak["kafa_z"] * odak["olcek"]))
-            if mod == "cok_yakin":
-                hedef = kafa_m + Vector((0, 0, 0.02))
-                cam.location = kafa_m + Vector((0.12, -2.4 + 0.15 * hareket, -0.05)) + el
-                cam_d.lens = 40
-            elif mod == "yakin_kayik":
-                hedef = kafa_m + Vector((0, 0, -0.18))
-                yan = -1 if odak["x"] >= 0 else 1
-                cam.location = kafa_m + Vector((yan * (1.6 - 0.1 * hareket), -2.4 + 0.1 * hareket, 0.2)) + el
-                cam_d.lens = 36
+            mod = cek.get("mod", "genis")
+            odak = ks[min(cek.get("odak", 0), len(ks) - 1)] if ks else None
+            hareket = _yumusak(min(1.0, cdt / 4.0))           # çekim boyunca yavaş, yumuşak kayma (dolly)
+            el = Vector((math.sin(t * 0.7) * 0.015, 0, math.sin(t * 0.9 + 1) * 0.012))
+            duygu = sh.get("duygu", "normal")
+            try:
+                lens_c, ek_konum, ek_don = kamera_duygu(duygu, cdt, t, mod)
+            except Exception:  # noqa: BLE001
+                lens_c, ek_konum, ek_don = 1.0, Vector((0, 0, 0)), 0.0
+            el += ek_konum
+            if mod == "uzak":
+                cx = sum(c["x"] for c in ks) / len(ks) if ks else 0.0
+                hedef = O + Vector((cx, 0.8, 1.1))
+                cam.location = hedef + Vector((-0.8 + 0.6 * hareket, -10.5 + 1.5 * hareket, 1.3 - 0.2 * hareket)) + el
+                cam_d.lens = 17
+                cam_d.dof.aperture_fstop = 8.0
+            elif odak is None or mod == "genis":
+                cx = sum(c["x"] for c in ks) / len(ks) if ks else 0.0
+                hedef = O + Vector((cx, 0, 1.15))
+                uz = (4.7 if len(ks) > 1 else 4.0) - 0.5 * hareket
+                cam.location = hedef + Vector((0.3 + 0.25 * hareket, -uz, 0.05)) + el
+                cam_d.lens = 22
+                cam_d.dof.aperture_fstop = 4.0
             else:
-                hedef = kafa_m + Vector((0, 0, -0.32))
-                cam.location = kafa_m + Vector((0.3, -3.4 + 0.25 * hareket, -0.12)) + el
-                cam_d.lens = 36
-            cam_d.dof.aperture_fstop = 1.8
-        _bak(cam, hedef)
-        # ön plan: dış mekânda, geniş/uzak çekimlerde ve bazı yakın çekimlerde kadrajın köşesinden yaprak
-        dis = sh.get("mekan") in ("park", "orman")
-        goster = dis and mod in ("uzak", "genis")
-        on_plan.hide_render = not goster
-        for o in on_plan.children:
-            o.hide_render = not goster
-        if goster:
-            yan = 1 if (cek.get("sahne", 0) + int(cek["bas"])) % 2 else -1
-            yx, yy = 0.85 * 6.75 / cam_d.lens, 0.85 * 12 / cam_d.lens      # kadrajın yarı genişliği/yüksekliği
-            on_plan.location = Vector((yan * yx * (1.12 - 0.08 * hareket), yy * (0.62 + 0.04 * math.sin(t * 0.8)), -0.85))
-            on_plan.scale = (0.55 * yx / 0.34,) * 3
-        if mod in ("genis", "uzak") and ks:       # geniş çekimde karakterlerin etrafında çok yavaş yay çizer
-            yay_a = math.radians(7) * (hareket - 0.5) * (1 if (cek.get("sahne", 0) % 2) else -1)
-            gor = cam.location - hedef
-            cam.location = hedef + Vector((gor.x * math.cos(yay_a) - gor.y * math.sin(yay_a),
-                                           gor.x * math.sin(yay_a) + gor.y * math.cos(yay_a), gor.z))
+                kafa_m = O + Vector((odak["x"], 0, odak["kafa_z"] * odak["olcek"]))
+                if mod == "cok_yakin":
+                    hedef = kafa_m + Vector((0, 0, 0.02))
+                    cam.location = kafa_m + Vector((0.12, -2.4 + 0.15 * hareket, -0.05)) + el
+                    cam_d.lens = 40
+                elif mod == "yakin_kayik":
+                    hedef = kafa_m + Vector((0, 0, -0.18))
+                    yan = -1 if odak["x"] >= 0 else 1
+                    cam.location = kafa_m + Vector((yan * (1.6 - 0.1 * hareket), -2.4 + 0.1 * hareket, 0.2)) + el
+                    cam_d.lens = 36
+                else:
+                    hedef = kafa_m + Vector((0, 0, -0.32))
+                    cam.location = kafa_m + Vector((0.3, -3.4 + 0.25 * hareket, -0.12)) + el
+                    cam_d.lens = 36
+                cam_d.dof.aperture_fstop = 1.8
             _bak(cam, hedef)
-        if canli:     # çekim boyunca belirgin kamera hareketi (yay, itme, vinç, alçak açı, kayma)
-            hedef = kamera_stil(cam, hedef, mod, ci + si, cdt / c_sure, sh["tur"] == "ic")
-            _bak(cam, hedef)
-        cam_d.lens = cam_d.lens * lens_c
-        if mod == "yakin_kayik":
-            cam.rotation_euler.rotate_axis("Z", math.radians(4))
-        if ek_don:
-            cam.rotation_euler.rotate_axis("Z", ek_don)
-        cam_d.dof.focus_distance = (hedef - cam.location).length
+            # ön plan: dış mekânda, geniş/uzak çekimlerde ve bazı yakın çekimlerde kadrajın köşesinden yaprak
+            dis = sh.get("mekan") in ("park", "orman")
+            goster = dis and mod in ("uzak", "genis")
+            on_plan.hide_render = not goster
+            for o in on_plan.children:
+                o.hide_render = not goster
+            if goster:
+                yan = 1 if (cek.get("sahne", 0) + int(cek["bas"])) % 2 else -1
+                yx, yy = 0.85 * 6.75 / cam_d.lens, 0.85 * 12 / cam_d.lens      # kadrajın yarı genişliği/yüksekliği
+                on_plan.location = Vector((yan * yx * (1.12 - 0.08 * hareket), yy * (0.62 + 0.04 * math.sin(t * 0.8)), -0.85))
+                on_plan.scale = (0.55 * yx / 0.34,) * 3
+            if mod in ("genis", "uzak") and ks:       # geniş çekimde karakterlerin etrafında çok yavaş yay çizer
+                yay_a = math.radians(7) * (hareket - 0.5) * (1 if (cek.get("sahne", 0) % 2) else -1)
+                gor = cam.location - hedef
+                cam.location = hedef + Vector((gor.x * math.cos(yay_a) - gor.y * math.sin(yay_a),
+                                               gor.x * math.sin(yay_a) + gor.y * math.cos(yay_a), gor.z))
+                _bak(cam, hedef)
+            if canli:     # çekim boyunca belirgin kamera hareketi (yay, itme, vinç, alçak açı, kayma)
+                hedef = kamera_stil(cam, hedef, mod, ci + si, cdt / c_sure, sh["tur"] == "ic")
+                _bak(cam, hedef)
+            cam_d.lens = cam_d.lens * lens_c
+            if mod == "yakin_kayik":
+                cam.rotation_euler.rotate_axis("Z", math.radians(4))
+            if ek_don:
+                cam.rotation_euler.rotate_axis("Z", ek_don)
+            cam_d.dof.focus_distance = (hedef - cam.location).length
         sc.frame_current = f
         sc.render.filepath = os.path.join(cikti, f"{f:05d}.jpg")
         bpy.ops.render.render(write_still=True)
