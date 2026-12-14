@@ -2908,7 +2908,73 @@ def _kus(ad, konum):
     return {"kok": k, "kanat": kanat}
 
 
-def hayat_kur(O, mekan, tur, tohum):
+
+KALABALIK = {"kafe": 7, "bar": 7, "ofis": 6, "hastane": 4, "okul": 8, "sinif": 8, "banka": 6, "havaalani": 8,
+             "sokak": 7, "park": 6, "ameliyathane": 2}
+_KAL_GOVDE = [(150, 50, 45), (55, 80, 130), (200, 150, 60), (60, 110, 80), (110, 70, 130), (190, 110, 130),
+              (120, 95, 70), (70, 75, 85), (40, 120, 130), (170, 90, 40), (90, 60, 50), (200, 190, 170)]
+
+
+def _engeller(O, yaricap=6.5):
+    """Sahnedeki eşyaların yerdeki 2B kutuları (kalabalık bunların içine konmasın)."""
+    bpy.context.view_layer.update()
+    kut = []
+    for ob in bpy.context.scene.objects:
+        if ob.type != "MESH":
+            continue
+        cs = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
+        xs, ys, zs = [c.x for c in cs], [c.y for c in cs], [c.z for c in cs]
+        if min(zs) > 1.3 or max(zs) < 0.25:
+            continue
+        if max(xs) - min(xs) > 4.0 or max(ys) - min(ys) > 4.0:      # duvar, zemin
+            continue
+        if abs((min(xs) + max(xs)) / 2 - O.x) > yaricap + 2:
+            continue
+        kut.append((min(xs) - O.x, max(xs) - O.x, min(ys) - O.y, max(ys) - O.y))
+    return kut
+
+
+def kalabalik_kur(O, mekan, tur, tohum, adet=None):
+    """Arka planda duran, kostümlü, yüzlü insanlar (örnek videolardaki dolu salon hissi)."""
+    import random
+    rnd = random.Random(tohum)
+    n = KALABALIK.get(mekan, 0) if adet is None else int(adet)
+    if n <= 0:
+        return []
+    kut = _engeller(O)
+    dis = tur == "dis"
+    y0, y1 = (2.2, 5.0) if dis else (1.15, 2.45)
+    x0, x1 = (-7.5, 7.5) if dis else (-5.8, 5.8)
+    yerler = []
+    for _ in range(400):
+        if len(yerler) >= n:
+            break
+        x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1)
+        if any(a - 0.32 < x < b + 0.32 and c - 0.32 < y < d + 0.32 for a, b, c, d in kut):
+            continue
+        if any((x - px) ** 2 + (y - py) ** 2 < 0.72 ** 2 for px, py in yerler):
+            continue
+        yerler.append((x, y))
+    ifadeler = ["normal", "mutlu", "mutlu", "saskin", "dusunceli", "sinsi", "ciddi", "normal"]
+    out = []
+    for i, (x, y) in enumerate(yerler):
+        ad = f"KAL{tohum}_{i}"
+        kadin = rnd.random() < 0.35
+        tarif = {"govde": list(rnd.choice(_KAL_GOVDE)),
+                 "yaka": rnd.choice(["takim", "takim", "yelek", "tulum", "duz", "kapusonlu"]),
+                 "sac": rnd.choice(["siyah", "kahve", "kahve", "sari", "kizil", "beyaz"])}
+        if kadin:
+            tarif["sac_tip"] = rnd.choice(["uzun", "topuz", "kivircik"])
+            if rnd.random() < 0.2:
+                tarif["esarp"] = list(rnd.choice(_KAL_GOVDE))
+        don = math.atan2(-x, y + 2.0) * 0.8 + rnd.uniform(-0.25, 0.25)    # yüzü sahnenin önüne/olaya dönük
+        k = karakter_sinema(ad, tarif, rnd.choice(ifadeler), O + Vector((x, y, 0)), None, rnd.uniform(0.9, 1.04), don)
+        k.update(don=don, faz=rnd.uniform(0, 6.28), hiz=rnd.uniform(0.7, 1.3), kirp=rnd.uniform(0, 4))
+        out.append(k)
+    return out
+
+
+def hayat_kur(O, mekan, tur, tohum, kalabalik=None):
     """Sahnenin arka plan hayatını kur. Dönen sözlük her karede hayat_oynat ile oynatılır."""
     import random
     rnd = random.Random(tohum)
@@ -2948,6 +3014,12 @@ def hayat_kur(O, mekan, tur, tohum):
                 ob = kure("patlama", O + Vector((rnd.uniform(-14, 14), rnd.uniform(18, 26), 1.0)), 1.0,
                           (255, 170, 70), seg=12, isik=8.0)
                 h["patlama"].append({"ob": ob, "faz": rnd.uniform(0, 5), "per": rnd.uniform(3.5, 6.0)})
+    h["kalabalik"] = []
+    if SINEMA[0]:
+        try:
+            h["kalabalik"] = kalabalik_kur(O, mekan, tur, tohum, kalabalik)
+        except Exception as e:  # noqa: BLE001
+            print("KALABALIK HATASI", e, flush=True)
     for i in range(22):                                              # havada uçuşan toz / polen (bokeh olur)
         ob = kure("toz", O + Vector((0, 0, 0)), 0.011, (255, 240, 210), seg=6, isik=1.2)
         h["toz"].append({"ob": ob, "x": rnd.uniform(-3.5, 3.5), "y": rnd.uniform(-0.6, 2.6),
@@ -2958,6 +3030,16 @@ def hayat_kur(O, mekan, tur, tohum):
 def hayat_oynat(h, t):
     """O karedeki arka plan hayatı."""
     O = h["O"]
+    for k in h.get("kalabalik", []):        # duran kalabalık: hafif sallanma, kafa oynatma, göz kırpma
+        a = t * k["hiz"] + k["faz"]
+        k["kok"].rotation_euler = Euler((0.02 * math.sin(a * 1.3), 0.015 * math.sin(a), k["don"] + 0.07 * math.sin(a * 0.6)))
+        k["kafa"].location.z = k["kafa_z"] + 0.025 * abs(math.sin(a * 2.0))
+        k["kafa"].rotation_euler = Euler((0.06 * math.sin(a * 0.9), 0.08 * math.sin(a * 0.7 + 1), 0))
+        for j, (pv, sg) in enumerate(k["kollar"]):
+            pv.rotation_euler = Euler((0.1 * math.sin(a * 1.1 + j), sg * (0.12 + 0.06 * math.sin(a * 1.7 + j)), 0))
+        kirp = ((t + k["kirp"]) % 4.0) < 0.12
+        for g, olc in k["gozler"]:
+            g.scale = (1.0, 1.0, 0.1 if kirp else 1.0)
     for f in h["yuruyen"]:
         L = f["L"]
         x = (f["x0"] + f["yon"] * f["hiz"] * t + L) % (2 * L) - L
@@ -3312,7 +3394,7 @@ def calistir(plan, cikti):
         hayat = None
         if canli:
             try:
-                hayat = hayat_kur(O, _SON_MEKAN[0], tur, i * 31 + 7)
+                hayat = hayat_kur(O, _SON_MEKAN[0], tur, i * 31 + 7, sh.get("kalabalik"))
             except Exception as e:  # noqa: BLE001
                 print("HAYAT HATASI", e, flush=True)
         _CANLI["bez"].clear()
