@@ -1581,13 +1581,13 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
     def koyu_ac(r, alt):      # simsiyah giysi karanlık odada kayboluyordu: en koyu kumaş bile biraz seçilsin
         m = max(r)
         return tuple(r) if m >= alt else tuple(int(c + (alt - m)) for c in r)
-    govde = koyu_ac(tarif.get("govde", [40, 110, 70]), 50)
+    govde = koyu_ac(tarif.get("govde", [40, 110, 70]), 80)
     ten = tuple(tarif.get("ten", [236, 232, 222]))
     cer = []
     siyah_m = _toon2(SIYAH, 0.7)
     # bacaklar: kumaş pantolon (çubuk değil) + yuvarlak burunlu ayakkabı; örneklerdeki gibi giyinik
     bacaklar = []
-    pant = koyu_ac(tarif.get("pantolon") or (46, 50, 62), 46)
+    pant = koyu_ac(tarif.get("pantolon") or (46, 50, 62), 62)
     pant_m = _toon2(pant, 0.62)
     ayk = tuple(tarif.get("ayakkabi") or ((70, 44, 30) if sum(pant) > 260 else (30, 28, 30)))
     ayk_m = _toon2(ayk, 0.45)
@@ -1625,7 +1625,9 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
             ip = silindir(f"{ad}_ip", (s * 0.065, -0.262, 1.43), 0.011, 0.2, (240, 240, 236), kok)
             ip.material_slots[0].material = ip_m
             kure(f"{ad}_ipucu", (s * 0.065, -0.262, 1.32), 0.017, (240, 240, 236), kok, malz=ip_m)
-        kure(f"{ad}_cep", (0, -0.258, 0.98), 1.0, koyu, kok, (0.2, 0.02, 0.07), malz=km_)
+        # kanguru cep: gövdeye yapışık yamuk panel (oval cep "delik" gibi duruyordu)
+        _govde_panel(f"{ad}_cep", [(-0.16, 1.07), (0.16, 1.07), (0.2, 0.9), (-0.2, 0.9)],
+                     tuple(min(255, int(c * 1.1 + 6)) for c in govde), kok, 0.012, 0.004)
     if tarif.get("onluk"):          # önlük: gövdenin önünde biraz daha açık tonda geniş panel (beyaz şerit gibi durmasın)
         acik_ton = tuple(min(255, int(c * 0.55 + o * 0.45)) for c, o in zip(govde, tarif["onluk"]))
         on_ = _nesne(f"{ad}_onluk", _govde_me(), (0, -0.03, 0.72), kok, None, (0.9, 0.92, 0.66))
