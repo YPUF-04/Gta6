@@ -1923,7 +1923,7 @@ def m_sokak(O, agac=True):
     _cop(O, -6.2, 1.2)
     _dokuntu(O, (-8, 8, -0.6, 4.8), 60, 5, cimen=True)
     _yangin_muslugu(O, 3.9, 0.0)
-    _tabela(O, -1.6, -0.4, (40, 90, 180))
+    _tabela(O, -4.6, -0.5, (40, 90, 180))  # kenarda: yakın çekimde yüzü kapatmasın
     _bitki(O, 6.4, 2.6, 1.1)
     if agac:
         _bitki(O, -3.2, 2.7, 0.9)
