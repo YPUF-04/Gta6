@@ -2719,12 +2719,23 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
     for x, y, yz, t0, ozel in kare["yazi"]:
         yas = t - t0
         renk = (90, 255, 90) if ozel == "iyi" else (40, 220, 255) if ozel else (60, 60, 255)
+        boy_ = 54 if ozel is True else 42
         try:
             sayi = float(yz)
-            yz = f"{'+' if sayi > 0 else '-'}{max(1, int(round(abs(sayi) * GOSTER_KAT)))}"
+            gos = max(1, int(round(abs(sayi) * GOSTER_KAT)))
+            yz = f"{'+' if sayi > 0 else '-'}{gos}"
+            boy_ += min(24, gos // 8)            # büyük vuruş, büyük sayı
         except ValueError:
             pass
-        koy(img, yazi(yz, 54 if ozel is True else 42, renk, 7), x, y - yas * 80, 1.0 + max(0.0, 0.25 - yas),
+        # elastik "pop": küçükten fırlar, büyüyüp yerine oturur, sonra süzülüp kaybolur
+        if yas < 0.09:
+            pop = 0.4 + 1.3 * yas / 0.09
+        elif yas < 0.25:
+            pop = 1.7 - 0.7 * (yas - 0.09) / 0.16
+        else:
+            pop = 1.0
+        egri = 1 - (1 - min(1.0, yas / 0.7)) ** 2
+        koy(img, yazi(yz, boy_, renk, 7), x + math.sin(t0 * 37) * 18 * egri, y - egri * 90, pop,
             alfa=1.0 if yas < 0.6 else max(0.0, 1 - (yas - 0.6) / 0.3))
         if ozel is True and yas < 0.7:       # kritik vuruş
             koy(img, yazi("CRIT!", 34, (40, 230, 255), 6), x, y - 48 - yas * 80, 1.0 + max(0.0, 0.3 - yas))
@@ -3160,7 +3171,8 @@ def _yakinlas(img, merkez, olcek):
     import cv2
     if olcek <= 1.005:
         return img
-    x0, y0, x1, y1 = AX0 - 30, AY0 - 30, AX0 + AS + 30, AY0 + AS + 30
+    # bütün alt bölge büyür (üst panel sabit): kutu kenarı görünmez
+    x0, y0, x1, y1 = 0, 430, W, H
     w, h = x1 - x0, y1 - y0
     cw, ch = w / olcek, h / olcek
     cx = min(max(merkez[0], x0 + cw / 2), x1 - cw / 2)
@@ -3273,6 +3285,77 @@ def kanca_metni(kareler_ve_ctx, olaylar, ks, bitis, kurban) -> str:
     return secim[tohum % len(secim)]
 
 
+def _kazanan_karesi(img, k, ad, u):
+    """Maç sonu kutlaması: arena kararır, arkada dönen ışık hüzmeleri, kazanan top ortada zıplayarak büyür,
+    tepesine taç iner, konfeti yağar, altında dev "X KAZANDI!" yazısı."""
+    import cv2
+    LA = cv2.LINE_AA
+    y0 = 430
+    c = tuple(int(v) for v in k["renk"])
+    gir = min(1.0, u / 0.35)
+    bol = img[y0:H].astype(np.float32)
+    bol *= 1 - 0.55 * gir
+    img[y0:H] = bol.astype(np.uint8)
+    cx, cy = W // 2, 1010
+    # dönen ışık hüzmeleri
+    kat = img.copy()
+    n = 14
+    for j in range(n):
+        a0 = u * 0.6 + j * 2 * math.pi / n
+        a1 = a0 + math.pi / n * 0.55
+        R = 1400
+        pts = np.array([(cx, cy), (cx + R * math.cos(a0), cy + R * math.sin(a0)),
+                        (cx + R * math.cos(a1), cy + R * math.sin(a1))], np.int32)
+        cv2.fillPoly(kat, [pts], _acik(c, 0.55), LA)
+    kat[:y0] = img[:y0]
+    img[:] = cv2.addWeighted(kat, 0.22 * gir, img, 1 - 0.22 * gir, 0)
+    img[:] = _halka(img, (cx, cy), 230 + 12 * math.sin(u * 5), _acik(c, 0.4), -1, 0.25 * gir)
+    # top: elastik büyüme + zıplama
+    v = min(1.0, u / 0.45)
+    elast = 1 + 0.35 * math.sin(v * math.pi * 2.2) * (1 - v) if v < 1 else 1.0
+    zip_ = abs(math.sin(u * 4.2)) * 34 if u > 0.45 else 0.0
+    r = int(160 * min(1.0, v * 1.4) * elast)
+    if r > 4:
+        karakter_ciz(img, k, cx, int(cy - zip_), r)
+        # taç
+        if u > 0.35:
+            d = min(1.0, (u - 0.35) / 0.25)
+            ty = int(cy - zip_ - r - 52 - (1 - d) * 260)
+            tw = 190
+            pts = np.array([(cx - tw // 2, ty + 60), (cx - tw // 2, ty), (cx - tw // 4, ty + 34), (cx, ty - 14),
+                            (cx + tw // 4, ty + 34), (cx + tw // 2, ty), (cx + tw // 2, ty + 60)], np.int32)
+            cv2.fillPoly(img, [pts], (30, 30, 30), LA)
+            cv2.fillPoly(img, [pts + np.array([0, -4])], (40, 200, 255), LA)
+            cv2.polylines(img, [pts + np.array([0, -4])], True, (20, 20, 20), 5, LA)
+            for qx in (cx - tw // 4, cx, cx + tw // 4):
+                cv2.circle(img, (qx, ty + 40), 9, (80, 60, 230), -1, LA)
+    # konfeti (her video aynı tohumla: titremez)
+    rnd = np.random.default_rng(7)
+    renkler = [(60, 60, 235), (40, 210, 255), (240, 160, 40), (90, 220, 90), (230, 90, 200), (255, 255, 255)]
+    for j in range(90):
+        bx = rnd.uniform(0, W)
+        hiz = rnd.uniform(260, 520)
+        bas = rnd.uniform(-0.9, 0.0)
+        if u < bas:
+            continue
+        yy = y0 - 40 + ((u - bas) * hiz) % (H - y0 + 80)     # ekranın altına inen konfeti tepeden yine yağar
+        xx = bx + math.sin(u * rnd.uniform(2, 4) + j) * 30
+        aci = u * rnd.uniform(3, 8) + j
+        en, boy = rnd.uniform(10, 18), rnd.uniform(5, 9) * abs(math.cos(aci * 1.3)) + 2
+        kb = np.array([(-en, -boy), (en, -boy), (en, boy), (-en, boy)])
+        R_ = np.array([[math.cos(aci), -math.sin(aci)], [math.sin(aci), math.cos(aci)]])
+        pts = (kb @ R_.T + np.array([xx, yy])).astype(np.int32)
+        cv2.fillPoly(img, [pts], renkler[j % len(renkler)], LA)
+    # yazı
+    if u > 0.2:
+        w_ = min(1.0, (u - 0.2) / 0.2)
+        olc = (0.3 + 0.9 * w_) if w_ < 1 else 1.0 + 0.04 * math.sin(u * 8)
+        yz = yazi(f"{ad} WINS!", 112, (40, 215, 255), 12)
+        olc *= min(1.0, (W - 60) / max(1, yz.shape[1]))
+        koy(img, yz, W / 2, 1330, olc)
+    return img
+
+
 def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plani, seri, ks=None, bitis=None,
                kurban=None) -> None:
     """kareler_ve_ctx: [(kare, adlar, ust)]. ks verilirse başta VS girişi; bitis verilirse nakavtta ağır çekim + yakınlaşma."""
@@ -3284,6 +3367,9 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
     olay_v = [(esle(t), tur, d, i) for t, tur, d, i in olaylar]
     if teaser:
         olay_v = [(0.05, "simsek", 0, -1), (0.55, "inis", 0, -1), (teaser + 0.05, "evre", 0, -1)] + olay_v
+    kutla = bool(ks) and bitis is not None and kurban is not None and kurban in (0, 1)
+    if kutla:      # küçük "X WINS!" yerine büyük kutlama ekranı çiziliyor
+        yazilar = [y for y in yazilar if not str(y[2]).endswith("WINS!")]
     yazilar_v = [(esle(b), esle(min(e, sure)) + (e - min(e, sure)), m, c, y) for b, e, m, c, y in yazilar]
     plan_v = [((teaser + 0.1) if t < 0.5 else esle(t), m) for t, m in konusma_plani]
     # vuruş donma anları: hangi kare, kim vuruldu (yakınlaşma merkezi için)
@@ -3456,6 +3542,8 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
                 if False and dusuk and (bitis is None or t < bitis):   # kırmızı kenar kapalı (sade görüntü)
                     a = 0.18 + 0.12 * math.sin(to * 9)
                     img = (img.astype(np.float32) * (1 - kirmizi * a) + np.array([30, 30, 200], np.float32) * kirmizi * a).astype(np.uint8)
+                if kutla and to - esle(bitis) >= 1.25:
+                    img = _kazanan_karesi(img, ks[1 - kurban], adlar[1 - kurban], to - esle(bitis) - 1.25)
                 aktif = [x for x in yazilar_v if x[0] <= to < x[1]]
                 if aktif:   # üst üste binmesin: sadece EN YENİ olay yazısı
                     b, e, metin, renk, y = max(enumerate(aktif), key=lambda z: (z[1][0], z[0]))[1]
