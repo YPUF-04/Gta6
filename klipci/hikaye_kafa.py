@@ -439,7 +439,7 @@ def bilgi_karti(img, t: float, kart_bas: float, b: dict, dil: str):
         y = 700 + len(satirlar) * 120
         _pil_yaz(img, [("YORUMLARA YAZ" if dil == "tr" else "COMMENT BELOW", SARI)], y, 92, 11)
         if t - kart_bas > 0.9:
-            _pil_yaz(img, [("+ TAKİP ET, YARIN YENİSİ" if dil == "tr" else "+ FOLLOW FOR MORE", (255, 255, 255))],
+            _pil_yaz(img, [("BUNU BİLMEYEN ARKADAŞINA GÖNDER" if dil == "tr" else "SEND THIS TO A FRIEND", (255, 255, 255))],
                      y + 150, 70, 9)
     return img
 
@@ -525,6 +525,7 @@ KANCA = {"tr": ["Sonunu sen seçiyorsun", "Bunu kimse beklemiyordu...", "Sonuna 
 
 KART_SORU = {"tr": "A mı, B mi? Yorumlara yaz.", "en": "A or B? Comment below."}
 UST_SURE = 2.2      # dizi adı şeridi ve kanca yazısı kaç saniye görünsün
+DAMGA_SURE = 1.9    # damga sahnenin başında vurur, bu saniyede kaybolur (bütün sahne boyunca yüzü kapatmasın)
 
 
 def _ekran_metni(d: dict | None, dil: str) -> str | None:
@@ -575,7 +576,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         bilgi = h.get("tur") == "bilgi"
         if bilgi:
             b = {**b, "a": "", "b": ""}
-            kart_ses, _ = seslendir(f"{b['soru']} {b['kapanis']}", ses_adi, td, "kart", "merak")
+            kart_ses, _ = seslendir(b["soru"], ses_adi, td, "kart", "merak")      # kapanış ekranda yazar, okunmaz
         else:   # kısa kart: seçenekleri ekranda görür, anlatıcı sadece soruyu sorar (uzun kartta izleyen kaydırıp gidiyor)
             kart_ses, _ = seslendir(f"{b['soru']} {KART_SORU.get(dil, KART_SORU['en'])}", ses_adi, td, "kart", "merak")
         sure = kart_bas + len(kart_ses) / SR + 0.9
@@ -715,7 +716,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                     kanca = KANCA[dil if dil in KANCA else "en"][(sum(map(ord, hid)) + bolum_i) % len(KANCA["tr"])]
                     _pil_yaz(img, [(buyuk(kanca) if dil == "tr" else kanca.upper(), (255, 255, 255))], 250, 66, 10, 980)
                 damga_m = _ekran_metni(sh.get("damga"), dil)
-                if damga_m and dt > 0.35:
+                if damga_m and 0.35 < dt < DAMGA_SURE:      # damga vurur, kısa durur, kaybolur
                     u = min(1.0, (dt - 0.35) / 0.18)
                     _yapistir(img, _damga(buyuk(damga_m) if dil == "tr" else damga_m.upper(),
                                           tuple(sh["damga"].get("renk", [40, 40, 220]))),

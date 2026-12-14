@@ -37,8 +37,10 @@ VERI = Path(__file__).parent / "hikaye_veri"
 BILGI = Path(__file__).parent / "bilgi_veri"        # "Neden...?" bilgi videoları (aynı biçim, tek bölüm)
 GORSEL_KLASOR = Path("hikaye_gorsel")
 SES = {"tr": "tr-TR-AhmetNeural", "en": "en-US-AndrewMultilingualNeural"}
-YAZI = {"tr": {"bolum": "PART", "yorum": "YORUMA A YA DA B YAZ", "karar": "SEN KARAR VER"},
-        "en": {"bolum": "PART", "yorum": "COMMENT A OR B", "karar": "YOU DECIDE"}}
+YAZI = {"tr": {"bolum": "PART", "yorum": "YORUMA A YA DA B YAZ", "karar": "SEN KARAR VER",
+               "gonder": "ARKADAŞINA GÖNDER, O NE SEÇERDİ?"},
+        "en": {"bolum": "PART", "yorum": "COMMENT A OR B", "karar": "YOU DECIDE",
+               "gonder": "SEND TO A FRIEND: WHAT WOULD THEY PICK?"}}
 
 
 # ---------------- veri ----------------
@@ -827,6 +829,8 @@ def soru_karti(img: np.ndarray, t: float, kart_bas: float, b: dict, dil: str) ->
                          yy + yuk // 2 + int((k - (len(satir) - 1) / 2) * 74), 60, 8, 700, 610 + x_off)
     nab = 0.5 + 0.5 * math.sin(t * 6)
     _pil_yaz(img, [(YAZI[dil]["yorum"], (255, int(200 + 55 * nab), 40))], 1620, 70, 10)
+    if t - kart_bas > 1.2:     # DM paylaşımı Instagram'da en güçlü sinyal: arkadaşına sorsun
+        _pil_yaz(img, [(YAZI[dil]["gonder"], (255, 255, 255))], 1740, 52, 8)
     return img
 
 
