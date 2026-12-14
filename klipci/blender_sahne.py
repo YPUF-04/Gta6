@@ -1445,13 +1445,13 @@ def kostum_sapka(ad, tip, renk, kafa, R=0.5, egim=0.0):
         cer.append(kure(f"{ad}_siper", (0, -0.47, 0.22), 0.3, renk, sp, (1.0, 0.7, 0.08), don=(0.3, 0, 0), malz=mk))
         kure(f"{ad}_dugme", (0, -0.02, 0.555), 0.035, koyu, sp, (1, 1, 0.5), malz=mk)
     elif tip == "baret":
-        cer.append(kure(f"{ad}_tac", (0, 0.0, 0.12), R * 1.1, renk, sp, (1.0, 1.06, 0.82), malz=m, seg=40))
-        cer.append(kure(f"{ad}_kenar", (0, 0.0, 0.14), R * 1.22, renk, sp, (1.0, 1.06, 0.05), malz=m))
-        cer.append(kure(f"{ad}_sirt", (0, 0.0, 0.55), 0.09, renk, sp, (0.7, 4.0, 0.6), malz=m))
+        cer.append(kure(f"{ad}_tac", (0, 0.02, 0.27), R * 1.04, renk, sp, (1.0, 1.06, 0.66), malz=m, seg=40))
+        cer.append(kure(f"{ad}_kenar", (0, 0.02, 0.3), R * 1.16, renk, sp, (1.0, 1.06, 0.05), malz=m))
+        cer.append(kure(f"{ad}_sirt", (0, 0.02, 0.6), 0.08, renk, sp, (0.7, 4.0, 0.6), malz=m))
     elif tip == "bere":
-        cer.append(kure(f"{ad}_tac", (0, 0.0, 0.16), R * 1.07, renk, sp, (1.0, 1.0, 0.82), malz=m, seg=40))
-        sil("kivrim", 0.2, 0.545, 0.13, 0.52, mk)
-        cer.append(kure(f"{ad}_ponpon", (0, 0.0, 0.62), 0.09, koyu, sp, malz=mk))
+        cer.append(kure(f"{ad}_tac", (0, 0.03, 0.28), R * 1.04, renk, sp, (1.0, 1.0, 0.72), malz=m, seg=40))
+        sil("kivrim", 0.34, 0.5, 0.12, 0.47, mk)
+        cer.append(kure(f"{ad}_ponpon", (0, 0.03, 0.66), 0.09, koyu, sp, malz=mk))
     else:
         return None, []
     return sp, cer
@@ -2803,13 +2803,13 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
         yay_ = abs(math.sin(t * 3.95 + faz))
         zip_ += 0.035 * yay_
         ezil *= 1 + 0.04 * (yay_ - 0.5)
-    if c.get("sakin"):       # sinema karakteri: duygu yüzde; beden küçük ve yavaş hareket eder
-        zip_ *= 0.3
-        egil_x *= 0.5
-        egil_y *= 0.5
-        ezil = 1 + (ezil - 1) * 0.4
+    if c.get("sakin"):       # sinema karakteri: duygu yüzde ama beden de canlı (örnekler gibi jestli)
+        zip_ *= 0.7
+        egil_x *= 0.8
+        egil_y *= 0.8
+        ezil = 1 + (ezil - 1) * 0.7
         for s_ in (-1, 1):
-            kollar[s_] = [kollar[s_][0] * 0.4, 0.1 + 0.18 * min(1.0, max(0.0, kollar[s_][1] - 0.1))]
+            kollar[s_] = [kollar[s_][0] * 0.85, kollar[s_][1] * 0.85]
     kok.location = c["yer0"] + kay + Vector((0, 0, zip_ + gz))
     kok.rotation_euler = Euler((egil_x, egil_y, don))
     nefes = 1 + 0.012 * math.sin(t * 2.6 + j)
