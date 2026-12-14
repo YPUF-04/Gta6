@@ -1640,12 +1640,19 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
         cer.append(kure(f"{ad}_omuz", (s * 0.27, 0, 1.47), 0.075, kol_r, kok, malz=kol_m))
         pv = bos(f"{ad}_kolk", (s * 0.28, 0, 1.5), kok)
         kollar.append((pv, s))
-        k = silindir(f"{ad}_kol", (0, 0, -0.25), 0.043, 0.5, kol_r, pv, r2=0.062)
+        # üst kol omuzdan, ön kol dirsekten döner: jestler bükülerek (eller yukarı, çenede, göğüste) daha canlı
+        k = silindir(f"{ad}_kol", (0, 0, -0.13), 0.052, 0.26, kol_r, pv, r2=0.062)
         k.material_slots[0].material = kol_m
         cer.append(k)
-        m_ = silindir(f"{ad}_manset", (0, 0, -0.5), 0.05, 0.05, kol_r, pv)
+        dv = bos(f"{ad}_dirsek", (0, 0, -0.26), pv)
+        _DIRSEK[pv.name] = dv
+        cer.append(kure(f"{ad}_dirsekk", (0, 0, 0), 0.052, kol_r, dv, malz=kol_m))
+        k2 = silindir(f"{ad}_onkol", (0, 0, -0.12), 0.043, 0.24, kol_r, dv, r2=0.052)
+        k2.material_slots[0].material = kol_m
+        cer.append(k2)
+        m_ = silindir(f"{ad}_manset", (0, 0, -0.24), 0.05, 0.05, kol_r, dv)
         m_.material_slots[0].material = mans_m
-        el = kure(f"{ad}_el", (0, 0, -0.565), 0.062, ten, pv, (1.0, 0.9, 1.05), malz=_toon2(ten, 0.65))
+        el = kure(f"{ad}_el", (0, 0, -0.305), 0.062, ten, dv, (1.0, 0.9, 1.05), malz=_toon2(ten, 0.65))
         cer.append(el)
     # kafa
     kz = 2.0
@@ -2881,9 +2888,18 @@ def _jest_guc(u, gir, cik):
     return _sicra(a) if a < 1 and a <= b else _yumusak(min(b, 1.0))
 
 
-def _kol(pv, s, ileri, yana):
-    """ileri: kolu öne (kameraya) kaldır (radyan), yana: dışa aç (radyan)."""
+_DIRSEK = {}      # omuz eklemi adı -> dirsek eklemi (sinema karakteri)
+
+
+def _kol(pv, s, ileri, yana, dirsek=None):
+    """ileri: kolu öne (kameraya) kaldır (radyan), yana: dışa aç (radyan), dirsek: ön kolu öne bük (radyan).
+    dirsek verilmezse kol kalktıkça doğal olarak bükülür (dümdüz çubuk kol gibi durmasın)."""
     pv.rotation_euler = Euler((-ileri, -s * yana, 0))
+    dv = _DIRSEK.get(pv.name)
+    if dv is not None:
+        if dirsek is None:
+            dirsek = 0.14 + 0.45 * min(1.0, max(0.0, ileri))
+        dv.rotation_euler = Euler((-dirsek, 0, 0))
 
 
 def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, jestler=()):
@@ -2910,34 +2926,35 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
         egil_x += -0.12 * _yumusak(dt / 0.3)                                   # geriye kaykılır
         kalk = 1.25 * (1 - _yumusak((dt - 0.5) / 1.2)) + 0.45
         for s in (-1, 1):
-            kollar[s] = [0.35, kalk + 0.08 * math.sin(t * 6 + s)]              # eller havaya
+            kollar[s] = [0.35, kalk + 0.08 * math.sin(t * 6 + s), 0.7]         # eller havaya, dirsek bükük
         if ifade == "korku":
             egil_y += math.sin(t * 38) * 0.012                                  # titreme
             for s in (-1, 1):
-                kollar[s] = [0.5, 2.3 + 0.1 * math.sin(t * 30 + s)]             # eller başın yanında, titrer
+                kollar[s] = [0.5, 2.3 + 0.1 * math.sin(t * 30 + s), 1.1]        # eller başın yanında, titrer
     elif ifade == "mutlu":
         zip_ += 0.06 * abs(math.sin(t * 4.2 + faz))                             # sevinçle zıplar
         for s in (-1, 1):
-            kollar[s] = [0.25, 0.55 + 0.45 * abs(math.sin(t * 4.2 + faz + (0 if s < 0 else 1.2)))]
+            kollar[s] = [0.25, 0.55 + 0.45 * abs(math.sin(t * 4.2 + faz + (0 if s < 0 else 1.2))),
+                         0.5 + 0.3 * abs(math.sin(t * 4.2 + faz))]
     elif ifade == "kizgin":
         egil_x += 0.09
         zip_ += 0.02 * abs(math.sin(t * 7))
         for s in (-1, 1):
-            kollar[s] = [0.55, 0.75 + 0.2 * math.sin(t * 12 + s * 2)]          # yumruklar yanlarda, sallanır
+            kollar[s] = [0.55, 0.75 + 0.2 * math.sin(t * 12 + s * 2), 0.8]     # yumruklar yanlarda, sallanır
     elif ifade == "uzgun":
         egil_x += 0.07                                                          # çöker
         kx += 0.16
         for s in (-1, 1):
-            kollar[s] = [0.02, 0.04]
+            kollar[s] = [0.02, 0.04, 0.05]
     elif ifade == "dusunceli":
         kzr += 0.12
         kx -= 0.06
-        kollar[1] = [2.4, -0.9 + 0.04 * math.sin(t * 2)]                        # eli çenesinde
-        kollar[-1] = [0.6, -0.3]
+        kollar[1] = [0.75, -0.32 + 0.03 * math.sin(t * 2), 2.05]                # eli çenesinde
+        kollar[-1] = [0.5, -0.45, 1.5]                                          # öbür kol göğüste
     elif ifade == "sinsi":
         egil_x += 0.04
         for s in (-1, 1):
-            kollar[s] = [1.05 + 0.08 * math.sin(t * 9 + s * math.pi), -0.45]     # ellerini ovuşturur
+            kollar[s] = [0.55 + 0.06 * math.sin(t * 9 + s * math.pi), -0.42, 1.25]  # ellerini ovuşturur
     bacak = {-1: 0.0, 1: 0.0}
     hareketli = konusuyor or anlatiyor
     # konuşurken jest: her ~2 sn'de farklı bir hareket (anlatma, omuz silkme, işaret, el göğüste, kollar açık, sayma)
@@ -2958,31 +2975,32 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
             jest = {"anlat": 0, "omuz": 1, "isaret": 2, "gogus": 3, "vurgu": 4, "sayma": 5}.get(ip[1], -1)
             if ip[1] == "hayir":                     # başını iki yana sallar, eliyle "yok" der
                 kzr += 0.22 * math.sin(t * 13) * guc
-                kollar[1] = [0.9 * guc, 0.2 + 0.35 * math.sin(t * 11) * guc]
+                kollar[1] = [0.7 * guc, 0.2 + 0.35 * math.sin(t * 11) * guc, 0.15 + 0.9 * guc]
             elif ip[1] == "evet":                    # başını sallar
                 kx += 0.12 * math.sin(t * 10) * guc
         if ifade not in ("korku", "dusunceli", "sinsi") and jest >= 0:
             s_j = 1 if (dilim + j) % 2 == 0 else -1
             if jest == 0:            # anlatır: bir el önde, vuruşla iner kalkar
-                kollar[s_j] = [guc * (0.75 + 0.5 * vurus), 0.25 + 0.3 * guc + 0.2 * math.sin(t * 3.3)]
+                kollar[s_j] = [guc * (0.55 + 0.35 * vurus), 0.25 + 0.3 * guc + 0.2 * math.sin(t * 3.3),
+                               0.15 + guc * (0.75 + 0.35 * vurus)]
             elif jest == 1:          # omuz silker: iki kol yana açılır, avuçlar yukarı
                 for s_ in (-1, 1):
-                    kollar[s_] = [0.45 * guc, 0.25 + 0.75 * guc]
+                    kollar[s_] = [0.25 * guc, 0.25 + 0.6 * guc, 0.15 + 1.0 * guc]     # ön kol öne, avuç yukarı
                 kx -= 0.05 * guc
                 zip_ += 0.03 * guc * max(0.0, math.sin(u_j * math.pi * 2))
             elif jest == 2 and hedef_yon:   # karşısındakini işaret eder
-                kollar[hedef_yon] = [1.35 * guc, 0.55 * guc]
+                kollar[hedef_yon] = [1.35 * guc, 0.55 * guc, 0.15 * (1 - guc)]     # kol dümdüz uzanır
                 don += hedef_yon * 0.25 * guc
             elif jest == 3:          # eli göğsünde ("ben mi?")
-                kollar[s_j] = [1.55 * guc, -0.75 * guc]
+                kollar[s_j] = [0.45 * guc, -0.4 * guc, 0.15 + 1.45 * guc]
                 egil_x -= 0.04 * guc
             elif jest == 4:          # iki kol önde açık, vurgulu anlatma
                 for s_ in (-1, 1):
-                    kollar[s_] = [guc * (0.9 + 0.25 * vurus), 0.35 * guc]
+                    kollar[s_] = [guc * (0.6 + 0.2 * vurus), 0.35 * guc, 0.15 + guc * (0.55 + 0.3 * vurus)]
                 egil_x += 0.05 * guc
             else:                    # parmakla sayar / havaya kaldırır
-                kollar[s_j] = [1.0 * guc, 0.15 + 0.1 * guc]
-                kollar[s_j][0] += 0.25 * guc * abs(math.sin(t * 6))
+                kollar[s_j] = [0.55 * guc, 0.15 + 0.1 * guc, 0.15 + 1.25 * guc]     # el yüz hizasında, sallar
+                kollar[s_j][2] += 0.25 * guc * abs(math.sin(t * 6))
         zip_ += 0.015 * vurus
         egil_x += 0.03 * math.sin(t * 5.5)
         if konusuyor:
@@ -2993,7 +3011,7 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
             kx += 0.09 * math.sin(t * 7.5) * (0.5 + 0.5 * math.sin(t * 0.9))
         if ifade in ("normal", "kizgin") and (j + int(t / 6)) % 3 == 1:
             for s_ in (-1, 1):
-                kollar[s_] = [1.25, -0.95]                                    # kollar kavuşmuş
+                kollar[s_] = [0.35, -0.55, 1.65]                              # kollar kavuşmuş
     # ara sıra yerinde adım/ağırlık değiştirme
     adim_u = ((t + faz * 2.3) % 4.6) / 0.5
     if adim_u < 1:
@@ -3013,7 +3031,7 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
         for s_ in (-1, 1):
             bacak[s_] = 0.55 * math.sin(faz_y + (0 if s_ < 0 else math.pi)) * (1 - u ** 3)
             if ifade not in ("korku", "saskin", "dusunceli"):
-                kollar[s_] = [-0.45 * math.sin(faz_y + (0 if s_ < 0 else math.pi)) * (1 - u ** 3), kollar[s_][1]]
+                kollar[s_] = [-0.45 * math.sin(faz_y + (0 if s_ < 0 else math.pi)) * (1 - u ** 3), kollar[s_][1], 0.3]
         zip_ += 0.04 * abs(math.sin(faz_y)) * (1 - u)
         egil_x += 0.06 * (1 - u)
     elif dt < yuru + 0.25 and c.get("giris", True):
