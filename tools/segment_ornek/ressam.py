@@ -60,6 +60,12 @@ class Tuval:
         if desen:
             g = cv2.GaussianBlur(np.random.default_rng(7).normal(0, 1, m.shape).astype(np.float32), (0, 0), S * 1.2)
             ton = ton * (1 + desen * g)
+        # hacim: kenara yakın yerde ışığa bakan taraf parlak (kenar ışığı), karşı taraf koyu (çekirdek gölge)
+        ic = cv2.distanceTransform((m > 0.5).astype(np.uint8), cv2.DIST_L2, 5) / S
+        kb = np.clip(1 - ic / 9.0, 0, 1) ** 1.6
+        nn = np.sqrt(nx * nx + ny * ny) + 1e-4
+        yon = (nx * isik[0] + ny * isik[1]) / nn / math.hypot(*isik)
+        ton = ton * (1 + 0.2 * kb * np.clip(yon, 0, 1)) * (1 - 0.22 * kb * np.clip(-yon, 0, 1))
         c = np.array(renk, np.float32) / 255
         a = m[..., None]
         self.im[..., :3] = self.im[..., :3] * (1 - a) + np.clip(c * ton[..., None], 0, 1) * a
@@ -101,9 +107,19 @@ def kafa(yol, tip, agiz="kapali", goz="acik", ifade="sikkin"):
         t.sekil(elips(YX, YY - 92, 190, 40), (120, 92, 52), kalin=4.5, golge=0.25)
     elif tip == "asker":
         t.sekil(elips(YX, YY - 70, 178, 42), (92, 96, 60), kalin=4.5, golge=0.25)
+    # kulaklar (yüzün arkasında, yanlardan taşar)
+    for s in (-1, 1):
+        t.sekil(elips(YX + s * (YRX - 4), YY + 6, 26, 34), (244, 238, 232), kalin=4.5, golge=0.3, kure=True)
+        t.cizgi(elips(YX + s * (YRX + 2), YY + 8, 11, 18, 40, math.pi * (0.5 - 0.5 * s) + 0.6, math.pi * (0.5 - 0.5 * s) + 2.6), 3, (196, 170, 160))
     # yüz
     yuz = elips(YX, YY, YRX, YRY)
-    t.sekil(yuz, (250, 248, 244), kalin=5.5, golge=0.2, kure=True)
+    ym = t.sekil(yuz, (250, 248, 244), kalin=5.5, golge=0.34, kure=True)
+    # şapka/kask siperinin alnına düşen yumuşak gölge + çene altı sıcak gölge
+    golge_m = t._m(lambda m: cv2.ellipse(m, (int(YX * S), int((YY - 96) * S)), (int(150 * S), int(44 * S)), 0, 0, 360, 255, -1))
+    golge_m = cv2.GaussianBlur(golge_m, (0, 0), S * 10) * ym * 0.32
+    t.im[..., :3] = t.im[..., :3] * (1 - golge_m[..., None]) + np.array([0.55, 0.5, 0.55], np.float32) * golge_m[..., None]
+    # sol üstte yumuşak parlama (cilt parlaklığı)
+    t.yumusak_leke(YX - 50, YY - 50, 34, 24, (255, 255, 255), 0.35)
     if tip == "cavus":     # öfkeden kızarmış yanaklar
         t.yumusak_leke(YX, YY + 40, 110, 70, (238, 150, 135), 0.45)
     t.yumusak_leke(YX - 70, YY + 45, 26, 15, (240, 150, 140), 0.5)
@@ -115,30 +131,43 @@ def kafa(yol, tip, agiz="kapali", goz="acik", ifade="sikkin"):
         for i in range(7):
             x = YX - 90 + i * 30
             t.sekil([(x - 14, YY - 82), (x + 2, YY - 52 - (i % 2) * 10), (x + 16, YY - 84)], (236, 196, 80), kalin=2.5, golge=0.1)
-    # gözler
+    # gözler: beyaz + renkli iris + bebek + ışıltı, üst kapakla kırpılır (ifade buradan gelir)
     for s in (-1, 1):
         gx, gy = YX + s * 46, YY - 2
         if goz == "kapali":
             t.cizgi([(gx - 20, gy + 2), (gx, gy + 7), (gx + 20, gy + 2)], 6)
-            continue
-        if tip == "cavus":            # kızgın: kısık, iç uç aşağı
-            t.daire(gx + s * 2, gy + 6, 9, MUREKKEP)
-            t.daire(gx + s * 2 - 3, gy + 3, 2.6, (255, 255, 255))
-            t.cizgi([(gx - s * 22, gy - 2), (gx + s * 22, gy - 13)], 7)     # kızgın kapak: iç uç aşağı
-        else:                          # sıkılmış: yarı kapalı kapak
-            t.daire(gx, gy + 7, 10, MUREKKEP)
-            t.daire(gx - 3, gy + 4, 2.8, (255, 255, 255))
-            t.boya(t._m(lambda m: cv2.rectangle(m, (int((gx - 16) * S), int((gy - 12) * S)), (int((gx + 16) * S), int((gy + 2) * S)), 255, -1)) * 0, (0, 0, 0))
-            t.cizgi([(gx - 22, gy + 1), (gx + 22, gy + 1 + s * 1)], 6.5)
-            # kapağın altı: göz bebeğinin üstünü ten rengiyle ört
-            m = t._m(lambda m: cv2.rectangle(m, (int((gx - 13) * S), int((gy - 6) * S)), (int((gx + 13) * S), int((gy - 2.5) * S)), 255, -1))
-            t.boya(m, (246, 243, 238))
-            t.cizgi([(gx - 22, gy + 1), (gx + 22, gy + 1 + s * 1)], 6.5)
+        else:
+            rx, ry = 21, 19
+            beyaz = t._m(lambda m: cv2.ellipse(m, (int(gx * S), int(gy * S)), (int(rx * S), int(ry * S)), 0, 0, 360, 255, -1, cv2.LINE_AA))
+            if tip == "cavus":       # kızgın: kapak çizgisi iç uca doğru aşağı eğik
+                kapak = [(gx - s * (rx + 6), gy - 4), (gx + s * (rx + 6), gy - 16)]
+            else:                    # sıkkın: göz yarıya kadar kapalı
+                kapak = [(gx - rx - 6, gy + 1), (gx + rx + 6, gy + 1 + s)]
+            (x0, y0), (x1, y1) = kapak
+            ust = t._m(lambda m: cv2.fillPoly(m, [np.int32(np.array([(x0, y0), (x1, y1), (x1, gy - 60), (x0, gy - 60)]) * S)], 255, cv2.LINE_AA))
+            gor = beyaz * (1 - ust)
+            t.murekkep(gor, 2.6)
+            t.boya(gor, (252, 252, 250))
+            ix, iy = gx + s * 2, gy + (5 if tip == "asker" else 3)
+            iris_renk = (92, 62, 40) if tip == "cavus" else (70, 120, 170)
+            for r, renk in ((12.5, iris_renk), (6.5, MUREKKEP)):
+                d = t._m(lambda m: cv2.circle(m, (int(ix * S), int(iy * S)), int(r * S), 255, -1, cv2.LINE_AA))
+                t.boya(d * gor, renk)
+            t.boya(t._m(lambda m: cv2.circle(m, (int((ix - 4) * S), int((iy - 4) * S)), int(3.4 * S), 255, -1, cv2.LINE_AA)) * gor, (255, 255, 255))
+            # kapağın gölgesi gözün üst kısmında
+            gm = cv2.GaussianBlur(ust, (0, 0), S * 2.5) * gor * 0.35
+            t.im[..., :3] = t.im[..., :3] * (1 - gm[..., None])
+            t.cizgi(kapak, 6.5)
         # kaş
         if tip == "cavus":
             t.cizgi([(gx - s * 26, gy - 24), (gx + s * 24, gy - 44)], 10)   # kızgın kaş: iç uç aşağı
         else:
             t.cizgi([(gx - 20, gy - 34), (gx + 2, gy - 38), (gx + 22, gy - 34)], 7, (200, 150, 60))
+    # burun: yumuşak, gölgeli küçük top
+    if tip == "cavus":
+        t.sekil(elips(YX, YY + 24, 17, 14), (246, 206, 196), kalin=3.5, golge=0.35, kure=True)
+    else:
+        t.cizgi(elips(YX + 4, YY + 30, 10, 8, 48, 0.3, 2.6), 3.5, (160, 130, 120))
     # bıyık (çavuş)
     if tip == "cavus":
         for s in (-1, 1):
@@ -230,10 +259,10 @@ def kol(yol, renk):
 
 def bacak(yol, renk):
     t = Tuval(90, 220)
-    t.sekil(yumusat([(26, 0), (64, 0), (62, 90), (58, 150), (32, 150), (28, 90)], 3), renk, kalin=4, golge=0.3, kure=True)
+    t.sekil(yumusat([(20, 0), (70, 0), (66, 90), (62, 150), (28, 150), (24, 90)], 3), renk, kalin=4, golge=0.3, kure=True)
     for i in range(4):                                     # dolgu sargı (puttee)
         y = 100 + i * 14
-        t.cizgi([(31, y + 6), (59, y - 2)], 3, tuple(int(c * 0.7) for c in renk))
+        t.cizgi([(27, y + 6), (63, y - 2)], 3, tuple(int(c * 0.7) for c in renk))
     t.sekil(yumusat([(22, 150), (62, 148), (84, 178), (84, 204), (16, 204), (16, 170)], 3), (66, 46, 30), kalin=4.5, golge=0.35, kure=True)
     t.cizgi([(26, 172), (74, 172)], 2.5, (110, 80, 54))
     t.kaydet(yol)

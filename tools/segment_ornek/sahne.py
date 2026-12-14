@@ -185,14 +185,30 @@ try:
     sky.altitude = 200
     sky.air_density = 1.4
     sky.dust_density = 2.5
-    nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
-    bg.inputs["Strength"].default_value = 0.22
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+    rmp = nt.nodes.new("ShaderNodeValToRGB")
+    e = rmp.color_ramp.elements
+    e[0].position, e[0].color = 0.0, (1.0, 0.62, 0.38, 1)
+    e[1].position, e[1].color = 0.32, (0.16, 0.36, 0.85, 1)
+    e2 = e.new(0.08)
+    e2.color = (0.85, 0.72, 0.62, 1)
+    nt.links.new(sep.outputs["Z"], rmp.inputs["Fac"])
+    km = nt.nodes.new("ShaderNodeMix")
+    km.data_type = "RGBA"
+    km.blend_type = "MULTIPLY"
+    km.inputs["Factor"].default_value = 0.85
+    nt.links.new(sky.outputs["Color"], km.inputs[6])
+    nt.links.new(rmp.outputs["Color"], km.inputs[7])
+    nt.links.new(km.outputs[2], bg.inputs["Color"])
+    bg.inputs["Strength"].default_value = 0.5
 except Exception as e:
     print("GOK YOK", e)
     bg.inputs["Color"].default_value = (0.5, 0.62, 0.8, 1)
 gunes = bpy.data.lights.new("gunes", "SUN")
 gunes.energy = 4.2
-gunes.color = (1.0, 0.74, 0.48)
+gunes.color = (1.0, 0.8, 0.6)
 gunes.angle = math.radians(1.2)
 g = bpy.data.objects.new("gunes", gunes)
 sc.collection.objects.link(g)
@@ -311,6 +327,47 @@ for i in range(10):
               olcek=(1.2 + i * 0.25,) * 3)
     DUMANLAR.append((o, Vector(o.location), i))
 
+BULUT = bpy.data.materials.new("bulut")       # çizgi film bulutu: altı hafif gri-mor, üstü parlak beyaz
+BULUT.use_nodes = True
+_n = BULUT.node_tree
+_n.nodes.clear()
+_em = _n.nodes.new("ShaderNodeEmission")
+_cikis = _n.nodes.new("ShaderNodeOutputMaterial")
+_gc = _n.nodes.new("ShaderNodeNewGeometry")
+_sx = _n.nodes.new("ShaderNodeSeparateXYZ")
+_n.links.new(_gc.outputs["Normal"], _sx.inputs["Vector"])
+_rp = _n.nodes.new("ShaderNodeValToRGB")
+_rp.color_ramp.elements[0].position, _rp.color_ramp.elements[0].color = 0.25, (0.62, 0.62, 0.78, 1)
+_rp.color_ramp.elements[1].position, _rp.color_ramp.elements[1].color = 0.75, (1.0, 0.97, 0.92, 1)
+_mt = _n.nodes.new("ShaderNodeMath")
+_mt.operation = "MULTIPLY_ADD"
+_mt.inputs[1].default_value = 0.5
+_mt.inputs[2].default_value = 0.5
+_n.links.new(_sx.outputs["Z"], _mt.inputs[0])
+_n.links.new(_mt.outputs[0], _rp.inputs["Fac"])
+_n.links.new(_rp.outputs["Color"], _em.inputs["Color"])
+_em.inputs["Strength"].default_value = 1.6
+_n.links.new(_em.outputs[0], _cikis.inputs["Surface"])
+BULUTLAR = []
+bulut_me = me_kure("bulutme", 20, 12)
+try:
+    BULUT.use_backface_culling = False
+except Exception:
+    pass
+for i in range(11):            # kameranın baktığı yay boyunca (sol: çavuş, sağ: asker)
+    cx, cy, cz = -190 + i * 27 + rnd.uniform(-8, 8), rnd.uniform(240, 290), rnd.uniform(50, 105)
+    for j in range(16):
+        u = rnd.uniform(-1, 1)
+        r = rnd.uniform(6, 13) * (1.15 - 0.5 * abs(u))
+        o = nesne("bulut", bulut_me, (cx + u * 30, cy + rnd.uniform(-4, 4), cz + r * 0.5 + rnd.uniform(-2, 4) * (1 - abs(u))),
+                  BULUT, olcek=(r * 1.1, r, r * 0.85))
+        BULUTLAR.append((o, Vector(o.location)))
+KOK = mat_duz("kok", (70, 48, 30), 0.9)
+for i in range(70):          # duvardan taşan taşlar
+    x, z = rnd.uniform(-6, 6), rnd.uniform(0.1, DERIN - 0.1)
+    r = rnd.uniform(0.03, 0.1)
+    nesne("dtas", rnd.choice(tas_me), (x, DUVAR_Y - 0.06, z), TAS, (rnd.random() * 3, rnd.random() * 3, 0), (r, r * 0.6, r * 0.8))
+
 # ------------------------------------------------------------------ toz zerreleri (güneşte parlayan) + düşen toprak
 TOZ = []
 toz_me = me_kure("toz", 6, 4)
@@ -349,7 +406,7 @@ def parca_mat(ad, img):
     nt.links.new(tx.outputs["Color"], p.inputs["Base Color"])
     nt.links.new(tx.outputs["Alpha"], p.inputs["Alpha"])
     nt.links.new(tx.outputs["Color"], p.inputs["Emission Color"])
-    p.inputs["Emission Strength"].default_value = 0.32       # gölgede bile çizgi film gibi canlı kalsın
+    p.inputs["Emission Strength"].default_value = 0.22       # gölgede bile çizgi film gibi canlı kalsın
     p.inputs["Roughness"].default_value = 0.9
     try:
         p.inputs["Specular IOR Level"].default_value = 0.1
@@ -420,7 +477,7 @@ cam_d.sensor_fit = "VERTICAL"
 cam_d.sensor_height = 24
 cam_d.dof.use_dof = True
 cam_d.dof.aperture_fstop = 2.0
-cam_d.clip_end = 300
+cam_d.clip_end = 600
 
 
 def yumusak(u):
@@ -525,11 +582,16 @@ def kare(f):
         if z < 0.02:
             z = 0.02
         o.location = (p.x + v.x * tt, max(p.y + v.y * tt, -1.0), z)
+    for o, p in BULUTLAR:
+        o.location = p + Vector((0.6 * t, 0, 0))
     for o, p, i in DUMANLAR:
         o.location = p + Vector((0.25 * t, 0, 0.35 * t))
         o.scale = (1.2 + i * 0.25 + 0.05 * t,) * 3
 
 
+sys.path.insert(0, "/home/user/Gta6")
+from klipci.blender_sahne import sinema_son_islem  # noqa: E402
+sinema_son_islem(sc)
 kareler = SECIM if SECIM is not None else list(range(int(SURE * FPS)))
 import os
 os.makedirs(CIKTI, exist_ok=True)
