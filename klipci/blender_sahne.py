@@ -1575,14 +1575,21 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
     ten = tuple(tarif.get("ten", [236, 232, 222]))
     cer = []
     siyah_m = _toon2(SIYAH, 0.7)
-    # bacaklar: ince siyah çubuk + küçük ayakkabı (boy oranı: bacak ~ gövde ~ kafa çapı)
+    # bacaklar: kumaş pantolon (çubuk değil) + yuvarlak burunlu ayakkabı; örneklerdeki gibi giyinik
     bacaklar = []
+    pant = tuple(tarif.get("pantolon") or (46, 50, 62))
+    pant_m = _toon2(pant, 0.62)
+    ayk = tuple(tarif.get("ayakkabi") or ((70, 44, 30) if sum(pant) > 260 else (30, 28, 30)))
+    ayk_m = _toon2(ayk, 0.45)
     for s in (-1, 1):
-        kalca = bos(f"{ad}_kalca", (s * 0.09, 0, 0.82), kok)
+        kalca = bos(f"{ad}_kalca", (s * 0.1, 0, 0.84), kok)
         bacaklar.append((kalca, s))
-        b = silindir(f"{ad}_bacak", (0, 0, -0.4), 0.028, 0.8, SIYAH, kalca)
-        b.material_slots[0].material = siyah_m
-        kure(f"{ad}_ayak", (0, -0.05, -0.8), 0.065, SIYAH, kalca, (0.9, 1.6, 0.6), malz=siyah_m)
+        b = silindir(f"{ad}_bacak", (0, 0, -0.38), 0.05, 0.76, pant, kalca, r2=0.062)
+        b.material_slots[0].material = pant_m
+        cer.append(b)
+        pc = silindir(f"{ad}_paca", (0, 0, -0.74), 0.056, 0.05, pant, kalca)
+        pc.material_slots[0].material = _toon2(tuple(int(c * 0.8) for c in pant), 0.6)
+        cer.append(kure(f"{ad}_ayak", (0, -0.07, -0.79), 0.085, ayk, kalca, (0.95, 1.55, 0.6), malz=ayk_m))
     # gövde: boyunsuz, alta doğru genişleyen yumurta/lobut ceket (kafa doğrudan üstüne oturur)
     if tarif.get("esarp"):          # başörtüsüyle aynı tonda gövde tek parça 'sosis' gibi görünür: ayır
         e_ = tarif["esarp"]
@@ -1613,14 +1620,22 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
         acik_ton = tuple(min(255, int(c * 0.55 + o * 0.45)) for c, o in zip(govde, tarif["onluk"]))
         on_ = _nesne(f"{ad}_onluk", _govde_me(), (0, -0.03, 0.72), kok, None, (0.9, 0.92, 0.66))
         _boya(on_, _toon2(acik_ton, 0.6))
-    # kollar: omuzdan dönen eklem, ince siyah çubuk + ten rengi yumru el
+    # kollar: omuzdan dönen eklem; ceket/gömlek renginde kumaş kol (omuzda kalın, bilekte ince), koyu manşet,
+    # dolgun el. Çubuk kol örneklerin yanında "çöp adam" gibi duruyordu.
     kollar = []
+    kol_r = govde
+    kol_m = gm
+    mans_m = _toon2(tuple(int(c * 0.72) for c in kol_r), 0.6)
     for s in (-1, 1):
+        cer.append(kure(f"{ad}_omuz", (s * 0.27, 0, 1.47), 0.075, kol_r, kok, malz=kol_m))
         pv = bos(f"{ad}_kolk", (s * 0.28, 0, 1.5), kok)
         kollar.append((pv, s))
-        k = silindir(f"{ad}_kol", (0, 0, -0.27), 0.022, 0.54, SIYAH, pv)
-        k.material_slots[0].material = siyah_m
-        el = kure(f"{ad}_el", (0, 0, -0.56), 0.05, ten, pv, malz=_toon2(ten, 0.65))
+        k = silindir(f"{ad}_kol", (0, 0, -0.25), 0.043, 0.5, kol_r, pv, r2=0.062)
+        k.material_slots[0].material = kol_m
+        cer.append(k)
+        m_ = silindir(f"{ad}_manset", (0, 0, -0.5), 0.05, 0.05, kol_r, pv)
+        m_.material_slots[0].material = mans_m
+        el = kure(f"{ad}_el", (0, 0, -0.565), 0.062, ten, pv, (1.0, 0.9, 1.05), malz=_toon2(ten, 0.65))
         cer.append(el)
     # kafa
     kz = 2.0
