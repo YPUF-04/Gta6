@@ -901,15 +901,15 @@ def karakter_blok(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
 # kalın kaş, ince ağız çizgisi), sivri uçlu saç kabuğu, ceket gövde, çubuk gibi ince siyah kol ve bacaklar.
 # Duygu yüzden okunur; beden dili sakin.
 IFADE_S = {  # kaş iç, kaş dış, göz tipi, göz ölçeği, ağız eğriliği (None: 'o' ağız), ağız genişliği
-    "normal": (0.0, 0.0, "nokta", 1.0, 0.18, 0.075),
-    "saskin": (0.09, 0.07, "yuvarlak", 1.0, None, 0.045),
-    "korku": (0.08, -0.02, "yuvarlak", 1.15, -0.35, 0.085),
-    "mutlu": (0.035, 0.035, "gulen", 1.0, 0.9, 0.11),
-    "sinsi": (-0.05, 0.035, "yarim", 1.0, 0.55, 0.095),
-    "kizgin": (-0.08, 0.035, "nokta", 0.9, -0.45, 0.075),
-    "uzgun": (0.07, -0.045, "nokta", 0.9, -0.55, 0.07),
-    "dusunceli": (0.055, -0.01, "yarim", 1.0, -0.12, 0.06),
-    "ciddi": (-0.035, 0.0, "yarim", 1.0, 0.0, 0.075),
+    "normal": (0.0, 0.0, "nokta", 1.0, 0.25, 0.06),
+    "saskin": (0.07, 0.05, "yuvarlak", 1.0, None, 0.04),
+    "korku": (0.06, -0.02, "yuvarlak", 1.1, -0.35, 0.06),
+    "mutlu": (0.03, 0.03, "gulen", 1.0, 1.0, 0.08),
+    "sinsi": (-0.04, 0.03, "yarim", 1.0, 0.6, 0.07),
+    "kizgin": (-0.06, 0.03, "nokta", 0.9, -0.45, 0.055),
+    "uzgun": (0.05, -0.035, "nokta", 0.9, -0.6, 0.055),
+    "dusunceli": (0.04, -0.01, "yarim", 1.0, -0.15, 0.045),
+    "ciddi": (-0.03, 0.0, "yarim", 1.0, 0.0, 0.055),
 }
 _TOON2 = {}
 
@@ -957,9 +957,9 @@ def _toon2(renk, golge=0.6, sinir=0.42, isik=0.0):
 
 
 def _sac_esik(tip, x, y):
-    dis = abs(((x * 7.5) % 1.0) - 0.5) * 2              # 0..1 zikzak (sivri perçem uçları)
+    dis = abs(((x * 4.5 + 0.25) % 1.0) - 0.5) * 2       # 0..1 zikzak (sivri perçem uçları; ağdan iri olsun)
     if tip == "yan":       # yana taranmış: alının bir tarafını kapatan çapraz perçem
-        on = 0.36 - 0.3 * x + 0.1 * dis
+        on = 0.56 - 0.26 * x + 0.1 * dis
     elif tip == "kisa":
         on = 0.5 + 0.06 * dis
     else:                  # dağınık: tepeden sarkan sivri uçlar
@@ -973,7 +973,7 @@ def _sac_me(tip):
     if ("sac2", tip) not in _ME:
         me = bpy.data.meshes.new(f"sac2_{tip}")
         bm = bmesh.new()
-        bmesh.ops.create_uvsphere(bm, u_segments=128, v_segments=64, radius=1.0)
+        bmesh.ops.create_uvsphere(bm, u_segments=192, v_segments=96, radius=1.0)
         sil = [f for f in bm.faces if f.calc_center_median().z < _sac_esik(tip, *f.calc_center_median().xy)]
         bmesh.ops.delete(bm, geom=sil, context="FACES")
         for v in bm.verts:
@@ -992,6 +992,43 @@ def _sac_me(tip):
         me["yum"] = 1
         _ME[("sac2", tip)] = me
     return _ME[("sac2", tip)]
+
+
+def _govde_me():
+    """Uzun ceket gövde (döner yüzey): yuvarlak alt, hafif daralan düz yanlar, yuvarlak omuz. Yükseklik 1."""
+    if ("govde2",) not in _ME:
+        me = bpy.data.meshes.new("govde2")
+        bm = bmesh.new()
+        n_u, n_v = 48, 40
+
+        def r_(t):
+            alt, ust = 0.16, 0.2
+            gov = 0.3 - 0.06 * t                        # alttan üste hafif daralma
+            if t < alt:
+                return gov * math.sqrt(max(0.0, 1 - ((alt - t) / alt) ** 2))
+            if t > 1 - ust:
+                return gov * math.sqrt(max(0.0, 1 - ((t - (1 - ust)) / ust) ** 2))
+            return gov
+        halkalar = []
+        for j in range(n_v + 1):
+            t = j / n_v
+            t = 0.5 - 0.5 * math.cos(math.pi * t)       # uçlarda sık halka (yuvarlak kapanış)
+            r = r_(t)
+            halkalar.append([bm.verts.new((r * math.cos(2 * math.pi * i / n_u), r * math.sin(2 * math.pi * i / n_u), t))
+                             for i in range(n_u)])
+        for j in range(n_v):
+            a, b = halkalar[j], halkalar[j + 1]
+            for i in range(n_u):
+                bm.faces.new((b[i], b[(i + 1) % n_u], a[(i + 1) % n_u], a[i]))
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(me)
+        bm.free()
+        for p_ in me.polygons:
+            p_.use_smooth = True
+        me["yum"] = 1
+        _ME[("govde2",)] = me
+    return _ME[("govde2",)]
 
 
 def _esarp_me():
@@ -1032,57 +1069,63 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
     # bacaklar: ince siyah çubuk + küçük ayakkabı (boy oranı: bacak ~ gövde ~ kafa çapı)
     bacaklar = []
     for s in (-1, 1):
-        kalca = bos(f"{ad}_kalca", (s * 0.1, 0, 0.82), kok)
+        kalca = bos(f"{ad}_kalca", (s * 0.09, 0, 0.82), kok)
         bacaklar.append((kalca, s))
         b = silindir(f"{ad}_bacak", (0, 0, -0.4), 0.028, 0.8, SIYAH, kalca)
         b.material_slots[0].material = siyah_m
         kure(f"{ad}_ayak", (0, -0.05, -0.8), 0.065, SIYAH, kalca, (0.9, 1.6, 0.6), malz=siyah_m)
-    # gövde: aşağı doğru hafif genişleyen uzun ceket + yuvarlak omuz
+    # gövde: boyunsuz, alta doğru genişleyen yumurta/lobut ceket (kafa doğrudan üstüne oturur)
+    if tarif.get("esarp"):          # başörtüsüyle aynı tonda gövde tek parça 'sosis' gibi görünür: ayır
+        e_ = tarif["esarp"]
+        if sum(abs(a - b) for a, b in zip(govde, e_)) < 200:
+            govde = tuple(int(c * 0.62) for c in govde)
     gm = _toon2(govde, 0.58)
-    g = silindir(f"{ad}_govde", (0, 0, 1.18), 0.3, 0.84, govde, kok, r2=0.23, seg=32)
-    g.material_slots[0].material = gm
+    g = _nesne(f"{ad}_govde", _govde_me(), (0, 0, 0.7), kok, None, (1.05, 0.9, 1.04))
+    _boya(g, gm)
     cer.append(g)
-    o = kure(f"{ad}_omuz", (0, 0, 1.58), 0.235, govde, kok, (1.0, 0.9, 0.5), malz=gm)
-    cer.append(o)
     yaka = tarif.get("yaka", "takim")
-    if yaka in ("takim", "duz"):     # beyaz gömlek üçgeni (V yaka) + düğmeler
-        kure(f"{ad}_gomlek", (0, -0.2, 1.5), 0.08, (240, 240, 236), kok, (0.9, 0.3, 1.5), malz=_toon2((240, 240, 236), 0.7))
+    if yaka in ("takim", "duz") and not tarif.get("esarp"):     # beyaz gömlek V'si + (takımda) ince koyu kravat ve düğmeler
+        kure(f"{ad}_gomlek", (0, -0.215, 1.52), 1.0, (240, 240, 236), kok, (0.075, 0.03, 0.15),
+             malz=_toon2((240, 240, 236), 0.7))
         if yaka == "takim":
-            for i in range(3):
-                kure(f"{ad}_dugme", (0, -0.255 - i * 0.008, 1.34 - i * 0.16), 0.018, (235, 235, 225), kok,
+            kure(f"{ad}_kravat", (0, -0.245, 1.46), 1.0, (25, 30, 30), kok, (0.022, 0.01, 0.11), malz=siyah_m)
+            for i in range(2):
+                kure(f"{ad}_dugme", (0, -0.28 + i * 0.004, 1.22 - i * 0.14), 0.016, (235, 235, 225), kok,
                      (1, 0.5, 1), malz=_toon2((235, 235, 225), 0.7))
     if tarif.get("onluk"):
-        cer.append(kure(f"{ad}_onluk", (0, -0.262, 1.13), 1.0, tuple(tarif["onluk"]), kok, (0.19, 0.045, 0.3),
-                        malz=_toon2(tuple(tarif["onluk"]), 0.65)))
+        on_ = _nesne(f"{ad}_onluk", _govde_me(), (0, -0.025, 0.74), kok, None, (0.68, 0.94, 0.62))
+        _boya(on_, _toon2(tuple(tarif["onluk"]), 0.65))
     # kollar: omuzdan dönen eklem, ince siyah çubuk + ten rengi yumru el
     kollar = []
     for s in (-1, 1):
-        pv = bos(f"{ad}_kolk", (s * 0.23, 0, 1.56), kok)
+        pv = bos(f"{ad}_kolk", (s * 0.28, 0, 1.5), kok)
         kollar.append((pv, s))
-        k = silindir(f"{ad}_kol", (0, 0, -0.3), 0.026, 0.6, SIYAH, pv)
+        k = silindir(f"{ad}_kol", (0, 0, -0.27), 0.022, 0.54, SIYAH, pv)
         k.material_slots[0].material = siyah_m
-        el = kure(f"{ad}_el", (0, 0, -0.62), 0.055, ten, pv, malz=_toon2(ten, 0.65))
+        el = kure(f"{ad}_el", (0, 0, -0.56), 0.05, ten, pv, malz=_toon2(ten, 0.65))
         cer.append(el)
     # kafa
-    kz = 2.06
+    kz = 2.0
     R = 0.5
     kafa = bos(f"{ad}_kafa", (0, 0, kz), kok)
-    km = _toon2(ten, 0.66, 0.12)
-    bas = kure(f"{ad}_bas", (0, 0, 0), R, ten, kafa, (1.0, 0.96, 1.0), seg=64, malz=km)
+    kafa.scale = (0.86, 0.86, 0.86)        # kafa çapı ~ gövde genişliğinin 1.3 katı (örnek oran)
+    km = _toon2(ten, 0.66, 0.12, 0.3)
+    bas = kure(f"{ad}_bas", (0, 0, 0), R, ten, kafa, (1.0, 1.0, 1.0), seg=64, malz=km)
     cer.append(bas)
 
     def yuzf(x, z, ileri=0.0):
         r = R + ileri
-        return (x, -0.96 * math.sqrt(max(1e-6, r * r - x * x - z * z)), z)
+        return (x, -math.sqrt(max(1e-6, r * r - x * x - z * z)), z)
     kiv, kdis, gtip, gol, egri, gen = IFADE_S.get(ifade, IFADE_S["normal"])
     gozler, bebekler = [], []
     for s in (-1, 1):
-        gx, gz = s * 0.15, 0.02
-        if gtip == "yuvarlak":      # şaşkın: beyaz yuvarlak göz + siyah çerçeve + küçük bebek
-            gz_ = kure(f"{ad}_goz", yuzf(gx, gz, -0.02), 0.085 * gol, (250, 250, 248), kafa, (1.0, 0.4, 1.05),
-                       malz=_toon2((250, 250, 248), 0.85))
-            cerceve(gz_, 0.014)
-            kure(f"{ad}_bebek", (0, -0.9, 0), 0.32, SIYAH, gz_, (1, 0.5, 1), malz=siyah_m)
+        gx, gz = s * 0.13, -0.03
+        if gtip == "yuvarlak":      # şaşkın: beyaz yuvarlak göz + kalın siyah çerçeve + küçük bebek
+            gz_ = kure(f"{ad}_goz", yuzf(gx, gz + 0.01, -0.012), 0.088 * gol, (250, 250, 248), kafa, (1.0, 0.35, 1.0),
+                       malz=_toon2((250, 250, 248), 1.0, 0.42, 0.35))
+            # kalın siyah halka: arkada biraz daha büyük siyah disk (dış çizgi kabuğu yandan bakınca kırılıyordu)
+            kure(f"{ad}_gozhalka", (0, 0.2, 0), 1.25, SIYAH, gz_, (1.0, 0.6, 1.0), malz=siyah_m)
+            kure(f"{ad}_bebek", (0, -0.9, 0), 0.26, SIYAH, gz_, (1, 0.5, 1), malz=siyah_m)
             gozler.append((gz_, gz_.scale.z))
         elif gtip in ("yarim", "gulen"):     # yarı kapalı düz çizgi ya da ters U (gülen)
             n = 7
@@ -1090,23 +1133,24 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
             for i in range(n):
                 u = i / (n - 1) * 2 - 1
                 dz = (0.035 * (1 - u * u)) if gtip == "gulen" else (-0.008 * u * s)
-                pts.append(yuzf(gx + u * 0.06, gz + dz, 0.006))
-            gz_ = yay(f"{ad}_goz", pts, 0.017, SIYAH, kafa)
+                pts.append(yuzf(gx + u * 0.055, gz + dz, 0.006))
+            gz_ = yay(f"{ad}_goz", pts, 0.02, SIYAH, kafa)
             gozler.append((gz_, gz_.scale.z))
         else:                        # siyah nokta göz (dikey elips)
-            gz_ = kure(f"{ad}_goz", yuzf(gx, gz, -0.012), 0.042 * gol, SIYAH, kafa, (0.85, 0.35, 1.25), malz=siyah_m)
+            gz_ = kure(f"{ad}_goz", yuzf(gx, gz, -0.012), 0.034 * gol, SIYAH, kafa, (0.9, 0.35, 1.2), malz=siyah_m)
             gozler.append((gz_, gz_.scale.z))
         # kalın kaş
-        pts = [yuzf(s * 0.07, 0.15 + kiv, 0.01), yuzf(s * 0.15, 0.165 + (kiv + kdis) / 2, 0.01),
-               yuzf(s * 0.24, 0.155 + kdis, 0.01)]
-        yay(f"{ad}_kas", pts, 0.026, SIYAH, kafa)
+        ky_ = 0.1 if gtip != "yuvarlak" else 0.15
+        pts = [yuzf(s * 0.06, ky_ + kiv, 0.012), yuzf(s * 0.13, ky_ + 0.008 + (kiv + kdis) / 2, 0.012),
+               yuzf(s * 0.2, ky_ + kdis, 0.012)]
+        yay(f"{ad}_kas", pts, 0.03, SIYAH, kafa)
     if egri is None:
-        kapali = kure(f"{ad}_agiz", yuzf(0.0, -0.2, -0.01), 0.035, SIYAH, kafa, (0.9, 0.4, 1.15), malz=siyah_m)
+        kapali = kure(f"{ad}_agiz", yuzf(0.0, -0.2, -0.01), 0.03, SIYAH, kafa, (0.9, 0.4, 1.15), malz=siyah_m)
     else:
-        n = [yuzf(u * gen, -0.19 - egri * 0.045 * (1 - u * u) + (0.015 * u if ifade == "sinsi" else 0.0), 0.008)
+        n = [yuzf(u * gen, -0.2 - egri * 0.035 * (1 - u * u) + (0.015 * u if ifade == "sinsi" else 0.0), 0.008)
              for u in [i / 8 * 2 - 1 for i in range(9)]]
-        kapali = yay(f"{ad}_agiz", n, 0.012, SIYAH, kafa)
-    acik = kure(f"{ad}_agizacik", yuzf(0.0, -0.2, -0.015), 0.055, (40, 14, 20), kafa, (1.0, 0.4, 0.75),
+        kapali = yay(f"{ad}_agiz", n, 0.014, SIYAH, kafa)
+    acik = kure(f"{ad}_agizacik", yuzf(0.0, -0.21, -0.015), 0.045, (40, 14, 20), kafa, (1.0, 0.4, 0.75),
                 malz=_toon2((40, 14, 20), 0.8))
     acik_olc = tuple(acik.scale)
     acik.scale = (0, 0, 0)
@@ -1124,16 +1168,17 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
         md.offset = 1.0
         cer.append(es)
         # çene altında toplanan kumaş: başörtüsü boyuna iner
-        cer.append(kure(f"{ad}_esarp_alt", (0, 0.02, -0.46), 0.36, e, kafa, (1.0, 0.9, 0.55), malz=_toon2(e, 0.58)))
+        cer.append(kure(f"{ad}_esarp_alt", (0, 0.02, -0.9 * R), 0.7 * R, e, kafa, (1.0, 0.9, 0.5), malz=_toon2(e, 0.58)))
     elif sac != "yok":
         tip = tarif.get("sac_tip", "yan" if sac in ("siyah", "kahve") else "dagik")
         tip = tip if tip in ("yan", "kisa", "dagik") else "yan"
-        sc_ = _nesne(f"{ad}_sac", _sac_me(tip), (0, 0, 0), kafa, None, (R * 1.02, R * 0.98, R * 1.02))
+        sc_ = _nesne(f"{ad}_sac", _sac_me(tip), (0, 0, 0), kafa, None, (R * 1.025, R * 1.025, R * 1.025))
         _boya(sc_, _toon2(sr, 0.6))
         md = sc_.modifiers.new("kalin", "SOLIDIFY")
         md.thickness = 0.03 / R
         md.offset = 1.0
-        cer.append(sc_)
+        if sum(sr) > 200:          # açık renk saçta dış çizgi; siyah saçta gerekmez (kenarda diken yapar)
+            cer.append(sc_)
     if tarif.get("sapka") == "kep":
         spr = tuple(tarif.get("sapka_renk", [40, 90, 110]))
         sm = _toon2(spr, 0.6)
@@ -1833,14 +1878,14 @@ def sinema_son_islem(sc):
         nt.links.new(son, gl.inputs["Image"])
         son = gl.outputs["Image"]
         hs = nt.nodes.new("CompositorNodeHueSat")
-        for ad, d in (("Saturation", 1.07), ("Value", 1.0)):
+        for ad, d in (("Saturation", 0.95 if SINEMA[0] else 1.07), ("Value", 1.0)):
             if ad in hs.inputs:
                 hs.inputs[ad].default_value = d
         nt.links.new(son, hs.inputs["Image"])
         son = hs.outputs["Image"]
         bc = nt.nodes.new("CompositorNodeBrightContrast")
         if "Contrast" in bc.inputs:
-            bc.inputs["Contrast"].default_value = 2.0
+            bc.inputs["Contrast"].default_value = 12.0 if SINEMA[0] else 2.0
         nt.links.new(son, bc.inputs["Image"])
         son = bc.outputs["Image"]
         # kenar karartma: bulanık elips maske ile çarp
@@ -1861,7 +1906,7 @@ def sinema_son_islem(sc):
                     bl.inputs["Size"].default_value = (260, 260)
             nt.links.new(el.outputs[0], bl.inputs[0])
             mr = nt.nodes.new("CompositorNodeMapRange")
-            mr.inputs[3].default_value, mr.inputs[4].default_value = 0.86, 1.03
+            mr.inputs[3].default_value, mr.inputs[4].default_value = (0.42, 1.04) if SINEMA[0] else (0.86, 1.03)
             nt.links.new(bl.outputs[0], mr.inputs[0])
             mx = nt.nodes.new("CompositorNodeMixRGB")
             mx.blend_type = "MULTIPLY"
@@ -1871,6 +1916,17 @@ def sinema_son_islem(sc):
             son = mx.outputs[0]
         except Exception as e:  # noqa: BLE001
             print("KARARTMA YOK", e, flush=True)
+        if SINEMA[0]:      # sinema renk tonu: gölgeler hafif camgöbeği, açıklar sıcak (film havası)
+            try:
+                cb = nt.nodes.new("CompositorNodeColorBalance")
+                cb.correction_method = "LIFT_GAMMA_GAIN"
+                cb.lift = (0.97, 1.0, 1.03)
+                cb.gamma = (1.0, 1.0, 1.0)
+                cb.gain = (1.04, 1.0, 0.94)
+                nt.links.new(son, cb.inputs["Image"])
+                son = cb.outputs["Image"]
+            except Exception as e:  # noqa: BLE001
+                print("RENK TONU YOK", e, flush=True)
         cp = nt.nodes.new("CompositorNodeComposite")
         nt.links.new(son, cp.inputs["Image"])
     except Exception as e:  # noqa: BLE001
@@ -2158,6 +2214,8 @@ _SERIT = {"sokak": [(3.3, 13), (4.4, 13)], "otobus": [(4.8, 13), (1.9, 13)], "pa
 
 def figuran(ad, konum, renk, olcek=1.0, sapka=None):
     """Arka plan insanı: basit gövde + kafa + sallanan bacaklar (yüzsüz, uzakta durur)."""
+    if SINEMA[0]:
+        return _figuran_sinema(ad, konum, renk, olcek, sapka)
     k = bos(ad, konum)
     kure("fkafa", (0, 0, 1.58), 0.19, (248, 244, 238), k, seg=14)
     if sapka:
@@ -2172,6 +2230,37 @@ def figuran(ad, konum, renk, olcek=1.0, sapka=None):
     for s in (-1, 1):
         pv = bos("fomuz", (s * 0.24, 0, 1.35), k)
         silindir("fkol", (0, 0, -0.28), 0.05, 0.56, renk, pv, seg=8)
+        kol.append(pv)
+    k.scale = (olcek, olcek, olcek)
+    return {"kok": k, "bacak": bacak, "kol": kol}
+
+
+def _figuran_sinema(ad, konum, renk, olcek=1.0, sapka=None):
+    """Sinema görünümünde arka plan insanı: ana karakterlerle aynı çizgi film dili (yuvarlak kafa, ceket, çubuk)."""
+    k = bos(ad, konum)
+    siyah = _toon2((22, 22, 26), 0.7)
+    g = _nesne("fgovde", _govde_me(), (0, 0, 0.7), k, None, (1.0, 0.9, 1.0))
+    _boya(g, _toon2(tuple(renk), 0.58))
+    kf = bos("fkafa", (0, 0, 1.98), k)
+    kf.scale = (0.86, 0.86, 0.86)
+    bas = kure("fbas", (0, 0, 0), 0.5, (236, 232, 222), kf, seg=32, malz=_toon2((236, 232, 222), 0.66, 0.12, 0.3))
+    sac = _nesne("fsac", _sac_me("kisa"), (0, 0, 0), kf, None, (0.515, 0.515, 0.515))
+    _boya(sac, siyah)
+    if sapka:
+        kure("fsapka", (0, 0, 0.3), 0.54, sapka, kf, olcek=(1.0, 1.0, 0.5), seg=24, malz=_toon2(tuple(sapka), 0.6))
+    for ob in (g, bas):
+        cerceve(ob, 0.022)
+    bacak = []
+    for s in (-1, 1):
+        pv = bos("fkalca", (s * 0.09, 0, 0.82), k)
+        b = silindir("fbacak", (0, 0, -0.4), 0.026, 0.8, (22, 22, 26), pv, seg=8)
+        b.material_slots[0].material = siyah
+        bacak.append(pv)
+    kol = []
+    for s in (-1, 1):
+        pv = bos("fomuz", (s * 0.28, 0, 1.5), k)
+        c = silindir("fkol", (0, 0, -0.27), 0.022, 0.54, (22, 22, 26), pv, seg=8)
+        c.material_slots[0].material = siyah
         kol.append(pv)
     k.scale = (olcek, olcek, olcek)
     return {"kok": k, "bacak": bacak, "kol": kol}
@@ -2295,7 +2384,7 @@ def isik_ayarla(sc, onceki, simdiki, u):
     g = bpy.data.objects.get("gunes")
     ec, wc = (0.62, 0.42) if SINEMA[0] else (1.0, 1.0)     # sinema: belirgin gölge için ortam kısık
     if SINEMA[0] and _TUR[0] == "ic":     # iç mekân loş + sıcak pratik ışıklar; karakter (toon) yine parlak kalır
-        ec, wc = 0.3, 0.2
+        ec, wc = 0.2, 0.12
     if SINEMA[0] and g is not None:
         try:
             g.data.use_shadow = _TUR[0] != "ic"       # iç mekânda duvar/tavan güneşi kesmesin
