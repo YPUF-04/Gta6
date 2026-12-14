@@ -1531,12 +1531,18 @@ SAPKA_RENK = {"silindir": [28, 28, 32], "melon": [40, 32, 28], "fotr": [95, 80, 
               "hasir": [226, 196, 120], "baret": [245, 190, 30], "bere": [170, 50, 50], "kep": [40, 90, 110]}
 
 
+def kimlik(ad):
+    """Nesne adındaki sahne önekini (s3_HASAN -> HASAN) atar: aynı karakter her sahnede aynı giyinsin."""
+    import re
+    return re.sub(r"^s\d+_", "", str(ad))
+
+
 def kostum_sec(ad, tarif):
     """Tarifte belirtilmeyen kıyafet ayrıntılarını karakter adına göre sabit (her sahnede aynı) seçer."""
     import random
     import zlib
     t = dict(tarif)
-    r = random.Random(zlib.crc32(str(ad).encode("utf-8")))
+    r = random.Random(zlib.crc32(kimlik(ad).encode("utf-8")))
     kadin = t.get("sac_tip") in ("uzun", "topuz") or bool(t.get("esarp"))
     if t.get("yaka") == "duz" and not t.get("onluk") and not t.get("esarp") and r.random() < 0.8:
         t["yaka"] = r.choice(["takim", "yelek", "yelek", "tulum"])     # düz gömlek yerine dönem kıyafeti
@@ -1672,7 +1678,7 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
         cer.append(kure(f"{ad}_esarp_alt", (0, 0.02, -0.9 * R), 0.7 * R, e, kafa, (1.0, 0.9, 0.5), malz=_toon2(e, 0.58)))
     elif sac != "yok" and tarif.get("sac_tip") in ("kivircik", "afro"):
         cer.extend(kostum_kivircik(ad, kafa, R, sr, tarif.get("sac_tip") == "afro",
-                                   tarif.get("sapka") not in (None, "yok"), len(ad)))
+                                   tarif.get("sapka") not in (None, "yok"), len(kimlik(ad))))
     elif sac != "yok" and tarif.get("sapka") not in (None, "yok", "kep"):
         for s in (-1, 1):       # şapka altında: yanlarda ve ensede saç tutamı
             cer.append(kure(f"{ad}_sac", (s * 0.4, 0.1, 0.12), 0.15, sr, kafa, (0.6, 1.1, 0.9), malz=_toon2(sr, 0.6)))
