@@ -2769,7 +2769,7 @@ def sinema_son_islem(sc):
         nt.links.new(son, gl.inputs["Image"])
         son = gl.outputs["Image"]
         hs = nt.nodes.new("CompositorNodeHueSat")
-        for ad, d in (("Saturation", 0.95 if SINEMA[0] else 1.07), ("Value", 1.0)):
+        for ad, d in (("Saturation", 1.14 if SINEMA[0] else 1.07), ("Value", 1.0)):     # örnekler gibi canlı renk
             if ad in hs.inputs:
                 hs.inputs[ad].default_value = d
         nt.links.new(son, hs.inputs["Image"])
@@ -3169,20 +3169,27 @@ def _figuran_sinema(ad, konum, renk, olcek=1.0, sapka=None):
     yk = rr.choice(["takim", "takim", "yelek", "duz"])
     kostum_govde(ad, {"yaka": yk, "boyun": rr.choice(["kravat", "papyon", None]),
                       "boyun_renk": rr.choice([[160, 30, 40], [30, 50, 110], [200, 150, 40]])}, tuple(renk), k)
-    for ob in cer:
-        cerceve(ob, 0.022)
+    # yürüyenler de giyinik: pantolon + ayakkabı, ceket renginde kol + el (ana karakterlerle aynı dil)
+    pant = rr.choice([(46, 50, 62), (60, 52, 44), (38, 40, 44), (70, 74, 86)])
+    pm_, rm_ = _toon2(pant, 0.62), _toon2(tuple(renk), 0.58)
     bacak = []
     for s in (-1, 1):
-        pv = bos("fkalca", (s * 0.09, 0, 0.82), k)
-        b = silindir("fbacak", (0, 0, -0.4), 0.026, 0.8, (22, 22, 26), pv, seg=8)
-        b.material_slots[0].material = siyah
+        pv = bos("fkalca", (s * 0.1, 0, 0.84), k)
+        b = silindir("fbacak", (0, 0, -0.38), 0.05, 0.76, pant, pv, r2=0.06, seg=10)
+        b.material_slots[0].material = pm_
+        cer.append(b)
+        cer.append(kure("fayak", (0, -0.07, -0.79), 0.08, (30, 28, 30), pv, (0.95, 1.5, 0.6), seg=12, malz=siyah))
         bacak.append(pv)
     kol = []
     for s in (-1, 1):
         pv = bos("fomuz", (s * 0.28, 0, 1.5), k)
-        c = silindir("fkol", (0, 0, -0.27), 0.022, 0.54, (22, 22, 26), pv, seg=8)
-        c.material_slots[0].material = siyah
+        c = silindir("fkol", (0, 0, -0.25), 0.043, 0.5, tuple(renk), pv, r2=0.058, seg=10)
+        c.material_slots[0].material = rm_
+        cer.append(c)
+        cer.append(kure("fel", (0, 0, -0.56), 0.058, (236, 232, 222), pv, seg=12, malz=_toon2((236, 232, 222), 0.65)))
         kol.append(pv)
+    for ob in cer:
+        cerceve(ob, 0.022)
     k.scale = (olcek, olcek, olcek)
     return {"kok": k, "bacak": bacak, "kol": kol}
 
@@ -3454,7 +3461,7 @@ def isik_ayarla(sc, onceki, simdiki, u):
     a, b = ISIK.get(onceki, ISIK["normal"]), ISIK.get(simdiki, ISIK["normal"])
     u = _yumusak(max(0.0, min(1.0, u)))
     g = bpy.data.objects.get("gunes")
-    ec, wc = (0.62, 0.42) if SINEMA[0] else (1.0, 1.0)     # sinema: belirgin gölge için ortam kısık
+    ec, wc = (0.9, 0.45) if SINEMA[0] else (1.0, 1.0)      # sinema dış: güneşli, sıcak; belirgin gölge için ortam kısık
     if SINEMA[0] and _TUR[0] == "ic":     # iç mekân loş + sıcak pratik ışıklar; karakter (toon) yine parlak kalır
         ec, wc = 0.2, 0.12
     if SINEMA[0] and g is not None:
