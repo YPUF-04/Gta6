@@ -1269,6 +1269,17 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
             for i in range(2):
                 kure(f"{ad}_dugme", (0, -0.28 + i * 0.004, 1.22 - i * 0.14), 0.016, (235, 235, 225), kok,
                      (1, 0.5, 1), malz=_toon2((235, 235, 225), 0.7))
+    if yaka == "kapusonlu" and not tarif.get("esarp"):   # kapüşonlu: boyunda kıvrık kapüşon, beyaz ipler, kanguru cep
+        koyu = tuple(int(c * 0.78) for c in govde)
+        km_ = _toon2(koyu, 0.58)
+        cer.append(kure(f"{ad}_kapuson", (0, 0.04, 1.63), 1.0, koyu, kok, (0.27, 0.25, 0.1), malz=km_))
+        cer.append(kure(f"{ad}_kapuson_arka", (0, 0.17, 1.72), 1.0, koyu, kok, (0.24, 0.1, 0.2), malz=km_))
+        ip_m = _toon2((240, 240, 236), 0.7)
+        for s in (-1, 1):
+            ip = silindir(f"{ad}_ip", (s * 0.065, -0.262, 1.43), 0.011, 0.2, (240, 240, 236), kok)
+            ip.material_slots[0].material = ip_m
+            kure(f"{ad}_ipucu", (s * 0.065, -0.262, 1.32), 0.017, (240, 240, 236), kok, malz=ip_m)
+        kure(f"{ad}_cep", (0, -0.258, 0.98), 1.0, koyu, kok, (0.2, 0.02, 0.07), malz=km_)
     if tarif.get("onluk"):          # önlük: gövdenin önünde biraz daha açık tonda geniş panel (beyaz şerit gibi durmasın)
         acik_ton = tuple(min(255, int(c * 0.55 + o * 0.45)) for c, o in zip(govde, tarif["onluk"]))
         on_ = _nesne(f"{ad}_onluk", _govde_me(), (0, -0.03, 0.72), kok, None, (0.9, 0.92, 0.66))

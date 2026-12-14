@@ -742,7 +742,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                     u = min(1.0, (dt - 0.2) / 0.8)
                     _yapistir(img, _sayac_resmi(_sayac_metni(sayac_m, u),
                                                 tuple(sh["sayac"].get("renk", [60, 200, 90]))),
-                              W / 2, 420, 0.8 + 0.2 * min(1.0, dt / 0.15))
+                              W / 2, 1300 if (sinema and yakin) else 420, 0.8 + 0.2 * min(1.0, dt / 0.15))
+                    # sinema yakın planında yüz üstte: sayaç göğse iner, gözleri kapatmasın
                 # tek kelime altyazı (söylenen kelime, büyük)
                 if kareler3d is None:
                     kel = next((k for kb, ke, k, i in kelimeler if kb - 0.03 <= t <= ke + 0.12 and i == gi), None)
