@@ -2272,8 +2272,10 @@ def m_kafe(O):
         silindir("masa", O + Vector((x, 1.2, 0.72)), 0.45, 0.05, (230, 225, 215))
         silindir("ayak", O + Vector((x, 1.2, 0.36)), 0.05, 0.72, (40, 40, 40))
     for x in (-4, -1.5, 1, 3.5):
-        silindir("sarkit", O + Vector((x, 1.5, 3.4)), 0.01, 1.2, (30, 30, 30))
-        kure("ampul", O + Vector((x, 1.5, 2.75)), 0.12, (255, 210, 130), isik=6.0)
+        a_ = silindir("sarkit", O + Vector((x, 1.5, 3.4)), 0.01, 1.2, (30, 30, 30))
+        b_ = kure("ampul", O + Vector((x, 1.5, 2.75)), 0.12, (255, 210, 130), isik=6.0)
+        if SINEMA[0]:
+            _sarkac_yap(O + Vector((x, 1.5, 4.0)), (a_, b_), x)
     _bitki(O, 6.0, 2.2, 1.3)
     _susle(O, "kafe", 12)
 
@@ -2284,8 +2286,10 @@ def _kadife_perde(O, x, gen, yuk=3.6, renk=(170, 35, 40), y=2.7, sacak=(215, 170
     for i in range(n):
         xx = x - gen / 2 + (i + 0.5) * gen / n
         ton = 0.82 + 0.18 * (0.5 + 0.5 * math.cos(i * 1.9))
-        silindir("perdekivrim", O + Vector((xx, y + 0.04 * math.sin(i * 1.9), yuk / 2)), gen / n * 0.62, yuk,
-                 tuple(int(c * ton) for c in renk), puruz=0.75, seg=10)
+        pk = silindir("perdekivrim", O + Vector((xx, y + 0.04 * math.sin(i * 1.9), yuk / 2)), gen / n * 0.62, yuk,
+                      tuple(int(c * ton) for c in renk), puruz=0.75, seg=10)
+        if pk is not None:
+            _CANLI["perde"].append((pk, pk.scale.copy(), pk.location.copy(), xx * 2.1))
     kutu("perdebant", O + Vector((x, y - 0.1, yuk - 0.15)), (gen + 0.2, 0.14, 0.42), renk, pah=0.04, puruz=0.7)
     kutu("perdesacak", O + Vector((x, y - 0.18, yuk - 0.38)), (gen + 0.2, 0.03, 0.08), sacak, pah=0.01, metal=0.4, puruz=0.35)
 
@@ -2342,6 +2346,99 @@ def m_banka(O):
     silindir("kasakapak", O + Vector((5.8, 1.98, 1.2)), 0.4, 0.06, (190, 195, 205), don=(math.radians(90), 0, 0), metal=0.8)
     if SINEMA[0]:
         _susle(O, "banka", 15)
+
+
+def _seyirci(O, x, y, z, r, ifade_sec):
+    """Koltukta oturan ucuz seyirci: yüzlü kafa + omuz + bazen şapka/saç (dolu salon için onlarca tane)."""
+    k = bos("seyirci", O + Vector((x, y, z)))
+    k.rotation_euler = Euler((0, 0, r.uniform(-0.25, 0.25)))
+    govde = r.choice(_KAL_GOVDE)
+    om = kure("syomuz", (0, 0, -0.24), 0.3, govde, k, (1.0, 0.75, 0.6), seg=16, malz=_toon2(tuple(govde), 0.58))
+    kutu("syyaka", (0, -0.2, -0.13), (0.1, 0.02, 0.14), (240, 238, 230), k, pah=0.01)
+    kf = bos("sykafa", (0, 0, 0.2), k)
+    kf.scale = (0.56, 0.56, 0.56)
+    bas = kure("sybas", (0, 0, 0), 0.5, (236, 232, 222), kf, seg=24, malz=_toon2((236, 232, 222), 0.66, 0.12, 0.3))
+    cer = [bas, om]
+    ifade = ifade_sec
+    for s_ in (-1, 1):
+        if ifade == "gulen":
+            yay("syg", [Vector((s_ * 0.15 + u * 0.08, -0.49, 0.05 + 0.04 * (1 - u * u))) for u in (-1, -0.5, 0, 0.5, 1)],
+                0.02, (20, 20, 24), kf)
+        else:
+            kure("sygb", (s_ * 0.15, -0.44, 0.06), 0.085 if ifade != "sok" else 0.11, (250, 250, 248), kf, (1.0, 0.45, 1.2),
+                 seg=12, puruz=0.4)
+            kure("syg", (s_ * 0.15, -0.5, 0.05), 0.04, (20, 20, 24), kf, (1.0, 0.5, 1.15), seg=8, puruz=0.4)
+        kutu("sykas", (s_ * 0.15, -0.47, 0.22), (0.13, 0.03, 0.025), (25, 22, 22), kf,
+             don=(0, s_ * math.radians(r.uniform(-15, 20)), 0), pah=0.008)
+    _CANLI["seyirci"].append({"k": k, "kf": kf, "p0": k.location.copy(), "r0": k.rotation_euler.z,
+                              "faz": r.uniform(0, 6.28), "hiz": r.uniform(0.8, 1.25)})
+    if ifade in ("gulen", "sok"):
+        kure("syagiz", (0, -0.47, -0.17), 0.1 if ifade == "gulen" else 0.07, (70, 20, 28), kf, (1.2, 0.3, 0.8 if ifade == "gulen" else 1.1),
+             seg=12)
+    else:
+        yay("syagiz", [Vector((u * 0.09, -0.48, -0.17 - 0.03 * (1 - u * u))) for u in (-1, 0, 1)], 0.014, (40, 18, 22), kf)
+    tip = r.choice(["kasket", "melon", "fotr", "hasir", "bere", "silindir", None, None, None])
+    if tip:
+        spr = SAPKA_RENK[tip] if r.random() < 0.6 else r.choice([[90, 110, 140], [120, 95, 70], [70, 75, 80]])
+        cer.extend(kostum_sapka("sy", tip, tuple(spr), kf, 0.5, r.uniform(-0.12, 0.12))[1])
+    else:
+        sac = _nesne("sysac", _sac_me(r.choice(["kisa", "kisa", "dagik"])), (0, 0, 0), kf, None, (0.515, 0.515, 0.515))
+        _boya(sac, _toon2(r.choice([(22, 22, 26), (90, 55, 30), (200, 150, 60), (150, 60, 30)]), 0.7))
+    for ob in cer:
+        cerceve(ob, 0.03)
+    return k
+
+
+def m_sinema(O):
+    """Eski usul sinema/tiyatro salonu: kırmızı çizgili duvar, kadife sahne perdesi, altın süs, kırmızı koltuklarda
+    kameraya dönük onlarca seyirci, ortada mavi halı koridor (örnek videolardaki salon)."""
+    import random
+    r = random.Random(21)
+    _oda(O, (150, 32, 38), (60, 70, 130), yuk=7.0, tema={"zemin": ("hali", (60, 72, 140), (46, 56, 115), 0.4),
+                                                         "duvar": ("serit", (165, 36, 42), (135, 26, 32), 0.3),
+                                                         "lambri": ((95, 30, 30), 1.0), "pervaz": (220, 175, 65)})
+    if not SINEMA[0]:
+        _kadife_perde(O, 0, 6.0, 5.0)
+        return
+    # arka duvarda sahne: perde + altın çerçeve + ışık
+    kutu("sahnezemin", O + Vector((0, 2.75, 0.45)), (9.0, 0.5, 0.9), (110, 70, 45), pah=0.02)
+    _kadife_perde(O, -2.25, 4.3, 5.4, y=2.85)
+    _kadife_perde(O, 2.25, 4.3, 5.4, y=2.85)
+    for x in (-4.7, 4.7):
+        kutu("sahnecer", O + Vector((x, 2.7, 3.0)), (0.35, 0.3, 6.0), (215, 170, 60), pah=0.04, metal=0.45, puruz=0.35)
+    kutu("sahneust", O + Vector((0, 2.7, 5.85)), (9.8, 0.3, 0.5), (215, 170, 60), pah=0.04, metal=0.45, puruz=0.35)
+    for i in range(13):           # sahne ağzında ampul dizisi
+        kure("ampul", O + Vector((-4.2 + i * 0.7, 2.5, 5.85)), 0.07, (255, 230, 170), isik=6.0, seg=10)
+    for x in (-6.3, 6.3):
+        _aplik(O, x, 3.4)
+    # koltuk sıraları: kameraya dönük, ortada koridor
+    renk_k = (175, 28, 34)
+    ifadeler = ["normal", "normal", "gulen", "gulen", "sok", "normal"]
+    for x0 in (-6.2, -5.55, -4.9, -4.25, -3.6, -2.95, 2.95, 3.6, 4.25, 4.9, 5.55, 6.2):   # yanlarda önde iki blok
+        for y in (-0.55, 0.0, 0.5):
+            kutu("koltuksirt", O + Vector((x0, y + 0.2, 0.6)), (0.54, 0.1, 0.85), renk_k, pah=0.06, puruz=0.8)
+            kutu("koltukoturak", O + Vector((x0, y, 0.3)), (0.52, 0.42, 0.12), renk_k, pah=0.04, puruz=0.8)
+            if r.random() < 0.9:
+                _seyirci(O, x0, y + 0.02, 0.72, r, r.choice(ifadeler))
+    for sira, y in enumerate((1.05, 1.55, 2.05)):
+        z0 = 0.12 * sira                       # arka sıralar basamakla hafif yüksek
+        if sira:
+            kutu("basamak", O + Vector((0, y, z0 / 2)), (14, 0.5, z0), (70, 40, 40), pah=0.01)
+        for i in range(-6, 7):
+            x = i * 0.62 + (0.31 if sira % 2 else 0)
+            if abs(x) < 0.75 or abs(x) > 6.6:
+                continue
+            kutu("koltuksirt", O + Vector((x, y + 0.2, z0 + 0.6)), (0.54, 0.1, 0.85), renk_k, pah=0.06, puruz=0.8)
+            kutu("koltukoturak", O + Vector((x, y, z0 + 0.3)), (0.52, 0.42, 0.12), renk_k, pah=0.04, puruz=0.8)
+            kure("koltukbas", O + Vector((x, y + 0.2, z0 + 0.95)), 0.04, (215, 170, 60), seg=8)
+            if r.random() < 0.92:
+                _seyirci(O, x, y + 0.02, z0 + 0.72, r, r.choice(ifadeler))
+        for s_ in (-1, 1):                     # koridor kenarı altın direkçik
+            silindir("koridorisik", O + Vector((s_ * 0.72, y - 0.2, z0 + 0.25)), 0.035, 0.5, (215, 170, 60), metal=0.6)
+            kure("koridorlamba", O + Vector((s_ * 0.72, y - 0.2, z0 + 0.52)), 0.05, (255, 220, 150), isik=3.0, seg=8)
+    kutu("koridorhali", O + Vector((0, 0.6, 0.015)), (1.3, 6, 0.015), (40, 50, 120), pah=0)
+    for s_ in (-1, 1):
+        kutu("koridorkenar", O + Vector((s_ * 0.66, 0.6, 0.02)), (0.05, 6, 0.012), (215, 170, 60), pah=0)
 
 
 def m_park(O):
@@ -2481,14 +2578,15 @@ def m_otobus(O):
 MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar": m_kafe, "okul": m_okul,
             "sinif": m_okul, "banka": m_banka, "park": m_park, "hastane": m_hastane,
             "siper": m_siper, "havaalani": m_havaalani, "ameliyathane": m_ameliyathane, "otobus": m_otobus,
-            "orman": m_orman}
+            "orman": m_orman, "sinema": m_sinema, "tiyatro": m_sinema}
 BENZER = {"cadde": "sokak", "dis": "sokak", "mahalle": "sokak", "pazar": "sokak", "sirket": "ofis", "patron": "ofis",
           "toplanti": "ofis", "salon": "ev", "mutfak": "ev", "oda": "ev", "restoran": "kafe", "lokanta": "kafe",
           "kahve": "kafe", "kantin": "kafe", "koridor": "okul", "universite": "okul", "bahce": "park",
           "koy": "orman", "kir": "orman", "kamp": "orman", "dag": "orman", "nehir": "orman", "kopru": "orman",
           "agac": "orman", "doktor": "hastane", "klinik": "hastane",
           "savas": "siper", "cephe": "siper", "ucak": "havaalani", "havalimani": "havaalani", "pist": "havaalani",
-          "ameliyat": "ameliyathane", "durak": "otobus"}
+          "ameliyat": "ameliyathane", "durak": "otobus",
+          "konser": "sinema", "seyirci": "sinema", "gala": "sinema", "film": "sinema", "opera": "sinema"}
 
 
 _VARLIK = {}
@@ -2981,7 +3079,7 @@ def kamera_duygu(duygu, cdt, t, mod):
 # ----------------------------------------------------------------------------------------------- CANLI DÜNYA
 # Örnek videolardaki "canlı" his: arka planda yürüyen insanlar, uçan kuşlar, tüten duman, havada uçuşan toz,
 # dalgalanan bayrak, kayan bulut; her çekimde kamera belirgin hareket eder (itme, yay, vinç, alçak açı, kaydırma).
-_CANLI = {"bez": [], "bulut": []}       # mekân kurulurken oluşan, sonra oynatılacak nesneler
+_CANLI = {"bez": [], "bulut": [], "sarkac": [], "perde": [], "seyirci": []}       # mekân kurulurken oluşan, sonra oynatılacak nesneler
 _FIG_RENK = [(200, 70, 60), (60, 110, 190), (235, 180, 60), (90, 160, 110), (150, 90, 170), (230, 130, 160),
              (70, 70, 80), (240, 240, 235), (120, 85, 60)]
 _ASKER_RENK = [(110, 105, 70), (95, 90, 60), (125, 115, 80)]
@@ -3077,7 +3175,7 @@ def _kus(ad, konum):
 
 
 KALABALIK = {"kafe": 7, "bar": 7, "ofis": 6, "hastane": 4, "okul": 8, "sinif": 8, "banka": 6, "havaalani": 8,
-             "sokak": 7, "park": 6, "ameliyathane": 2}
+             "sokak": 7, "park": 6, "ameliyathane": 2, "ev": 4, "otobus": 5}
 _KAL_GOVDE = [(150, 50, 45), (55, 80, 130), (200, 150, 60), (60, 110, 80), (110, 70, 130), (190, 110, 130),
               (120, 95, 70), (70, 75, 85), (40, 120, 130), (170, 90, 40), (90, 60, 50), (200, 190, 170)]
 
@@ -3136,7 +3234,8 @@ def kalabalik_kur(O, mekan, tur, tohum, adet=None):
                 tarif["esarp"] = list(rnd.choice(_KAL_GOVDE))
         don = math.atan2(-x, y + 2.0) * 0.8 + rnd.uniform(-0.25, 0.25)    # yüzü sahnenin önüne/olaya dönük
         k = karakter_sinema(ad, tarif, rnd.choice(ifadeler), O + Vector((x, y, 0)), None, rnd.uniform(0.9, 1.04), don)
-        k.update(don=don, faz=rnd.uniform(0, 6.28), hiz=rnd.uniform(0.7, 1.3), kirp=rnd.uniform(0, 4))
+        k.update(don=don, faz=rnd.uniform(0, 6.28), hiz=rnd.uniform(0.7, 1.3), kirp=rnd.uniform(0, 4),
+                 yer0=k["kok"].location.copy(), yon=1 if x < 0 else -1)
         out.append(k)
     return out
 
@@ -3147,8 +3246,10 @@ def hayat_kur(O, mekan, tur, tohum, kalabalik=None):
     rnd = random.Random(tohum)
     dis = tur == "dis"
     h = {"O": O, "yuruyen": [], "kus": [], "duman": [], "toz": [], "patlama": [],
-         "bez": _CANLI["bez"][:], "bulut": [(o, o.location.copy()) for o in _CANLI["bulut"]], "dis": dis}
-    _CANLI["bez"].clear()
+         "bez": _CANLI["bez"][:], "bulut": [(o, o.location.copy()) for o in _CANLI["bulut"]], "dis": dis,
+         "sarkac": _CANLI["sarkac"][:], "perde": _CANLI["perde"][:], "seyirci": _CANLI["seyirci"][:]}
+    for k_ in ("bez", "sarkac", "perde", "seyirci"):
+        _CANLI[k_].clear()
     _CANLI["bulut"].clear()
     seritler = _SERIT.get(mekan, [(2.35, 5.5)] if not dis else [(4.0, 12)])
     asker = mekan == "siper"
@@ -3197,16 +3298,82 @@ def hayat_kur(O, mekan, tur, tohum, kalabalik=None):
 def hayat_oynat(h, t):
     """O karedeki arka plan hayatı."""
     O = h["O"]
-    for k in h.get("kalabalik", []):        # duran kalabalık: hafif sallanma, kafa oynatma, göz kırpma
+    for k in h.get("kalabalik", []):        # duran kalabalık: tezahürat, gülme, el sallama, alkış, yanındakiyle konuşma
         a = t * k["hiz"] + k["faz"]
-        k["kok"].rotation_euler = Euler((0.02 * math.sin(a * 1.3), 0.015 * math.sin(a), k["don"] + 0.07 * math.sin(a * 0.6)))
+        per = 3.6 / k["hiz"]
+        tt_ = t + k["kirp"] * 1.9
+        u_ = tt_ % per
+        olay = int(tt_ / per + k["faz"] * 3) % 6
+        W_ = 1.7
+        g = _yumusak(min(u_ / 0.22, (W_ - u_) / 0.3, 1.0)) if u_ < W_ else 0.0
+        zip_, don = 0.0, k["don"] + 0.09 * math.sin(a * 0.6)
+        kx, ky, kz = 0.07 * math.sin(a * 0.9), 0.1 * math.sin(a * 0.7 + 1), 0.0
+        egx, egy = 0.025 * math.sin(a * 1.3), 0.03 * math.sin(a * 0.8)
+        bos_ = {s_: [0.1 + 0.06 * math.sin(a * 1.1 + s_), 0.14 + 0.06 * math.sin(a * 1.7 + s_)] for s_ in (-1, 1)}
+        hed = {s_: list(bos_[s_]) for s_ in (-1, 1)}
+        agiz = 0.0
+        if olay == 0:              # tezahürat: iki kol havada, zıplar
+            for s_ in (-1, 1):
+                hed[s_] = [0.3, 2.2 + 0.18 * math.sin(t * 13 + s_)]
+            zip_ = 0.09 * abs(math.sin(t * 8.5)) * g
+            agiz = 1.0
+        elif olay == 1:            # kahkaha: geriye kaykılır, sarsılır, elleri karnında
+            kx -= 0.2 * g
+            egx -= 0.08 * g
+            egy += 0.05 * math.sin(t * 22) * g
+            for s_ in (-1, 1):
+                hed[s_] = [1.15, -0.55]
+            agiz = 0.6 + 0.4 * abs(math.sin(t * 16))
+        elif olay == 2:            # el sallar
+            hed[k["yon"]] = [0.35, 2.3 + 0.4 * math.sin(t * 11)]
+            agiz = 0.5
+        elif olay == 3:            # yanındakine döner, eliyle anlatır
+            don += 0.65 * k["yon"] * g
+            kz += 0.25 * k["yon"] * g
+            hed[k["yon"]] = [1.0, 0.35 + 0.25 * math.sin(t * 7)]
+            agiz = 0.6 * abs(math.sin(t * 11))
+        elif olay == 4:            # alkışlar
+            for s_ in (-1, 1):
+                hed[s_] = [1.3, 0.05 + 0.3 * abs(math.sin(t * 15))]
+            zip_ = 0.02 * abs(math.sin(t * 15)) * g
+            agiz = 0.5
+        # olay 5: sakin bekler (herkes aynı anda oynamasın)
+        if k.get("yer0") is not None:
+            k["kok"].location = k["yer0"] + Vector((0, 0, zip_))
+        k["kok"].rotation_euler = Euler((egx, egy, don))
         k["kafa"].location.z = k["kafa_z"] + 0.025 * abs(math.sin(a * 2.0))
-        k["kafa"].rotation_euler = Euler((0.06 * math.sin(a * 0.9), 0.08 * math.sin(a * 0.7 + 1), 0))
-        for j, (pv, sg) in enumerate(k["kollar"]):
-            pv.rotation_euler = Euler((0.1 * math.sin(a * 1.1 + j), sg * (0.12 + 0.06 * math.sin(a * 1.7 + j)), 0))
+        k["kafa"].rotation_euler = Euler((kx, ky, kz))
+        for pv, sg in k["kollar"]:
+            b0, h0 = bos_[sg], hed[sg]
+            _kol(pv, sg, b0[0] + (h0[0] - b0[0]) * g, b0[1] + (h0[1] - b0[1]) * g)
+        try:
+            ac = agiz * g
+            if k.get("acik") is not None and k.get("kapali") is not None:
+                if ac > 0.08:
+                    ax, ay, az = k["acik_olcek"]
+                    k["acik"].scale = (ax, ay, az * max(0.35, ac))
+                    k["kapali"].hide_render = True
+                else:
+                    k["acik"].scale = (0, 0, 0)
+                    k["kapali"].hide_render = False
+        except Exception:  # noqa: BLE001
+            pass
         kirp = ((t + k["kirp"]) % 4.0) < 0.12
-        for g, olc in k["gozler"]:
-            g.scale = (1.0, 1.0, 0.1 if kirp else 1.0)
+        for g_, olc in k["gozler"]:
+            g_.scale = (1.0, 1.0, 0.1 if kirp else 1.0)
+    for sy in h.get("seyirci", []):       # oturan seyirci: kıpırdanır, arada kahkahayla sarsılır
+        a = t * sy["hiz"] + sy["faz"]
+        u_ = (a * 0.5) % 3.4
+        g = _yumusak(min(u_ / 0.2, (1.1 - u_) / 0.25, 1.0)) if u_ < 1.1 else 0.0
+        sy["k"].location = sy["p0"] + Vector((0, 0, 0.012 * math.sin(a * 2.1) + 0.05 * abs(math.sin(t * 14)) * g))
+        sy["k"].rotation_euler = Euler((0, 0.04 * math.sin(a * 1.3), sy["r0"] + 0.12 * math.sin(a * 0.7)))
+        sy["kf"].rotation_euler = Euler((-0.2 * g + 0.05 * math.sin(a * 1.7), 0.08 * math.sin(a * 0.9), 0.1 * math.sin(a * 0.5)))
+    for pv, f_ in h.get("sarkac", []):    # tavandan sarkan lambalar hafifçe salınır
+        pv.rotation_euler = Euler((0.05 * math.sin(t * 1.6 + f_), 0.07 * math.sin(t * 1.3 + f_ * 1.7), 0))
+    for ob, sc0, p0, f_ in h.get("perde", []):   # kadife perde kıvrımları dalgalanır
+        w_ = math.sin(t * 1.4 + f_)
+        ob.scale = (sc0.x * (1 + 0.18 * w_), sc0.y * (1 - 0.1 * w_), sc0.z)
+        ob.location = p0 + Vector((0.02 * math.sin(t * 1.1 + f_), 0.03 * w_, 0))
     for f in h["yuruyen"]:
         L = f["L"]
         x = (f["x0"] + f["yon"] * f["hiz"] * t + L) % (2 * L) - L
@@ -3388,6 +3555,21 @@ def _afis(O, x, y, z, gen, yuk, rnd, don_z=0.0):
     kure("afisdaire", (gen * 0.1, -0.02, -yuk * 0.12), min(gen, yuk) * 0.22, rnd.choice(_CANLI_RENK), kok, (1, 0.1, 1), seg=16)
 
 
+def _sarkac_yap(ust, nesneler, faz=0.0):
+    """Tavandan sarkan nesneleri üstteki bir mafsala bağla: her karede hafifçe salınsın."""
+    pv = bos("sarkac", ust)
+    bpy.context.view_layer.update()
+    for ob in nesneler:
+        if ob is None:
+            continue
+        mw = ob.matrix_world.copy()
+        ob.parent = pv
+        ob.matrix_parent_inverse = pv.matrix_world.inverted()
+        ob.matrix_world = mw
+    _CANLI["sarkac"].append((pv, faz))
+    return pv
+
+
 def sinema_dolgu(O, mekan, tur, tohum=1):
     """İç mekânın arka ve yan duvarlarını doldurur; sıcak pratik ışıklar ekler."""
     import random
@@ -3409,9 +3591,10 @@ def sinema_dolgu(O, mekan, tur, tohum=1):
         _afis(O, s * 6.85, -3.8, 2.4, 1.0, 1.3, rnd, -s * math.pi / 2)
     # tavandan sarkan sıcak lambalar + ışık havuzları
     for x, y in ((-2.5, 0.8), (2.5, 0.2), (0.0, -2.5)):
-        silindir("lambakablo", O + Vector((x, y, 5.4)), 0.01, 2.2, (30, 30, 30))
-        silindir("lambasapka", O + Vector((x, y, 4.25)), 0.32, 0.3, (40, 50, 45), r2=0.06)
-        kure("lambaampul", O + Vector((x, y, 4.08)), 0.11, (255, 210, 150), isik=12.0, seg=12)
+        a_ = silindir("lambakablo", O + Vector((x, y, 5.4)), 0.01, 2.2, (30, 30, 30))
+        b_ = silindir("lambasapka", O + Vector((x, y, 4.25)), 0.32, 0.3, (40, 50, 45), r2=0.06)
+        c_ = kure("lambaampul", O + Vector((x, y, 4.08)), 0.11, (255, 210, 150), isik=12.0, seg=12)
+        _sarkac_yap(O + Vector((x, y, 6.5)), (a_, b_, c_), x * 1.3 + y)
     for x, y, z, e in ((-3.5, 1.8, 3.2, 260), (3.8, 1.6, 3.0, 220), (0, -3.0, 3.6, 160)):
         nk = bpy.data.lights.new("pratik", "POINT")
         nk.energy = e
@@ -3451,7 +3634,9 @@ def kamera_sinema(cam, cam_d, sh, cek, ks, odak, t, cdt, c_sure):
         if mod == "uzak":
             lens, d, z, f = 20, 7.5 - 0.6 * u, 1.2, 5.6
         else:       # göz hizasının altından, duvar ve eşyalar kadrajı doldursun (boş zemin az görünsün)
-            lens, d, z, f = 24, 5.0 - 0.5 * u, -0.35, 1.4
+            lens, d, z, f = 24, 4.7 - 0.45 * u, -0.35, 1.4
+            if sh.get("mekan") == "sinema":
+                d, z, hedef = d + 1.6, 1.9, hedef + Vector((0, 0.4, -0.35))   # salonda yukarıdan: koltuk sıraları görünsün
         aci = math.radians(yan * (24 - 10 * u))
         cam.location = hedef + Vector((math.sin(aci) * d, -math.cos(aci) * d, z)) + el
         cam_d.lens, cam_d.dof.aperture_fstop = lens, f

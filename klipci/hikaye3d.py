@@ -31,15 +31,15 @@ SURUMLER = ("4.5", "4.2")
 AYAR = {
     "etkin": True,        # config: "hikaye3d": false -> eski 2D çizim
     "genislik": 720,      # çizim çözünürlüğü (sonra 1080x1920'ye büyütülür)
-    "adim": 2,            # her 2 karede bir çiz (15 kare/sn); 1 = her kare
+    "adim": 1,            # her kareyi çiz (30 kare/sn, akıcı); 2 = yarısı (hızlı ama kasık görünür)
     "ornek": 16,          # yumuşatma örneği (fazlası daha temiz, daha yavaş)
     "yol": "",            # config: "blender_yolu": elle kurulmuş blender.exe
     "zaman_asimi": 6 * 3600,
 }
 # /blender kalite <ad>: çizim kalitesi. Yüksek = daha net, akıcı, temiz ama daha uzun sürer
 KALITELER = {
-    "dusuk": {"genislik": 540, "adim": 2, "ornek": 8},
-    "orta": {"genislik": 720, "adim": 2, "ornek": 16},
+    "dusuk": {"genislik": 540, "adim": 1, "ornek": 8},
+    "orta": {"genislik": 720, "adim": 1, "ornek": 16},
     "yuksek": {"genislik": 1080, "adim": 1, "ornek": 24},
     "ultra": {"genislik": 1080, "adim": 1, "ornek": 64},
 }
@@ -238,7 +238,7 @@ def plan_yap(h: dict, b: dict, sahne_bas: list, kart_bas: float, sure: float, ce
         cek.append({"bas": kart_bas, "sahne": son, "mod": "yakin", "odak": cek[-1]["odak"]})
     gen = int(AYAR.get("genislik", 720)) // 2 * 2
     n = int(sure * fps)
-    adim = max(1, int(AYAR.get("adim", 2)))
+    adim = max(1, int(AYAR.get("adim", 1)))
     return {"w": gen, "h": int(gen * 16 / 9) // 2 * 2, "fps": fps, "ornek": int(AYAR.get("ornek", 16)),
             "gorunum": AYAR.get("gorunum", "sinema"),
             "karakterler": h["karakterler"], "sahneler": sahneler, "cekimler": cek,
