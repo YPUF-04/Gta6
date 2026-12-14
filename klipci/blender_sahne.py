@@ -1450,7 +1450,7 @@ def kostum_sapka(ad, tip, renk, kafa, R=0.5, egim=0.0):
         cer.append(kure(f"{ad}_sirt", (0, 0.02, 0.6), 0.08, renk, sp, (0.7, 4.0, 0.6), malz=m))
     elif tip == "bere":
         cer.append(kure(f"{ad}_tac", (0, 0.03, 0.28), R * 1.04, renk, sp, (1.0, 1.0, 0.72), malz=m, seg=40))
-        sil("kivrim", 0.34, 0.5, 0.12, 0.47, mk)
+        sil("kivrim", 0.35, 0.565, 0.12, 0.555, mk)    # taç kabuğunun DIŞINDA: çizgisi taca girip çentik yapmasın
         cer.append(kure(f"{ad}_ponpon", (0, 0.03, 0.66), 0.09, koyu, sp, malz=mk))
     else:
         return None, []
