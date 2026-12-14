@@ -55,8 +55,9 @@ def kalite_oku() -> str:
 
 
 def oto_kalite(hazir: int) -> str:
-    """'oto' kalitede: hazır hikaye videosu azsa (paylaşım saatleri boş kalmasın) hızlı ORTA, yeterliyse YÜKSEK."""
-    ad = "orta" if hazir < 3 else "yuksek"
+    """'oto' kalitede hep YÜKSEK: kalite asla düşmez. Paylaşım saatleri, A ve B dalları önceden çizilen
+    25-30 videoluk havuzla dolar (hazır sayısı sadece bilgi için)."""
+    ad = "yuksek"
     AYAR.update(KALITELER[ad])
     return ad
 

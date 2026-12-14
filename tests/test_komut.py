@@ -1048,10 +1048,8 @@ def test_hikaye_havuzu_iki_dal_oylama(tmp_path, monkeypatch):
     ilk = u._en_iyi_aday("HIKAYE_TR")
     assert u._hikaye_videolari("HIKAYE_TR")[0][0].name == ilk
     u.plan.ekle(__import__("datetime").date.today(), "HIKAYE_TR", ilk, "10:00", "gonderildi")
-    assert not adim()                                          # oylar toplanıyor: ilk saatlerde dal çizilmez
-    d = u._durum_oku(); d["hikaye_havuz"]["HIKAYE_TR"]["aktif"][hid]["t"] -= 9 * 3600; u._durum_yaz(d)
-    for _ in range(4):
-        assert adim()                                          # 2A yaz, 2A çiz, 2B yaz, 2B çiz
+    for _ in range(4):        # oylamayı beklemeden iki dal da hemen: 2A yaz, 2A çiz, 2B yaz, 2B çiz
+        assert adim()
     assert yazilan == [(("1",), "2A"), (("1",), "2B")]
     assert not adim() and len(u._hikaye_videolari("HIKAYE_TR")) == 2
     assert u._en_iyi_aday("HIKAYE_TR") == ""                   # bugün bu dizinin bölümü zaten gitti

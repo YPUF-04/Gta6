@@ -1379,7 +1379,7 @@ class Uygulama:
         except Exception:  # noqa: BLE001
             pass
         konsol.yaz(f"🎬 {h['ad']}: hikaye videosu çiziliyor — {hid} PART {anahtar}"
-                   + (f" (kalite: {kal_}, hazır video azsa hızlı çizilir)" if kal_ == "orta" else ""))
+                   + (f" (kalite: {kal_})" if kal_ else ""))
         hikaye.GEMINI_ZORUNLU[0] = bool(self.cfg.get("gemini_zorunlu", True))
         hikaye.GEMINI_KISA_SINIR[0] = int(self.cfg.get("arena_gemini_gunluk", 25))
         self._cizim_var = getattr(self, "_cizim_var", 0) + 1
@@ -1526,8 +1526,8 @@ class Uygulama:
                 if str(n) in bl:
                     gorevler.append((1, len(yol), sira_, h, hid, yol, str(n)))
                     continue
-                if (simdi - self._hikaye_son_t(a, kayit)) / 3600 < 8:
-                    continue          # oylar daha toplanıyor (ilk 8 saat): şimdiden çizme
+                # oylamayı beklemeden İKİ dalı da hemen çiz: o an öndeki önce, sonra öteki. Bölüm ~20 saat sonra
+                # paylaşılır; hangisi kazanırsa o hazır bekler (kalite düşürmeden, saat boş kalmadan)
                 try:
                     onde = await asyncio.to_thread(self._hikaye_onde, hesap, a.get("klip", ""))
                 except Exception:  # noqa: BLE001
@@ -3609,8 +3609,8 @@ class Uygulama:
             if parca[:1] == ["kalite"]:
                 if len(parca) < 2:
                     return (f"Şu anki kalite: {hikaye3d.kalite_oku().upper()}\n"
-                            "• oto: (önerilen) hazır video azsa hızlı ORTA, yeterince birikince YÜKSEK — saatler boş kalmaz\n"
-                            "• dusuk: hızlı, bulanık\n• orta: 15 kare/sn, ~6 kat hızlı\n"
+                            "• oto: (önerilen) hep YÜKSEK; A ve B dalları önceden çizilir, saatler boş kalmaz\n"
+                            "• dusuk: hızlı, bulanık\n• orta: 720p, daha hızlı\n"
                             "• yuksek: net ve akıcı (bir video 4-5 saat sürebilir)\n"
                             "• ultra: en temiz ışık/gölge, çok uzun sürer\nÖrnek: /blender kalite yuksek")
                 try:
