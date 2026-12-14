@@ -3702,6 +3702,25 @@ def kamera_sinema(cam, cam_d, sh, cek, ks, odak, t, cdt, c_sure):
     return k
 
 
+def ic_anahtar_isik(O):
+    """İç mekân: oyuncuların üstünde sıcak, yumuşak bir 'stüdyo' ışığı (soldan-önden-yukarıdan) + sağ arkadan
+    sıcak vuruş. Loş oda kalır ama yüzler ve kıyafetler örneklerdeki gibi parlak, gölgeler yumuşak olur."""
+    def alan(ad, yer, hedef, guc, boy, renk):
+        L = bpy.data.lights.new(ad, "AREA")
+        L.energy, L.size, L.color = guc, boy, renk
+        try:
+            L.shape = "DISK"
+        except Exception:  # noqa: BLE001
+            pass
+        ob = bpy.data.objects.new(ad, L)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.location = O + Vector(yer)
+        ob.rotation_euler = (O + Vector(hedef) - ob.location).to_track_quat("-Z", "Y").to_euler()
+        return ob
+    alan("anahtar", (-2.6, -3.4, 3.9), (0.2, 0.0, 1.5), 420.0, 3.2, (1.0, 0.84, 0.66))
+    alan("vurus", (2.8, 2.2, 3.2), (0.0, 0.0, 1.6), 160.0, 1.6, (1.0, 0.72, 0.45))
+
+
 def isik_sinema(sc, tur):
     """Belirgin ana ışık (yüzün bir yanı aydınlık, öbür yanı gölgeli) + arkadan soğuk kenar ışığı + kısık ortam."""
     for ob in list(sc.collection.objects):
@@ -3768,6 +3787,11 @@ def calistir(plan, cikti):
                 sinema_dolgu(O, _SON_MEKAN[0], tur, i * 17 + 3)
             except Exception as e:  # noqa: BLE001
                 print("DOLGU HATASI", e, flush=True)
+            try:
+                if tur == "ic":
+                    ic_anahtar_isik(O)
+            except Exception as e:  # noqa: BLE001
+                print("ISIK HATASI", e, flush=True)
         hayat = None
         if canli:
             try:
