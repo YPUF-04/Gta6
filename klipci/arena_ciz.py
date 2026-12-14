@@ -2873,6 +2873,15 @@ def _ust_panel(img, kare, adlar, seri, ust, ek=None) -> None:
         iz = (ek.get("can_iz") or [None, None])[i]
         iz_oran = max(oran, (iz / max(1.0, f.get("maxcan", 100))) if iz is not None else oran)
         _hap_bar(img, x0, y0, x1, y1, oran, iz_oran, _can_renk(oran), sol)
+        if 0 < oran < 0.25:      # can azaldı: bar kırmızı nabız gibi atar
+            nab = 0.5 + 0.5 * math.sin(t * 11)
+            kat = img.copy()
+            hh = (y1 - y0) // 2 + 8
+            for yk in (y0 - 8, y1 + 8):
+                cv2.line(kat, (x0 - 8 + hh, yk), (x1 + 8 - hh, yk), (40, 40, 255), 5, LA)
+            cv2.ellipse(kat, (x0 - 8 + hh, (y0 + y1) // 2), (hh, hh), 0, 90, 270, (40, 40, 255), 5, LA)
+            cv2.ellipse(kat, (x1 + 8 - hh, (y0 + y1) // 2), (hh, hh), 0, -90, 90, (40, 40, 255), 5, LA)
+            img[:] = cv2.addWeighted(kat, 0.35 + 0.55 * nab, img, 0.65 - 0.55 * nab, 0)
         can_y = yazi(f"{int(math.ceil(max(0.0, f['can']) * GOSTER_KAT))}", 30, (255, 255, 255), 5)
         koy(img, can_y, (x0 + 26) if sol else (x1 - 26), (y0 + y1) / 2, 0.9, hiza="sol" if sol else "sag")
         # isim (barın üstünde)
