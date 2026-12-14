@@ -2164,6 +2164,43 @@ def _susle(O, tema, tohum):
         kutu("lavabo", O + Vector((5.2, 2.6, 0.9)), (0.6, 0.45, 0.15), (245, 245, 245), pah=0.04)
         _sandalye(O, 4.2, 1.6, -0.6, (90, 140, 170))
         kutu("seritzemin", O + Vector((0, 2.2, 0.012)), (14, 0.15, 0.01), (90, 170, 190), pah=0)
+    elif tema == "okul":
+        harf = [(220, 70, 60), (240, 180, 50), (80, 160, 90), (70, 120, 200), (170, 90, 180)]
+        for i in range(10):          # alfabe şeridi
+            kutu("harfkart", O + Vector((-4.6 + i * 1.02, 2.84, 3.55)), (0.62, 0.02, 0.5), (250, 246, 232), pah=0.01)
+            kutu("harf", O + Vector((-4.6 + i * 1.02, 2.82, 3.55)), (0.22, 0.01, 0.3), harf[i % 5], pah=0)
+        for x in (-4.3, 3.9):
+            _s_afis(O, x, 2.3, 0.75, 0.95, r)
+        _duvar_saati(O, 4.5, 3.3)
+        for x in (-4.4, 4.2):   # sıralar
+            kutu("sira", O + Vector((x, 2.25, 0.72)), (1.1, 0.5, 0.05), (190, 145, 95), pah=0.02)
+            for s_ in (-1, 1):
+                silindir("siraayak", O + Vector((x + s_ * 0.45, 2.25, 0.36)), 0.025, 0.72, (60, 60, 65), metal=0.4)
+            _sandalye(O, x, 2.7, math.pi, r.choice([(200, 80, 60), (70, 120, 180), (230, 170, 50)]))
+            for k in range(2):
+                kutu("kitap", O + Vector((x - 0.2 + k * 0.3, 2.25, 0.77)), (0.22, 0.3, 0.04),
+                     r.choice([(200, 60, 50), (60, 110, 180), (90, 150, 80)]), pah=0.005,
+                     don=(0, 0, r.uniform(-0.4, 0.4)))
+        silindir("kure_ayak", O + Vector((5.4, 2.4, 1.0)), 0.04, 0.4, (90, 70, 50))
+        kure("dunya", O + Vector((5.4, 2.4, 1.38)), 0.26, (70, 130, 190), puruz=0.4)
+    elif tema == "banka":
+        _direk_ip(O, [-4.2, -2.9, -1.6], 1.3)
+        _direk_ip(O, [1.6, 2.9, 4.2], 1.3)
+        for x in (-3.75, 3.75):
+            _cerceve_tablo(O, x, 2.6, 1.1, 0.8, r)
+        _duvar_saati(O, 0.0, 4.2)
+        silindir("avize", O + Vector((0, 0.8, 5.4)), 0.02, 1.4, (210, 170, 70), metal=0.6)
+        for i in range(8):
+            a = i * math.pi / 4
+            kure("avizelamba", O + Vector((0.55 * math.cos(a), 0.8 + 0.55 * math.sin(a), 4.7)), 0.08, (255, 225, 160),
+                 isik=4.0)
+        silindir("avizehalka", O + Vector((0, 0.8, 4.65)), 0.6, 0.05, (210, 170, 70), metal=0.6, puruz=0.3)
+        for x in (-6.2, 6.2):
+            _bitki(O, x, 2.2, 1.2)
+        for x in (-6.4, 6.4):
+            _kadife_perde(O, x, 1.0, 4.6)
+        kutu("bankohali", O + Vector((0, 0.6, 0.012)), (4.0, 2.6, 0.012), (150, 35, 40), pah=0)
+        kutu("bankohalikenar", O + Vector((0, 0.6, 0.008)), (4.3, 2.9, 0.008), (205, 160, 60), pah=0)
 
 
 def m_ofis(O):
@@ -2235,8 +2272,42 @@ def m_kafe(O):
     _susle(O, "kafe", 12)
 
 
+def _kadife_perde(O, x, gen, yuk=3.6, renk=(170, 35, 40), y=2.7, sacak=(215, 170, 60)):
+    """Kıvrımlı kadife perde + üstte saçaklı kornişli bant (sinema/tiyatro havası)."""
+    n = max(4, int(gen / 0.16))
+    for i in range(n):
+        xx = x - gen / 2 + (i + 0.5) * gen / n
+        ton = 0.82 + 0.18 * (0.5 + 0.5 * math.cos(i * 1.9))
+        silindir("perdekivrim", O + Vector((xx, y + 0.04 * math.sin(i * 1.9), yuk / 2)), gen / n * 0.62, yuk,
+                 tuple(int(c * ton) for c in renk), puruz=0.75, seg=10)
+    kutu("perdebant", O + Vector((x, y - 0.1, yuk - 0.15)), (gen + 0.2, 0.14, 0.42), renk, pah=0.04, puruz=0.7)
+    kutu("perdesacak", O + Vector((x, y - 0.18, yuk - 0.38)), (gen + 0.2, 0.03, 0.08), sacak, pah=0.01, metal=0.4, puruz=0.35)
+
+
+def _cerceve_tablo(O, x, z, gen, yuk, r, cer=(205, 160, 60)):
+    kutu("tablocer", O + Vector((x, 2.86, z)), (gen + 0.14, 0.04, yuk + 0.14), cer, pah=0.02, metal=0.45, puruz=0.35)
+    kutu("tablo", O + Vector((x, 2.84, z)), (gen, 0.02, yuk), r.choice([(90, 120, 90), (70, 90, 130), (150, 110, 70)]), pah=0)
+    kure("tablogunes", O + Vector((x + gen * 0.2, 2.82, z + yuk * 0.18)), min(gen, yuk) * 0.16, (240, 205, 110),
+         olcek=(1, 0.2, 1))
+    kutu("tablotepe", O + Vector((x - gen * 0.1, 2.82, z - yuk * 0.25)), (gen * 0.8, 0.01, yuk * 0.3),
+         r.choice([(60, 85, 60), (110, 80, 55)]), pah=0, don=(0, math.radians(r.uniform(-8, 8)), 0))
+
+
+def _direk_ip(O, xs, y, renk=(170, 35, 40)):
+    """Banka/sinema kuyruk direkleri ve sarkan kadife ip."""
+    for x in xs:
+        silindir("direk", O + Vector((x, y, 0.5)), 0.035, 1.0, (210, 170, 70), metal=0.7, puruz=0.3)
+        silindir("direkayak", O + Vector((x, y, 0.03)), 0.16, 0.05, (210, 170, 70), metal=0.7, puruz=0.3)
+        kure("direktepe", O + Vector((x, y, 1.02)), 0.05, (210, 170, 70), puruz=0.3)
+    for a, b in zip(xs, xs[1:]):
+        yay("kadifeip", [O + Vector((a + (b - a) * t / 8, y, 0.95 - 0.18 * math.sin(math.pi * t / 8))) for t in range(9)],
+            0.03, renk)
+
+
 def m_okul(O):
-    _oda(O, (190, 215, 200), (185, 160, 120))
+    _oda(O, (226, 214, 176), (185, 160, 120), tema={"zemin": ("dama", (218, 205, 175), (140, 92, 70), 0.55),
+                                                   "duvar": ("serit", (228, 216, 178), (214, 200, 160), 0.35),
+                                                   "lambri": ((120, 80, 52), 1.1), "pervaz": (180, 140, 80)})
     kutu("tahta", O + Vector((0, 2.85, 2.0)), (5.0, 0.06, 2.0), (40, 75, 55), pah=0.02)
     kutu("tahtacer", O + Vector((0, 2.88, 2.0)), (5.2, 0.04, 2.2), (150, 110, 70), pah=0.02)
     yay("yazi", [O + Vector((-1.5, 2.8, 2.3)), O + Vector((-0.6, 2.8, 2.6)), O + Vector((0.3, 2.8, 2.2)),
@@ -2245,17 +2316,26 @@ def m_okul(O):
         _masa(O, x, 1.4, 1.4, (200, 160, 110))
     _pencere(O, -5.6, 2.2, 1.4, 2.0, "agac")
     silindir("saat", O + Vector((4.5, 2.85, 3.3)), 0.35, 0.05, (250, 250, 250), don=(math.radians(90), 0, 0))
+    if SINEMA[0]:
+        _susle(O, "okul", 14)
 
 
 def m_banka(O):
-    _oda(O, (225, 215, 195), (230, 225, 215))
+    _oda(O, (70, 128, 102), (230, 225, 215), tema={"zemin": ("dama", (236, 232, 222), (38, 40, 44), 0.7),
+                                               "duvar": ("serit", (70, 128, 102), (56, 108, 86), 0.3),
+                                               "lambri": ((110, 70, 45), 1.2), "pervaz": (215, 170, 60)})
     for x in (-5, -2.5, 2.5, 5):
         silindir("sutun", O + Vector((x, 2.6, 2.1)), 0.3, 4.2, (240, 235, 225), puruz=0.3)
+        if SINEMA[0]:
+            for zz in (0.15, 4.1):
+                kutu("sutunbaslik", O + Vector((x, 2.6, zz)), (0.8, 0.8, 0.3), (232, 226, 212), pah=0.04)
     kutu("gise", O + Vector((0, 2.0, 0.6)), (4.5, 0.8, 1.2), (120, 80, 55), pah=0.04)
     kutu("cam", O + Vector((0, 2.0, 1.75)), (4.5, 0.05, 1.1), (200, 230, 245), pah=0, puruz=0.05)
     kutu("tabela", O + Vector((0, 2.85, 3.4)), (3, 0.05, 0.6), (30, 60, 110), pah=0.02)
     kutu("kasa", O + Vector((5.8, 2.4, 1.1)), (1.2, 0.8, 2.2), (150, 155, 165), pah=0.05, metal=0.7, puruz=0.3)
     silindir("kasakapak", O + Vector((5.8, 1.98, 1.2)), 0.4, 0.06, (190, 195, 205), don=(math.radians(90), 0, 0), metal=0.8)
+    if SINEMA[0]:
+        _susle(O, "banka", 15)
 
 
 def m_park(O):
