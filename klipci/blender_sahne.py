@@ -3369,7 +3369,7 @@ def hayat_oynat(h, t):
         zip_, don = 0.0, k["don"] + 0.09 * math.sin(a * 0.6)
         kx, ky, kz = 0.07 * math.sin(a * 0.9), 0.1 * math.sin(a * 0.7 + 1), 0.0
         egx, egy = 0.025 * math.sin(a * 1.3), 0.03 * math.sin(a * 0.8)
-        bos_ = {s_: [0.1 + 0.06 * math.sin(a * 1.1 + s_), 0.14 + 0.06 * math.sin(a * 1.7 + s_)] for s_ in (-1, 1)}
+        bos_ = {s_: [0.1 + 0.06 * math.sin(a * 1.1 + s_), 0.14 + 0.06 * math.sin(a * 1.7 + s_), 0.2] for s_ in (-1, 1)}
         hed = {s_: list(bos_[s_]) for s_ in (-1, 1)}
         agiz = 0.0
         if olay == 0:              # tezahürat: iki kol havada, zıplar
@@ -3382,7 +3382,7 @@ def hayat_oynat(h, t):
             egx -= 0.08 * g
             egy += 0.05 * math.sin(t * 22) * g
             for s_ in (-1, 1):
-                hed[s_] = [1.15, -0.55]
+                hed[s_] = [0.5, -0.5, 1.1]                                      # elleri karnında
             agiz = 0.6 + 0.4 * abs(math.sin(t * 16))
         elif olay == 2:            # el sallar
             hed[k["yon"]] = [0.35, 2.3 + 0.4 * math.sin(t * 11)]
@@ -3394,7 +3394,7 @@ def hayat_oynat(h, t):
             agiz = 0.6 * abs(math.sin(t * 11))
         elif olay == 4:            # alkışlar
             for s_ in (-1, 1):
-                hed[s_] = [1.3, 0.05 + 0.3 * abs(math.sin(t * 15))]
+                hed[s_] = [0.55, -0.15 + 0.3 * abs(math.sin(t * 15)), 1.2]     # ön kollar göğüs önünde, çırpar
             zip_ = 0.02 * abs(math.sin(t * 15)) * g
             agiz = 0.5
         # olay 5: sakin bekler (herkes aynı anda oynamasın)
@@ -3405,7 +3405,8 @@ def hayat_oynat(h, t):
         k["kafa"].rotation_euler = Euler((kx, ky, kz))
         for pv, sg in k["kollar"]:
             b0, h0 = bos_[sg], hed[sg]
-            _kol(pv, sg, b0[0] + (h0[0] - b0[0]) * g, b0[1] + (h0[1] - b0[1]) * g)
+            d0, d1 = b0[2], (h0[2] if len(h0) > 2 else 0.14 + 0.45 * min(1.0, max(0.0, h0[0])))
+            _kol(pv, sg, b0[0] + (h0[0] - b0[0]) * g, b0[1] + (h0[1] - b0[1]) * g, d0 + (d1 - d0) * g)
         try:
             ac = agiz * g
             if k.get("acik") is not None and k.get("kapali") is not None:
