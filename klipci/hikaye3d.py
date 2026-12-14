@@ -160,6 +160,16 @@ def hazir_mi(bildir=None) -> list[str] | None:
     return k
 
 
+def hiz_metni() -> str:
+    """Ölçülen çizim hızı: 1 dakikalık bölüm (30 kare/sn) kaç dakika sürer, günde kaç bölüm çıkar."""
+    h = cizim_hizi()
+    if not h.get("sn_kare"):
+        return "Çizim hızı: henüz ölçülmedi (ilk 3D videodan sonra burada yazar)\n"
+    dk = h["sn_kare"] * 1800 / 60
+    return (f"Ölçülen hız: {h['sn_kare']:.2f} sn/kare ({h.get('genislik')} piksel) → 1 dakikalık bölüm ≈ {dk:.0f} dk, "
+            f"günde ≈ {int(24 * 60 / max(1, dk))} bölüm\n")
+
+
 def durum_metni() -> str:
     """Telegram /blender: Blender kurulu mu, nerede, 3D açık mı."""
     if not AYAR.get("etkin", True):
@@ -171,7 +181,7 @@ def durum_metni() -> str:
         return (f"✅ Blender kurulu{' (sürüm ' + sur.group(1) + ')' if sur else ''}, hikayeler 3D çiziliyor.\nYer: {yol}\n"
                 f"Kalite: {kalite_oku().upper()} — {AYAR.get('genislik')} piksel, "
                 f"{'her kare' if int(AYAR.get('adim', 1)) == 1 else 'her ' + str(AYAR.get('adim')) + ' karede bir'}, "
-                f"yumuşatma {AYAR.get('ornek')}\n"
+                f"yumuşatma {AYAR.get('ornek')}\n" + hiz_metni() +
                 "Değiştirmek için: /blender kalite dusuk | orta | yuksek | ultra\n"
                 "En yeni Blender'ı indirmek için: /blender guncelle")
     return ("❌ Blender bulunamadı: hikayeler eski 2D çizimle yapılıyor.\n"
@@ -246,11 +256,43 @@ def plan_yap(h: dict, b: dict, sahne_bas: list, kart_bas: float, sure: float, ce
             "kare_sayisi": n, "kareler": list(range(0, n, adim))}
 
 
+def gpu_tercihi(exe: str) -> None:
+    """Windows'ta Blender'ı güçlü ekran kartıyla (NVIDIA) çalıştır: dizüstünde Windows çoğu zaman tümleşik
+    (Intel/AMD) grafiği seçer, çizim kat kat yavaşlar. Ayarlar > Ekran > Grafik > 'Yüksek performans' ile aynı ayar."""
+    if os.name != "nt" or not exe.lower().endswith("blender.exe"):
+        return
+    try:
+        import winreg
+        yol = r"Software\Microsoft\DirectX\UserGpuPreferences"
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, yol) as k:
+            try:
+                if "GpuPreference=2" in winreg.QueryValueEx(k, exe)[0]:
+                    return
+            except OSError:
+                pass
+            winreg.SetValueEx(k, exe, 0, winreg.REG_SZ, "GpuPreference=2;")
+            log.info("Blender için yüksek performanslı ekran kartı seçildi")
+    except Exception as e:  # noqa: BLE001
+        log.debug("GPU tercihi yazılamadı: %r", e)
+
+
+HIZ_DOSYA = Path("hikaye_gorsel") / "cizim_hizi.json"
+
+
+def cizim_hizi() -> dict:
+    """Son çizimlerin ölçülen hızı: {'sn_kare': .., 'genislik': .., 'ornek': .., 'zaman': ..} (yoksa {})."""
+    try:
+        return json.loads(HIZ_DOSYA.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 def ciz(plan: dict, klasor: Path, komut: list[str] | None = None) -> bool:
     """Kareleri klasor/00000.jpg ... olarak çizdir. Başarılıysa True."""
     komut = komut or blender_bul()
     if not komut:
         return False
+    gpu_tercihi(komut[0])
     klasor = Path(klasor)
     klasor.mkdir(parents=True, exist_ok=True)
     if AYAR.get("esyalar", True) and "varliklar" not in plan:   # mekânlara gerçek 3D eşyalar (ilk sefer indirilir)
@@ -275,7 +317,7 @@ def ciz(plan: dict, klasor: Path, komut: list[str] | None = None) -> bool:
                 log.info("3D çizim %s", satir[9:])
             elif satir and not satir.startswith(("Fra:", "Saved:", " Time:")):
                 son_satirlar = (son_satirlar + [satir])[-15:]
-            if time.time() - bas > AYAR.get("zaman_asimi", 10800):
+            if time.time() - bas > max(AYAR.get("zaman_asimi", 10800), 15 * len(plan["kareler"])):   # uzun bölüm kesilmesin
                 p.kill()
                 log.warning("3D çizim çok uzun sürdü, durduruldu")
                 return False
@@ -287,7 +329,15 @@ def ciz(plan: dict, klasor: Path, komut: list[str] | None = None) -> bool:
     if p.returncode != 0 or eksik:
         log.warning("3D çizim başarısız (kod %s, eksik %d kare): %s", p.returncode, len(eksik), " | ".join(son_satirlar[-6:]))
         return False
-    log.info("3D çizim bitti: %.0f sn", time.time() - bas)
+    sure = time.time() - bas
+    log.info("3D çizim bitti: %.0f sn (%.2f sn/kare)", sure, sure / max(1, len(plan["kareler"])))
+    try:      # ölçülen hız: /blender durumunda ve günlük video kapasitesi hesabında kullanılır
+        HIZ_DOSYA.parent.mkdir(parents=True, exist_ok=True)
+        HIZ_DOSYA.write_text(json.dumps({"sn_kare": round(sure / max(1, len(plan["kareler"])), 3), "genislik": plan["w"],
+                                         "ornek": plan.get("ornek"), "kare": len(plan["kareler"]),
+                                         "zaman": int(time.time())}), encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        pass
     return True
 
 

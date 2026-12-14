@@ -3611,7 +3611,7 @@ class Uygulama:
                     return (f"Şu anki kalite: {hikaye3d.kalite_oku().upper()}\n"
                             "• oto: (önerilen) hep YÜKSEK; A ve B dalları önceden çizilir, saatler boş kalmaz\n"
                             "• dusuk: hızlı, bulanık\n• orta: 720p, daha hızlı\n"
-                            "• yuksek: net ve akıcı (bir video 4-5 saat sürebilir)\n"
+                            "• yuksek: net ve akıcı (ne kadar sürdüğü: /blender yazınca ölçülen hız)\n"
                             "• ultra: en temiz ışık/gölge, çok uzun sürer\nÖrnek: /blender kalite yuksek")
                 try:
                     ad = hikaye3d.kalite_uygula(parca[1])
