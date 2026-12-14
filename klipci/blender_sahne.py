@@ -2844,6 +2844,18 @@ def _yumusak(u):
     return u * u * (3 - 2 * u)
 
 
+def _sicra(u):
+    """Çizgi film girişi: hedefi biraz aşıp geri oturur (ease-out-back), hareket 'kasık' değil canlı görünür."""
+    u = max(0.0, min(1.0, u)) - 1
+    return 1 + 2.70158 * u ** 3 + 1.70158 * u ** 2
+
+
+def _jest_guc(u, gir, cik):
+    """Jestin gücü: hızlı ve hafif taşarak girer, yumuşak çıkar."""
+    a, b = u / gir, (1 - u) / cik
+    return _sicra(a) if a < 1 and a <= b else _yumusak(min(b, 1.0))
+
+
 def _kol(pv, s, ileri, yana):
     """ileri: kolu öne (kameraya) kaldır (radyan), yana: dışa aç (radyan)."""
     pv.rotation_euler = Euler((-ileri, -s * yana, 0))
@@ -2906,9 +2918,9 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
     # konuşurken jest: her ~2 sn'de farklı bir hareket (anlatma, omuz silkme, işaret, el göğüste, kollar açık, sayma)
     if hareketli:
         bas = max((a for a, b in araliklar if a <= t), default=t)
-        dilim = int((t - bas) / 2.1)
-        u_j = ((t - bas) % 2.1) / 2.1
-        guc = _yumusak(min(u_j / 0.15, (1 - u_j) / 0.12, 1.0)) if dilim > 0 else _yumusak((t - bas) / 0.3)
+        dilim = int((t - bas) / 1.7)
+        u_j = ((t - bas) % 1.7) / 1.7
+        guc = _jest_guc(u_j, 0.14, 0.12) if dilim > 0 else _sicra((t - bas) / 0.3)
         vurus = abs(math.sin(t * 5.5 + faz))
         jest = (dilim * 7 + j * 3 + int(bas * 10)) % 6
         hedef_yon = 0
@@ -2917,7 +2929,7 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
         ip = max((x for x in jestler if x[0] <= t < x[0] + 1.4), key=lambda x: x[0], default=None)
         if ip is not None:
             u_i = (t - ip[0]) / 1.4
-            guc = _yumusak(min(u_i / 0.15, (1 - u_i) / 0.2, 1.0))
+            guc = _jest_guc(u_i, 0.15, 0.2)
             jest = {"anlat": 0, "omuz": 1, "isaret": 2, "gogus": 3, "vurgu": 4, "sayma": 5}.get(ip[1], -1)
             if ip[1] == "hayir":                     # başını iki yana sallar, eliyle "yok" der
                 kzr += 0.22 * math.sin(t * 13) * guc
@@ -2988,12 +3000,10 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
         zip_ += 0.035 * yay_
         ezil *= 1 + 0.04 * (yay_ - 0.5)
     if c.get("sakin"):       # sinema karakteri: duygu yüzde ama beden de canlı (örnekler gibi jestli)
-        zip_ *= 0.7
-        egil_x *= 0.8
-        egil_y *= 0.8
-        ezil = 1 + (ezil - 1) * 0.7
-        for s_ in (-1, 1):
-            kollar[s_] = [kollar[s_][0] * 0.85, kollar[s_][1] * 0.85]
+        zip_ *= 0.9
+        egil_x *= 0.95
+        egil_y *= 0.95
+        ezil = 1 + (ezil - 1) * 0.9
     kok.location = c["yer0"] + kay + Vector((0, 0, zip_ + gz))
     kok.rotation_euler = Euler((egil_x, egil_y, don))
     nefes = 1 + 0.012 * math.sin(t * 2.6 + j)
@@ -3014,7 +3024,7 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
     # kaşlar: konuşurken vurgu için kalkar, şaşkınlıkta havada
     kalk = 0.0
     if konusuyor:
-        kalk = 0.018 * max(0.0, math.sin(t * 4.1 + faz))
+        kalk = 0.03 * max(0.0, math.sin(t * 4.1 + faz))
     if ifade in ("saskin", "korku"):
         kalk += 0.02 * (1 - _yumusak((dt - 0.2) / 0.8))
     for ko, yer in c.get("kaslar", []):
