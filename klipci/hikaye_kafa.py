@@ -525,6 +525,7 @@ KANCA = {"tr": ["Sonunu sen seçiyorsun", "Bunu kimse beklemiyordu...", "Sonuna 
 
 KART_SORU = {"tr": "A mı, B mi? Yorumlara yaz.", "en": "A or B? Comment below."}
 UST_SURE = 2.2      # dizi adı şeridi ve kanca yazısı kaç saniye görünsün
+GECIS_SURE = 0.3    # sinema: çekimler arası bulanık geçiş süresi (sn)
 DAMGA_SURE = 1.9    # damga sahnenin başında vurur, bu saniyede kaybolur (bütün sahne boyunca yüzü kapatmasın)
 
 
@@ -636,6 +637,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         gruplar = _kelime_gruplari(kelimeler)
         # 3D görüntü (Blender): yoksa ya da hata verirse aşağıdaki 2D çizim kullanılır
         kareler3d = None
+        sinema = False         # örnek videolar görünümü: ortada karışık harfli altyazı, bulanık geçiş, üst bant yok
+        gecis = {"c": None, "kare": None}
         try:
             from . import hikaye3d
             komut = hikaye3d.hazir_mi(BILDIR)
@@ -643,6 +646,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 plan = hikaye3d.plan_yap(h, b, sahne_bas, kart_bas, sure, cekimler, kelimeler, FPS)
                 if hikaye3d.ciz(plan, td / "3d", komut):
                     kareler3d = hikaye3d.Kareler(td / "3d", plan, W, H)
+                    sinema = kareler3d.sinema
         except Exception as e:  # noqa: BLE001
             import logging
             logging.getLogger(__name__).warning("3D çizim kullanılamadı, 2D'ye dönülüyor: %r", e)
@@ -709,7 +713,18 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 if u > 0:
                     _yapistir(img, _nesne(sh["nesne"]), W / 2 + (300 if yakin else 0), 1300 if yakin else 1290,
                               (0.6 + 0.4 * (1 - (1 - u) ** 3)) * (1.25 if yakin else 1.0), -6 if yakin else 0)
-            img = (img.astype(np.float32) * vin).astype(np.uint8)
+            if sinema:     # çekim değişince bulanık geçiş (sert kesme + flaş yerine)
+                if gecis["c"] is not None and gecis["c"] != c_bas and gecis["kare"] is not None:
+                    gecis["onceki"], gecis["t0"] = gecis["kare"], t
+                gecis["c"] = c_bas
+                gecis["kare"] = img.copy()
+                if gecis.get("onceki") is not None and t - gecis["t0"] < GECIS_SURE:
+                    a = 1 - (t - gecis["t0"]) / GECIS_SURE
+                    k = int(2 + 40 * a) | 1
+                    img = cv2.addWeighted(cv2.GaussianBlur(img, (k, k), 0), 1 - 0.6 * a,
+                                          cv2.GaussianBlur(gecis["onceki"], (k, k), 0), 0.6 * a, 0)
+            else:
+                img = (img.astype(np.float32) * vin).astype(np.uint8)
             yakin = mod not in ("genis", "uzak")
             if not kart:
                 if 0.15 < t < UST_SURE:     # KANCA: ilk saniyelerde üstte merak uyandıran yazı (kaydırmasın)
@@ -733,6 +748,12 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                     kel = next((k for kb, ke, k, i in kelimeler if kb - 0.03 <= t <= ke + 0.12 and i == gi), None)
                     if kel:
                         _pil_yaz(img, [(kel, (255, 255, 255))], 1560, 104, 12)
+                elif sinema:     # örnek videolar: ekranın ortasında 1-2 kelime, normal harf, kalın siyah kenar
+                    grp = next((g for g in gruplar if g[0] - 0.03 <= t <= g[1] + 0.15 and g[3] == gi), None)
+                    if grp:
+                        pop = min(1.0, max(0.0, (t - grp[0] + 0.03) / 0.08))
+                        _pil_yaz(img, [(" ".join(k for _kb, _ke, k in grp[2]), (255, 255, 255))],
+                                 int(H * 0.53), int(96 + 10 * (1 - pop)), 13)
                 else:      # 3D: 1-2 kelime, sade beyaz, kelime gelince hafif büyüyerek "pop" eder
                     grp = next((g for g in gruplar if g[0] - 0.03 <= t <= g[1] + 0.15 and g[3] == gi), None)
                     if grp:
@@ -743,14 +764,14 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             else:
                 img = bilgi_karti(img, t, kart_bas, b, dil) if bilgi else soru_karti(img, t, kart_bas, b, dil)
             # üst şerit: sadece ilk saniyelerde (sonra ekran temiz kalsın, örnek videolardaki gibi)
-            if t < UST_SURE:
+            if t < UST_SURE and not sinema:
                 from .hikaye import _kutu
                 gor = min(1.0, (UST_SURE - t) / 0.25)
                 kat = img.copy()
                 _kutu(kat, 160, 70, W - 160, 150, (40, 20, 200), 0.85)
                 _pil_yaz(kat, [(ust, (255, 255, 255))], 108, 40, 4, 720)
                 img = cv2.addWeighted(kat, gor, img, 1 - gor, 0) if gor < 1 else kat
-            if 0 < si and t - sahne_bas[si] < 0.08:      # yeni sahne: sert kesme + kısa flaş
+            if 0 < si and t - sahne_bas[si] < 0.08 and not sinema:      # yeni sahne: sert kesme + kısa flaş
                 img = cv2.addWeighted(img, 0.6, np.full_like(img, 255), 0.4, 0)
             ff.stdin.write(img.tobytes())
         ff.stdin.close()

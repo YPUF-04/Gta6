@@ -240,6 +240,7 @@ def plan_yap(h: dict, b: dict, sahne_bas: list, kart_bas: float, sure: float, ce
     n = int(sure * fps)
     adim = max(1, int(AYAR.get("adim", 2)))
     return {"w": gen, "h": int(gen * 16 / 9) // 2 * 2, "fps": fps, "ornek": int(AYAR.get("ornek", 16)),
+            "gorunum": AYAR.get("gorunum", "sinema"),
             "karakterler": h["karakterler"], "sahneler": sahneler, "cekimler": cek,
             "kare_sayisi": n, "kareler": list(range(0, n, adim))}
 
@@ -331,6 +332,7 @@ class Kareler:
     def __init__(self, klasor: Path, plan: dict, W: int, H: int):
         self.klasor, self.W, self.H = Path(klasor), W, H
         self.liste = plan["kareler"]
+        self.sinema = plan.get("gorunum") == "sinema"      # sinema: renk ve karartma Blender'da yapıldı
         self._son = (-1, None)
 
     def al(self, f: int):
@@ -342,7 +344,7 @@ class Kareler:
             img = cv2.imread(str(self.klasor / f"{k:05d}.jpg"))
             if img.shape[1] != self.W:
                 img = cv2.resize(img, (self.W, self.H), interpolation=cv2.INTER_CUBIC)
-            self._son = (k, renk_ayari(img))
+            self._son = (k, img if self.sinema else renk_ayari(img))
         return self._son[1].copy()
 
 
