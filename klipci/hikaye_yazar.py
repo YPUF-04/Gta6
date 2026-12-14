@@ -247,11 +247,14 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str]) -> str:
         ' "toplam_bolum": 6-12 (decide by how big the story is),\n'
         ' "plan": "English outline of the whole series in 5-8 sentences, including possible branches and an ending",\n'
         ' "ilham": "which popular video/trend inspired it (short)",\n'
-        ' "karakterler": {"ID_UPPERCASE": {"govde": [R,G,B], "yaka": "takim|kapusonlu|palto|duz", "kravat": [R,G,B],'
-        ' "biyik": true, "gozluk": "gunes|normal", "sac": "siyah|kahve|sari|kizil|beyaz", "sac_tip": "kisa|uzun|topuz",'
-        ' "esarp": [R,G,B], "sapka": "kep|fotr|kask|baret|pilot|silindir", "onluk": [R,G,B],'
+        ' "karakterler": {"ID_UPPERCASE": {"govde": [R,G,B], "yaka": "takim|yelek|tulum|isci|kapusonlu|palto|duz",'
+        ' "boyun": "kravat|papyon|fular", "kravat": [R,G,B], "gomlek": [R,G,B],'
+        ' "biyik": "kalin|burma|ince", "gozluk": "normal|koseli|gunes", "sac": "siyah|kahve|sari|kizil|beyaz",'
+        ' "sac_tip": "kisa|uzun|topuz|kivircik|afro", "esarp": [R,G,B],'
+        ' "sapka": "kasket|melon|silindir|hasir|fotr|bere|baret|kep|kask|pilot|yok", "sapka_renk": [R,G,B], "onluk": [R,G,B],'
         ' "ad_tr": "Turkish first name", "ad_en": "English first name",'
-        ' "ses": {"perde": "-15Hz..+10Hz", "hiz": "-10%..+8%"}}  (3-6 characters, an ensemble with NO main character; all fields optional except govde and names)},\n'
+        ' "ses": {"perde": "-15Hz..+10Hz", "hiz": "-10%..+8%"}}  (3-6 characters, an ensemble with NO main character; all fields optional except govde and names;'
+        ' dress each character distinctly like a period cartoon cast: different hat, collar and accessories per character)},\n'
         ' "bolumler": {"1": EPISODE}}\n\nEPISODE:\n' + SEMA)
     sorun = ""
     for deneme in range(3):
