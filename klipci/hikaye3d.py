@@ -377,6 +377,37 @@ def renk_ayari(img):
 _VINYET: dict = {}
 
 
+_EGRI = None
+
+
+def sinema_rengi(img):
+    """Sinema karesine son dokunuş: hafif S eğrisi (daha canlı kontrast, beyazlar temiz), doygunluk ve
+    lambalarda/parlak yerlerde yumuşak ışıma. Ucuz: kare başına birkaç cv2 işlemi."""
+    import cv2
+    import numpy as np
+    global _EGRI
+    if _EGRI is None:
+        x = np.arange(256, dtype=np.float32) / 255
+        s_ = x * x * (3 - 2 * x)
+        e = np.clip((0.72 * x + 0.28 * s_) * 1.05 - 0.01, 0, 1)
+        g = np.clip((x - 0.04) / 0.3, 0, 1)
+        g = g * g * (3 - 2 * g)
+        y = (1 - g) * x * 1.04 + g * e          # koyular ezilmesin (siyah takımın kıvrımları seçilsin)
+        _EGRI = (y * 255).astype(np.uint8)
+    h, w = img.shape[:2]
+    kucuk = cv2.resize(img, (w // 4, h // 4), interpolation=cv2.INTER_AREA)
+    lum = cv2.cvtColor(kucuk, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255
+    maske = np.clip((lum - 0.7) / 0.3, 0, 1)[:, :, None]
+    isima = cv2.GaussianBlur(kucuk.astype(np.float32) * maske, (0, 0), max(2.0, w / 160))
+    isima = cv2.resize(isima, (w, h), interpolation=cv2.INTER_LINEAR)
+    out = cv2.LUT(img, _EGRI)
+    hsv = cv2.cvtColor(out, cv2.COLOR_BGR2HSV).astype(np.float32)
+    hsv[:, :, 1] = np.clip(hsv[:, :, 1] * (1.18 - 0.1 * hsv[:, :, 1] / 255), 0, 255)
+    out = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32)
+    out = out + 0.45 * isima * (1 - out / 340)
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
 class Kareler:
     """Çizilmiş karelerden istenen zamandakini (W x H boyutunda) verir; atlanan kareler için en yakın öncekini."""
 
@@ -395,7 +426,7 @@ class Kareler:
             img = cv2.imread(str(self.klasor / f"{k:05d}.jpg"))
             if img.shape[1] != self.W:
                 img = cv2.resize(img, (self.W, self.H), interpolation=cv2.INTER_CUBIC)
-            self._son = (k, img if self.sinema else renk_ayari(img))
+            self._son = (k, sinema_rengi(img) if self.sinema else renk_ayari(img))
         return self._son[1].copy()
 
 

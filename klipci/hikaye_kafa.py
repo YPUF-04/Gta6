@@ -589,6 +589,57 @@ def _kelime_gruplari(kelimeler: list) -> list:
     return [(g[0][0], g[-1][1], [(kb, ke, k) for kb, ke, k, _i in g], g[0][3]) for g in out]
 
 
+ALTYAZI_SARI = (255, 214, 40)
+
+
+@lru_cache(maxsize=512)
+def _altyazi_resmi(kelimeler: tuple, aktif: int, boy: int) -> np.ndarray:
+    """Altyazı grubu (BGRA): söylenen kelime sarı, diğerleri beyaz; kalın siyah kenar + yumuşak gölge."""
+    from PIL import Image, ImageDraw, ImageFilter
+    from .hikaye import _font
+    f = _font(boy)
+    d0 = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    bosluk = d0.textlength(" ", font=f)
+    gen = [d0.textlength(k, font=f) for k in kelimeler]
+    while sum(gen) + bosluk * (len(gen) - 1) > 960 and boy > 50:
+        boy -= 6
+        f = _font(boy)
+        bosluk = d0.textlength(" ", font=f)
+        gen = [d0.textlength(k, font=f) for k in kelimeler]
+    ken = max(8, boy // 7)
+    pay = ken + 24
+    Wt = int(sum(gen) + bosluk * (len(gen) - 1)) + 2 * pay
+    Ht = int(boy * 1.45) + 2 * pay
+    bb = d0.textbbox((0, 0), "".join(kelimeler), font=f, stroke_width=ken)
+    ty = Ht / 2 - (bb[1] + bb[3]) / 2
+    golge = Image.new("RGBA", (Wt, Ht), (0, 0, 0, 0))
+    kat = Image.new("RGBA", (Wt, Ht), (0, 0, 0, 0))
+    dg, dk = ImageDraw.Draw(golge), ImageDraw.Draw(kat)
+    x = pay
+    for i, (k, g) in enumerate(zip(kelimeler, gen)):
+        renk = ALTYAZI_SARI if i == aktif else (255, 255, 255)
+        dg.text((x + 5, ty + 9), k, font=f, fill=(0, 0, 0, 150), stroke_width=ken, stroke_fill=(0, 0, 0, 150))
+        dk.text((x, ty), k, font=f, fill=renk + (255,), stroke_width=ken, stroke_fill=(12, 12, 16, 255))
+        x += g + bosluk
+    golge = golge.filter(ImageFilter.GaussianBlur(6))
+    golge.alpha_composite(kat)
+    a = np.array(golge)
+    return np.ascontiguousarray(a[:, :, [2, 1, 0, 3]])
+
+
+def altyazi_sinema(img: np.ndarray, grp: tuple, t: float, y: int, boy: int = 92) -> None:
+    """Örnek videolardaki gibi: grup gelince hafif taşarak büyür (pop), söylenen kelime sarı yanar."""
+    kel = grp[2]
+    aktif = max((j for j, (kb, _ke, _k) in enumerate(kel) if kb - 0.03 <= t), default=0)
+    u = min(1.0, max(0.0, (t - grp[0] + 0.03) / 0.14))
+    v = u - 1
+    olc = 1 + 2.2 * v ** 3 + 1.2 * v ** 2 if u < 1 else 1.0       # 0.0 -> 1.0 hafif taşarak
+    olc = max(0.35, olc)
+    kb_ = kel[aktif][0]
+    zip_ = 0.06 * max(0.0, 1 - (t - kb_) / 0.12) if aktif > 0 else 0.0   # yeni kelime: küçük sıçrama
+    _yapistir(img, _altyazi_resmi(tuple(k for _a, _b, k in kel), aktif, boy), W / 2, y, olc * (1 + zip_), 0)
+
+
 @lru_cache(maxsize=1)
 def _vinyet() -> np.ndarray:
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -982,9 +1033,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 elif sinema:     # örnek videolar: 1-2 kelime, normal harf, kalın siyah kenar; ortanın biraz altında
                     grp = next((g for g in gruplar if g[0] - 0.03 <= t <= g[1] + 0.15 and g[3] == gi), None)
                     if grp:
-                        pop = min(1.0, max(0.0, (t - grp[0] + 0.03) / 0.08))
-                        _pil_yaz(img, [(" ".join(k for _kb, _ke, k in grp[2]), (255, 255, 255))],
-                                 int(H * ALTYAZI_Y), int(86 + 10 * (1 - pop)), 12)
+                        altyazi_sinema(img, grp, t, int(H * ALTYAZI_Y))
                 else:      # 3D: 1-2 kelime, sade beyaz, kelime gelince hafif büyüyerek "pop" eder
                     grp = next((g for g in gruplar if g[0] - 0.03 <= t <= g[1] + 0.15 and g[3] == gi), None)
                     if grp:
