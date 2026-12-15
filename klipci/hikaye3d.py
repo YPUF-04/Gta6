@@ -278,6 +278,52 @@ def gpu_tercihi(exe: str) -> None:
 
 
 HIZ_DOSYA = Path("hikaye_gorsel") / "cizim_hizi.json"
+ONBELLEK = Path("hikaye_gorsel") / "cizim_onbellek"
+
+
+def onbellek_klasoru(plan: dict) -> Path:
+    """Bu planın kareleri için kalıcı klasör. Program yeniden başlarsa (güncelleme, çökme, bilgisayar kapanması)
+    aynı bölüm aynı planla tekrar çizilirken önceden çizilmiş kareler atlanır: saatlerce süren çizim baştan başlamaz.
+    Anahtar plan + program sürümü: yeni sürümde eski kareler karışmaz."""
+    import hashlib
+    try:
+        from . import SURUM
+    except Exception:  # noqa: BLE001
+        SURUM = ""
+    veri = json.dumps({k: v for k, v in plan.items() if k not in ("varliklar", "yerlesim", "devam")},
+                      sort_keys=True, ensure_ascii=False, default=str) + "|" + str(SURUM)
+    klasor = ONBELLEK / hashlib.sha1(veri.encode("utf-8")).hexdigest()[:16]
+    onbellek_temizle(klasor)
+    return klasor
+
+
+def onbellek_temizle(tut: Path | None = None, en_cok: int = 2, gun: float = 3.0) -> None:
+    """Eski yarım çizimleri sil: en yeni birkaçı kalır, birkaç günden eskiler gider (disk dolmasın)."""
+    try:
+        if not ONBELLEK.is_dir():
+            return
+        digerleri = sorted((d for d in ONBELLEK.iterdir() if d.is_dir() and (tut is None or d.resolve() != Path(tut).resolve())),
+                           key=lambda d: d.stat().st_mtime, reverse=True)
+        simdi = time.time()
+        for i, d in enumerate(digerleri):
+            if i >= en_cok or simdi - d.stat().st_mtime > gun * 86400:
+                shutil.rmtree(d, ignore_errors=True)
+    except Exception as e:  # noqa: BLE001
+        log.debug("çizim önbelleği temizlenemedi: %r", e)
+
+
+def saglam_jpg(yol: Path) -> bool:
+    """Kare dosyası tam yazılmış mı (yarıda kesilen çizim bozuk dosya bırakabilir)."""
+    try:
+        if yol.stat().st_size < 2000:
+            return False
+        with open(yol, "rb") as fh:
+            if fh.read(2) != b"\xff\xd8":
+                return False
+            fh.seek(-2, os.SEEK_END)
+            return fh.read(2) == b"\xff\xd9"
+    except OSError:
+        return False
 
 
 def cizim_hizi() -> dict:
@@ -303,6 +349,17 @@ def ciz(plan: dict, klasor: Path, komut: list[str] | None = None) -> bool:
             plan["yerlesim"] = varlik3d.YERLESIM
         except Exception as e:  # noqa: BLE001
             log.info("3D eşyalar hazırlanamadı (eşyasız devam): %r", e)
+    hazir = 0
+    for f in plan["kareler"]:          # yarıda kalmış çizim: sağlam kareler kalır, bozuk olan silinir
+        yol = klasor / f"{f:05d}.jpg"
+        if yol.exists():
+            if saglam_jpg(yol):
+                hazir += 1
+            else:
+                yol.unlink(missing_ok=True)
+    plan["devam"] = hazir > 0
+    if hazir:
+        log.info("3D çizim kaldığı yerden devam ediyor: %d/%d kare önceden çizilmişti", hazir, len(plan["kareler"]))
     pj = klasor / "plan.json"
     pj.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
     tam = komut + [str(BETIK), "--", str(pj), str(klasor)] if len(komut) > 1 else komut + [str(BETIK), str(pj), str(klasor)]

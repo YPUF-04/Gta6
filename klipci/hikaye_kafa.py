@@ -2336,6 +2336,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         gruplar = _kelime_gruplari(kelimeler)
         # 3D görüntü (Blender): yoksa ya da hata verirse aşağıdaki 2D çizim kullanılır
         kareler3d = None
+        kok3d = None
         sinema = False         # örnek videolar görünümü: ortada karışık harfli altyazı, bulanık geçiş, üst bant yok
         try:
             from . import hikaye3d
@@ -2352,8 +2353,9 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 if kopru:        # geri sarma sırasında kanca kareleri tersten oynar: o aralık yeniden çizilmez
                     plan["kareler"] = [f for f in plan["kareler"]
                                        if not (kopru[0] + 1.0 / FPS <= f / FPS < sahne_bas[1])]
-                if hikaye3d.ciz(plan, td / "3d", komut):
-                    kareler3d = hikaye3d.Kareler(td / "3d", plan, W, H)
+                kok3d = hikaye3d.onbellek_klasoru(plan)     # kalıcı: yeniden başlarsa kaldığı yerden devam
+                if hikaye3d.ciz(plan, kok3d, komut):
+                    kareler3d = hikaye3d.Kareler(kok3d, plan, W, H)
                     sinema = kareler3d.sinema
         except Exception as e:  # noqa: BLE001
             import logging
@@ -2535,6 +2537,9 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             ff.stdin.write(img.tobytes())
         ff.stdin.close()
         ff.wait()
+        if kok3d is not None and ff.returncode == 0:      # video tamam: kalıcı kareler artık gerekmez
+            import shutil
+            shutil.rmtree(kok3d, ignore_errors=True)
     try:     # kapak: açılış yazısı tam görünürken, altyazı kelimesi ekranda olmayan bir an (yarım cümle kapakta çirkin)
         kapak_sn = next((x / 100 for x in range(80, 231, 5)
                          if not any(g[0] - 0.03 <= x / 100 <= g[1] + 0.15 for g in gruplar)), KAPAK_SN)

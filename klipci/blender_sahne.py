@@ -7466,6 +7466,7 @@ def calistir(plan, cikti):
     kareler = plan.get("kareler") or list(range(int(plan["kare_sayisi"])))
     os.makedirs(cikti, exist_ok=True)
     bas_zaman = time.time()
+    devam = bool(plan.get("devam"))
     for sayac, f in enumerate(kareler):
         t = f / fps
         cek = max((c for c in cekimler if c["bas"] <= t + 1e-6), key=lambda c: c["bas"], default=cekimler[0])
@@ -7606,7 +7607,8 @@ def calistir(plan, cikti):
                 print("HAYVAN HATASI", e, flush=True)
         sc.frame_current = f
         sc.render.filepath = os.path.join(cikti, f"{f:05d}.jpg")
-        bpy.ops.render.render(write_still=True)
+        if not (devam and os.path.exists(sc.render.filepath)):   # yarıda kalan çizim: hazır kare yeniden çizilmez
+            bpy.ops.render.render(write_still=True)
         if sayac % 20 == 0:
             gecen = time.time() - bas_zaman
             print(f"ILERLEME {sayac + 1}/{len(kareler)} {gecen:.0f}s", flush=True)
