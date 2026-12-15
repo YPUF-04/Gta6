@@ -743,3 +743,16 @@ def test_eski_fotograf_ekrani():
     sh = hikaye_yazar.bolum_duzelt(b, {"ali": {}})["sahneler"]
     assert [("foto" in s) for s in sh].count(True) == 1
     assert next(s for s in sh if "foto" in s).get("nesne") == "fotograf"
+
+
+def test_yarali_karakter():
+    from pathlib import Path
+    from klipci import hikaye_yazar
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "def kostum_yara(ad, kafa, R):" in kaynak and 'dict(tarif_k, yarali=True)' in kaynak
+    b = {"soru": "Ne olacak?", "a": "A", "b": "B", "soru_en": "What?", "a_en": "A", "b_en": "B",
+         "sahneler": [{"metin": f"Kazadan sonra hastanede uyandı {i}.", "metin_en": f"Woke {i}.",
+                       "kisiler": [{"id": "ali", "yarali": True if i == 3 else "evet"}]} for i in range(6)]}
+    sh = hikaye_yazar.bolum_duzelt(b, {"ali": {}})["sahneler"]
+    assert [k.get("yarali") for s in sh for k in s["kisiler"]].count(True) == 1
+    assert all(k.get("yarali") in (True, None) for s in sh for k in s["kisiler"])

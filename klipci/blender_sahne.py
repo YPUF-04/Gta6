@@ -720,6 +720,8 @@ def _karakter(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0):
         for s in (-1, 1):
             kure(f"{ad}_biyik", _yuz(s * 0.075, -0.115, 0.01), 0.075, renk, kafa, (1.0, 0.45, 0.42),
                  don=(0, s * math.radians(14), 0))
+    if tarif.get("yarali"):
+        kostum_yara(ad, kafa, KAFA_R)
     gz = tarif.get("gozluk")
     if gz:
         for s in (-1, 1):
@@ -1757,6 +1759,35 @@ def tarif_bant(renk):
     return (150, 25, 35) if sum(renk) < 200 else (30, 30, 34)
 
 
+def _bant_cokgen(cx, cz, uz, gen, aci, n=10):
+    """Yuvarlak uçlu, döndürülmüş yara bandı şekli (yüzey koordinatlarında x, z)."""
+    pts = []
+    r = gen / 2
+    for uc, a0 in ((uz / 2 - r, -math.pi / 2), (-(uz / 2 - r), math.pi / 2)):
+        for i in range(n + 1):
+            a = a0 + math.pi * i / n
+            pts.append((uc + r * math.cos(a), r * math.sin(a)))
+    ca, sa = math.cos(aci), math.sin(aci)
+    return [(cx + x * ca - z * sa, cz + x * sa + z * ca) for x, z in pts]
+
+
+def kostum_yara(ad, kafa, R):
+    """Kaza / kavga / düşme sonrası: yanakta çapraz yara bandı, alında çarpı bantlar (çizgi film dili)."""
+    ten_bant, ped = (232, 188, 146), (246, 226, 200)
+    for i, (cx, cz, uz, gen, aci) in enumerate(((-0.23, -0.1, 0.2, 0.07, math.radians(28)),
+                                                 (0.3, 0.2, 0.15, 0.048, math.radians(40)),
+                                                 (0.3, 0.2, 0.15, 0.048, math.radians(-40)))):
+        o_ = (cx, -math.sqrt(max(1e-6, R * R - cx * cx - cz * cz)), cz)
+        g = bos(f"{ad}_yarabant{i}", o_, kafa)
+        _yuz_sekil(f"{ad}_yarabant{i}", _bant_cokgen(cx, cz, uz, gen, aci), 0.012 + 0.002 * i, ten_bant, g, R, o_)
+        if i == 0:
+            _yuz_sekil(f"{ad}_yaraped", _bant_cokgen(cx, cz, uz * 0.34, gen * 0.72, aci, 6), 0.016, ped, g, R, o_)
+    kz = (0.13, -0.03)                                       # morarmış göz altı: mor halka, ortası açık
+    o_ = (kz[0], -math.sqrt(max(1e-6, R * R - kz[0] ** 2 - kz[1] ** 2)), kz[1])
+    g = bos(f"{ad}_morluk", o_, kafa)
+    _yuz_sekil(f"{ad}_morluk", _elips(0.085, 0.045, kz[0], kz[1] - 0.005, 24), 0.0085, (120, 92, 165), g, R, o_)
+
+
 def kostum_gozluk(ad, kafa, R, tip="normal", renk=(30, 26, 26)):
     """Yuvarlak (normal) ya da köşeli gözlük çerçevesi, gözlerin etrafında."""
     GZ, GX = 0.05, 0.125
@@ -2093,6 +2124,8 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
         kostum_sakal(ad, kafa, R, tarif["sakal"], sr if sum(sr) < 600 else (165, 165, 165))
     if tarif.get("gozluk"):
         kostum_gozluk(ad, kafa, R, tarif["gozluk"] if isinstance(tarif["gozluk"], str) else "normal")
+    if tarif.get("yarali"):
+        kostum_yara(ad, kafa, R)
     for ob in cer:
         cerceve(ob, 0.022)
     return {"kok": kok, "kafa": kafa, "gozler": gozler, "kapali": kapali, "acik": acik, "goz_olcek": gol,
@@ -5930,7 +5963,10 @@ def calistir(plan, cikti):
             olc = float(k.get("olcek", 1.0))
             if tarifler.get(k["id"], {}).get("yas") == "cocuk":     # çocuk: yetişkinin yaklaşık 3/4 boyu
                 olc *= 0.74
-            c = karakter(f"s{i}_{k['id']}", tarifler.get(k["id"], {}), k.get("ifade", "normal"),
+            tarif_k = tarifler.get(k["id"], {})
+            if k.get("yarali"):                         # bu sahnede yaralı: yara bandı + morluk (yalnız bu sahne)
+                tarif_k = dict(tarif_k, yarali=True)
+            c = karakter(f"s{i}_{k['id']}", tarif_k, k.get("ifade", "normal"),
                          (x, 0, 0), kok, olc, don)
             c.setdefault("kafa_z", KAFA_Z)
             c["id"] = k["id"]

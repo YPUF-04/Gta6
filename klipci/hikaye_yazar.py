@@ -47,6 +47,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
    "kontrol": "one sentence: does every scene follow from the one before? what could a viewer call illogical?"}},
  "sahneler": [ {{"yer": one of {YERLER}, "kamera": "yakin|genis|cok_yakin",
    "kisiler": [{{"id": "CHARACTER_ID", "ifade": one of {IFADE}, "x": 0.3}}],
+     (a person may also have "yarali": true in scenes after an accident, a fall or a fight: band-aids and a bruise
+      on the face, only from the moment they got hurt onward),
    "konusan": "CHARACTER_ID (only if a character speaks the line)", "replik": true/false,
    "duygu": one of {DUYGU},
    "damga": {{"metin": "SHORT TURKISH STAMP", "metin_en": "SHORT ENGLISH STAMP", "renk": [B,G,R]}}   (optional, every 2-3 scenes),
@@ -241,6 +243,10 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
             kisiler = [{"id": s.get("konusan") if s.get("konusan") in karakterler else ilk}]
         for i, k in enumerate(kisiler):
             k["ifade"] = k.get("ifade") if k.get("ifade") in IFADE else "normal"
+            if k.get("yarali") is True:
+                k["yarali"] = True
+            else:
+                k.pop("yarali", None)
             if len(kisiler) == 2:
                 k["x"] = 0.3 if i == 0 else 0.72
             else:
