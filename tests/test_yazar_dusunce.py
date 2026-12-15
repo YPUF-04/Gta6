@@ -192,3 +192,18 @@ def test_secim_rozeti_ve_aciklama():
     s = {"baslik": "X", "bolum": 2, "soru": "?", "a": "a", "b": "b", "secilen": {"harf": "B", "metin": "Geri ver"}}
     assert "çoğunluk B dedi: Geri ver" in hikaye.aciklama(s, "tr")
     assert "most of you chose B" in hikaye.aciklama({**s, "secilen": {"harf": "B", "metin": "Give it back"}}, "en")
+
+
+def test_kanca_yazisi_ilk_saniyelerde_cizilir_sonra_kaybolur():
+    import numpy as np
+    from klipci import hikaye_kafa as h
+    bos = np.full((1920, 1080, 3), 90, np.uint8)
+    metin = "Nobody believed the cleaner until the letter arrived"
+    once = h.kanca_yazisi(bos.copy(), 1.0, metin, "en")
+    sonra = h.kanca_yazisi(bos.copy(), 3.0, metin, "en")
+    assert (once != bos).any()
+    assert (sonra == bos).all()
+    assert (h.kanca_yazisi(bos.copy(), 1.0, "", "tr") == bos).all()
+    from klipci.hikaye import _secenek_satirlari
+    satirlar = _secenek_satirlari(metin.upper(), 24)
+    assert len(satirlar) <= 3 and " ".join(satirlar).split() == metin.upper().split()

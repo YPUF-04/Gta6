@@ -43,18 +43,36 @@ def _kas(d, cx, cy, uz, kal, aci, ters):
 
 
 ISTEK_ROZET = {"tr": "YORUMLARDAN GELEN İSTEK", "en": "REQUESTED IN THE COMMENTS"}
-def istek_rozeti(img: np.ndarray, t: float, dil: str, sinema: bool) -> np.ndarray:
+def istek_rozeti(img: np.ndarray, t: float, dil: str, sinema: bool, bas: float = 0.35) -> np.ndarray:
     """İlk saniyelerde üstte küçük "yorumlardan gelen istek" rozeti: izleyici fikrinin görüldüğünü bilsin, yorum yazsın."""
-    if not 0.35 < t < 2.9:
+    if not bas < t < bas + 2.55:
         return img
     import cv2
-    gor = min(1.0, (t - 0.35) / 0.2, (2.9 - t) / 0.3)
+    gor = min(1.0, (t - bas) / 0.2, (bas + 2.55 - t) / 0.3)
     kat = img.copy()
     yr = 250 if sinema else 215
     cv2.rectangle(kat, (W // 2 - 340, yr - 44), (W // 2 + 340, yr + 44), (40, 30, 30), -1, cv2.LINE_AA)
     cv2.rectangle(kat, (W // 2 - 340, yr - 44), (W // 2 + 340, yr + 44), (60, 200, 255), 5, cv2.LINE_AA)
     _pil_yaz(kat, [(ISTEK_ROZET.get(dil, ISTEK_ROZET["en"]), (255, 225, 90))], yr, 52, 5, 640)
     return cv2.addWeighted(kat, 0.92 * gor, img, 1 - 0.92 * gor, 0)
+
+
+KANCA_YAZI = True     # ilk saniyelerde üstte merak cümlesi (paylaşım kancası): kaydırmayı durdursun
+
+
+def kanca_yazisi(img: np.ndarray, t: float, metin: str, dil: str) -> np.ndarray:
+    """Videonun ilk ~2.7 sn'sinde üstte büyük, kenarlı merak cümlesi (en fazla 3 satır); hafif büyüyerek gelir."""
+    if not metin or not KANCA_YAZI or t >= 2.7:
+        return img
+    import cv2
+    from .hikaye import _secenek_satirlari, buyuk
+    gor = min(1.0, (2.7 - t) / 0.3)
+    pop = min(1.0, t / 0.18)
+    kat = img.copy()
+    satirlar = _secenek_satirlari(buyuk(metin) if dil == "tr" else metin.upper(), 24)[:3]
+    for k, satir in enumerate(satirlar):       # saçın/alnın hizasında: yakın çekimde yüzü kapatmasın
+        _pil_yaz(kat, [(satir, (255, 235, 70))], 300 + k * 76, int(62 + 8 * (1 - pop)), 8, 1000)
+    return cv2.addWeighted(kat, gor, img, 1 - gor, 0) if gor < 1 else kat
 
 
 SECIM_ROZET = {"tr": "ÇOĞUNLUK {h} DEDİ", "en": "MOST OF YOU CHOSE {h}"}
@@ -956,7 +974,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         sure = kart_bas + len(kart_ses) / SR + 0.9
         sahne_bas = [p[0] for p in parcalar] + [kart_bas]
         secilen = b.get("secilen") if isinstance(b.get("secilen"), dict) and not bilgi else None
-        secim_bas = (sahne_bas[1] + 0.1) if (kanca_var and len(sahne_bas) > 2) else 0.35
+        rozet_bas = 2.8 if (paylasim and not bilgi and KANCA_YAZI) else 0.35     # rozetler kanca yazısından sonra
+        secim_bas = max(rozet_bas, (sahne_bas[1] + 0.1) if (kanca_var and len(sahne_bas) > 2) else 0.35)
         # ses
         n = int(sure * SR)
         ana = np.zeros(n, np.float32)
@@ -1164,8 +1183,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 _kutu(kat, 160, 70, W - 160, 150, (40, 20, 200), 0.85)
                 _pil_yaz(kat, [(ust, (255, 255, 255))], 108, 40, 4, 720)
                 img = cv2.addWeighted(kat, gor, img, 1 - gor, 0) if gor < 1 else kat
+            if not bilgi and paylasim:
+                img = kanca_yazisi(img, t, paylasim, dil)
             if istek_rozet and not secilen:
-                img = istek_rozeti(img, t, dil, sinema)
+                img = istek_rozeti(img, t, dil, sinema, rozet_bas)
             if secilen:
                 img = secim_rozeti(img, t, secim_bas, secilen, dil, sinema)
             if 0 < si and t - sahne_bas[si] < 0.08 and not sinema:      # yeni sahne: sert kesme + kısa flaş
