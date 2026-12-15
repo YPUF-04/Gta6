@@ -514,3 +514,12 @@ def test_sok_ani_kamera_vurusu():
     out = k.sok_uygula(img, 0.6)
     assert out.shape == img.shape and not np.array_equal(out, img)
     assert k.sok_uygula(img, 3.0) is img
+
+
+def test_yeni_beden_hareketleri():
+    from pathlib import Path
+    from klipci import hikaye_yazar
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    for h in ("el_sallama", "omuz_silkme", "diz_cokme"):
+        assert h in hikaye_yazar.HAREKET and f'hareket == "{h}"' in kaynak
+    assert '"el_sallama", "omuz_silkme", "diz_cokme")' in kaynak

@@ -29,7 +29,7 @@ NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "
             "fotograf", "bilet", "ilac", "cicek"]
 KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "gizli_kimlik", "hayatta_kalma", "okul", "is_yeri",
                 "komsu", "miras", "dostluk", "komedi", "macera", "hastane", "dugun"]
-HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama"]
+HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav"]
 HAYVAN = ["kopek", "kedi"]
@@ -51,8 +51,10 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
    "damga": {{"metin": "SHORT TURKISH STAMP", "metin_en": "SHORT ENGLISH STAMP", "renk": [B,G,R]}}   (optional, every 2-3 scenes),
    "nesne": "{'|'.join(NESNELER)}" (optional: the object that matters in this scene, shown in a hand;
              a ring for a proposal, an envelope or letter for a secret, a key, a photo, a ticket, a gift, flowers, pills),
-   "hareket": "sarilma|el_sikisma|kosma|kutlama" (optional, rare: a hug or handshake needs exactly 2 people;
-               kosma = they run in; kutlama = they jump for joy),
+   "hareket": "{'|'.join(HAREKET)}" (optional, rare: a hug or handshake needs exactly 2 people;
+               kosma = they run in; kutlama = they jump for joy; el_sallama = a wave hello or goodbye;
+               omuz_silkme = a shrug, "I don't know / what can I do"; diz_cokme = someone collapses to their knees
+               in grief, defeat or begging, use it at most once per story for the most painful moment),
    "hava": "{'|'.join(HAVA)}" (optional, outdoor places only: night, rain, snow or sunset; keep the same weather for scenes
            that happen at the same place and time; rain fits sadness and tension, snow fits reunions and winter,
            gun_batimi (orange sunset sky) fits farewells, confessions, a last chance, a happy ending),
