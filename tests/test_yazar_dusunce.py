@@ -1065,3 +1065,10 @@ def test_asik_yuzu():
     assert 'tur.startswith("kalp")' in kaynak and "def _kalp(" in kaynak           # kalp gözler + süzülen kalpler
     assert hikaye_kafa.IFADE_2D["asik"] == "mutlu" and '"asik": "mutlu"}' in kaynak
     assert "asik" in hy.IFADE and '"asik" (heart eyes' in hy.SEMA
+
+
+def test_konfeti():
+    from pathlib import Path
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert 'KONFETI_HAREKET = {"kutlama": 0.5, "alkis": 0.3}' in kaynak
+    assert "def konfeti_kur(" in kaynak and 'konfeti_oynat(sh["konfeti"]' in kaynak and '"konfeti": konf,' in kaynak

@@ -5457,6 +5457,42 @@ def hareket_uygula(hareket, ks, t, dt, sure):
                 pv.rotation_euler = Euler((-0.35 * math.sin(math.pi * v) * s_, 0, 0))
 
 
+KONFETI_HAREKET = {"kutlama": 0.5, "alkis": 0.3}      # bu hareketlerde tepeden renkli konfeti yağar (başlama sn)
+
+
+def konfeti_kur(O, ks, tohum):
+    """Kutlama/alkış sahnesi için karakterlerin üstünden süzülecek renkli kâğıt parçaları."""
+    import random
+    rnd = random.Random(tohum)
+    cx = sum(c["x"] for c in ks) / len(ks) if ks else 0.0
+    out = []
+    for i in range(150):
+        ob = kutu("konfeti", O + Vector((0, 0, -5)), (0.085, 0.005, 0.05), _CANLI_RENK[i % len(_CANLI_RENK)], pah=0,
+                  puruz=0.4, isik=0.25)
+        out.append({"ob": ob, "O": O, "x": cx + rnd.uniform(-2.8, 2.8), "y": rnd.uniform(-1.6, 1.4),
+                    "z": rnd.uniform(3.6, 5.6), "v": rnd.uniform(0.75, 1.25), "gec": rnd.uniform(0.0, 1.4),
+                    "f": rnd.uniform(0, 6.3), "w": (rnd.uniform(3, 8), rnd.uniform(2, 6), rnd.uniform(1, 4))})
+    return out
+
+
+def konfeti_oynat(lst, dt, bas):
+    for p_ in lst:
+        g_ = dt - bas - p_["gec"]
+        ob = p_["ob"]
+        if g_ <= 0:
+            ob.location = p_["O"] + Vector((0, 0, -5))
+            continue
+        z = p_["z"] - p_["v"] * g_ * (1 + 0.3 * min(1.0, g_))
+        yerde = z <= 0.01
+        z = max(0.01, z)
+        sal = 0.0 if yerde else 0.12 * math.sin(g_ * 3.1 + p_["f"])
+        ob.location = p_["O"] + Vector((p_["x"] + sal, p_["y"] + 0.05 * math.cos(g_ * 2.3 + p_["f"]), z))
+        if yerde:
+            ob.rotation_euler = Euler((math.pi / 2, 0, p_["f"]))
+        else:
+            ob.rotation_euler = Euler((p_["w"][0] * g_ + p_["f"], p_["w"][1] * g_, p_["w"][2] * g_))
+
+
 def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, jestler=()):
     """Bir karakterin o karedeki beden dili: ifadeye göre duruş + konuşurken jest + sahneye giriş zıplaması."""
     kafa, kok, ifade = c["kafa"], c["kok"], c.get("ifade", "normal")
@@ -6779,7 +6815,13 @@ def calistir(plan, cikti):
             if sh.get("hareket") == "teklif" and len(ks) >= 2:
                 hedef = ks[0]
             es = esya(sh["nesne"], hedef["kok"])
-        sahneler.append({"O": O, "kisiler": ks, "tur": tur, "esya": es, "mekan": _SON_MEKAN[0],
+        konf = []
+        if sh.get("hareket") in KONFETI_HAREKET and ks:
+            try:
+                konf = konfeti_kur(O, ks, i * 7 + 1)
+            except Exception as e:  # noqa: BLE001
+                print("KONFETI HATASI", e, flush=True)
+        sahneler.append({"O": O, "kisiler": ks, "tur": tur, "esya": es, "mekan": _SON_MEKAN[0], "konfeti": konf,
                          "bas": sh["bas"], "bit": sh["bit"], "agiz": sh.get("agiz", {}),
                          "anlatim": sh.get("anlatim", {}), "jestler": sh.get("jestler", {}), "esya_t": sh.get("esya_t", 0.5),
                          "duygu": sh.get("duygu", "normal"), "hayat": hayat, "hareket": sh.get("hareket"),
@@ -6844,6 +6886,8 @@ def calistir(plan, cikti):
                       anlatiyor=any(a <= t <= b + 0.3 for a, b in anl), jestler=sh["jestler"].get(c["id"], []))
         if sh.get("hareket"):
             hareket_uygula(sh["hareket"], ks, t, dt, sh["bit"] - sh["bas"])
+        if sh.get("konfeti"):
+            konfeti_oynat(sh["konfeti"], dt, KONFETI_HAREKET.get(sh.get("hareket"), 0.5))
         for c in ks:
             if c.get("yatakta"):
                 yatakta_pozu(c, t)
