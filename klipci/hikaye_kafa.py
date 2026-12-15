@@ -69,9 +69,14 @@ def kanca_yazisi(img: np.ndarray, t: float, metin: str, dil: str) -> np.ndarray:
     gor = min(1.0, (2.7 - t) / 0.3)
     pop = min(1.0, t / 0.18)
     kat = img.copy()
-    satirlar = _secenek_satirlari(buyuk(metin) if dil == "tr" else metin.upper(), 24)[:3]
+    yazi = buyuk(metin) if dil == "tr" else metin.upper()
+    satirlar, boy, ara = _secenek_satirlari(yazi, 24), 62, 76
+    if len(satirlar) > 3:                      # uzun cümle: kesmek yerine küçült (yarım cümle merak değil, kafa karıştırır)
+        satirlar, boy, ara = _secenek_satirlari(yazi, 30), 50, 62
+    if len(satirlar) > 4:
+        return img
     for k, satir in enumerate(satirlar):       # saçın/alnın hizasında: yakın çekimde yüzü kapatmasın
-        _pil_yaz(kat, [(satir, (255, 235, 70))], 300 + k * 76, int(62 + 8 * (1 - pop)), 8, 1000)
+        _pil_yaz(kat, [(satir, (255, 235, 70))], 300 + k * ara, int(boy + 8 * (1 - pop)), 8, 1000)
     return cv2.addWeighted(kat, gor, img, 1 - gor, 0) if gor < 1 else kat
 
 

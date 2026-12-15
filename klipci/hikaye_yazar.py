@@ -57,8 +57,9 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
    "kanca": true   (on exactly ONE scene, not the first or the last: the most striking moment of the episode; its
                     first sentence is also played at the very start of the video as a hook, then the story starts over),
    "metin": "Turkish line (1-2 short sentences)", "metin_en": "English line"}} ],
- "paylasim": "Turkish line that opens the post caption: makes people stop and watch (max 10 words, no spoiler,
-   no hashtags, no emojis)", "paylasim_en": "the same in English",
+ "paylasim": "Turkish line that opens the post caption AND is shown big on screen in the first 2.5 seconds: makes
+   people stop and watch (max 10 words, a concrete curious detail, no spoiler, no hashtags, no emojis)",
+ "paylasim_en": "the same in English (max 10 words)",
  "etiketler": ["3-4 Turkish hashtag words about THIS episode's topic, no # sign, no spaces, e.g. intikam, dugun"],
  "soru": "Turkish question?", "a": "option A (max 6 words)", "b": "option B (max 6 words)",
  "kapanis": "Yorumlara A ya da B yaz. Çoğunluk ne derse, sıradaki bölüm öyle olacak.",
@@ -86,6 +87,8 @@ Simple everyday Turkish (natural, not translated-sounding) and natural English.
 THINK FIRST: fill "dusunce" BEFORE writing the scenes and then follow your own plan (it is not shown to viewers).
 CRAFT (what makes viewers watch to the end and comment):
 - Scenes are linked by "but" and "so", never by "and then": each scene changes the situation.
+- Open a loop early (a question the viewer needs answered: what is in the envelope, who sent it) and close it only
+  near the end; around the middle open one more small loop so nobody leaves halfway.
 - Show a small concrete detail instead of a general statement ("the envelope had her old address on it", not
   "something was strange").
 - Every person wants something, hides something and is afraid of something; let one of them show it in this episode.
@@ -469,6 +472,7 @@ def seri_bilgisi(h: dict, yol: list[str], n: int) -> str:
 GOZDEN = """You are a strict story editor for viral 60-second 'YOU DECIDE' episodes. Below is a draft episode (JSON) and
 the story context. Check it against this list:
 1) Scene 1 stops the scroll (shocking or curious) and does not open with "one day" / "once upon a time".
+   "paylasim" is shown big on screen in the first seconds: max 10 words, concrete and curious, no spoiler.
 2) Every scene is caused by the one before ("but"/"so"), nothing illogical, nobody knows what they could not know,
    nothing contradicts the facts or the story so far.
 3) The viewer understands in 2 scenes who wants what and what is at risk.

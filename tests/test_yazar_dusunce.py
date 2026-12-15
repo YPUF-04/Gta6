@@ -207,3 +207,19 @@ def test_kanca_yazisi_ilk_saniyelerde_cizilir_sonra_kaybolur():
     from klipci.hikaye import _secenek_satirlari
     satirlar = _secenek_satirlari(metin.upper(), 24)
     assert len(satirlar) <= 3 and " ".join(satirlar).split() == metin.upper().split()
+
+
+def test_kanca_yazisi_uzun_cumleyi_kesmez_kucultur():
+    import numpy as np
+    from klipci import hikaye_kafa as h
+    bos = np.full((1920, 1080, 3), 90, np.uint8)
+    uzun = "Kimse temizlikçiye inanmadı ama o mektup geldiğinde herkesin yüzü bembeyaz oldu ve sustular"
+    assert (h.kanca_yazisi(bos.copy(), 1.0, uzun, "tr") != bos).any()
+    cok_uzun = " ".join(["kelime"] * 40)
+    assert (h.kanca_yazisi(bos.copy(), 1.0, cok_uzun, "tr") == bos).all()
+
+
+def test_yazar_istemi_kancayi_ve_acik_donguyu_anlatir():
+    from klipci import hikaye_yazar as y
+    assert "shown big on screen" in y.GOZDEN
+    assert "Open a loop early" in y.SEMA and "shown big on screen" in y.SEMA
