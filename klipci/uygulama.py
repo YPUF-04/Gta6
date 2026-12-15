@@ -1424,6 +1424,8 @@ class Uygulama:
         from . import hikaye
         if time.time() < getattr(self, "_gemini_bekle", 0):      # Gemini sesi bekleniyor (kota)
             return False
+        if getattr(self, "_guncelleme_bekliyor", False):         # güncelleme sırada: yeni çizime başlama
+            return False
         zd = zaman.now().strftime('%Y%m%d_%H%M%S')
         hid_k, i = f"{zd}_hikaye_{h['ad']}", 1
         while (self.klasor / "bekleyen" / hid_k).exists():
@@ -3238,7 +3240,7 @@ class Uygulama:
             "/yorumkontrol — her hesapta yorumlar okunuyor mu\n"
             "/meta_tekrar — Meta engeli bitti: Instagram/Facebook'a tekrar dene\n"
             "/blender — 3D çizim programı kurulu mu\n"
-            "/guncelle — yeni sürümü indir ve kur\n\n"
+            "/guncelle — yeni sürümü indir ve kur (hikaye çiziliyorsa bitince; hemen: /guncelle simdi)\n\n"
             "📂 DİĞER KOMUTLAR (dokun, açılsın)\n"
             "/info_hesap — hesap bağlama, anahtarlar\n"
             "/info_video — arena, hikaye, meme… video yaptırma\n"
@@ -3328,7 +3330,7 @@ class Uygulama:
         "program": (
             "🛠 PROGRAM\n"
             "━━━━━━━━━━━━━━━━━━━━\n\n"
-            "/guncelle — yeni sürümü indir ve kur\n"
+            "/guncelle — yeni sürümü indir ve kur (hikaye çiziliyorsa bitince; hemen: /guncelle simdi)\n"
             "/duraklat · /devam — kliplemeyi durdur / başlat\n"
             "/sira — şu an hazırlanan klipler\n"
             "/kayit — her yayının kaydı çalışıyor mu\n"
@@ -3804,18 +3806,15 @@ class Uygulama:
                 return "GitHub'a ulaşılamadı, sonra tekrar dene."
             if not var and arg.strip() != "zorla":
                 return f"✅ En güncel sürüm kurulu ({yerel})."
-            try:   # haber mesajı gitmese de güncelleme yapılsın
-                await self.bot.mesaj(f"⬇️ Yeni sürüm indiriliyor: {yerel} → {uzak} ...")
-            except Exception as e:  # noqa: BLE001
-                log.warning("güncelleme mesajı gönderilemedi: %r", e)
-            try:
-                n = await asyncio.to_thread(g.guncelle, {"baslat.bat"})
-                await asyncio.to_thread(g.paketleri_kur)
-            except Exception as e:  # noqa: BLE001
-                return f"Güncelleme olmadı: {e!r}"
-            await self.bot.mesaj(f"✅ Güncellendi ({n} dosya). Program yeniden başlıyor, 1 dk içinde geri gelir.")
-            asyncio.get_running_loop().call_later(2, self._yeniden_baslat)
-            return ""
+            hemen = arg.strip().lower() in ("simdi", "şimdi", "zorla", "hemen")
+            if getattr(self, "_cizim_var", 0) > 0 and not hemen:
+                # hikaye videosu çizilirken yeniden başlarsa saatlerlik çizim boşa gider: bitince güncelle
+                if not getattr(self, "_guncelleme_bekliyor", False):
+                    self._guncelleme_bekliyor = True
+                    self._guncelleme_gorevi = asyncio.get_running_loop().create_task(self._cizim_bitince_guncelle())
+                return (f"🎬 Şu an hikaye videosu çiziliyor, yarıda kesilirse emek boşa gider. Bitince yeni sürüm "
+                        f"({uzak}) kurulup program kendiliğinden yeniden başlayacak. Hemen kurmak istersen: /guncelle simdi")
+            return await self._guncellemeyi_kur(yerel, uzak)
         if komut == "/gunluk":
             if not arg.strip().isdigit():
                 return (f"Şu an her hesap için günde {self._gunluk()} paylaşım planlanıyor "
@@ -3927,6 +3926,44 @@ class Uygulama:
             self._uyandir.set()
             return "▶ Devam ediyor, yayınlar aranıyor..."
         return self.YARDIM
+
+    async def _guncellemeyi_kur(self, yerel: str, uzak: str) -> str:
+        from . import guncelle as g
+        try:   # haber mesajı gitmese de güncelleme yapılsın
+            await self.bot.mesaj(f"⬇️ Yeni sürüm indiriliyor: {yerel} → {uzak} ...")
+        except Exception as e:  # noqa: BLE001
+            log.warning("güncelleme mesajı gönderilemedi: %r", e)
+        try:
+            n = await asyncio.to_thread(g.guncelle, {"baslat.bat"})
+            await asyncio.to_thread(g.paketleri_kur)
+        except Exception as e:  # noqa: BLE001
+            self._guncelleme_bekliyor = False
+            return f"Güncelleme olmadı: {e!r}"
+        try:
+            await self.bot.mesaj(f"✅ Güncellendi ({n} dosya). Program yeniden başlıyor, 1 dk içinde geri gelir.")
+        except Exception as e:  # noqa: BLE001
+            log.warning("güncelleme mesajı gönderilemedi: %r", e)
+        asyncio.get_running_loop().call_later(2, self._yeniden_baslat)
+        return ""
+
+    async def _cizim_bitince_guncelle(self, en_cok_sn: float = 6 * 3600) -> None:
+        """/guncelle hikaye çizilirken yazıldıysa: çizim bitince (en çok 6 saat beklenir) güncelle ve yeniden başla.
+        Beklerken yeni hikaye çizimine başlanmaz."""
+        from . import guncelle as g
+        bas = time.time()
+        while getattr(self, "_cizim_var", 0) > 0 and time.time() - bas < en_cok_sn:
+            await asyncio.sleep(30)
+        try:
+            var, yerel, uzak = await asyncio.to_thread(g.yeni_var_mi)
+            if uzak is None or not var:
+                self._guncelleme_bekliyor = False
+                return
+            cevap = await self._guncellemeyi_kur(yerel, uzak)
+            if cevap:
+                await self.bot.mesaj(cevap)
+        except Exception as e:  # noqa: BLE001
+            self._guncelleme_bekliyor = False
+            log.warning("bekleyen güncelleme yapılamadı: %r", e)
 
     def _yeniden_baslat(self) -> None:
         """Kayıtları kapat, 3 koduyla çık: BASLAT.bat bunu görünce programı yeniden açar."""

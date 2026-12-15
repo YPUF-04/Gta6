@@ -1388,3 +1388,34 @@ def test_yorum_istegi_ayni_kisi_iki_gun_ust_uste_yok(tmp_path, monkeypatch):
     u._durum_yaz(d)
     assert u._arena_engelli_kisiler("ARENA4") == {"muratatar"}     # 2 gün önceki tekrar seçilebilir
     assert u._arena_engelli_kisiler("ARENA1") == set()
+
+
+def test_guncelle_hikaye_cizilirken_bekler(tmp_path, monkeypatch):
+    from klipci import guncelle as g
+    u = _app(tmp_path, monkeypatch)
+    monkeypatch.setattr(g, "yeni_var_mi", lambda: (True, "1", "2"))
+    kurulan = []
+    monkeypatch.setattr(g, "guncelle", lambda atla=None: kurulan.append(1) or 3)
+    monkeypatch.setattr(g, "paketleri_kur", lambda: None)
+    giden = []
+
+    async def mesaj(m, *a, **k):
+        giden.append(m)
+    u.bot.mesaj = mesaj
+    baslat = []
+    u._yeniden_baslat = lambda: baslat.append(1)
+
+    async def senaryo():
+        u._cizim_var = 1
+        cevap = await u._komut("/guncelle")
+        assert "çiziliyor" in cevap and "/guncelle simdi" in cevap and not kurulan
+        assert u._guncelleme_bekliyor
+        u._cizim_var = 0
+        await u._cizim_bitince_guncelle(en_cok_sn=0)
+        assert kurulan
+        await asyncio.sleep(2.2)
+        assert baslat
+        kurulan.clear()
+        u._cizim_var = 1
+        assert await u._komut("/guncelle simdi") == "" and kurulan
+    asyncio.run(senaryo())
