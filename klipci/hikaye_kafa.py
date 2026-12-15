@@ -503,6 +503,7 @@ def foto_goster(img: np.ndarray, dt: float, yazi: str, anahtar, y: int = 760) ->
 BAYILMA_AN = 1.2   # blender_sahne.BAYILMA_AN ile aynı: bayılanın yere düştüğü an
 TOKAT_AN = 1.4     # blender_sahne.TOKAT_AN ile aynı: tokadın yüze değdiği an
 SELFIE_AN = 1.3    # blender_sahne.SELFIE_AN ile aynı: selfie flaşının patladığı an
+KALP_KIRIK_AN = 1.15   # blender_sahne.KALP_KIRIK_AN ile aynı: kalbin kırıldığı an
 FIKIR_AN = 0.7     # blender_sahne.FIKIR_AN ile aynı: fikir ampulünün yandığı an
 SIMSEK_CAKMA = ((0.05, 0.13, 0.62), (0.22, 0.48, 0.48))   # gök gürültüsünde iki şimşek çakması: (baş, son, güç)
 
@@ -1424,6 +1425,19 @@ def _ses_efekti(tur: str) -> np.ndarray:
             out += np.sin(faz) + 0.45 * np.sin(2 * faz) + 0.2 * np.sin(3 * faz)
         out = _bant((out * zarf).astype(np.float32), 200, 3000) * 0.085
         return out.astype(np.float32)
+    if tur == "kirilma":    # kalp kırılması: kuru çatırtı + aşağı inen, yavaş iki hüzünlü nota
+        out = np.zeros(int(1.6 * SR), np.float32)
+        rng = np.random.default_rng(5)
+        tc = np.arange(int(0.12 * SR)) / SR
+        cat = rng.standard_normal(len(tc)) * np.exp(-tc * 45) * (1 + (rng.random(len(tc)) > 0.97) * 3)
+        cat = _bant(cat.astype(np.float32), 1500, 9000)
+        out[: len(cat)] += cat / (np.abs(cat).max() + 1e-9) * 0.12
+        tt = np.arange(int(0.7 * SR)) / SR
+        for k, fr in ((0.2, 659.3), (0.6, 523.3)):
+            nota = (np.sin(2 * np.pi * fr * tt) + 0.3 * np.sin(4 * np.pi * fr * tt)) * np.minimum(1.0, tt * 60) * np.exp(-tt * 3.2) * 0.06
+            s0 = int(k * SR)
+            out[s0:s0 + len(nota)] += nota[: len(out) - s0].astype(np.float32)
+        return out
     if tur == "tiktak":     # saat: iki saniye boyunca sırayla tik / tak
         out = np.zeros(int(2.3 * SR), np.float32)
         tt = np.arange(int(0.03 * SR)) / SR
@@ -2197,6 +2211,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             if s.get("hareket") == "el_sallama" and s.get("yer") == "istasyon":   # tren kalkarken düdük
                 e = _ses_efekti("duduk")
                 e0 = int((sahne_bas[i] + 0.35) * SR)
+                ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+            if s.get("hareket") == "kalp_kirilmasi":          # kalp çatlarken kırılma sesi + inen hüzünlü iki nota
+                e = _ses_efekti("kirilma")
+                e0 = int((sahne_bas[i] + KALP_KIRIK_AN - 0.05) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
             if s.get("hareket") == "saat_bakma":              # saatine bakarken duyulan tik-tak
                 e = _ses_efekti("tiktak")

@@ -5032,12 +5032,13 @@ def _kol(pv, s, ileri, yana, dirsek=None):
 KAVUS_BUKUM = 0.7     # kol kavuşturmada üst kolun içe burkulması (ön kollar göğüste çaprazlansın)
 HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme",
               "isaret_etme", "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat",
-              "evet", "hayir", "gitme", "teklif", "bayilma", "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma")
+              "evet", "hayir", "gitme", "teklif", "bayilma", "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi")
 ALKIS_KOL = (1.25, 0.32, 0.95)     # alkışlarken kol: ileri, yana (eller açık), dirsek; eller göğüs önünde birleşir
 KASIMA_KOL = (0.3, 2.9, 1.8, 0.0, 1.5)   # başını kaşırken kol: ileri, yana, dirsek, burkulma, uzama
 BAYILAN_IFADE = ("sok", "saskin", "korku", "aglama", "uzgun")
 BAYILMA_AN = 1.2    # bayılanın yere düştüğü an (hikaye_kafa "dusme" sesini buna göre koyar)
 SELFIE_AN = 1.3     # selfie flaşının patladığı an (sn); hikaye_kafa deklanşör sesini buna göre koyar
+KALP_KIRIK_AN = 1.15  # kalbin çatlayıp ikiye ayrıldığı an (sn); hikaye_kafa kırılma sesini buna göre koyar
 FIKIR_AN = 0.7      # fikir ampulünün yandığı an (sn); hikaye_kafa "ding" sesini buna göre koyar
 TOKAT_AN = 1.4      # tokadın yüze değdiği an (sahne başından sn); hikaye_kafa sesi ve sarsıntıyı buna göre koyar
 TEL_KOL = (1.7, 0.0, 1.6, 1.2, 1.15)   # telefonu kulağa tutan kol: ileri, yana, dirsek, dışa dönüş, uzama
@@ -5435,6 +5436,23 @@ def hareket_uygula(hareket, ks, t, dt, sure):
         ile, yan, dir_ = ALKIS_KOL
         for pv, s_ in c.get("kollar", []):
             _kol(pv, s_, (ile - 0.1 + 0.13 * ov * s_) * u, -0.12 * u, (dir_ + 0.08 * ov * s_) * u)
+    elif hareket == "kalp_kirilmasi":       # kalp kırıklığı: eli göğsünde, kalp kırılınca başı düşer, omuzları çöker
+        c = _kalp_kisi(ks)
+        v = dt - 0.3
+        if v <= 0:
+            return
+        u = _yumusak(min(1.0, v / 0.4)) * (1 - _yumusak(max(0.0, min(1.0, (v - max(1.8, sure - 0.6)) / 0.4))))
+        if u <= 0:
+            return
+        dus = _yumusak(max(0.0, min(1.0, (dt - KALP_KIRIK_AN) / 0.35))) * u
+        k, kafa = c["kok"], c["kafa"]
+        k.rotation_euler.z *= 1 - 0.5 * u
+        kafa.rotation_euler.x += 0.06 * u + 0.28 * dus                # kırılınca başı öne düşer
+        k.location.z -= 0.03 * c["olcek"] * dus                        # omuzlar çöker
+        ile, yan, dir_ = ALKIS_KOL
+        for pv, s_ in c.get("kollar", []):
+            if s_ == 1:
+                _kol(pv, s_, (ile - 0.15) * u, (yan - 0.45) * u, (dir_ + 0.3) * u)   # eli göğsünde
     elif hareket == "saat_bakma":           # sabırsızlık: bileğini kaldırıp saatine bakar, ayağını yere vurur, etrafa bakınır
         c = _saat_kisi(ks)
         v = dt - 0.25
@@ -5772,6 +5790,75 @@ def fikir_ampul_kur(c):
     return {"ob": b, "yer": tuple(b.location), "isin": isin, "kisi": c}
 
 
+def _kalp_kisi(ks):
+    """Kalbi kırılan: üzgün / ağlayan / şaşkın yüzlülerden en çok kameraya bakanı."""
+    sec = [c for c in ks if c.get("ifade") in ("uzgun", "aglama", "saskin", "normal")] or ks[:1]
+    return min(sec, key=lambda x: abs(x.get("don", 0.0)))
+
+
+def _duz_cokgen(ad, noktalar, kal, renk, ebeveyn, isik=0.0):
+    """(x, z) çokgeninden kalınlığı kal olan düz parça (ön yüzü −Y'ye bakar): çizgi film ikonları için."""
+    me = bpy.data.meshes.new(ad)
+    n = len(noktalar)
+    vs = [(x, -kal / 2, z) for x, z in noktalar] + [(x, kal / 2, z) for x, z in noktalar]
+    fs = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
+    fs += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    me.from_pydata(vs, [], fs)
+    me.update()
+    ob = bpy.data.objects.new(ad, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.parent = ebeveyn
+    return _boya(ob, mat(renk, 0.35, 0.0, isik))
+
+
+def kalp_ikon_kur(c):
+    """Başın yanında kırmızı kalp: zikzak çizgiden ikiye ayrılacak iki düz yarım, üstünde parlama."""
+    ad = "kalpikon"
+    b = bos(ad, (0.66, -0.14, 0.46), c["kafa"])
+    k = 0.46 / 32.0
+    zz = [(0.0, 5 * k), (-0.032, 0.0), (0.026, -5 * k), (-0.028, -10 * k), (0.016, -14 * k), (0.0, -17 * k)]
+    def nk(a):
+        return (k * 16 * math.sin(a) ** 3, k * (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)))
+    sag = [nk(math.pi * i / 18) for i in range(19)] + zz[-2:0:-1]
+    sol = [nk(math.pi + math.pi * i / 18) for i in range(19)] + zz[1:-1]
+    yarimlar = []
+    for s_, pts in ((1, sag), (-1, sol)):
+        y_ = bos(f"{ad}_yarim", (0, 0, 0), b)
+        _duz_cokgen(f"{ad}_parca", [(x, z + 0.06) for x, z in pts], 0.07, (226, 40, 64), y_, isik=0.6)
+        yarimlar.append((y_, s_))
+    kure(f"{ad}_parla", Vector((-0.08, -0.04, 0.12)), 0.025, (255, 220, 228), ebeveyn=yarimlar[1][0], seg=10, isik=2.0)
+    catlak = bos(f"{ad}_catlak", (0, -0.04, 0.06), b)
+    catlak.scale = (0, 0, 0)
+    b.scale = (0, 0, 0)
+    return {"ob": b, "yer": tuple(b.location), "yarimlar": yarimlar, "catlak": catlak, "kisi": c, "tur": "kalp"}
+
+
+def kalp_oynat(f, dt, t):
+    b = f["ob"]
+    g_ = dt - 0.4
+    if g_ <= 0:
+        b.scale = (0, 0, 0)
+        return
+    ac = min(1.0, g_ / 0.18)
+    k_ = dt - KALP_KIRIK_AN
+    atis = 1 + 0.08 * max(0.0, math.sin(t * 9.0)) ** 4 if k_ < 0 else 1.0   # kırılmadan önce "küt küt" atar
+    b.scale = (ac * (1 + 0.25 * math.sin(ac * math.pi)) * atis,) * 3
+    b.location = (f["yer"][0], f["yer"][1], f["yer"][2] + 0.02 * math.sin(t * 3.0))
+    f["catlak"].scale = (1.0,) * 3 if k_ > -0.25 else (0, 0, 0)          # önce çatlak belirir
+    for y_, s_ in f["yarimlar"]:
+        if k_ <= 0:
+            y_.location = (0, 0, 0)
+            y_.rotation_euler = (0, 0, 0)
+            y_.scale = (1, 1, 1)
+            continue
+        a_ = min(1.0, k_ / 0.9)
+        y_.location = (s_ * (0.06 + 0.12 * a_), 0, -0.55 * a_ * a_)          # ikiye ayrılır, düşer
+        y_.rotation_euler = (0, s_ * 0.9 * a_, 0)
+        y_.scale = (max(0.0, 1 - max(0.0, a_ - 0.6) / 0.4),) * 3
+    if k_ > 0:
+        f["catlak"].scale = (0, 0, 0)
+
+
 def saat_ikon_kur(c):
     """Sabırsızın başının üstünde çizgi film çalar saati: kırmızı kasa, iki zil, beyaz kadran, hızla dönen ibreler."""
     ad = "saatikon"
@@ -5813,6 +5900,9 @@ def saat_oynat(f, dt, t):
 def fikir_oynat(f, dt, t):
     if f.get("tur") == "saat":
         saat_oynat(f, dt, t)
+        return
+    if f.get("tur") == "kalp":
+        kalp_oynat(f, dt, t)
         return
     g_ = dt - FIKIR_AN
     b = f["ob"]
@@ -7287,6 +7377,11 @@ def calistir(plan, cikti):
                 fk = fikir_ampul_kur(_fikir_kisi(ks))
             except Exception as e:  # noqa: BLE001
                 print("FIKIR HATASI", e, flush=True)
+        if sh.get("hareket") == "kalp_kirilmasi" and ks:   # kalbi kırılanın başı üstünde çatlayıp ikiye ayrılan kalp
+            try:
+                fk = kalp_ikon_kur(_kalp_kisi(ks))
+            except Exception as e:  # noqa: BLE001
+                print("KALP HATASI", e, flush=True)
         if sh.get("hareket") == "saat_bakma" and ks:    # sabırsızın başı üstünde dönen ibreli çalar saat
             try:
                 fk = saat_ikon_kur(_saat_kisi(ks))

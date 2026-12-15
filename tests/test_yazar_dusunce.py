@@ -1193,3 +1193,12 @@ def test_saat_ikonu():
     from pathlib import Path
     kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
     assert "def saat_ikon_kur(" in kaynak and "def saat_oynat(" in kaynak and 'f.get("tur") == "saat"' in kaynak
+
+
+def test_kalp_kirilmasi():
+    from pathlib import Path
+    kok = Path(__file__).resolve().parents[1] / "klipci"
+    kaynak = (kok / "blender_sahne.py").read_text(encoding="utf-8")
+    assert 'elif hareket == "kalp_kirilmasi":' in kaynak and "def kalp_ikon_kur(" in kaynak
+    assert 'if tur == "kirilma"' in (kok / "hikaye_kafa.py").read_text(encoding="utf-8")
+    assert "kalp_kirilmasi" in hy.HAREKET and "kalp_kirilmasi = a red heart" in hy.SEMA
