@@ -1017,6 +1017,14 @@ def test_yol_mekani():
 def test_kafa_kasima_hareketi():
     from pathlib import Path
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
-    assert '"bayilma", "kafa_kasima")' in kaynak and 'elif hareket == "kafa_kasima":' in kaynak
+    assert '"bayilma", "kafa_kasima"' in kaynak and 'elif hareket == "kafa_kasima":' in kaynak
     assert "KASIMA_KOL = (" in kaynak and "sure - 0.75" in kaynak        # sahne boyunca kaşır
     assert "kafa_kasima" in hy.HAREKET and "kafa_kasima = someone scratches" in hy.SEMA
+
+
+def test_alkis_hareketi():
+    from pathlib import Path
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert '"kafa_kasima", "alkis")' in kaynak and 'elif hareket == "alkis":' in kaynak and "ALKIS_KOL = (" in kaynak
+    assert '"alkis": "alkis"}' in Path("klipci/hikaye_kafa.py").read_text(encoding="utf-8")   # alkış sesi kendiliğinden
+    assert "alkis" in hy.HAREKET and "alkis = everyone claps" in hy.SEMA

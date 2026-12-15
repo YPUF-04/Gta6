@@ -4837,7 +4837,8 @@ def _kol(pv, s, ileri, yana, dirsek=None):
 KAVUS_BUKUM = 0.7     # kol kavuşturmada üst kolun içe burkulması (ön kollar göğüste çaprazlansın)
 HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme",
               "isaret_etme", "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat",
-              "evet", "hayir", "gitme", "teklif", "bayilma", "kafa_kasima")
+              "evet", "hayir", "gitme", "teklif", "bayilma", "kafa_kasima", "alkis")
+ALKIS_KOL = (1.25, 0.32, 0.95)     # alkışlarken kol: ileri, yana (eller açık), dirsek; eller göğüs önünde birleşir
 KASIMA_KOL = (0.3, 2.9, 1.8, 0.0, 1.5)   # başını kaşırken kol: ileri, yana, dirsek, burkulma, uzama
 BAYILAN_IFADE = ("sok", "saskin", "korku", "aglama", "uzgun")
 BAYILMA_AN = 1.2    # bayılanın yere düştüğü an (hikaye_kafa "dusme" sesini buna göre koyar)
@@ -5180,6 +5181,23 @@ def hareket_uygula(hareket, ks, t, dt, sure):
                 _kol(pv, s_, ile * u + 0.03 * hic, yan * u, dir_ * u)
                 pv.rotation_euler.z = -s_ * bur * u
                 pv.scale = (1 + (uza - 1) * u,) * 3                                   # büyük kafaya eller yetişsin
+    elif hareket == "alkis":                # alkış: başarıya, kabul edilen teklife, iyiliğe; alkışlanan (utangaç/duygulu) alkışlamaz
+        sec = [c for c in ks if c.get("ifade") not in ("utangac", "aglama", "uzgun")] or ks
+        ile, yan, dir_ = ALKIS_KOL
+        for j, c in enumerate(sec):
+            v = dt - 0.25 - 0.12 * j                                # herkes aynı anda başlamasın
+            if v <= 0:
+                continue
+            u = _yumusak(min(1.0, v / 0.3)) * (1 - _yumusak(max(0.0, min(1.0, (v - max(1.2, sure - 0.8)) / 0.4))))
+            if u <= 0:
+                continue
+            cirp = abs(math.sin(v * (8.0 + 0.7 * j)))                 # 0: eller birleşik, 1: açık
+            k = c["kok"]
+            k.rotation_euler.z *= 1 - 0.35 * u
+            k.location.z += 0.012 * c["olcek"] * cirp * u               # coşkuyla hafif zıplar
+            c["kafa"].rotation_euler.x -= 0.05 * u                      # başı hafif yukarı, gülerek
+            for pv, s_ in c.get("kollar", []):
+                _kol(pv, s_, ile * u, (yan * cirp - 0.12 * (1 - cirp)) * u, dir_ * u)
     elif hareket == "kafa_kasima":          # kafası karışık / ne diyeceğini bilemiyor: bir eliyle başını kaşır, başı yana eğik
         sec = [c for c in ks if c.get("ifade") in ("dusunceli", "saskin", "utangac", "normal")] or ks[:1]
         c = min(sec, key=lambda x: abs(x.get("don", 0.0)))

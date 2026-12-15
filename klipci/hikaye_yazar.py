@@ -33,7 +33,7 @@ KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "i
                 "komsu", "miras", "dostluk", "komedi", "macera", "hastane", "dugun"]
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme", "isaret_etme",
            "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat", "evet", "hayir", "gitme", "teklif", "bayilma",
-           "kafa_kasima"]
+           "kafa_kasima", "alkis"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok"]
 HAYVAN = ["kopek", "kedi"]
@@ -89,7 +89,10 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
                bayilma = someone hears shocking news, staggers and collapses to the floor while the other gasps, give the
                one who faints a sok, saskin or korku face; a peak moment, at most once per story;
                kafa_kasima = someone scratches their head, confused or unsure what to say, for a puzzling question,
-               a strange request or an awkward moment; give them a dusunceli or saskin face),
+               a strange request or an awkward moment; give them a dusunceli or saskin face;
+               alkis = everyone claps for someone (a success, an accepted proposal, a kind deed revealed, a happy ending);
+               give the clappers mutlu or kahkaha faces and the one being applauded an utangac or aglama face, best with
+               3 or more people),
    "hava": "{'|'.join(HAVA)}" (optional; outdoors: night, rain, snow, sunset or fog; indoors only "gece" or "yagmur" work: gece = a dim lamp-lit
            room with dark windows, for late-night talks, secrets and phone calls at night; yagmur = grey rainy light through the
            windows and muffled rain on the glass, for sad or tense talks at home; keep the same weather for scenes

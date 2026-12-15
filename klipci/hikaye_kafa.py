@@ -2074,7 +2074,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 o[:kenar] *= np.linspace(0, 1, kenar)
                 o[-kenar:] *= np.linspace(1, 0, kenar)
                 ortam[s0:s1] += o
-            efekt = s.get("efekt") or {"kosma": "adim", "kutlama": "alkis"}.get(s.get("hareket"))
+            efekt = s.get("efekt") or {"kosma": "adim", "kutlama": "alkis", "alkis": "alkis"}.get(s.get("hareket"))
             if not efekt and s.get("hayvan") in ("kopek", "kedi") and s["hayvan"] not in hayvan_duyuldu:
                 efekt = {"kopek": "havlama", "kedi": "miyav"}[s["hayvan"]]    # hayvan ilk göründüğünde sesini duyur
             if s.get("hayvan"):
