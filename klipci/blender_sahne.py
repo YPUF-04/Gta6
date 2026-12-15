@@ -5032,7 +5032,7 @@ def _kol(pv, s, ileri, yana, dirsek=None):
 KAVUS_BUKUM = 0.7     # kol kavuşturmada üst kolun içe burkulması (ön kollar göğüste çaprazlansın)
 HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme",
               "isaret_etme", "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat",
-              "evet", "hayir", "gitme", "teklif", "bayilma", "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie")
+              "evet", "hayir", "gitme", "teklif", "bayilma", "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma")
 ALKIS_KOL = (1.25, 0.32, 0.95)     # alkışlarken kol: ileri, yana (eller açık), dirsek; eller göğüs önünde birleşir
 KASIMA_KOL = (0.3, 2.9, 1.8, 0.0, 1.5)   # başını kaşırken kol: ileri, yana, dirsek, burkulma, uzama
 BAYILAN_IFADE = ("sok", "saskin", "korku", "aglama", "uzgun")
@@ -5435,6 +5435,27 @@ def hareket_uygula(hareket, ks, t, dt, sure):
         ile, yan, dir_ = ALKIS_KOL
         for pv, s_ in c.get("kollar", []):
             _kol(pv, s_, (ile - 0.1 + 0.13 * ov * s_) * u, -0.12 * u, (dir_ + 0.08 * ov * s_) * u)
+    elif hareket == "saat_bakma":           # sabırsızlık: bileğini kaldırıp saatine bakar, ayağını yere vurur, etrafa bakınır
+        c = _saat_kisi(ks)
+        v = dt - 0.25
+        if v <= 0:
+            return
+        bit = max(1.5, sure - 0.6)
+        u = _yumusak(min(1.0, v / 0.35)) * (1 - _yumusak(max(0.0, min(1.0, (v - bit) / 0.4))))
+        if u <= 0:
+            return
+        bak = _yumusak(min(1.0, v / 0.35)) * (1 - _yumusak(max(0.0, min(1.0, (v - 1.2) / 0.3))))   # önce saate
+        k, kafa = c["kok"], c["kafa"]
+        k.rotation_euler.z *= 1 - 0.5 * u
+        kafa.rotation_euler.x += 0.35 * bak                        # başı bileğine eğik
+        kafa.rotation_euler.z += (-0.25 * bak + 0.3 * math.sin(max(0.0, v - 1.2) * 2.6) * (u - bak))  # sonra etrafa
+        for pv, s_ in c.get("kollar", []):
+            if s_ == -1:
+                _kol(pv, s_, (0.55 + 0.1 * bak) * u, -0.35 * u, 1.7 * u)   # bilek göğüs önünde, kadran yukarı
+        vur = max(0.0, math.sin(v * 9.0)) * u                     # ayak ucu tık tık yere vurur
+        for pv, s_ in c.get("bacaklar", []):
+            if s_ == 1:
+                pv.rotation_euler = Euler((-0.12 * vur, 0, 0))
     elif hareket == "selfie":               # selfie: diğerleri çekene doğru sokulur, başlarını ona yaslar, poz verir
         cek = next((c for c in ks if c.get("selfieci")), ks[0])
         for j, c in enumerate(ks):
@@ -5702,6 +5723,29 @@ def hareket_uygula(hareket, ks, t, dt, sure):
                 pv.rotation_euler = Euler((-0.35 * math.sin(math.pi * v) * s_, 0, 0))
 
 
+def _saat_kisi(ks):
+    """Saatine bakan sabırsız kişi: kızgın / ciddi / düşünceli / normal yüzlülerden en çok kameraya bakanı."""
+    sec = [c for c in ks if c.get("ifade") in ("kizgin", "ciddi", "dusunceli", "normal", "uzgun")] or ks[:1]
+    return min(sec, key=lambda x: abs(x.get("don", 0.0)))
+
+
+def kol_saati_kur(c):
+    """Saatine bakacak kişinin sol bileğine kol saati: koyu kayış, metal kasa, beyaz kadran, iki ibre."""
+    for pv, s_ in c.get("kollar", []):
+        dv = _DIRSEK.get(pv.name)
+        if s_ != -1 or dv is None:
+            continue
+        silindir("saatkayis", (0, 0, -0.205), 0.052, 0.045, (120, 72, 40), dv, seg=20, puruz=0.8)
+        sk = bos("saatkasa", (0, -0.055, -0.205), dv)
+        sk.rotation_euler = (math.radians(90), 0, 0)
+        silindir("saatkasag", (0, 0, 0), 0.06, 0.026, (205, 205, 210), sk, seg=24, metal=0.8, puruz=0.3)
+        silindir("saatkadran", (0, 0, -0.014), 0.05, 0.004, (250, 248, 240), sk, seg=24, isik=0.6)
+        kutu("saatibre", (0, -0.018, -0.017), (0.006, 0.036, 0.003), (30, 30, 35), sk, pah=0)
+        kutu("saatibre2", (0.012, -0.004, -0.017), (0.026, 0.006, 0.003), (30, 30, 35), sk, pah=0)
+        return sk
+    return None
+
+
 def _fikir_kisi(ks):
     """Fikri bulan kişi: mutlu / şaşkın / düşünceli yüzlülerden en çok kameraya bakanı."""
     sec = [c for c in ks if c.get("ifade") in ("mutlu", "saskin", "dusunceli", "sinsi", "normal")] or ks[:1]
@@ -5728,7 +5772,48 @@ def fikir_ampul_kur(c):
     return {"ob": b, "yer": tuple(b.location), "isin": isin, "kisi": c}
 
 
+def saat_ikon_kur(c):
+    """Sabırsızın başının üstünde çizgi film çalar saati: kırmızı kasa, iki zil, beyaz kadran, hızla dönen ibreler."""
+    ad = "saatikon"
+    b = bos(ad, (0.05, 0, 0.8), c["kafa"])
+    rx = (math.radians(90), 0, 0)
+    silindir(f"{ad}_kasa", Vector((0, 0.01, 0)), 0.2, 0.08, (220, 50, 50), ebeveyn=b, don=rx, seg=32, puruz=0.4)
+    silindir(f"{ad}_kadran", Vector((0, -0.032, 0)), 0.165, 0.01, (252, 250, 244), ebeveyn=b, don=rx, seg=32, isik=0.5)
+    for s_ in (-1, 1):
+        kure(f"{ad}_zil", Vector((s_ * 0.13, 0.01, 0.19)), 0.07, (220, 50, 50), ebeveyn=b, seg=16, puruz=0.35)
+        kutu(f"{ad}_ayak", Vector((s_ * 0.12, 0.01, -0.2)), (0.03, 0.03, 0.06), (60, 60, 66), ebeveyn=b, pah=0.01)
+    kure(f"{ad}_tokmak", Vector((0, 0.01, 0.23)), 0.03, (60, 60, 66), ebeveyn=b, seg=12)
+    for k in range(12):
+        a = k * math.pi / 6
+        kutu(f"{ad}_cizgi", Vector((0.135 * math.sin(a), -0.04, 0.135 * math.cos(a))),
+             (0.012, 0.006, 0.03 if k % 3 == 0 else 0.018), (40, 40, 46), ebeveyn=b, don=(0, a, 0), pah=0)
+    akrep = bos(f"{ad}_akrep", (0, -0.045, 0), b)
+    kutu(f"{ad}_akrepc", Vector((0, 0, 0.045)), (0.02, 0.006, 0.09), (30, 30, 35), ebeveyn=akrep, pah=0)
+    yelk = bos(f"{ad}_yelkovan", (0, -0.05, 0), b)
+    kutu(f"{ad}_yelkovanc", Vector((0, 0, 0.06)), (0.014, 0.006, 0.12), (30, 30, 35), ebeveyn=yelk, pah=0)
+    kure(f"{ad}_merkez", Vector((0, -0.055, 0)), 0.016, (200, 40, 40), ebeveyn=b, seg=10)
+    b.scale = (0, 0, 0)
+    return {"ob": b, "yer": tuple(b.location), "akrep": akrep, "yelkovan": yelk, "kisi": c, "tur": "saat"}
+
+
+def saat_oynat(f, dt, t):
+    g_ = dt - 0.45
+    b = f["ob"]
+    if g_ <= 0:
+        b.scale = (0, 0, 0)
+        return
+    ac = min(1.0, g_ / 0.16)
+    b.scale = (ac * (1 + 0.3 * math.sin(ac * math.pi)),) * 3
+    b.location = (f["yer"][0], f["yer"][1], f["yer"][2] + 0.02 * math.sin(t * 3.0))
+    b.rotation_euler = (0, 0.06 * math.sin(t * 9.0), 0)                 # tik-tak ile hafif sallanır
+    f["yelkovan"].rotation_euler = (0, g_ * 7.0, 0)                     # zaman akıp gidiyor: ibreler hızla döner
+    f["akrep"].rotation_euler = (0, 0.6 + g_ * 0.6, 0)
+
+
 def fikir_oynat(f, dt, t):
+    if f.get("tur") == "saat":
+        saat_oynat(f, dt, t)
+        return
     g_ = dt - FIKIR_AN
     b = f["ob"]
     if g_ <= 0:
@@ -7152,6 +7237,11 @@ def calistir(plan, cikti):
         es = None
         if sh.get("hareket") == "telefon_konusma":
             sh["nesne"] = "telefon"                     # telefonla konuşan kişinin elinde telefon olsun
+        if sh.get("hareket") == "saat_bakma" and ks:     # sabırsızın sol bileğinde kol saati
+            try:
+                kol_saati_kur(_saat_kisi(ks))
+            except Exception as e:  # noqa: BLE001
+                print("SAAT HATASI", e, flush=True)
         if sh.get("hareket") == "selfie" and ks:
             sh["nesne"] = "telefon"                     # selfie çeken telefonu kaldırır
             ks[0]["selfieci"] = True
@@ -7197,6 +7287,11 @@ def calistir(plan, cikti):
                 fk = fikir_ampul_kur(_fikir_kisi(ks))
             except Exception as e:  # noqa: BLE001
                 print("FIKIR HATASI", e, flush=True)
+        if sh.get("hareket") == "saat_bakma" and ks:    # sabırsızın başı üstünde dönen ibreli çalar saat
+            try:
+                fk = saat_ikon_kur(_saat_kisi(ks))
+            except Exception as e:  # noqa: BLE001
+                print("SAAT HATASI", e, flush=True)
         sahneler.append({"O": O, "kisiler": ks, "tur": tur, "esya": es, "mekan": _SON_MEKAN[0], "konfeti": konf,
                          "fikir": fk,
                          "bas": sh["bas"], "bit": sh["bit"], "agiz": sh.get("agiz", {}),

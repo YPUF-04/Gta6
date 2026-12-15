@@ -1178,3 +1178,18 @@ def test_selfie_hareketi():
     kafa = (kok / "hikaye_kafa.py").read_text(encoding="utf-8")
     assert 'if tur == "deklansor"' in kafa and "SELFIE_AN = 1.3" in kafa
     assert "selfie" in hy.HAREKET and "selfie = the first character" in hy.SEMA
+
+
+def test_saat_bakma():
+    from pathlib import Path
+    kok = Path(__file__).resolve().parents[1] / "klipci"
+    kaynak = (kok / "blender_sahne.py").read_text(encoding="utf-8")
+    assert 'elif hareket == "saat_bakma":' in kaynak and "def kol_saati_kur(" in kaynak
+    assert 'if tur == "tiktak"' in (kok / "hikaye_kafa.py").read_text(encoding="utf-8")
+    assert "saat_bakma" in hy.HAREKET and "saat_bakma = someone impatiently" in hy.SEMA
+
+
+def test_saat_ikonu():
+    from pathlib import Path
+    kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
+    assert "def saat_ikon_kur(" in kaynak and "def saat_oynat(" in kaynak and 'f.get("tur") == "saat"' in kaynak

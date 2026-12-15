@@ -33,7 +33,7 @@ KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "i
                 "komsu", "miras", "dostluk", "komedi", "macera", "hastane", "dugun"]
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme", "isaret_etme",
            "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat", "evet", "hayir", "gitme", "teklif", "bayilma",
-           "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie"]
+           "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok"]
 HAYVAN = ["kopek", "kedi"]
@@ -96,6 +96,9 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
                fikir = someone suddenly gets an idea or finds the answer: a light bulb pops on above their head with
                a "ding" and they raise one finger; for the moment a plan, a solution or a clever trick comes up; give
                them a mutlu, saskin or dusunceli face;
+               saat_bakma = someone impatiently checks the watch on their wrist, taps a foot and looks around (tick-tock);
+               for waiting on someone who is late, a deadline, a date that never shows up; give them a kizgin or
+               ciddi face;
                selfie = the first character lifts a phone and takes a selfie, the others squeeze in, lean their
                heads together and pose; a flash and a shutter click; for friends reuniting, a proud moment, a trip, or a
                funny photo right before something goes wrong behind them; put the phone holder first in kisiler;

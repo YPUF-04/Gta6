@@ -1424,6 +1424,15 @@ def _ses_efekti(tur: str) -> np.ndarray:
             out += np.sin(faz) + 0.45 * np.sin(2 * faz) + 0.2 * np.sin(3 * faz)
         out = _bant((out * zarf).astype(np.float32), 200, 3000) * 0.085
         return out.astype(np.float32)
+    if tur == "tiktak":     # saat: iki saniye boyunca sırayla tik / tak
+        out = np.zeros(int(2.3 * SR), np.float32)
+        tt = np.arange(int(0.03 * SR)) / SR
+        for k in range(5):
+            fr = 3200.0 if k % 2 == 0 else 2500.0
+            tik = (np.sin(2 * np.pi * fr * tt) * np.exp(-tt * 260)).astype(np.float32) * 0.09
+            s0 = int(k * 0.5 * SR)
+            out[s0:s0 + len(tik)] += tik[: len(out) - s0]
+        return out
     if tur == "deklansor":  # telefon kamerası deklanşörü: iki hızlı mekanik tık + kısa hışırtı
         out = np.zeros(int(0.35 * SR), np.float32)
         rng = np.random.default_rng(11)
@@ -2188,6 +2197,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             if s.get("hareket") == "el_sallama" and s.get("yer") == "istasyon":   # tren kalkarken düdük
                 e = _ses_efekti("duduk")
                 e0 = int((sahne_bas[i] + 0.35) * SR)
+                ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+            if s.get("hareket") == "saat_bakma":              # saatine bakarken duyulan tik-tak
+                e = _ses_efekti("tiktak")
+                e0 = int((sahne_bas[i] + 0.4) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
             if s.get("hareket") == "selfie":                  # flaş patlarken telefonun deklanşör "çık-çık" sesi
                 e = _ses_efekti("deklansor")
