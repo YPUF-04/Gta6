@@ -960,7 +960,7 @@ def test_bayilma_hareketi():
     from pathlib import Path
     from klipci import hikaye_kafa
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
-    assert '"teklif", "bayilma")' in kaynak and 'elif hareket == "bayilma":' in kaynak
+    assert '"teklif", "bayilma"' in kaynak and 'elif hareket == "bayilma":' in kaynak
     assert "bayilma" in hy.HAREKET and "bayilma = someone hears shocking news" in hy.SEMA
     assert hikaye_kafa.BAYILMA_AN == float(kaynak.split("BAYILMA_AN = ")[1].split()[0])   # ses düşüşle aynı anda
     e = hikaye_kafa._ses_efekti("dusme")
@@ -1012,3 +1012,11 @@ def test_yol_mekani():
     assert "yol" in hy.YERLER and "yol" in hikaye_kafa.DIS_YERLER
     o = hikaye_kafa._ortam("yol", hikaye_kafa.SR * 3, 6)
     assert o.dtype == np.float32 and 0.003 < float(np.abs(o).max()) < 0.2
+
+
+def test_kafa_kasima_hareketi():
+    from pathlib import Path
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert '"bayilma", "kafa_kasima")' in kaynak and 'elif hareket == "kafa_kasima":' in kaynak
+    assert "KASIMA_KOL = (" in kaynak and "sure - 0.75" in kaynak        # sahne boyunca kaşır
+    assert "kafa_kasima" in hy.HAREKET and "kafa_kasima = someone scratches" in hy.SEMA

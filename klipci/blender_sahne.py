@@ -4837,7 +4837,8 @@ def _kol(pv, s, ileri, yana, dirsek=None):
 KAVUS_BUKUM = 0.7     # kol kavuşturmada üst kolun içe burkulması (ön kollar göğüste çaprazlansın)
 HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme",
               "isaret_etme", "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat",
-              "evet", "hayir", "gitme", "teklif", "bayilma")
+              "evet", "hayir", "gitme", "teklif", "bayilma", "kafa_kasima")
+KASIMA_KOL = (0.3, 2.9, 1.8, 0.0, 1.5)   # başını kaşırken kol: ileri, yana, dirsek, burkulma, uzama
 BAYILAN_IFADE = ("sok", "saskin", "korku", "aglama", "uzgun")
 BAYILMA_AN = 1.2    # bayılanın yere düştüğü an (hikaye_kafa "dusme" sesini buna göre koyar)
 TOKAT_AN = 1.4      # tokadın yüze değdiği an (sahne başından sn); hikaye_kafa sesi ve sarsıntıyı buna göre koyar
@@ -5179,6 +5180,30 @@ def hareket_uygula(hareket, ks, t, dt, sure):
                 _kol(pv, s_, ile * u + 0.03 * hic, yan * u, dir_ * u)
                 pv.rotation_euler.z = -s_ * bur * u
                 pv.scale = (1 + (uza - 1) * u,) * 3                                   # büyük kafaya eller yetişsin
+    elif hareket == "kafa_kasima":          # kafası karışık / ne diyeceğini bilemiyor: bir eliyle başını kaşır, başı yana eğik
+        sec = [c for c in ks if c.get("ifade") in ("dusunceli", "saskin", "utangac", "normal")] or ks[:1]
+        c = min(sec, key=lambda x: abs(x.get("don", 0.0)))
+        v = dt - 0.3
+        if v <= 0:
+            return
+        bit = max(1.2, sure - 0.75)                                 # sahne boyunca kaşır, sonda kolu iner
+        u = _yumusak(min(1.0, v / 0.35)) * (1 - _yumusak(max(0.0, min(1.0, (v - bit) / 0.4))))
+        if u <= 0:
+            return
+        diger = [x for x in ks if x is not c]
+        yon = (1 if diger[0]["x"] > c["x"] else -1) if diger else 1
+        s_el = yon                                                  # karşıdakinden uzak taraf değil: kameraya açık kalsın diye dış el
+        k, kafa = c["kok"], c["kafa"]
+        k.rotation_euler.z *= 1 - 0.4 * u
+        kas = math.sin(v * 17.0) * u                                # hızlı kaşıma
+        kafa.rotation_euler.y += -s_el * 0.2 * u                    # başı kaşıdığı elin tersine eğik
+        kafa.rotation_euler.x += 0.04 * u
+        ile, yan, dir_, bur, uza = KASIMA_KOL
+        for pv, s_ in c.get("kollar", []):
+            if s_ == -s_el:
+                _kol(pv, s_, ile * u, yan * u + 0.05 * kas, dir_ * u + 0.14 * kas)
+                pv.rotation_euler.z = -s_ * bur * u
+                pv.scale = (1 + (uza - 1) * u,) * 3
     elif hareket == "tokat":                # öfkeyle tokat: kol geriden savrulur, karşıdakinin başı yana döner
         if len(ks) < 2:
             return
