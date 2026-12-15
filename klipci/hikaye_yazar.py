@@ -45,7 +45,11 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
    "ipucu": "the small clue you plant early that rewatchers will notice after the twist",
    "yorum": "what exactly viewers will argue about in the comments (two sides, one sentence)",
    "kontrol": "one sentence: does every scene follow from the one before? what could a viewer call illogical?"}},
- "sahneler": [ {{"yer": one of {YERLER}, "kamera": "yakin|genis|cok_yakin",
+ "sahneler": [ {{"yer": one of {YERLER} (pick the place that fits the moment: cezaevi = a prison cell behind
+     bars, for being locked up, wrongly accused or a visit; cati = a city rooftop, best with hava gece, for late
+     confessions, secret meetings and showdowns; mezarlik = a cemetery, for loss and goodbyes; metro = a subway car;
+     asansor = an elevator, for being stuck together; change the place when the story moves on),
+   "kamera": "yakin|genis|cok_yakin",
    "kisiler": [{{"id": "CHARACTER_ID", "ifade": one of {IFADE}, "x": 0.3}}],
      (a person may also have "yarali": true in scenes after an accident, a fall or a fight: band-aids and a bruise
       on the face, only from the moment they got hurt onward),

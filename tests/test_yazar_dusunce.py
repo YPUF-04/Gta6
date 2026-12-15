@@ -836,3 +836,10 @@ def test_cati_mekani():
     assert "cati" in hy.YERLER and "cati" in hikaye_kafa.DIS_YERLER
     x = hikaye_kafa._ortam("cati", hikaye_kafa.SR * 8, 0)
     assert x.dtype == np.float32 and 0.003 < np.abs(x).max() < 0.2
+
+
+def test_yazar_yeni_mekanlari_taniyor():
+    for ad in ("cezaevi = a prison cell", "cati = a city rooftop", "mezarlik = a cemetery"):
+        assert ad in hy.SEMA
+    for y in ("cezaevi", "cati", "mezarlik", "metro", "asansor"):
+        assert y in hy.YERLER
