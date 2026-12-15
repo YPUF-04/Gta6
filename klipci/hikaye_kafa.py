@@ -500,7 +500,21 @@ def foto_goster(img: np.ndarray, dt: float, yazi: str, anahtar, y: int = 760) ->
     return img
 
 
+TOKAT_AN = 1.4     # blender_sahne.TOKAT_AN ile aynı: tokadın yüze değdiği an
 SIMSEK_CAKMA = ((0.05, 0.13, 0.62), (0.22, 0.48, 0.48))   # gök gürültüsünde iki şimşek çakması: (baş, son, güç)
+
+
+def tokat_sarsinti(img: np.ndarray, dt: float) -> np.ndarray:
+    """Tokat anında ekran kısa, sönümlü bir sarsıntıyla titrer (darbe hissi)."""
+    w = dt - TOKAT_AN
+    if w < 0 or w > 0.3:
+        return img
+    gen = 14 * math.exp(-w * 14)
+    dx = int(round(gen * math.sin(w * 90)))
+    dy = int(round(gen * 0.5 * math.cos(w * 70)))
+    if dx == 0 and dy == 0:
+        return img
+    return np.roll(np.roll(img, dx, axis=1), dy, axis=0)
 
 
 def simsek(img: np.ndarray, dt: float) -> np.ndarray:
@@ -1281,6 +1295,12 @@ def _ses_efekti(tur: str) -> np.ndarray:
         k = int(0.18 * SR)
         out[k:] += tek[: len(t) - k] * 0.4
         return out.astype(np.float32)
+    if tur == "tokat":      # tokat: keskin "ŞAK" (geniş bant patlama, çok kısa) + alçak tok vuruş
+        rng = np.random.default_rng(17)
+        tt = np.arange(int(0.35 * SR)) / SR
+        sak = _bant(rng.standard_normal(len(tt)).astype(np.float32), 900, 9000) * np.exp(-tt * 55) * 0.6
+        tok = np.sin(2 * np.pi * 140 * tt) * np.exp(-tt * 30) * 0.3
+        return (sak + tok).astype(np.float32)
     if tur == "zil":        # kapı zili: "ding-dong" (iki yumuşak çan tonu, harmonikli, yavaş sönen)
         out = np.zeros(int(1.9 * SR), np.float32)
         for bas, f in ((0.0, 659.3), (0.45, 523.3)):
@@ -2010,6 +2030,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 e = _ses_efekti(efekt)
                 e0 = int((sahne_bas[i] + 0.05) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+            if s.get("hareket") == "tokat":                   # tokat sesi, el yüze değdiği anda
+                e = _ses_efekti("tokat")
+                e0 = int((sahne_bas[i] + TOKAT_AN) * SR)
+                ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
             for alan, ses_ad, gec in (("zaman", "zaman", 0.0), ("gecmis", "gecmis", 0.05)):
                 if s.get(alan):                              # zaman atlaması "vuuş", geçmişe dönüş arpeji
                     e = _ses_efekti(ses_ad)
@@ -2160,6 +2184,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 img = ic_ses_bulutu(img, dt, ic_ses, 470 if t > 2.8 else 840)
             if sh.get("efekt") == "gok" and not kart:          # gök gürültüsüyle şimşek ışığı
                 img = simsek(img, dt)
+            if sh.get("hareket") == "tokat" and not kart:      # tokat anında ekran sarsılır
+                img = tokat_sarsinti(img, dt)
             mesaj = sh.get("mesaj") if isinstance(sh.get("mesaj"), dict) and not kart else None
             if mesaj:                                          # sahneye gelen telefon mesajı (bildirim)
                 img = mesaj_bildirimi(img, dt, _m(mesaj, "kimden", dil), _m(mesaj, "metin", dil), dil,

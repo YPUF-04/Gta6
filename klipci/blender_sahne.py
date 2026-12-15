@@ -4610,7 +4610,8 @@ def _kol(pv, s, ileri, yana, dirsek=None):
 
 KAVUS_BUKUM = 0.7     # kol kavuşturmada üst kolun içe burkulması (ön kollar göğüste çaprazlansın)
 HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme",
-              "isaret_etme", "kol_kavusturma", "yuz_kapama", "telefon_konusma")
+              "isaret_etme", "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat")
+TOKAT_AN = 1.4      # tokadın yüze değdiği an (sahne başından sn); hikaye_kafa sesi ve sarsıntıyı buna göre koyar
 TEL_KOL = (1.7, 0.0, 1.6, 1.2, 1.15)   # telefonu kulağa tutan kol: ileri, yana, dirsek, dışa dönüş, uzama
 TEL_YER = (0.43, -0.2, 1.74)         # telefonun yeri (karakter kökünde): kulaktan ağza doğru, ekranı dışa dönük
 YUZ_KOL = (1.55, -0.02, 1.3, 0.35, 1.5)   # yüzünü kapatırken kol: ileri, yana, dirsek, içe burkulma, uzama (çizgi film)
@@ -4920,6 +4921,36 @@ def hareket_uygula(hareket, ks, t, dt, sure):
                 _kol(pv, s_, ile * u + 0.03 * hic, yan * u, dir_ * u)
                 pv.rotation_euler.z = -s_ * bur * u
                 pv.scale = (1 + (uza - 1) * u,) * 3                                   # büyük kafaya eller yetişsin
+    elif hareket == "tokat":                # öfkeyle tokat: kol geriden savrulur, karşıdakinin başı yana döner
+        if len(ks) < 2:
+            return
+        sec = [c for c in ks if c.get("ifade") in ("kizgin", "ofke")] or ks[:1]
+        a = sec[0]
+        b = min((c for c in ks if c is not a), key=lambda c: abs(c["x"] - a["x"]))
+        yon = 1 if b["x"] > a["x"] else -1
+        v = dt - (TOKAT_AN - 0.32)
+        if v <= 0:
+            return
+        hazir = _yumusak(min(1.0, v / 0.22))                         # kol geriye ve yukarı kalkar
+        vur = _yumusak(max(0.0, min(1.0, (dt - TOKAT_AN + 0.08) / 0.08)))   # hızlı savuruş
+        in_ = _yumusak(max(0.0, min(1.0, (dt - TOKAT_AN - 0.5) / 0.5)))     # kol iner
+        ka = a["kok"]
+        ka.rotation_euler.z = ka.rotation_euler.z * (1 - hazir) + yon * 0.8 * hazir
+        ka.location.x += yon * 0.3 * hazir                          # yaklaşır: el yüze yetişsin
+        ka.rotation_euler.y += -yon * 0.08 * hazir * (1 - vur) + yon * 0.1 * vur * (1 - in_)
+        for pv, s_ in a.get("kollar", []):
+            if s_ == -yon:                                           # kameraya yakın kol: başın yanından yüz hizasına savrulur
+                ile = (0.6 * (1 - vur) + 1.95 * vur) * hazir * (1 - in_)
+                yan = (2.2 * (1 - vur) + 0.15 * vur) * hazir * (1 - in_)
+                _kol(pv, s_, ile, yan, (1.2 * (1 - vur) + 0.15 * vur) * hazir * (1 - in_))
+        w = max(0.0, dt - TOKAT_AN)
+        if w > 0:                                                    # tokadı yiyen: başı ve gövdesi yana savrulur
+            sar = math.exp(-w * 6.0)
+            kb = b["kok"]
+            don = 0.75 * (1 - math.exp(-w * 40)) * (0.45 + 0.55 * sar)
+            kb.rotation_euler.z += yon * don
+            kb.rotation_euler.y += yon * 0.16 * sar
+            kb.location.x += yon * 0.1 * (1 - math.exp(-w * 30))
     elif hareket == "diz_cokme":            # yıkılış / yalvarma: dizlerinin üstüne çöker, öne eğilir
         hedefler = [c for c in ks if c.get("ifade") in ("aglama", "uzgun", "korku")] or ks[:1]
         for c in hedefler[:1]:

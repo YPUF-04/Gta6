@@ -843,3 +843,26 @@ def test_yazar_yeni_mekanlari_taniyor():
         assert ad in hy.SEMA
     for y in ("cezaevi", "cati", "mezarlik", "metro", "asansor"):
         assert y in hy.YERLER
+
+
+def test_tokat_ani():
+    import re
+    import numpy as np
+    from pathlib import Path
+    from klipci import hikaye_kafa as k
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "tokat" in hy.HAREKET and 'hareket == "tokat"' in kaynak
+    an = float(re.search(r"^TOKAT_AN = ([0-9.]+)", kaynak, re.M).group(1))
+    assert an == k.TOKAT_AN                                   # ses, sarsıntı ve el aynı anda
+    e = k._ses_efekti("tokat")
+    assert 0 < len(e) < k.SR and np.abs(e).max() < 1.5
+    img = np.zeros((k.H, k.W, 3), np.uint8)
+    img[:, : k.W // 2] = 200
+    assert k.tokat_sarsinti(img, an - 0.2) is img and k.tokat_sarsinti(img, an + 0.5) is img
+    assert not np.array_equal(k.tokat_sarsinti(img, an + 0.01), img)
+    kar = {"ali": {}}
+    b = {"soru": "Ne olacak?", "a": "Git", "b": "Kal", "soru_en": "What happens?", "a_en": "Go", "b_en": "Stay",
+         "sahneler": [{"metin": f"Ali çok kızdı ve bağırdı {i}.", "metin_en": f"Ali got angry {i}.",
+                       "kisiler": [{"id": "ali"}], "hareket": "tokat"} for i in range(6)]}
+    b = hy.bolum_duzelt(b, kar)
+    assert all(s.get("hareket") != "tokat" for s in b["sahneler"])   # tek kişiyle tokat olmaz
