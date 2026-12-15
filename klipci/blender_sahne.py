@@ -4476,7 +4476,8 @@ def _kol(pv, s, ileri, yana, dirsek=None):
 
 KAVUS_BUKUM = 0.7     # kol kavuşturmada üst kolun içe burkulması (ön kollar göğüste çaprazlansın)
 HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme",
-              "isaret_etme", "kol_kavusturma")
+              "isaret_etme", "kol_kavusturma", "yuz_kapama")
+YUZ_KOL = (1.55, -0.02, 1.3, 0.35, 1.5)   # yüzünü kapatırken kol: ileri, yana, dirsek, içe burkulma, uzama (çizgi film)
 
 
 HAYVANLAR = ("kopek", "kedi")
@@ -4747,6 +4748,22 @@ def hareket_uygula(hareket, ks, t, dt, sure):
             for pv, s_ in c.get("kollar", []):
                 _kol(pv, s_, 0.62 * u, -0.2 * u, 1.25 * u)                              # ön kollar göğüste çapraz
                 pv.rotation_euler.z = -s_ * KAVUS_BUKUM * u                             # ön kol içe döner, kollar üst üste
+    elif hareket == "yuz_kapama":           # utanç / çaresizlik / ağlama: elleriyle yüzünü kapatır, başı eğik, hıçkırır
+        sec = [c for c in ks if c.get("ifade") in ("aglama", "uzgun", "utangac", "korku")] or ks[:1]
+        for c in sec[:1]:
+            u = _yumusak(max(0.0, min(1.0, (dt - 0.4) / 0.4)))
+            if u <= 0:
+                continue
+            k = c["kok"]
+            k.rotation_euler.z *= 1 - 0.5 * u                                       # kameraya yarı dönük: hareket okunsun
+            k.rotation_euler.x += 0.13 * u                                          # başı öne düşer
+            hic = max(0.0, math.sin(t * 8.5)) ** 2 * u                              # hıçkırık: omuzlar sarsılır
+            k.location.z += 0.012 * c["olcek"] * hic
+            ile, yan, dir_, bur, uza = YUZ_KOL
+            for pv, s_ in c.get("kollar", []):
+                _kol(pv, s_, ile * u + 0.03 * hic, yan * u, dir_ * u)
+                pv.rotation_euler.z = -s_ * bur * u
+                pv.scale = (1 + (uza - 1) * u,) * 3                                   # büyük kafaya eller yetişsin
     elif hareket == "diz_cokme":            # yıkılış / yalvarma: dizlerinin üstüne çöker, öne eğilir
         hedefler = [c for c in ks if c.get("ifade") in ("aglama", "uzgun", "korku")] or ks[:1]
         for c in hedefler[:1]:

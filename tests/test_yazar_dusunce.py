@@ -786,3 +786,13 @@ def test_gok_gurultusunde_simsek():
     assert k.simsek(img, 0.12).mean() < cak.mean()         # çakma hızla söner
     kaynak = open(k.__file__, encoding="utf-8").read()
     assert 'sh.get("efekt") == "gok"' in kaynak
+
+
+def test_yuz_kapama_hareketi():
+    from pathlib import Path
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "yuz_kapama" in hy.HAREKET and 'hareket == "yuz_kapama"' in kaynak
+    assert '"yuz_kapama"' in kaynak.split("HAREKETLER = (")[1][:300]
+    assert "yuz_kapama = someone hides their face" in hy.SEMA
+    blok = kaynak.split('hareket == "yuz_kapama"')[1].split("elif hareket")[0]
+    assert "pv.scale" in blok and "aglama" in blok          # kol uzar ki eller büyük kafaya yetişsin
