@@ -441,6 +441,45 @@ def _yumusak_k(u: float) -> float:
     return u * u * (3 - 2 * u)
 
 
+KONFETI_BAS, KONFETI_SURE = 0.45, 3.4    # kutlamada yukarıdan yağan konfetinin başlangıcı ve süresi (sn)
+KONFETI_RENK = ((60, 70, 235), (40, 200, 255), (90, 210, 90), (235, 150, 60), (200, 90, 230), (255, 255, 255))   # BGR
+
+
+def konfeti(img: np.ndarray, dt: float, tohum: int = 0, adet: int = 110) -> np.ndarray:
+    """Kutlama sahnesinde yukarıdan sallanarak düşen, dönerken parlayıp kararan renkli kâğıt parçaları."""
+    import cv2
+    u = dt - KONFETI_BAS
+    if u < 0 or u > KONFETI_SURE:
+        return img
+    r = np.random.default_rng(1000 + tohum)
+    x0 = r.uniform(-40, W + 40, adet)
+    y0 = r.uniform(-H * 0.55, -30, adet)
+    vy = r.uniform(360, 640, adet)
+    gen, fr, faz = r.uniform(15, 55, adet), r.uniform(0.8, 1.8, adet), r.uniform(0, 6.3, adet)
+    dw, dh = r.uniform(20, 34, adet), r.uniform(10, 16, adet)
+    don, takla = r.uniform(-4, 4, adet), r.uniform(5, 11, adet)
+    renk = r.integers(0, len(KONFETI_RENK), adet)
+    sol = min(1.0, max(0.0, (KONFETI_SURE - u) / 0.6))
+    kat = img.copy() if sol < 1 else img
+    for i in range(adet):
+        y = y0[i] + vy[i] * u
+        if y < -30 or y > H + 30:
+            continue
+        x = x0[i] + gen[i] * math.sin(2 * math.pi * fr[i] * u + faz[i])
+        a = don[i] * u + faz[i]
+        c = math.cos(takla[i] * u + faz[i])          # kâğıt takla atar: boyu daralıp genişler
+        hw, hh = dw[i] / 2, max(1.5, dh[i] / 2 * abs(c))
+        ca, sa = math.cos(a), math.sin(a)
+        pts = np.array([[x + ca * px - sa * py, y + sa * px + ca * py]
+                        for px, py in ((-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh))], np.int32)
+        b, g, rr = KONFETI_RENK[renk[i]]
+        k = 0.65 + 0.35 * abs(c)                      # yan dönünce gölgede kalır
+        cv2.fillConvexPoly(kat, pts, (int(b * k), int(g * k), int(rr * k)), lineType=cv2.LINE_AA)
+    if sol < 1:
+        return cv2.addWeighted(kat, sol, img, 1 - sol, 0)
+    return kat
+
+
 ARAMA_BAS, ARAMA_SURE = 0.5, 3.0    # gelen arama ekranının gelişi ve ekranda kalış süresi (sn)
 
 
@@ -1998,6 +2037,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             haber = sh.get("haber") if isinstance(sh.get("haber"), dict) and not kart else None
             if haber:                                          # "SON DAKİKA" manşeti
                 img = haber_bandi(img, dt, _m(haber, "metin", dil), dil, 330 if t > 2.8 else 760)
+            if sh.get("hareket") == "kutlama" and not kart:      # kutlamada konfeti yağar
+                img = konfeti(img, dt, gi)
             notk = sh.get("not") if isinstance(sh.get("not"), dict) and not kart else None
             if notk:                                           # okunan mektup / not
                 img = not_kagidi(img, dt, _m(notk, "metin", dil), 430 if t > 2.8 else 820)

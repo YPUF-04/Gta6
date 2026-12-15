@@ -718,3 +718,13 @@ def test_mektup_notu_ekrani():
     assert [("not" in s) for s in sh].count(True) == 1
     ilk = next(s for s in sh if "not" in s)
     assert ilk["not"]["metin_en"] == "Bu evi sana bırakıyorum." and ilk.get("nesne") == "mektup"
+
+
+def test_kutlamada_konfeti():
+    import numpy as np
+    from klipci import hikaye_kafa as k
+    img = np.zeros((k.H, k.W, 3), np.uint8)
+    assert k.konfeti(img.copy(), 0.1, 1).max() == 0                        # henüz başlamadı
+    orta = k.konfeti(img.copy(), k.KONFETI_BAS + 1.2, 1)
+    assert (orta.sum(axis=2) > 0).mean() > 0.002                           # ekranda renkli parçalar var
+    assert k.konfeti(img.copy(), k.KONFETI_BAS + k.KONFETI_SURE + 0.1, 1).max() == 0
