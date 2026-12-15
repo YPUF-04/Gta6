@@ -146,6 +146,84 @@ def _bildirim_resmi(kimden: str, metin: str, simdi: str) -> np.ndarray:
     return np.ascontiguousarray(a[:, :, [2, 1, 0, 3]])
 
 
+@lru_cache(maxsize=32)
+def _isim_resmi(ad: str, rol: str, renk: tuple) -> np.ndarray:
+    """Karakter isim etiketi (BGRA): koyu yarı saydam kutu, solda karakterin renginde şerit, büyük isim, altında rol."""
+    from PIL import Image, ImageDraw, ImageFilter
+    fa, fr = _ince_font(60, True), _ince_font(38)
+    d0 = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    gw = int(max(d0.textlength(ad, font=fa), d0.textlength(rol, font=fr) if rol else 0) + 92)
+    gh = 96 + (50 if rol else 0)
+    kat = Image.new("RGBA", (gw + 40, gh + 40), (0, 0, 0, 0))
+    golge = Image.new("RGBA", kat.size, (0, 0, 0, 0))
+    ImageDraw.Draw(golge).rounded_rectangle((20, 26, 20 + gw, 26 + gh), 22, fill=(0, 0, 0, 120))
+    kat.alpha_composite(golge.filter(ImageFilter.GaussianBlur(10)))
+    d = ImageDraw.Draw(kat)
+    d.rounded_rectangle((20, 20, 20 + gw, 20 + gh), 22, fill=(18, 18, 24, 215))
+    r_, g_, b_ = (int(x) for x in renk)
+    if r_ + g_ + b_ < 150:                                   # çok koyu kıyafet: şerit görünsün diye açılır
+        r_, g_, b_ = (min(255, x + 110) for x in (r_, g_, b_))
+    d.rounded_rectangle((20, 20, 34, 20 + gh), 7, fill=(r_, g_, b_, 255))
+    d.text((58, 28), ad, font=fa, fill=(255, 255, 255, 255))
+    if rol:
+        d.text((60, 28 + 76), rol, font=fr, fill=(205, 205, 215, 255))
+    a = np.array(kat)
+    return np.ascontiguousarray(a[:, :, [2, 1, 0, 3]])
+
+
+ISIM_SURE = 2.5     # isim etiketi ekranda kaç saniye
+
+
+def isim_etiketi(img: np.ndarray, u: float, ad: str, rol: str, renk, y: int, sag: bool = False) -> np.ndarray:
+    """Karakter ilk kez görününce yandan kayarak gelen isim etiketi; biraz kalır, geldiği yana kayıp gider.
+    İki kişi aynı anda tanıtılırsa ikincisi sağdan gelir (sahnede de sağda durur)."""
+    if not ad or u < 0 or u > ISIM_SURE:
+        return img
+    spr = _isim_resmi(ad, rol or "", tuple(renk))
+    w = spr.shape[1]
+    gel = 1 - (1 - min(1.0, u / 0.28)) ** 3
+    git = min(1.0, max(0.0, (ISIM_SURE - u) / 0.25))
+    k = min(gel, git)
+    x = 30 + w / 2 - (1 - k) * (w + 60)
+    if sag:
+        x = W - x
+    _yapistir(img, spr, x, y)
+    return img
+
+
+def isim_plani(sahneler: list, sahne_bas: list, tarifler: dict, dil: str, kopru, en_cok: int = 3) -> list:
+    """Her karakter bölümde ilk göründüğü sahnede bir kez tanıtılır: [(başlangıç_sn, ad, rol, renk, sıra)].
+    Kanca/geri sarma sırasında ve açılış yazısı ekrandayken etiket çıkmaz; sığmazsa sonraki sahnesine kalır."""
+    goruldu, plan = set(), []
+    for i, sh in enumerate(sahneler):
+        if i + 1 >= len(sahne_bas):
+            break
+        bas, son_ = sahne_bas[i], sahne_bas[i + 1]
+        t0 = bas + 0.5
+        if kopru and i == 0:
+            continue
+        t0 = max(t0, 3.0)
+        if sh.get("zaman"):
+            t0 = max(t0, bas + 1.8)                          # zaman atlaması yazısı bitsin
+        sira = 0
+        for ks in sh.get("kisiler") or []:
+            kid = ks.get("id")
+            t = tarifler.get(kid) or {}
+            if kid in goruldu or not t or len(plan) >= en_cok:
+                continue
+            ts = t0 + sira * 0.35
+            if ts + ISIM_SURE > son_ - 0.1:
+                continue                                     # sahne kısa: sonraki sahnesinde tanıtılır
+            ad = str(t.get("ad_en" if dil != "tr" else "ad_tr") or t.get("ad_tr") or "").strip()
+            if not ad:
+                continue
+            rol = str(t.get("rol_en" if dil != "tr" else "rol_tr") or "").strip()
+            goruldu.add(kid)
+            plan.append((ts, ad, rol, tuple(t.get("govde") or (70, 90, 140)), sira))
+            sira += 1
+    return plan
+
+
 MESAJ_BAS, MESAJ_SURE = 0.55, 3.4    # sahne içinde bildirimin gelişi ve ekranda kalış süresi (sn)
 
 
@@ -1391,6 +1469,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             stdin=subprocess.PIPE, creationflags=_PENCERESIZ)
         son = len(b["sahneler"]) - 1
         vin = _vinyet()
+        isimler = isim_plani(b["sahneler"], sahne_bas, h.get("karakterler") or {}, dil, kopru) if not bilgi else []
         for f in range(int(sure * FPS)):
             t = f / FPS
             si = max(i for i, s in enumerate(sahne_bas) if s <= t + 1e-6)
@@ -1454,6 +1533,9 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             if mesaj:                                          # sahneye gelen telefon mesajı (bildirim)
                 img = mesaj_bildirimi(img, dt, _m(mesaj, "kimden", dil), _m(mesaj, "metin", dil), dil,
                                       440 if t > 2.8 else 820)
+            for ts, ad_, rol_, renk_, sira_ in (isimler if not kart else []):   # karakter ilk kez: isim etiketi
+                if ts <= t <= ts + ISIM_SURE:
+                    img = isim_etiketi(img, t - ts, ad_, rol_, renk_, int(H * 0.775), sag=sira_ % 2 == 1)
             if kopru and kopru[0] <= t < sahne_bas[1]:      # kanca bitti: geri sarılır, hikaye baştan başlar
                 u = (t - kopru[0]) / max(0.1, sahne_bas[1] - kopru[0])
                 kaynak = kopru[0] - u * (kopru[0] - 0.0)

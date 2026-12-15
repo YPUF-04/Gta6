@@ -380,3 +380,29 @@ def test_insaat_mekani_ve_santiye_sesi():
     assert x.dtype == np.float32 and len(x) == hikaye_kafa.SR * 12 and 0.003 < np.abs(x).max() < 0.2
     kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
     assert '"insaat": m_insaat' in kaynak and '"santiye": "insaat"' in kaynak and "m_plaj, m_insaat)" in kaynak
+
+
+def test_isim_etiketi_plani_ve_rol_temizligi():
+    import numpy as np
+    from klipci import hikaye_kafa, hikaye_yazar
+    k = hikaye_yazar._karakter_duzelt({"ali": {"govde": [10, 10, 10], "ad_tr": "Ali", "rol_tr": "Sokak satıcısı",
+                                               "rol_en": "a very long role that should be dropped here"},
+                                       "AYSE": {"govde": [200, 50, 50], "ad_tr": "Ayşe", "ad_en": "Ashley"}})
+    assert k["ALI"]["rol_tr"] == "Sokak satıcısı" and "rol_en" not in k["ALI"]
+    sahneler = [{"kisiler": [{"id": "ALI"}]}, {"kisiler": [{"id": "ALI"}, {"id": "AYSE"}]},
+                {"kisiler": [{"id": "AYSE"}]}]
+    plan = hikaye_kafa.isim_plani(sahneler, [0.0, 6.0, 12.0, 17.0], k, "tr", None)
+    assert [p[1] for p in plan] == ["Ali", "Ayşe"]
+    assert plan[0][0] == 3.0 and plan[0][2] == "Sokak satıcısı" and plan[1][0] == 6.5
+    assert hikaye_kafa.isim_plani(sahneler, [0.0, 5.0, 11.0, 16.0], k, "en", (1.0, 4.0))[1][1] == "Ashley"
+    img = np.zeros((hikaye_kafa.H, hikaye_kafa.W, 3), np.uint8)
+    out = hikaye_kafa.isim_etiketi(img.copy(), 1.0, "Ali", "Sokak satıcısı", (10, 10, 10), 1490)
+    assert out[1400:1580, 40:400].max() > 150 and out[1400:1580, 800:].max() == 0
+
+
+def test_ikinci_isim_etiketi_sagdan_gelir():
+    import numpy as np
+    from klipci import hikaye_kafa
+    img = np.zeros((hikaye_kafa.H, hikaye_kafa.W, 3), np.uint8)
+    out = hikaye_kafa.isim_etiketi(img, 1.0, "Hasan", "Milyoner", (120, 80, 50), 1490, sag=True)
+    assert out[1400:1580, 700:1050].max() > 150 and out[1400:1580, :300].max() == 0

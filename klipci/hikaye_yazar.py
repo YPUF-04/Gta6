@@ -402,6 +402,12 @@ def _karakter_duzelt(kar: dict) -> dict:
         ad = re.sub(r"[^A-Z0-9_]", "", str(ad).upper().replace("İ", "I")) or f"K{len(out)}"
         g = k.get("govde")
         k["govde"] = [int(x) for x in g][:3] if isinstance(g, list) and len(g) >= 3 else [70, 90, 140]
+        for alan in ("rol_tr", "rol_en"):          # isim etiketindeki kısa rol: en çok 3 kelime, 24 harf
+            v = re.sub(r"\s+", " ", str(k.get(alan) or "")).strip(" .,!-")
+            if v and len(v) <= 24 and len(v.split()) <= 3:
+                k[alan] = v
+            else:
+                k.pop(alan, None)
         out[ad] = k
     if not out:
         raise ValueError("karakter yok")
@@ -464,6 +470,8 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
         ' "sac_tip": "kisa|uzun|topuz|kivircik|afro", "esarp": [R,G,B],'
         ' "sapka": "kasket|melon|silindir|hasir|fotr|bere|baret|kep|kask|pilot|polis|asci|yok", "sapka_renk": [R,G,B], "onluk": [R,G,B],'
         ' "yas": "cocuk|genc|yasli", "ad_tr": "Turkish first name", "ad_en": "English first name",'
+        ' "rol_tr": "who they are in 1-3 Turkish words, shown on screen under the name the first time we meet them,'
+        ' e.g. Milyoner, Sokak satıcısı, Kerem\'in annesi", "rol_en": "the same in English",'
         ' "ses": {"perde": "-15Hz..+10Hz", "hiz": "-10%..+8%"}}  (3-6 characters, an ensemble with NO main character; all fields optional except govde and names;'
         ' dress each character distinctly like a period cartoon cast: different hat, collar and accessories per character;'
         ' a character with a clear job wears it so viewers know the role at a glance: doctor yaka doktor, cook yaka asci + sapka asci,'
