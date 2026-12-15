@@ -1471,6 +1471,25 @@ def _ses_efekti(tur: str) -> np.ndarray:
             s0 = int(k * SR)
             out[s0:s0 + len(vur)] += vur * (0.6 + 0.4 * min(1.0, k / 0.4))
         return out
+    if tur == "dans":       # dans ritmi: 120 vuruş / dakika, kick + el çırpma + hi-hat, iki ölçü
+        out = np.zeros(int(4.2 * SR), np.float32)
+        rng = np.random.default_rng(7)
+        tk = np.arange(int(0.25 * SR)) / SR
+        kick = (np.sin(2 * np.pi * (55 + 90 * np.exp(-tk * 30)) * tk) * np.exp(-tk * 14)).astype(np.float32)
+        th = np.arange(int(0.05 * SR)) / SR
+        hat = (rng.standard_normal(len(th)) * np.exp(-th * 90)).astype(np.float32)
+        tc = np.arange(int(0.15 * SR)) / SR
+        clap = (rng.standard_normal(len(tc)) * np.exp(-tc * 28)).astype(np.float32)
+        for b_ in range(16):                                    # sekizlikler
+            s0 = int(b_ * 0.25 * SR)
+            if b_ % 2 == 0:
+                out[s0:s0 + len(kick)] += kick[: len(out) - s0] * 0.16
+            if b_ % 4 == 2:
+                out[s0:s0 + len(clap)] += clap[: len(out) - s0] * 0.05
+            out[s0:s0 + len(hat)] += hat[: len(out) - s0] * (0.03 if b_ % 2 else 0.018)
+        kenar = int(0.4 * SR)
+        out[-kenar:] *= np.linspace(1, 0, kenar).astype(np.float32)
+        return out
     if tur == "alkis":      # alkış: çok sayıda kısa, parlak el çırpması; kabarıp söner
         sure = 2.2
         out = np.zeros(int(sure * SR), np.float32)
@@ -2131,7 +2150,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 o[:kenar] *= np.linspace(0, 1, kenar)
                 o[-kenar:] *= np.linspace(1, 0, kenar)
                 ortam[s0:s1] += o
-            efekt = s.get("efekt") or {"kosma": "adim", "kutlama": "alkis", "alkis": "alkis"}.get(s.get("hareket"))
+            efekt = s.get("efekt") or {"kosma": "adim", "kutlama": "alkis", "alkis": "alkis", "dans": "dans"}.get(s.get("hareket"))
             if not efekt and s.get("hayvan") in ("kopek", "kedi") and s["hayvan"] not in hayvan_duyuldu:
                 efekt = {"kopek": "havlama", "kedi": "miyav"}[s["hayvan"]]    # hayvan ilk göründüğünde sesini duyur
             if s.get("hayvan"):

@@ -1026,7 +1026,7 @@ def test_alkis_hareketi():
     from pathlib import Path
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     assert '"kafa_kasima", "alkis"' in kaynak and 'elif hareket == "alkis":' in kaynak and "ALKIS_KOL = (" in kaynak
-    assert '"alkis": "alkis"}' in Path("klipci/hikaye_kafa.py").read_text(encoding="utf-8")   # alkış sesi kendiliğinden
+    assert '"alkis": "alkis"' in Path("klipci/hikaye_kafa.py").read_text(encoding="utf-8")   # alkış sesi kendiliğinden
     assert "alkis" in hy.HAREKET and "alkis = everyone claps" in hy.SEMA
 
 
@@ -1120,7 +1120,7 @@ def test_el_ovusturma():
     from pathlib import Path
     kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
     assert "el_ovusturma" in hy.HAREKET and "el_ovusturma = someone slyly rubs" in hy.SEMA
-    assert 'elif hareket == "el_ovusturma":' in kaynak and '"fikir", "el_ovusturma")' in kaynak
+    assert 'elif hareket == "el_ovusturma":' in kaynak and '"fikir", "el_ovusturma"' in kaynak
 
 
 def test_istasyon_mekani():
@@ -1159,3 +1159,12 @@ def test_sinsi_parilti():
     assert 'ifade == "sinsi" and damlalar is not None' in kaynak
     assert 'tur == "sinsipar"' in kaynak
     assert '("sinsi", "parilti", 0.55)' in (kok / "hikaye_kafa.py").read_text(encoding="utf-8")
+
+
+def test_dans_hareketi():
+    from pathlib import Path
+    kok = Path(__file__).resolve().parents[1] / "klipci"
+    kaynak = (kok / "blender_sahne.py").read_text(encoding="utf-8")
+    assert 'elif hareket == "dans":' in kaynak and '"el_ovusturma", "dans"' in kaynak
+    assert '"dans": "dans"}' in (kok / "hikaye_kafa.py").read_text(encoding="utf-8")
+    assert "dans" in hy.HAREKET and "dans = the happy ones" in hy.SEMA

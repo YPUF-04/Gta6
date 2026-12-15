@@ -33,7 +33,7 @@ KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "i
                 "komsu", "miras", "dostluk", "komedi", "macera", "hastane", "dugun"]
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme", "isaret_etme",
            "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat", "evet", "hayir", "gitme", "teklif", "bayilma",
-           "kafa_kasima", "alkis", "fikir", "el_ovusturma"]
+           "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok"]
 HAYVAN = ["kopek", "kedi"]
@@ -96,6 +96,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
                fikir = someone suddenly gets an idea or finds the answer: a light bulb pops on above their head with
                a "ding" and they raise one finger; for the moment a plan, a solution or a clever trick comes up; give
                them a mutlu, saskin or dusunceli face;
+               dans = the happy ones break into a joyful little dance to a beat (arms up in turn, hips swaying); for
+               a big win, good news, a surprise party or a funny happy ending; give the dancers mutlu or kahkaha faces;
                el_ovusturma = someone slyly rubs their hands together, plotting a trick or savouring a coming win; give
                them a sinsi face; fits the schemer's scene right before a twist;
                alkis = everyone claps for someone (a success, an accepted proposal, a kind deed revealed, a happy ending);

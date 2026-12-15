@@ -5032,7 +5032,7 @@ def _kol(pv, s, ileri, yana, dirsek=None):
 KAVUS_BUKUM = 0.7     # kol kavuşturmada üst kolun içe burkulması (ön kollar göğüste çaprazlansın)
 HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme",
               "isaret_etme", "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat",
-              "evet", "hayir", "gitme", "teklif", "bayilma", "kafa_kasima", "alkis", "fikir", "el_ovusturma")
+              "evet", "hayir", "gitme", "teklif", "bayilma", "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans")
 ALKIS_KOL = (1.25, 0.32, 0.95)     # alkışlarken kol: ileri, yana (eller açık), dirsek; eller göğüs önünde birleşir
 KASIMA_KOL = (0.3, 2.9, 1.8, 0.0, 1.5)   # başını kaşırken kol: ileri, yana, dirsek, burkulma, uzama
 BAYILAN_IFADE = ("sok", "saskin", "korku", "aglama", "uzgun")
@@ -5412,6 +5412,31 @@ def hareket_uygula(hareket, ks, t, dt, sure):
         ile, yan, dir_ = ALKIS_KOL
         for pv, s_ in c.get("kollar", []):
             _kol(pv, s_, (ile - 0.1 + 0.13 * ov * s_) * u, -0.12 * u, (dir_ + 0.08 * ov * s_) * u)
+    elif hareket == "dans":                 # sevinç dansı: ritimle (yarım saniyede bir vuruş) sallanır, kollar sırayla havaya
+        sec = [c for c in ks if c.get("ifade") in ("mutlu", "kahkaha", "gulen", "asik")] or ks
+        for j, c in enumerate(sec):
+            v = dt - 0.05
+            if v <= 0:
+                continue
+            u = _yumusak(min(1.0, v / 0.25)) * (1 - _yumusak(max(0.0, min(1.0, (v - max(1.4, sure - 0.6)) / 0.4))))
+            if u <= 0:
+                continue
+            vur = v / 0.5 + j * 0.5                                     # vuruş sayacı (davul ile aynı tempo)
+            yon = 1 if int(vur) % 2 == 0 else -1                        # her vuruşta öbür yana
+            faz = vur % 1.0
+            sek = abs(math.sin(math.pi * faz))                          # vuruşta diz kırıp yaylanır
+            k = c["kok"]
+            k.rotation_euler.z *= 1 - 0.45 * u
+            k.rotation_euler.y += 0.16 * yon * u * (0.5 + 0.5 * sek)    # kalçadan yana yatar
+            k.location.z += (0.05 * sek - 0.02) * c["olcek"] * u
+            c["kafa"].rotation_euler.y -= 0.14 * yon * u                # başı ters yana, ritme kapılmış
+            for pv, s_ in c.get("kollar", []):
+                if s_ == yon:                                           # disko: bir kol havada işaret eder
+                    _kol(pv, s_, (0.25 + 0.15 * sek) * u, (2.6 + 0.15 * sek) * u, 0.1 * u)
+                else:                                                   # öbürü bel hizasında sallanır
+                    _kol(pv, s_, (0.2 + 0.2 * sek) * u, 0.75 * u, 1.5 * u)
+            for pv, s_ in c.get("bacaklar", []):
+                pv.rotation_euler = Euler((-0.32 * sek * u if s_ == yon else 0.0, 0, 0))
     elif hareket == "fikir":                # aklına bir fikir gelir: parmağını havaya kaldırır, başı kalkar, hafifçe zıplar
         c = _fikir_kisi(ks)
         v = dt - (FIKIR_AN - 0.3)
