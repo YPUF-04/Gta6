@@ -904,7 +904,7 @@ def test_gitme_hareketi():
     from pathlib import Path
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     assert "gitme" in hy.HAREKET and 'hareket == "gitme"' in kaynak
-    assert '"evet", "hayir", "gitme")' in kaynak and "gitme = one person turns their back" in hy.SEMA
+    assert '"gitme"' in kaynak and "gitme = one person turns their back" in hy.SEMA
 
 
 def test_gitme_ayak_sesi():
@@ -925,3 +925,20 @@ def test_gitme_sonrasi_kalan_cekilir():
     assert gec and all(c[3] == 0 for c in gec)          # giden (b) gittikten sonra yakın çekim a'da
     sh2 = dict(sh, hareket=None)
     assert any(c[3] == 1 and c[2] != "genis" for c in k._cekim_plani([sh2], [(0.0, None, kel)], 4.6) if c[0] >= 1.72)
+
+
+def test_evlilik_teklifi():
+    from pathlib import Path
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "teklif" in hy.HAREKET and 'hareket == "teklif"' in kaynak and "def teklif_yuzuk(" in kaynak
+    assert "teklif = a marriage proposal" in hy.SEMA
+    kar = {"ali": {}, "ayse": {}}
+
+    def bolum(kisiler):
+        return {"soru": "Ne olacak?", "a": "Evet", "b": "Hayır", "soru_en": "What happens?", "a_en": "Yes",
+                "b_en": "No", "sahneler": [{"metin": f"Ali diz çöktü ve sordu {i}.", "metin_en": f"Ali knelt {i}.",
+                                            "kisiler": kisiler, "hareket": "teklif"} for i in range(6)]}
+    b = hy.bolum_duzelt(bolum([{"id": "ali"}, {"id": "ayse"}]), kar)
+    assert all(s.get("hareket") == "teklif" and s.get("nesne") == "yuzuk" for s in b["sahneler"])
+    b = hy.bolum_duzelt(bolum([{"id": "ali"}]), kar)
+    assert all(s.get("hareket") != "teklif" for s in b["sahneler"])

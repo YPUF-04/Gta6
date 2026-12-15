@@ -30,7 +30,7 @@ NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "
 KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "iyilik_karsiligi", "gizli_kimlik", "hayatta_kalma", "okul", "is_yeri",
                 "komsu", "miras", "dostluk", "komedi", "macera", "hastane", "dugun"]
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme", "isaret_etme",
-           "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat", "evet", "hayir", "gitme"]
+           "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat", "evet", "hayir", "gitme", "teklif"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok"]
 HAYVAN = ["kopek", "kedi"]
@@ -75,7 +75,10 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
                evet = a clear nod yes, for agreeing, forgiving, accepting a proposal or a deal; hayir = a firm head shake
                with a raised "stop" hand, for refusing, "never", "don't you dare"; give the refuser a kizgin, ciddi or uzgun face;
                gitme = one person turns their back and walks out of the frame, for storming off, a sad goodbye or
-               "I'm leaving you"; give them a kizgin, uzgun or aglama face; the next scene can show who stayed behind),
+               "I'm leaving you"; give them a kizgin, uzgun or aglama face; the next scene can show who stayed behind;
+               teklif = a marriage proposal: the FIRST person in kisiler goes down on one knee holding out an open ring
+               box, the second covers their mouth in surprise; needs exactly 2 people, give the second a saskin or
+               aglama face; a peak moment, at most once per story),
    "hava": "{'|'.join(HAVA)}" (optional; outdoors: night, rain, snow, sunset or fog; indoors only "gece" or "yagmur" work: gece = a dim lamp-lit
            room with dark windows, for late-night talks, secrets and phone calls at night; yagmur = grey rainy light through the
            windows and muffled rain on the glass, for sad or tense talks at home; keep the same weather for scenes
@@ -277,10 +280,12 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
             s.pop("nesne")
         if s.get("hareket") not in HAREKET or (s["hareket"] in ("sarilma", "el_sikisma") and len(kisiler) != 2):
             s.pop("hareket", None)
-        if s.get("hareket") == "tokat" and len(kisiler) != 2:
+        if s.get("hareket") in ("tokat", "teklif") and len(kisiler) != 2:
             s.pop("hareket")
         if s.get("hareket") == "telefon_konusma":
             s["nesne"] = "telefon"
+        if s.get("hareket") == "teklif":
+            s["nesne"] = "yuzuk"
         if s.get("efekt") not in EFEKT:
             s.pop("efekt", None)
         if s.get("hava") not in HAVA:

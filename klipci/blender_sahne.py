@@ -4674,7 +4674,7 @@ def _kol(pv, s, ileri, yana, dirsek=None):
 KAVUS_BUKUM = 0.7     # kol kavuşturmada üst kolun içe burkulması (ön kollar göğüste çaprazlansın)
 HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme",
               "isaret_etme", "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat",
-              "evet", "hayir", "gitme")
+              "evet", "hayir", "gitme", "teklif")
 TOKAT_AN = 1.4      # tokadın yüze değdiği an (sahne başından sn); hikaye_kafa sesi ve sarsıntıyı buna göre koyar
 TEL_KOL = (1.7, 0.0, 1.6, 1.2, 1.15)   # telefonu kulağa tutan kol: ileri, yana, dirsek, dışa dönüş, uzama
 TEL_YER = (0.43, -0.2, 1.74)         # telefonun yeri (karakter kökünde): kulaktan ağza doğru, ekranı dışa dönük
@@ -4861,6 +4861,23 @@ def koli_tasi(es, ks, t, dt):
     for pv, s_ in c.get("kollar", []):
         _kol(pv, s_, 1.05 * u, -0.12 * u, 0.55 * u)
     es.location = Vector((0.42 * (1 - u), -0.2 - 0.32 * u, 0.8 + 0.2 * u + 0.006 * math.sin(t * 5.2) * u))
+    es.rotation_euler = Euler((0.0, 0.0, 0.0))
+
+
+TEKLIF_YER = (0.28, -0.6, 1.24)     # yüzük kutusunun yeri (diz çöken kişinin kökünde): öne uzanan elin üstü
+
+
+def teklif_yuzuk(es, ks, t, dt):
+    """teklif: diz çöken kişinin öne uzattığı elinde açık yüzük kutusu, karşıdakine doğru."""
+    c = next((x for x in ks if x["kok"] == es.parent), None)
+    if c is None:
+        return
+    u = _yumusak(max(0.0, min(1.0, (dt - 0.55) / 0.45)))
+    tx, ty, tz = TEKLIF_YER
+    diger = [x for x in ks if x is not c]
+    yon = (1 if diger[0]["x"] > c["x"] else -1) if diger else 1
+    tx = -yon * tx                                          # kameraya yakın elin tarafı
+    es.location = Vector((0.42 + (tx - 0.42) * u, -0.2 + (ty + 0.2) * u, 0.8 + (tz - 0.8) * u))
     es.rotation_euler = Euler((0.0, 0.0, 0.0))
 
 
@@ -5074,6 +5091,40 @@ def hareket_uygula(hareket, ks, t, dt, sure):
             pv.rotation_euler = Euler((-0.55 * math.sin(f + (0 if s_ < 0 else math.pi)) * min(1.0, yurume * 4), 0, 0))
         for pv, s_ in c.get("kollar", []):
             _kol(pv, s_, 0.4 * math.sin(f + (math.pi if s_ < 0 else 0)) * min(1.0, yurume * 4), 0.08, 0.3)
+    elif hareket == "teklif":               # evlilik teklifi: tek dizinin üstüne çöker, yüzük kutusunu uzatır
+        if len(ks) < 2:
+            return
+        a = next((c for c in ks if c.get("teklif_eden")), None) or ks[0]
+        b = min((c for c in ks if c is not a), key=lambda c: abs(c["x"] - a["x"]))
+        yon = 1 if b["x"] > a["x"] else -1
+        u = _yumusak(max(0.0, min(1.0, (dt - 0.35) / 0.5)))
+        if u <= 0:
+            return
+        ka = a["kok"]
+        ka.rotation_euler.z = ka.rotation_euler.z * (1 - u) + yon * 0.7 * u          # karşıdakine döner, yarı kameraya
+        ka.location.z -= 0.2 * a["olcek"] * u
+        ka.rotation_euler.x += 0.05 * u
+        for pv, s_ in a.get("bacaklar", []):
+            if s_ == yon:                                                         # öndeki bacak: diz kırık, ayak yerde
+                pv.rotation_euler = Euler((-0.55 * u, 0, 0))
+            else:                                                                 # arkadaki bacak: diz yerde
+                pv.rotation_euler = Euler((1.0 * u, 0, 0))
+        for pv, s_ in a.get("kollar", []):
+            if s_ == -yon:                                                        # kameraya yakın el kutuyu uzatır
+                _kol(pv, s_, 1.45 * u, 0.0, 0.25 * u)
+            else:
+                _kol(pv, s_, 0.5 * u, -0.2 * u, 1.3 * u)                          # öbür eli göğsünde
+        w = max(0.0, dt - 0.9)                                                    # karşıdaki: şaşkın, elleri ağzında
+        v = _yumusak(min(1.0, w / 0.35))
+        if v > 0:
+            kb = b["kok"]
+            kb.rotation_euler.x -= 0.08 * v
+            kb.location.z += 0.05 * b["olcek"] * math.exp(-w * 4) * v
+            ile, yan, dir_, bur, uza = YUZ_KOL
+            for pv, s_ in b.get("kollar", []):
+                _kol(pv, s_, (ile - 0.15) * v, yan * v, dir_ * v)
+                pv.rotation_euler.z = -s_ * bur * v
+                pv.scale = (1 + (uza - 1) * v,) * 3
     elif hareket == "diz_cokme":            # yıkılış / yalvarma: dizlerinin üstüne çöker, öne eğilir
         hedefler = [c for c in ks if c.get("ifade") in ("aglama", "uzgun", "korku")] or ks[:1]
         for c in hedefler[:1]:
@@ -6329,8 +6380,13 @@ def calistir(plan, cikti):
         es = None
         if sh.get("hareket") == "telefon_konusma":
             sh["nesne"] = "telefon"                     # telefonla konuşan kişinin elinde telefon olsun
+        if sh.get("hareket") == "teklif" and len(ks) >= 2:
+            sh["nesne"] = "yuzuk"                       # teklif eden yüzük kutusunu uzatır
+            ks[0]["teklif_eden"] = True
         if sh.get("nesne") and ks:
             hedef = next((c for c in ks if c["id"] == sh.get("konusan")), ks[0])
+            if sh.get("hareket") == "teklif" and len(ks) >= 2:
+                hedef = ks[0]
             es = esya(sh["nesne"], hedef["kok"])
         sahneler.append({"O": O, "kisiler": ks, "tur": tur, "esya": es, "mekan": _SON_MEKAN[0],
                          "bas": sh["bas"], "bit": sh["bit"], "agiz": sh.get("agiz", {}),
@@ -6399,6 +6455,8 @@ def calistir(plan, cikti):
             hareket_uygula(sh["hareket"], ks, t, dt, sh["bit"] - sh["bas"])
         if sh.get("hareket") == "telefon_konusma" and sh["esya"] is not None:
             telefon_kulakta(sh["esya"], ks, t, dt)
+        if sh.get("hareket") == "teklif" and sh["esya"] is not None:
+            teklif_yuzuk(sh["esya"], ks, t, dt)
         if sh.get("nesne") == "koli" and sh["esya"] is not None and sh.get("hareket") != "telefon_konusma":
             koli_tasi(sh["esya"], ks, t, dt)
         if sh["esya"] is not None:
