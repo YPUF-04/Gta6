@@ -912,7 +912,7 @@ IFADE_S = {  # kaş iç, kaş dış, göz tipi, göz ölçeği, ağız eğriliğ
     "ciddi": (-0.03, 0.0, "yarim", 1.0, 0.0, 0.055),
 }
 _TOON2 = {}
-KENAR = [0.38]      # sinema karakterlerinde kenar ışığı gücü (0: kapalı)
+KENAR = [0.5]      # sinema karakterlerinde kenar ışığı gücü (0: kapalı)
 
 
 def _toon2(renk, golge=0.6, sinir=0.42, isik=0.0):
@@ -963,7 +963,7 @@ def _toon2(renk, golge=0.6, sinir=0.42, isik=0.0):
         mut.operation = "ABSOLUTE"
         nt.links.new(ayir.outputs["Z"], mut.inputs[0])
         kr = nt.nodes.new("ShaderNodeMapRange")
-        kr.inputs["From Min"].default_value, kr.inputs["From Max"].default_value = 0.42, 0.22
+        kr.inputs["From Min"].default_value, kr.inputs["From Max"].default_value = 0.62, 0.2
         kr.interpolation_type = "SMOOTHSTEP"
         nt.links.new(mut.outputs[0], kr.inputs["Value"])
         yan = nt.nodes.new("ShaderNodeMapRange")
