@@ -1028,3 +1028,10 @@ def test_alkis_hareketi():
     assert '"kafa_kasima", "alkis")' in kaynak and 'elif hareket == "alkis":' in kaynak and "ALKIS_KOL = (" in kaynak
     assert '"alkis": "alkis"}' in Path("klipci/hikaye_kafa.py").read_text(encoding="utf-8")   # alkış sesi kendiliğinden
     assert "alkis" in hy.HAREKET and "alkis = everyone claps" in hy.SEMA
+
+
+def test_ofke_damari():
+    from pathlib import Path
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert 'if ifade == "kizgin" and damlalar is not None' in kaynak and '"damar"))' in kaynak
+    assert 'elif tur == "damar":' in kaynak                             # zonklar, aşağı süzülmez

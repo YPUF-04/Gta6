@@ -1385,6 +1385,13 @@ def sinema_yuz(ad, kafa, R, ifade, ten, kadin=False, damlalar=None):
                     yay(f"{ad}_zc", [p0, p1], 0.022, (70, 92, 175), zk)
                 zk.scale = (0, 0, 0)
                 damlalar.append((zk, tuple(zk.location), f"z{zi}"))
+        if ifade == "kizgin" and damlalar is not None and s > 0:       # çizgi film öfke damarı (dört kırmızı köşe), zonklar
+            vx, vz = 0.29, R * 0.5
+            vk = bos(f"{ad}_damar", (vx, -math.sqrt(max(1e-6, R * R - vx * vx - vz * vz)) - 0.04, vz), kafa)
+            for qx, qz in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+                yay(f"{ad}_damarc", [(qx * 0.04, 0, qz * 0.15), (qx * 0.06, 0, qz * 0.06), (qx * 0.15, 0, qz * 0.04)],
+                    0.022, (215, 38, 42), vk)
+            damlalar.append((vk, tuple(vk.location), "damar"))
         if ifade == "kahkaha" and damlalar is not None and s > 0:      # gülmekten tek damla sevinç gözyaşı
             dx, dz = cx + 0.075, GZ - 0.02
             d = _damla(f"{ad}_yas", (dx, -math.sqrt(max(1e-6, R * R - dx * dx - dz * dz)) - 0.012, dz), kafa, 0.03)
@@ -5608,6 +5615,10 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
             u = ((t * 0.5 + int(tur[1]) / 3) % 1.0)
             d.location = (yer[0] + 0.14 * u + 0.03 * math.sin(u * 7), yer[1], yer[2] + 0.42 * u)
             d.scale = ((0.45 + 0.75 * u) * math.sin(math.pi * u),) * 3
+        elif tur == "damar":              # öfke damarı: kalp atışı gibi çift zonklar
+            v_ = (t + faz) % 0.9
+            nab = max(0.0, math.sin(min(1.0, v_ / 0.14) * math.pi)) + 0.6 * max(0.0, math.sin(min(1.0, max(0.0, v_ - 0.2) / 0.14) * math.pi))
+            d.scale = ((0.9 + 0.3 * nab) * min(1.0, max(0.0, dt - 0.15) / 0.25),) * 3
         elif tur == "yas":
             u = ((t + faz) % 1.8) / 1.8
             d.location = (yer[0], yer[1] - 0.01 * u, yer[2] - 0.17 * u)
