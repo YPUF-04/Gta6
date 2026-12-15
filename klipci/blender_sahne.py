@@ -1411,6 +1411,12 @@ def sinema_yuz(ad, kafa, R, ifade, ten, kadin=False, damlalar=None):
             _damla(f"{ad}_utanterd", (0, 0, 0), tk, 0.1)
             tk.scale = (0, 0, 0)
             damlalar.append((tk, tuple(tk.location), "utanter"))
+        if ifade == "kizgin" and damlalar is not None:                 # öfkeden kulaklarından fışkıran buhar bulutçukları
+            for bi in range(5):
+                bk = bos(f"{ad}_buhar", (s * (R + 0.02), 0.02, 0.02), kafa)
+                kure(f"{ad}_buhark", Vector((0, 0, 0)), 1.0, (240, 242, 246), ebeveyn=bk, seg=12, puruz=0.9, isik=0.7)
+                bk.scale = (0, 0, 0)
+                damlalar.append((bk, tuple(bk.location), f"buhar{bi}"))
         if ifade == "saskin" and damlalar is not None and s > 0:       # şaşırınca başın üstünde "!" belirir, zıplar, kaybolur
             uk = bos(f"{ad}_unlem", (0.1, 0.0, R + 0.14), kafa)       # tam tepede: kişi yana dönükken de görünür
             kirmizi = (238, 52, 44)
@@ -5823,6 +5829,14 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
                 ac = min(1.0, g_ / 0.18)
                 d.scale = (ac * (1 + 0.25 * math.sin(ac * math.pi)),) * 3
                 d.location = (yer[0], yer[1], yer[2] - 0.07 * _yumusak(min(1.0, max(0.0, g_ - 0.3) / 2.2)))
+        elif tur.startswith("buhar"):     # öfke buharı: kulaktan dışa-yukarı püfler, büyüyüp dağılır
+            if dt < 0.6:
+                d.scale = (0, 0, 0)
+            else:
+                u = ((t * 2.0 + int(tur[5]) / 5) % 1.0)
+                yon_ = 1 if yer[0] > 0 else -1
+                d.location = (yer[0] + yon_ * 0.36 * u, yer[1] - 0.04 * u, yer[2] + 0.3 * u + 0.03 * math.sin(u * 9))
+                d.scale = ((0.035 + 0.085 * u) * math.sin(math.pi * min(1.0, u * 1.15)) ** 0.6,) * 3
         elif tur == "damar":              # öfke damarı: kalp atışı gibi çift zonklar
             v_ = (t + faz) % 0.9
             nab = max(0.0, math.sin(min(1.0, v_ / 0.14) * math.pi)) + 0.6 * max(0.0, math.sin(min(1.0, max(0.0, v_ - 0.2) / 0.14) * math.pi))

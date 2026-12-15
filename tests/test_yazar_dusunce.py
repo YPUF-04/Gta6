@@ -1108,3 +1108,9 @@ def test_fikir_ampulu():
     assert "FIKIR_AN = 0.7" in kaynak and hk.FIKIR_AN == 0.7
     e = hk._ses_efekti("ding")
     assert 0.6 < len(e) / hk.SR < 1.0 and 0.05 < abs(e).max() < 0.2
+
+
+def test_ofke_buhari():
+    from pathlib import Path
+    kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
+    assert 'f"buhar{bi}"' in kaynak and 'tur.startswith("buhar")' in kaynak
