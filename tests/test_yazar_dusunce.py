@@ -913,3 +913,15 @@ def test_gitme_ayak_sesi():
     assert 's.get("hareket") == "gitme"' in kaynak and 'max(0.5, min(sure_, 3.2) * 0.35) + 0.2' in kaynak
     b = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     assert "v = dt - max(0.5, sure * 0.35)" in b and "yurume = max(0.0, v - 0.2)" in b   # ses ile adım aynı an
+
+
+def test_gitme_sonrasi_kalan_cekilir():
+    from klipci import hikaye_kafa as k
+    kel = [(0.1 + i * 0.5, 0.5 + i * 0.5, "kelime.") for i in range(8)]
+    sh = {"kisiler": [{"id": "a", "ifade": "normal"}, {"id": "b", "ifade": "kizgin"}], "hareket": "gitme",
+          "konusan": "a", "kamera": "yakin"}
+    plan = k._cekim_plani([sh], [(0.0, None, kel)], 4.6)
+    gec = [c for c in plan if c[0] >= 1.72 and c[2] != "genis"]
+    assert gec and all(c[3] == 0 for c in gec)          # giden (b) gittikten sonra yakın çekim a'da
+    sh2 = dict(sh, hareket=None)
+    assert any(c[3] == 1 and c[2] != "genis" for c in k._cekim_plani([sh2], [(0.0, None, kel)], 4.6) if c[0] >= 1.72)

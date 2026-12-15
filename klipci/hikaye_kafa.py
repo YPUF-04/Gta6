@@ -1487,8 +1487,16 @@ def _cekim_plani(sahneler, parcalar, kart_bas):
         ofs = 0
         while out and ofs < len(dongu) - 1 and dongu[ofs] == tuple(out[-1][2:4]):
             ofs += 1
+        gid, git_an = None, None
+        if sh.get("hareket") == "gitme" and n >= 2:        # giden kadrajdan çıkınca yakın çekim kalanı göstersin
+            kis = sh["kisiler"]
+            gid = next((j for j, k in enumerate(kis) if k.get("ifade") in ("kizgin", "ofke", "uzgun", "aglama", "ciddi")), 0)
+            git_an = max(0.5, min(bitis, 3.2) * 0.35) + 0.6
         for j, x in enumerate(sinir):
-            out.append((bas + x, i, *dongu[(j + ofs) % len(dongu)]))
+            mod, odak = dongu[(j + ofs) % len(dongu)]
+            if gid is not None and x >= git_an and odak == gid and mod != "genis":
+                odak = (gid + 1) % n
+            out.append((bas + x, i, mod, odak))
     return out
 
 
