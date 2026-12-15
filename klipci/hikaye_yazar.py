@@ -26,7 +26,7 @@ IFADE = ["normal", "saskin", "uzgun", "mutlu", "sinsi", "dusunceli", "ciddi", "k
          "aglama", "utangac", "kahkaha"]
 DUYGU = ["normal", "korku", "heyecan", "uzgun", "sinsi", "ofke", "merak", "sok", "fisilti", "mutlu"]
 NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "anahtar", "yuzuk", "hediye",
-            "fotograf", "bilet", "ilac", "cicek", "pasta", "gunluk", "kolye"]
+            "fotograf", "bilet", "ilac", "cicek", "pasta", "gunluk", "kolye", "balon"]
 KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "iyilik_karsiligi", "gizli_kimlik", "hayatta_kalma", "okul", "is_yeri",
                 "komsu", "miras", "dostluk", "komedi", "macera", "hastane", "dugun"]
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme"]
@@ -51,7 +51,7 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
    "damga": {{"metin": "SHORT TURKISH STAMP", "metin_en": "SHORT ENGLISH STAMP", "renk": [B,G,R]}}   (optional, every 2-3 scenes),
    "nesne": "{'|'.join(NESNELER)}" (optional: the object that matters in this scene, shown in a hand;
              a ring for a proposal, an envelope or letter for a secret, a key, a photo, a ticket, a gift, flowers, pills,
-             a birthday cake with candles (pasta), a locked diary full of secrets (gunluk), a necklace in a box (kolye)),
+             a birthday cake with candles (pasta), a locked diary full of secrets (gunluk), a necklace in a box (kolye), a bunch of party balloons (balon)),
    "hareket": "{'|'.join(HAREKET)}" (optional, rare: a hug or handshake needs exactly 2 people;
                kosma = they run in; kutlama = they jump for joy; el_sallama = a wave hello or goodbye;
                omuz_silkme = a shrug, "I don't know / what can I do"; diz_cokme = someone collapses to their knees

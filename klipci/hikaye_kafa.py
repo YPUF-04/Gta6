@@ -1483,6 +1483,34 @@ def _nesne(tur: str) -> np.ndarray:
             x = 200 + j * 60
             d.rectangle((x - 8, 80, x + 8, 150), fill=(90, 160, 240, 255))
             d.ellipse((x - 14, 40, x + 14, 85), fill=(255, 190, 80, 255))
+    elif tur == "balon":
+        for bx, by, renk in ((170, 120, (235, 60, 80)), (260, 80, (250, 200, 50)), (350, 125, (70, 150, 235))):
+            d.line((bx, by + 95, 260, 405), fill=(240, 240, 240, 255), width=4)
+            d.ellipse((bx - 70, by - 85, bx + 70, by + 85), fill=renk + (255,), outline=(40, 40, 50, 255), width=5)
+            d.ellipse((bx - 40, by - 60, bx - 15, by - 20), fill=(255, 255, 255, 150))
+    elif tur == "hediye":
+        d.rectangle((90, 160, 430, 400), fill=(220, 50, 70, 255), outline=(110, 20, 30, 255), width=6)
+        d.rectangle((70, 120, 450, 175), fill=(235, 70, 90, 255), outline=(110, 20, 30, 255), width=6)
+        d.rectangle((235, 120, 285, 400), fill=(250, 210, 70, 255))
+        d.ellipse((165, 50, 260, 125), outline=(250, 210, 70, 255), width=16)
+        d.ellipse((260, 50, 355, 125), outline=(250, 210, 70, 255), width=16)
+    elif tur == "cicek":
+        for j, (fx, fy) in enumerate(((190, 110), (260, 70), (330, 110), (225, 170), (295, 170))):
+            d.line((fx, fy, 260, 400), fill=(60, 140, 70, 255), width=8)
+        for j, (fx, fy) in enumerate(((190, 110), (260, 70), (330, 110), (225, 170), (295, 170))):
+            renk = [(230, 60, 90), (250, 240, 240), (250, 170, 60)][j % 3]
+            d.ellipse((fx - 42, fy - 42, fx + 42, fy + 42), fill=renk + (255,), outline=(90, 30, 50, 255), width=4)
+            d.ellipse((fx - 12, fy - 12, fx + 12, fy + 12), fill=(250, 210, 70, 255))
+    elif tur in ("yuzuk", "anahtar"):
+        if tur == "yuzuk":
+            d.ellipse((150, 150, 370, 370), outline=(235, 195, 80, 255), width=26)
+            d.polygon([(260, 60), (310, 120), (260, 175), (210, 120)], fill=(190, 230, 250, 255),
+                      outline=(90, 140, 170, 255))
+        else:
+            d.ellipse((60, 140, 220, 300), outline=(225, 185, 70, 255), width=26)
+            d.rectangle((210, 205, 460, 235), fill=(225, 185, 70, 255))
+            for x in (380, 425):
+                d.rectangle((x, 235, x + 22, 290), fill=(225, 185, 70, 255))
     elif tur == "kolye":
         d.rounded_rectangle((60, 90, 460, 380), radius=24, fill=(25, 35, 80, 255))
         d.arc((150, 60, 370, 330), 20, 160, fill=(235, 200, 90, 255), width=12)

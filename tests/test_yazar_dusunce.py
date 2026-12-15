@@ -666,3 +666,14 @@ def test_metro_vagonu_mekani():
     assert "metro" in hikaye_yazar.YERLER
     x = hikaye_kafa._ortam("metro", hikaye_kafa.SR * 5, 0)
     assert x.dtype == np.float32 and 0.003 < np.abs(x).max() < 0.2
+
+
+def test_balon_ve_2d_esyalar():
+    from pathlib import Path
+    from klipci import hikaye_kafa, hikaye_yazar
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert 'tur == "balon"' in kaynak and "balon" in hikaye_yazar.NESNELER
+    tel = hikaye_kafa._nesne("telefon")
+    for t in ("balon", "hediye", "cicek", "yuzuk", "anahtar"):
+        a = hikaye_kafa._nesne(t)
+        assert a.shape == (420, 520, 4) and a[:, :, 3].max() == 255 and not (a == tel).all()

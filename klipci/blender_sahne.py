@@ -4202,6 +4202,13 @@ def esya(tur, kok):
             kure("kolyezincir", (math.cos(a) * 0.085, -0.006, 0.3 - math.sin(a) * 0.1), 0.012, (240, 200, 80), k,
                  seg=8, isik=1.0)
         kure("kolyetas", (0, -0.01, 0.17), 0.03, (235, 50, 85), k, olcek=(1, 0.6, 1.25), seg=12, isik=2.2)
+    elif tur == "balon":           # elde tutulan üç uçan balon: parlak, hafif yukarı uzamış, ince iplerle ele iner
+        for i, (bx, bz, renk) in enumerate(((-0.13, 0.82, (235, 60, 80)), (0.0, 0.95, (250, 200, 50)),
+                                             (0.14, 0.8, (70, 150, 235)))):
+            kure("balon", (bx, 0, bz), 0.15, renk, k, olcek=(1, 1, 1.2), puruz=0.18, seg=24, isik=0.25)
+            kure("balondugum", (bx * 0.95, 0, bz - 0.19), 0.02, renk, k, seg=8)
+            yay("balonip", [(bx * 0.95, 0, bz - 0.2), (bx * 0.5, 0, bz * 0.5), (0, 0, 0.05)], 0.004,
+                (240, 240, 240), k)
     else:
         kure("top", (0, 0, 0.1), 0.12, (230, 200, 60), k)
     k.scale = (0, 0, 0)
