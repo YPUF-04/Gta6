@@ -4541,7 +4541,9 @@ def _kol(pv, s, ileri, yana, dirsek=None):
 
 KAVUS_BUKUM = 0.7     # kol kavuşturmada üst kolun içe burkulması (ön kollar göğüste çaprazlansın)
 HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme",
-              "isaret_etme", "kol_kavusturma", "yuz_kapama")
+              "isaret_etme", "kol_kavusturma", "yuz_kapama", "telefon_konusma")
+TEL_KOL = (1.7, 0.0, 1.6, 1.2, 1.15)   # telefonu kulağa tutan kol: ileri, yana, dirsek, dışa dönüş, uzama
+TEL_YER = (0.43, -0.2, 1.74)         # telefonun yeri (karakter kökünde): kulaktan ağza doğru, ekranı dışa dönük
 YUZ_KOL = (1.55, -0.02, 1.3, 0.35, 1.5)   # yüzünü kapatırken kol: ileri, yana, dirsek, içe burkulma, uzama (çizgi film)
 
 
@@ -4694,6 +4696,26 @@ def hayvan_oynat(hy, t, dt, duygu, kam=None):
         kirp = min(kirp, 0.45)
     for g in hy["goz"]:
         g.scale.z = g["z0"] * kirp
+
+
+def telefon_kulakta(es, ks, t, dt):
+    """telefon_konusma: telefonu tutan kişi kolunu kaldırıp telefonu kulağına götürür, konuşurken hafif sallanır."""
+    c = next((x for x in ks if x["kok"] == es.parent), None)
+    if c is None:
+        return
+    u = _yumusak(max(0.0, min(1.0, (dt - 0.25) / 0.4)))
+    if u <= 0:
+        return
+    ile, yan, dir_, don_, uza = TEL_KOL
+    for pv, s_ in c.get("kollar", []):
+        if s_ == 1:                                    # dirsek yana açılır, el kulağa çıkar
+            _kol(pv, s_, ile * u, yan * u, dir_ * u)
+            pv.rotation_euler.z = don_ * u
+            pv.scale = (1 + (uza - 1) * u,) * 3
+    tx, ty, tz = TEL_YER
+    es.location = Vector((0.42 + (tx - 0.42) * u, -0.2 + (ty + 0.2) * u, 0.8 + (tz - 0.8) * u))
+    es.rotation_euler = Euler((0.0, 0.6 * u, math.radians(40) * u))      # ekran yarı kameraya: telefon seçilsin
+    c["kok"].rotation_euler.y += 0.035 * math.sin(t * 1.7) * u          # telefonla konuşurken hafif yana yatar
 
 
 def hareket_uygula(hareket, ks, t, dt, sure):
@@ -6073,6 +6095,8 @@ def calistir(plan, cikti):
             except Exception as e:  # noqa: BLE001
                 print("HAYVAN HATASI", e, flush=True)
         es = None
+        if sh.get("hareket") == "telefon_konusma":
+            sh["nesne"] = "telefon"                     # telefonla konuşan kişinin elinde telefon olsun
         if sh.get("nesne") and ks:
             hedef = next((c for c in ks if c["id"] == sh.get("konusan")), ks[0])
             es = esya(sh["nesne"], hedef["kok"])
@@ -6141,6 +6165,8 @@ def calistir(plan, cikti):
                       anlatiyor=any(a <= t <= b + 0.3 for a, b in anl), jestler=sh["jestler"].get(c["id"], []))
         if sh.get("hareket"):
             hareket_uygula(sh["hareket"], ks, t, dt, sh["bit"] - sh["bas"])
+        if sh.get("hareket") == "telefon_konusma" and sh["esya"] is not None:
+            telefon_kulakta(sh["esya"], ks, t, dt)
         if sh["esya"] is not None:
             u = max(0.0, min(1.0, (dt - sh["esya_t"]) / 0.25))
             s = 0.0 if u <= 0 else (1 - (1 - u) ** 3) * (1 + 0.15 * math.sin(u * math.pi))

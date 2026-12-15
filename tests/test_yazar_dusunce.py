@@ -809,3 +809,17 @@ def test_cezaevi_hucresi():
     assert "cezaevi" in hy.YERLER
     x = hikaye_kafa._ortam("cezaevi", hikaye_kafa.SR * 5, 0)
     assert x.dtype == np.float32 and 0.003 < np.abs(x).max() < 0.2
+
+
+def test_telefonla_konusma_hareketi():
+    from pathlib import Path
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "telefon_konusma" in hy.HAREKET and "def telefon_kulakta(" in kaynak
+    assert '"telefon_konusma"' in kaynak.split("HAREKETLER = (")[1][:300]
+    assert 'sh["nesne"] = "telefon"' in kaynak                 # telefonla konuşanın elinde telefon olur
+    kar = {"ali": {}}
+    b = {"soru": "Ne olacak?", "a": "Git", "b": "Kal", "soru_en": "What happens?", "a_en": "Go", "b_en": "Stay",
+         "sahneler": [{"metin": f"Ali telefonu açtı ve konuştu {i}.", "metin_en": f"Ali answered the phone {i}.",
+                       "kisiler": [{"id": "ali"}], "hareket": "telefon_konusma" if i == 0 else None} for i in range(6)]}
+    b = hy.bolum_duzelt(b, kar)
+    assert b["sahneler"][0]["hareket"] == "telefon_konusma" and b["sahneler"][0]["nesne"] == "telefon"
