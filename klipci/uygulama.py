@@ -1123,6 +1123,58 @@ class Uygulama:
                 log.debug("hikaye yorumları okunamadı (%s): %r", plat, e)
         return yorumlar
 
+    def _hikaye_istek_kaydet(self, hesap: str, klip: str, yorumlar: list | None) -> None:
+        """Oy olmayan yorumları (izleyicinin ne istediği, ne sevdiği) sakla: yazar yeni bölümde/dizide bunlara bakar."""
+        from . import hikaye_yazar as hy
+        try:
+            ist = hy.istek_sec(yorumlar or [], 20)
+            if not ist:
+                return
+            d = self._durum_oku()
+            hid = (d.get("hikaye_klip_dizi") or {}).get(klip, "")
+            lst = d.setdefault("hikaye_istek", {}).setdefault(hesap, [])
+            var = {(x.get("m"), x.get("klip")) for x in lst}
+            for m_, beg in ist:
+                if (m_, klip) not in var:
+                    lst.append({"m": m_, "begeni": beg, "klip": klip, "hid": hid, "t": time.time()})
+            d["hikaye_istek"][hesap] = [x for x in lst if time.time() - x.get("t", 0) < 21 * 86400][-150:]
+            self._durum_yaz(d)
+        except Exception as e:  # noqa: BLE001
+            log.debug("izleyici istekleri kaydedilemedi: %r", e)
+
+    def _hikaye_istekleri(self, hesap: str, hid: str | None = None) -> list[str]:
+        """Saklanan izleyici yorumları (en çok beğenilen önce). hid verilirse sadece o dizininkiler."""
+        lst = (self._durum_oku().get("hikaye_istek") or {}).get(hesap) or []
+        if hid is not None:
+            lst = [x for x in lst if x.get("hid") == hid]
+        lst = sorted(lst, key=lambda x: -int(x.get("begeni") or 0))
+        return [str(x.get("m")) for x in lst[:25]]
+
+    def _hikaye_dizi_basarisi(self, hesap: str) -> tuple[list[str], list[str]]:
+        """Bu hesabın dizileri, PART'larının ortalama izlenmesine göre: (en iyi 3 dizi adı, en kötü 3 dizi adı)."""
+        from . import hikaye
+        d = self._durum_oku()
+        kd = d.get("hikaye_klip_dizi") or {}
+        kayit = self.performans._oku()
+        top: dict[str, list[int]] = {}
+        for klip, hid in kd.items():
+            r = kayit.get(klip) or {}
+            if r.get("hesap") not in (None, hesap) or not r.get("sayilar") or time.time() - r.get("t", 0) < 86400:
+                continue
+            top.setdefault(hid, []).append(self.performans._toplam(r, "izlenme"))
+        ort = []
+        for hid, v in top.items():
+            try:
+                ad_ = hikaye.hikaye_oku(hid)
+                ad_ = f"{ad_['dizi'].get('en', hid)} ({str(ad_.get('plan', ''))[:160]})"
+            except (OSError, ValueError, KeyError):
+                continue
+            ort.append((sum(v) / len(v), ad_))
+        if len(ort) < 4:
+            return [], []
+        ort.sort()
+        return [a for _, a in ort[-3:][::-1]], [a for _, a in ort[:3]]
+
     def _hikaye_onde(self, hesap: str, klip: str) -> str:
         """Üretim için: şu an önde olan şık ('A'/'B', eşitse ''). Yorumlar en çok 2 saatte bir okunur."""
         from . import hikaye
@@ -1131,6 +1183,7 @@ class Uygulama:
         if v and time.time() - v[0] < 2 * 3600:
             return v[1]
         y = self._hikaye_yorumlari(hesap, klip) if klip else []
+        self._hikaye_istek_kaydet(hesap, klip, y)
         a, b = hikaye.oy_say(y or [])
         harf = "A" if a > b else "B" if b > a else ""
         ob[(hesap, klip)] = (time.time(), harf)
@@ -1142,6 +1195,7 @@ class Uygulama:
         yorumlar = self._hikaye_yorumlari(hesap, klip)
         if yorumlar is None:
             return "SIL", "önceki PART'ın videosu silinmiş"
+        self._hikaye_istek_kaydet(hesap, klip, yorumlar)
         a, b = hikaye.oy_say(yorumlar)
         harf = "A" if a > b else "B" if b > a else random.choice("AB")
         self._oy_yorum = None
@@ -1341,6 +1395,11 @@ class Uygulama:
         bugun = zaman.now().date().isoformat()
         a.update(yol=yol + [sec[1]["bolum"]], klip=sec[0].name, tarih=bugun, t=time.time())
         d = self._durum_oku()
+        kd = d.setdefault("hikaye_klip_dizi", {})        # hangi PART videosu hangi dizinin (dizi başarısı için)
+        kd[sec[0].name] = hid
+        if len(kd) > 600:
+            for k_ in list(kd)[:-600]:
+                kd.pop(k_)
         d.setdefault("hikaye_havuz", {}).setdefault(hesap, {"aktif": {}, "biten": []}).setdefault("aktif", {})[hid] = a
         self._durum_yaz(d)
         pn = bolum_no(sec[1]["bolum"])
@@ -1487,7 +1546,10 @@ class Uygulama:
                         except (OSError, ValueError, KeyError):
                             pass
                     konsol.yaz(f"✍️ {hesap}: yeni hikaye dizisi yazılıyor...")
-                    hid = await asyncio.to_thread(hy.dizi_baslat, oto, hesap, basliklar)
+                    iyi_, kotu_ = self._hikaye_dizi_basarisi(hesap)
+                    ist_ = self._hikaye_istekleri(hesap)
+                    ek_ = [ist_, iyi_, kotu_] if (ist_ or iyi_ or kotu_) else []
+                    hid = await asyncio.to_thread(hy.dizi_baslat, oto, hesap, basliklar, *ek_)
             except Exception as e:  # noqa: BLE001
                 log.exception("yeni hikaye dizisi kurulamadı")
                 await self._hikaye_uyar("dizi", f"📖 {hesap}: yeni hikaye dizisi yazılamadı: {e}"[:300])
@@ -1554,7 +1616,8 @@ class Uygulama:
                     continue
                 konsol.yaz(f"✍️ {hesap}: {hid} PART {anahtar} yazılıyor...")
                 try:
-                    await asyncio.to_thread(hy.bolum_yaz, oto, hid, yol, anahtar)
+                    ist_ = self._hikaye_istekleri(hesap, hid)
+                    await asyncio.to_thread(hy.bolum_yaz, oto, hid, yol, anahtar, *([ist_] if ist_ else []))
                 except Exception as e:  # noqa: BLE001
                     log.exception("hikaye bölümü yazılamadı")
                     await self._hikaye_uyar(f"yaz_{hid}", f"📖 {hesap}: {hid} PART {anahtar} yazılamadı: {e}"[:300])
