@@ -898,3 +898,10 @@ def test_koli_esyasi():
     im = k._nesne("koli")
     assert im.shape[2] == 4 and im[:, :, 3].max() == 255
     assert not (im == k._nesne("telefon")).all()
+
+
+def test_gitme_hareketi():
+    from pathlib import Path
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "gitme" in hy.HAREKET and 'hareket == "gitme"' in kaynak
+    assert '"evet", "hayir", "gitme")' in kaynak and "gitme = one person turns their back" in hy.SEMA

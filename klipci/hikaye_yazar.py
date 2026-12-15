@@ -30,7 +30,7 @@ NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "
 KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "iyilik_karsiligi", "gizli_kimlik", "hayatta_kalma", "okul", "is_yeri",
                 "komsu", "miras", "dostluk", "komedi", "macera", "hastane", "dugun"]
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme", "isaret_etme",
-           "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat", "evet", "hayir"]
+           "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat", "evet", "hayir", "gitme"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok"]
 HAYVAN = ["kopek", "kedi"]
@@ -73,7 +73,9 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
                their ear and talks, for phone calls, also right after a gelen arama; tokat = the angry person slaps the other
                across the face, a shocking peak moment, at most once per story, needs 2 people and a kizgin face;
                evet = a clear nod yes, for agreeing, forgiving, accepting a proposal or a deal; hayir = a firm head shake
-               with a raised "stop" hand, for refusing, "never", "don't you dare"; give the refuser a kizgin, ciddi or uzgun face),
+               with a raised "stop" hand, for refusing, "never", "don't you dare"; give the refuser a kizgin, ciddi or uzgun face;
+               gitme = one person turns their back and walks out of the frame, for storming off, a sad goodbye or
+               "I'm leaving you"; give them a kizgin, uzgun or aglama face; the next scene can show who stayed behind),
    "hava": "{'|'.join(HAVA)}" (optional; outdoors: night, rain, snow, sunset or fog; indoors only "gece" or "yagmur" work: gece = a dim lamp-lit
            room with dark windows, for late-night talks, secrets and phone calls at night; yagmur = grey rainy light through the
            windows and muffled rain on the glass, for sad or tense talks at home; keep the same weather for scenes

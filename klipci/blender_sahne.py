@@ -4674,7 +4674,7 @@ def _kol(pv, s, ileri, yana, dirsek=None):
 KAVUS_BUKUM = 0.7     # kol kavuşturmada üst kolun içe burkulması (ön kollar göğüste çaprazlansın)
 HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme",
               "isaret_etme", "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat",
-              "evet", "hayir")
+              "evet", "hayir", "gitme")
 TOKAT_AN = 1.4      # tokadın yüze değdiği an (sahne başından sn); hikaye_kafa sesi ve sarsıntıyı buna göre koyar
 TEL_KOL = (1.7, 0.0, 1.6, 1.2, 1.15)   # telefonu kulağa tutan kol: ileri, yana, dirsek, dışa dönüş, uzama
 TEL_YER = (0.43, -0.2, 1.74)         # telefonun yeri (karakter kökünde): kulaktan ağza doğru, ekranı dışa dönük
@@ -5055,6 +5055,25 @@ def hareket_uygula(hareket, ks, t, dt, sure):
             for pv, s_ in c.get("kollar", []):
                 if s_ == s_el:
                     _kol(pv, s_, 1.4 * u, 0.2 * u + 0.1 * math.sin(v * 12.0 + 0.6) * u, 0.3 * u)
+    elif hareket == "gitme":                # arkasını dönüp gider: küslük, veda, kapıyı çarpıp çıkma
+        sec = [c for c in ks if c.get("ifade") in ("kizgin", "ofke", "uzgun", "aglama", "ciddi")] or ks[:1]
+        c = sec[0]
+        v = dt - max(0.5, sure * 0.35)
+        if v <= 0:
+            return
+        k = c["kok"]
+        diger = [x for x in ks if x is not c]
+        yon = (1 if c["x"] >= diger[0]["x"] else -1) if diger else (1 if c["x"] >= 0 else -1)   # dış tarafa yürür
+        don_u = _yumusak(min(1.0, v / 0.3))
+        yurume = max(0.0, v - 0.2)
+        k.rotation_euler.z = k.rotation_euler.z * (1 - don_u) + yon * 1.45 * don_u   # yan döner, sırtı karşıdakine
+        k.location.x += yon * (0.0 if yurume <= 0 else (1.55 * yurume + 0.25 * yurume ** 2) * c["olcek"])
+        f = yurume * 11.0
+        k.location.z += 0.03 * abs(math.sin(f)) * min(1.0, yurume * 4)
+        for pv, s_ in c.get("bacaklar", []):
+            pv.rotation_euler = Euler((-0.55 * math.sin(f + (0 if s_ < 0 else math.pi)) * min(1.0, yurume * 4), 0, 0))
+        for pv, s_ in c.get("kollar", []):
+            _kol(pv, s_, 0.4 * math.sin(f + (math.pi if s_ < 0 else 0)) * min(1.0, yurume * 4), 0.08, 0.3)
     elif hareket == "diz_cokme":            # yıkılış / yalvarma: dizlerinin üstüne çöker, öne eğilir
         hedefler = [c for c in ks if c.get("ifade") in ("aglama", "uzgun", "korku")] or ks[:1]
         for c in hedefler[:1]:
