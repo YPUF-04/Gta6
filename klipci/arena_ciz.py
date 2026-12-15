@@ -41,7 +41,8 @@ DIL = "en"
 TR_CEVIRI = {
     # ekran yazıları
     "WHO WILL WIN?": "KİM KAZANIR?", "WHO WINS THIS?": "BUNU KİM KAZANIR?", "WHO SHOULD FIGHT NEXT? COMMENT BELOW!":
-    "SIRADA KİM DÖVÜŞSÜN? YORUMA YAZ!", "POWER UP!": "GÜÇLENDİ!", "TIME STOP!": "ZAMAN DURDU!",
+    "SIRADA KİM DÖVÜŞSÜN? YORUMA YAZ!", "WHO SHOULD FIGHT NEXT?": "SIRADA KİM DÖVÜŞSÜN?",
+    "WRITE IT IN THE COMMENTS": "YORUMLARA YAZ", "POWER UP!": "GÜÇLENDİ!", "TIME STOP!": "ZAMAN DURDU!",
     "SUDDEN DEATH: DMG x2": "ANİ ÖLÜM: HASAR x2", "NAME WRITTEN!": "İSMİ YAZILDI!", "COPIED!": "KOPYALANDI!",
     "THUNDER STRIKE!": "GÖKTEN YILDIRIM!", "BATMOBILE!": "BATMOBİL!", "FORGED!": "DÖVÜLDÜ!", "CRIT!": "KRİTİK!",
     "HUMAN FORM: x1.6 DMG": "İNSAN HALİ: x1.6 HASAR", "PUNCH BOX": "YUMRUK KUTUSU", "FART BOMB": "OSURUK BOMBASI",
@@ -161,7 +162,7 @@ def _golge_yuz(img, c, R) -> None:
 
 
 def karakter_ciz(img, k: dict, x: int, y: int, r: int, evre: int = 0, goz_kapali: bool = False, bakis=(0.0, 0.0),
-                 sars: bool = False, kizgin: bool = False) -> None:
+                 sars: bool = False, kizgin: bool = False, ifade: str = "") -> None:
     import cv2
     LA = cv2.LINE_AA
     g = k.get("gor", {})
@@ -170,7 +171,13 @@ def karakter_ciz(img, k: dict, x: int, y: int, r: int, evre: int = 0, goz_kapali
         c = tuple(int(v) for v in k["renk"])
         cv2.ellipse(img, (x + int(r * 0.12), y + int(r * 0.88)), (int(r * 0.8), int(r * 0.26)), 0, 0, 360, (26, 22, 20), -1, LA)
         koy(img, _top_sprite(_acik(c, 0.5) if sars else c, int(r)), x, y)
-        ikon_ciz(img, IKON.get(k["id"], ""), x, y, r)
+        ikon = IKON.get(k["id"], "")
+        if r >= 14:
+            top_yuz(img, x, y, r, goz_kapali, bakis, sars, kizgin, ifade, agiz=not ikon)
+            if ikon:
+                ikon_ciz(img, ikon, x, y + int(r * 0.42), int(r * 0.42))
+        else:
+            ikon_ciz(img, ikon, x, y, r)
         return
     ten = tuple(int(v) for v in g["ten_renk"]) if g.get("ten_renk") else TEN[g.get("ten", 1) % len(TEN)]
     sac = tuple(int(v) for v in (ev.get("sac") or g.get("sac") or (40, 40, 40)))
@@ -779,6 +786,52 @@ IKON = {"lightning": "simsek", "bomb": "bomba", "mine": "mayin", "grenade": "bom
         "thorns": "diken", "spikes": "diken", "conductor": "ray", "builder": "tugla", "teleport": "parilti", "dice": "zar",
         "shrink": "asagi", "time": "saat", "healer": "arti", "laser": "goz", "sniper": "hedef", "pistol": "hedef",
         "shotgun": "hedef", "hammer": "yumruk", "boomerang": "v", "yoyo": "yoyo"}
+
+
+def top_yuz(img, x, y, r, goz_kapali=False, bakis=(0.0, 0.0), sars=False, kizgin=False, ifade="", agiz=True) -> None:
+    """Topa azıcık kişilik: iki iri göz (gidiş yönüne bakar, göz kırpar), kızınca kaşlar çatılır,
+    darbe yiyince gözler > < olur, kazanınca ^ ^ güler."""
+    import cv2
+    LA = cv2.LINE_AA
+    K = (25, 22, 22)
+    kal = max(2, int(r * 0.07))
+    bx, by = float(bakis[0]), float(bakis[1])
+    n = math.hypot(bx, by)
+    if n > 1e-6:
+        bx, by = bx / n, by / n
+    gy = int(y - r * 0.12)
+    for sg in (-1, 1):
+        gx = int(x + sg * r * 0.3)
+        rx, ry = int(r * 0.19), int(r * 0.24)
+        if ifade == "mutlu":                       # ^ ^
+            cv2.ellipse(img, (gx, gy + ry // 3), (rx, ry), 0, 200, 340, K, kal + 1, LA)
+        elif sars:                                 # > <
+            d = int(r * 0.15)
+            cv2.polylines(img, [np.array([(gx - sg * d, gy - d), (gx + sg * d, gy), (gx - sg * d, gy + d)], np.int32)],
+                          False, K, kal + 1, LA)
+        elif goz_kapali:
+            cv2.ellipse(img, (gx, gy), (rx, ry // 3), 0, 0, 180, K, kal, LA)
+        else:
+            cv2.ellipse(img, (gx, gy), (rx, ry), 0, 0, 360, (255, 255, 255), -1, LA)
+            cv2.ellipse(img, (gx, gy), (rx, ry), 0, 0, 360, K, kal, LA)
+            px, py = int(gx + bx * rx * 0.42), int(gy + by * ry * 0.38)
+            cv2.circle(img, (px, py), max(2, int(r * 0.105)), K, -1, LA)
+            cv2.circle(img, (px - int(r * 0.04), py - int(r * 0.05)), max(1, int(r * 0.035)), (255, 255, 255), -1, LA)
+        if kizgin and ifade != "mutlu":            # çatık kaş
+            cv2.line(img, (int(gx - sg * r * 0.22), int(gy - r * 0.36)), (int(gx + sg * r * 0.16), int(gy - r * 0.24)),
+                     K, kal + 2, LA)
+    if not agiz:
+        return
+    my = int(y + r * 0.36)
+    if ifade == "mutlu":
+        cv2.ellipse(img, (x, my - int(r * 0.06)), (int(r * 0.26), int(r * 0.2)), 0, 0, 180, K, -1, LA)
+        cv2.ellipse(img, (x, my + int(r * 0.06)), (int(r * 0.12), int(r * 0.06)), 0, 0, 360, (90, 90, 230), -1, LA)
+    elif sars:
+        cv2.ellipse(img, (x, my), (int(r * 0.1), int(r * 0.13)), 0, 0, 360, K, -1, LA)
+    elif kizgin:
+        cv2.line(img, (int(x - r * 0.14), my), (int(x + r * 0.14), my - int(r * 0.03)), K, kal, LA)
+    else:
+        cv2.ellipse(img, (x, my - int(r * 0.06)), (int(r * 0.13), int(r * 0.08)), 0, 15, 165, K, kal, LA)
 
 
 def ikon_ciz(img, ad, x, y, r) -> None:
@@ -2841,6 +2894,53 @@ YETENEK_SERIDI = False   # barların altında kayan yetenek adı (kalabalık yap
 KONUSMA_BALONU = False   # karakterlerin üstündeki konuşma balonları (kalabalık yapıyordu, kapalı)
 
 
+def _yuvarlak_kutu_ciz(img, x0, y0, x1, y1, r, renk, kalin=-1, alfa=1.0) -> None:
+    """Yuvarlak köşeli kutu (dolu ya da çerçeve); alfa < 1 ise yarı saydam."""
+    import cv2
+    LA = cv2.LINE_AA
+    hedef = img.copy() if alfa < 1 else img
+    if kalin < 0:
+        cv2.rectangle(hedef, (x0 + r, y0), (x1 - r, y1), renk, -1, LA)
+        cv2.rectangle(hedef, (x0, y0 + r), (x1, y1 - r), renk, -1, LA)
+        for cx, cy in ((x0 + r, y0 + r), (x1 - r, y0 + r), (x0 + r, y1 - r), (x1 - r, y1 - r)):
+            cv2.circle(hedef, (cx, cy), r, renk, -1, LA)
+    else:
+        for a, b in (((x0 + r, y0), (x1 - r, y0)), ((x0 + r, y1), (x1 - r, y1)), ((x0, y0 + r), (x0, y1 - r)),
+                     ((x1, y0 + r), (x1, y1 - r))):
+            cv2.line(hedef, a, b, renk, kalin, LA)
+        for (cx, cy), bas in (((x0 + r, y0 + r), 180), ((x1 - r, y0 + r), 270), ((x1 - r, y1 - r), 0), ((x0 + r, y1 - r), 90)):
+            cv2.ellipse(hedef, (cx, cy), (r, r), 0, bas, bas + 90, renk, kalin, LA)
+    if alfa < 1:
+        img[:] = cv2.addWeighted(hedef, alfa, img, 1 - alfa, 0)
+
+
+def _siradaki_bandi(img, to) -> None:
+    """Maç sonu çağrısı: kırmızı-turuncu yuvarlak hap, iki satır (büyük soru + küçük çağrı), nabız ve zıplayan ok."""
+    import cv2
+    LA = cv2.LINE_AA
+    nab = 0.5 + 0.5 * math.sin(to * 7)
+    ust_y = yazi("WHO SHOULD FIGHT NEXT?", 58, (255, 255, 255), 8, (30, 20, 60))
+    alt_y = yazi("WRITE IT IN THE COMMENTS", 38, (40, 225, 255), 6, (30, 20, 60))
+    bw = max(ust_y.shape[1], alt_y.shape[1]) + 90
+    bw = min(bw, W - 40)
+    bh = 150
+    x0, y0 = W // 2 - bw // 2, 1690
+    kat = img.copy()
+    _yuvarlak_kutu_ciz(kat, x0 - 10, y0 - 10, x0 + bw + 10, y0 + bh + 10, 60, (60, 60, 255))     # parıltı
+    img[:] = cv2.addWeighted(kat, 0.25 + 0.25 * nab, img, 0.75 - 0.25 * nab, 0)
+    _yuvarlak_kutu_ciz(img, x0, y0 + 6, x0 + bw, y0 + bh + 6, 54, (20, 15, 60))                     # gölge
+    _yuvarlak_kutu_ciz(img, x0, y0, x0 + bw, y0 + bh, 54, (50, 40, 215))
+    _yuvarlak_kutu_ciz(img, x0 + 6, y0 + 6, x0 + bw - 6, y0 + bh // 2, 48, (80, 80, 245), -1, 0.5)   # üst parlaklık
+    _yuvarlak_kutu_ciz(img, x0, y0, x0 + bw, y0 + bh, 54, (255, 255, 255), 5)
+    olc = min(1.0, (bw - 60) / max(1, ust_y.shape[1]))
+    koy(img, ust_y, W / 2, y0 + 52, olc * (1 + 0.03 * nab))
+    koy(img, alt_y, W / 2, y0 + 112, min(1.0, (bw - 60) / max(1, alt_y.shape[1])))
+    oy = y0 + bh + 22 + int(abs(math.sin(to * 6)) * 16)
+    pts = np.array([(W // 2 - 30, oy), (W // 2 + 30, oy), (W // 2, oy + 34)], np.int32)
+    cv2.fillPoly(img, [pts + np.array([0, 4])], (20, 15, 15), LA)
+    cv2.fillPoly(img, [pts], (255, 255, 255), LA)
+
+
 def _ust_panel(img, kare, adlar, seri, ust, ek=None) -> None:
     """Dövüş oyunu paneli: yuvarlak portreler, eğik renkli can barları (hasar izi beyaz kalır, yavaşça erir),
     can sayısı, isimler, ortada VS amblemi, altta evre/hasar etiketi ve yetenek adı şeridi."""
@@ -2849,9 +2949,12 @@ def _ust_panel(img, kare, adlar, seri, ust, ek=None) -> None:
     ek = ek or {}
     f0, f1 = kare["f"][0], kare["f"][1]
     t = kare["t"]
-    if ust:
-        koy(img, yazi(ust, 34, (60, 220, 255), 6), W / 2, 175)
     Y = 300
+    # panel zemini: yarı saydam koyu, yuvarlak köşeli cam kart (her mekânda okunur)
+    kat = img.copy()
+    _yuvarlak_kutu_ciz(kat, 18, 196, W - 18, 404, 44, (28, 20, 18))
+    img[:] = cv2.addWeighted(kat, 0.58, img, 0.42, 0)
+    _yuvarlak_kutu_ciz(img, 18, 196, W - 18, 404, 44, (255, 255, 255), 3, 0.25)
     for i, f in enumerate((f0, f1)):
         k = f["k"]
         c = tuple(int(v) for v in k["renk"])
@@ -2864,7 +2967,8 @@ def _ust_panel(img, kare, adlar, seri, ust, ek=None) -> None:
         koy(img, _portre(k["id"]), px + sarsil, Y)
         if f["sars"] > 0.1:
             img[:] = _halka(img, (px, Y), 75, (60, 60, 255), -1, 0.35)
-        cv2.circle(img, (px, Y), 79, (250, 250, 250), 4, LA)
+        cv2.circle(img, (px, Y), 80, _acik(c, 0.35), 7, LA)
+        cv2.circle(img, (px, Y), 84, (20, 20, 20), 2, LA)
         # can barı: sade, yuvarlak uçlu hap şekli (eğik değil, bölme çizgisi yok)
         x0, x1 = (200, 492) if sol else (W - 492, W - 200)
         y0, y1 = Y - 26, Y + 14
@@ -2923,8 +3027,13 @@ def _ust_panel(img, kare, adlar, seri, ust, ek=None) -> None:
             cv2.polylines(kat, [pts], True, (60, 220, 255), 3, LA)
             img[:] = cv2.addWeighted(kat, alfa, img, 1 - alfa, 0)
             koy(img, yz, sx0 + bw / 2 + 7, sy0 + 24, alfa=alfa)
-    # VS amblemi
-    koy(img, yazi("VS", 34, (255, 255, 255), 6), W / 2, Y - 6)
+    # VS rozeti: koyu daire, altın halka; biri vurulunca hafifçe zıplar
+    vur = max(f0["sars"], f1["sars"])
+    rv = int(40 + 10 * min(1.0, vur / 0.2))
+    cv2.circle(img, (W // 2, Y - 6), rv + 4, (15, 12, 12), -1, LA)
+    cv2.circle(img, (W // 2, Y - 6), rv, (40, 30, 30), -1, LA)
+    cv2.circle(img, (W // 2, Y - 6), rv, (40, 200, 255), 4, LA)
+    koy(img, yazi("VS", 36, (40, 215, 255), 6), W / 2, Y - 6, rv / 40)
 
 
 # ================================================================ büyük yazılar (olaylardan)
@@ -3325,7 +3434,7 @@ def _kazanan_karesi(img, k, ad, u):
     zip_ = abs(math.sin(u * 4.2)) * 34 if u > 0.45 else 0.0
     r = int(160 * min(1.0, v * 1.4) * elast)
     if r > 4:
-        karakter_ciz(img, k, cx, int(cy - zip_), r)
+        karakter_ciz(img, k, cx, int(cy - zip_), r, ifade="mutlu")
         # taç
         if u > 0.35:
             d = min(1.0, (u - 0.35) / 0.25)
@@ -3347,7 +3456,7 @@ def _kazanan_karesi(img, k, ad, u):
         bas = rnd.uniform(-0.9, 0.0)
         if u < bas:
             continue
-        yy = y0 - 40 + ((u - bas) * hiz) % (H - y0 + 80)     # ekranın altına inen konfeti tepeden yine yağar
+        yy = y0 + 10 + ((u - bas) * hiz) % (H - y0 + 20)     # ekranın altına inen konfeti tepeden yine yağar
         xx = bx + math.sin(u * rnd.uniform(2, 4) + j) * 30
         aci = u * rnd.uniform(3, 8) + j
         en, boy = rnd.uniform(10, 18), rnd.uniform(5, 9) * abs(math.cos(aci * 1.3)) + 2
@@ -3567,18 +3676,7 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
                 # altta: "sıradaki kim kapışsın? yoruma yaz" bandı (maç bitince büyür, ok zıplar)
                 son_mu = bitis is not None and to > esle(bitis) + 1.3
                 if son_mu:   # sade: bu bant maç boyunca değil, sadece sonda
-                    bolc = (1.25 + 0.05 * math.sin(to * 8)) if son_mu else 1.0
-                    byz = yazi("WHO SHOULD FIGHT NEXT? COMMENT BELOW!", 30 if not son_mu else 34, (255, 255, 255), 5)
-                    bw, bh = int(byz.shape[1] * bolc) + 40, int(byz.shape[0] * bolc) + 18
-                    by0 = (1548 if not son_mu else 1760)
-                    bx0 = W // 2 - bw // 2
-                    cv2.rectangle(img, (bx0 - 3, by0 - 3), (bx0 + bw + 3, by0 + bh + 3), (15, 15, 15), -1)
-                    cv2.rectangle(img, (bx0, by0), (bx0 + bw, by0 + bh), (40, 40, 210) if son_mu else (60, 50, 50), -1)
-                    koy(img, byz, W / 2, by0 + bh / 2, bolc)
-                    if son_mu:
-                        oy = by0 + bh + 18 + int(abs(math.sin(to * 6)) * 18)
-                        cv2.fillPoly(img, [np.array([(W // 2 - 26, oy), (W // 2 + 26, oy), (W // 2, oy + 30)], np.int32)],
-                                     (255, 255, 255), cv2.LINE_AA)
+                    _siradaki_bandi(img, to)
                 if bitis is not None and 0 <= to - esle(bitis) < 1.6:      # dev K.O. yazısı
                     yk = to - esle(bitis)
                     koy(img, yazi("K.O.!", 190, (40, 40, 230), 14, (255, 255, 255)), W / 2, AY0 + AS / 2,
