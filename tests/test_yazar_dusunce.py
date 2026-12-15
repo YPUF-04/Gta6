@@ -352,3 +352,9 @@ def test_zaman_atlamasi():
     img = np.full((hikaye_kafa.H, hikaye_kafa.W, 3), 120, np.uint8)
     o = hikaye_kafa.zaman_atlama(img.copy(), 0.5, "3 GÜN SONRA")
     assert o.mean() < img.mean() and (hikaye_kafa.zaman_atlama(img.copy(), 2.0, "3 GÜN SONRA") == img).all()
+
+
+def test_yazar_sakal_secenegini_biliyor():
+    import inspect
+    from klipci import hikaye_yazar
+    assert '"sakal": "dolu|keci"' in inspect.getsource(hikaye_yazar)

@@ -460,7 +460,7 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
            if istekler else "")
         + ' "karakterler": {"ID_UPPERCASE": {"govde": [R,G,B], "yaka": "takim|yelek|tulum|isci|kapusonlu|palto|duz|elbise|doktor|asci|polis",'
         ' "boyun": "kravat|papyon|fular", "kravat": [R,G,B], "gomlek": [R,G,B],'
-        ' "biyik": "kalin|burma|ince", "gozluk": "normal|koseli|gunes", "sac": "siyah|kahve|sari|kizil|beyaz",'
+        ' "biyik": "kalin|burma|ince", "sakal": "dolu|keci", "gozluk": "normal|koseli|gunes", "sac": "siyah|kahve|sari|kizil|beyaz",'
         ' "sac_tip": "kisa|uzun|topuz|kivircik|afro", "esarp": [R,G,B],'
         ' "sapka": "kasket|melon|silindir|hasir|fotr|bere|baret|kep|kask|pilot|polis|asci|yok", "sapka_renk": [R,G,B], "onluk": [R,G,B],'
         ' "yas": "cocuk|genc|yasli", "ad_tr": "Turkish first name", "ad_en": "English first name",'

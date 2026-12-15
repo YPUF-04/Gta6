@@ -1800,6 +1800,29 @@ def kostum_biyik(ad, kafa, R, tip, renk):
         _yuz_sekil(f"{ad}_biyik", _serit(c, w), 0.012, renk, k, R, o_)
 
 
+def kostum_sakal(ad, kafa, R, tip, renk):
+    """Sakal: 'dolu' = favoriden çeneye kalın sakal (ağız açık kalır), 'keci' = sadece çenede küçük keçi sakal."""
+    z0 = -0.3
+    o_ = (0.0, -math.sqrt(R * R - z0 * z0), z0)
+    k = bos(f"{ad}_sakal", o_, kafa)
+    if tip == "keci":
+        dis = [(0.11 * math.cos(a), -0.31 + 0.13 * math.sin(a)) for a in
+               [math.pi + math.pi * i / 16 for i in range(17)]]                   # alt yarım elips
+        ic = [(x * 0.55, -0.285 - 0.01 * (1 - (x / 0.06) ** 2)) for x in [0.06 - 0.12 * i / 8 for i in range(9)]]
+        nok = dis + ic
+    else:
+        n = 28
+        dis, ic = [], []
+        for i in range(n + 1):                    # dış kenar: kulak hizasından çenenin altına, öbür kulağa
+            a = math.pi * 0.97 + (math.pi * 1.06) * i / n
+            dis.append((0.47 * math.cos(a), -0.02 + 0.45 * math.sin(a)))
+        for i in range(n + 1):                    # iç kenar: ağzın hemen altından geçer (ağız açık kalır)
+            a = math.pi * 2.03 - (math.pi * 1.06) * i / n
+            ic.append((0.4 * math.cos(a), -0.02 + 0.215 * math.sin(a)))
+        nok = dis + ic
+    _yuz_sekil(f"{ad}_sakal", nok, 0.022, renk, k, R, o_)
+
+
 def kostum_kivircik(ad, kafa, R, renk, afro=False, sapkali=False, tohum=0):
     """Kıvırcık/afro saç: kafanın üstü, arkası ve yanlarında yumru öbekleri (yüz açık)."""
     import random
@@ -1845,6 +1868,7 @@ def kostum_sec(ad, tarif):
     if yas == "cocuk":            # çocuk: şapkasız, bıyıksız, kravatsız; kapüşonlu ya da düz giysi
         t.setdefault("sapka", None)
         t.setdefault("biyik", None)
+        t["sakal"] = None
         t.setdefault("boyun", None)
         if t.get("yaka") in (None, "takim", "palto"):
             t["yaka"] = r.choice(["kapusonlu", "duz", "tulum"]) if not kadin else "elbise"
@@ -2065,6 +2089,8 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
     if tarif.get("biyik"):
         bt = tarif["biyik"] if isinstance(tarif["biyik"], str) else "kalin"
         kostum_biyik(ad, kafa, R, bt, sr if sum(sr) < 600 else (150, 150, 150))
+    if tarif.get("sakal") in ("dolu", "keci"):
+        kostum_sakal(ad, kafa, R, tarif["sakal"], sr if sum(sr) < 600 else (165, 165, 165))
     if tarif.get("gozluk"):
         kostum_gozluk(ad, kafa, R, tarif["gozluk"] if isinstance(tarif["gozluk"], str) else "normal")
     for ob in cer:
