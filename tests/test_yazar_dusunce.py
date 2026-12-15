@@ -1311,3 +1311,8 @@ def test_tek_oyuncu_hareketi_konusan_yapar():
         assert ns[f]([a, dict(b, konusan_mi=False)]) is a
     assert 'TEK_OYUNCU = {"fikir": _fikir_kisi, "saat_bakma": _saat_kisi, "kalp_kirilmasi": _kalp_kisi}' in kaynak
     assert "_ust_ikonlari_gizle(c)" in kaynak
+
+
+def test_cinsiyet_alani_duzelir():
+    k = hy._karakter_duzelt({"a": {"cinsiyet": "Female"}, "b": {"cinsiyet": "erkek"}, "c": {"cinsiyet": "?"}})
+    assert k["A"]["cinsiyet"] == "kadin" and k["B"]["cinsiyet"] == "erkek" and "cinsiyet" not in k["C"]

@@ -2015,7 +2015,10 @@ def kostum_sec(ad, tarif):
     import zlib
     t = dict(tarif)
     r = random.Random(zlib.crc32(kimlik(ad).encode("utf-8")))
-    kadin = t.get("sac_tip") in ("uzun", "topuz") or bool(t.get("esarp"))
+    kadin = t.get("cinsiyet") == "kadin" or (t.get("cinsiyet") != "erkek" and (
+        t.get("sac_tip") in ("uzun", "topuz") or bool(t.get("esarp"))))
+    if t.get("cinsiyet") == "kadin" and not t.get("sac_tip") and not t.get("esarp"):
+        t["sac_tip"] = r.choice(["uzun", "uzun", "topuz"])      # kadın olduğu bir bakışta anlaşılsın
     yas = t.get("yas")
     if yas == "cocuk":            # çocuk: şapkasız, bıyıksız, kravatsız; kapüşonlu ya da düz giysi
         t.setdefault("sapka", None)
@@ -2178,8 +2181,8 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
     def yuzf(x, z, ileri=0.0):
         r = R + ileri
         return (x, -math.sqrt(max(1e-6, r * r - x * x - z * z)), z)
-    kadin = tarif.get("sac_tip") in ("uzun", "topuz") or bool(tarif.get("esarp")) or yaka == "elbise" \
-        or tarif.get("cinsiyet") in ("kadin", "k", "female")
+    kadin = (tarif.get("sac_tip") in ("uzun", "topuz") or bool(tarif.get("esarp")) or yaka == "elbise"
+             or tarif.get("cinsiyet") in ("kadin", "k", "female")) and tarif.get("cinsiyet") != "erkek"
     damlalar = []
     gozler, kapali, acik, acik_olc = sinema_yuz(ad, kafa, R, ifade, ten, kadin, damlalar)
     gol = 1.0

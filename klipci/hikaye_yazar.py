@@ -592,6 +592,13 @@ def _karakter_duzelt(kar: dict) -> dict:
         if not isinstance(k, dict):
             continue
         ad = re.sub(r"[^A-Z0-9_]", "", str(ad).upper().replace("İ", "I")) or f"K{len(out)}"
+        cins = str(k.get("cinsiyet") or "").strip().lower()
+        cins = {"kadın": "kadin", "female": "kadin", "woman": "kadin", "k": "kadin", "male": "erkek", "man": "erkek",
+                "e": "erkek"}.get(cins, cins)
+        if cins in ("erkek", "kadin"):
+            k["cinsiyet"] = cins
+        else:
+            k.pop("cinsiyet", None)
         g = k.get("govde")
         k["govde"] = [int(x) for x in g][:3] if isinstance(g, list) and len(g) >= 3 else [70, 90, 140]
         for alan in ("rol_tr", "rol_en"):          # isim etiketindeki kısa rol: en çok 3 kelime, 24 harf
@@ -748,7 +755,7 @@ the story context. Check it against this list:
    "nesne" and "hava" fit what the text says is happening (someone crying has an aglama face, a call has the phone,
    a scene said to be at night or in the rain shows it). The speaker ("konusan") is in the scene. Nobody is somewhere
    they could not be (someone who left, is locked up or is far away does not just appear). Injuries, places and the
-   time of day stay consistent from scene to scene.
+   time of day stay consistent from scene to scene. In English, he/she match each character's "cinsiyet".
 10) The Turkish is natural everyday spoken Turkish with correct grammar, spelling and Turkish characters (no
    word-for-word translation feel); the Turkish and English lines say the same thing.
 Score it 1-10. If the score is 9 or more, output {"puan": N}. Otherwise output {"puan": N, "sorunlar": ["..."],
