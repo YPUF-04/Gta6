@@ -321,6 +321,8 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
         if s.get("konusan") not in [k["id"] for k in kisiler]:
             s.pop("konusan", None)
             s["replik"] = False
+        if s.get("replik"):
+            _replik_temizle(s)
         if s.get("damga") and not isinstance(s["damga"], dict):
             s.pop("damga")
         if s.get("nesne") not in (None, *NESNELER):
@@ -445,6 +447,23 @@ HAREKET_YUZ = {"yuz_kapama": ("aglama", "uzgun", "utangac"), "tokat": ("kizgin",
                "diz_cokme": ("aglama", "uzgun"), "isaret_etme": ("kizgin", "saskin"),
                "kol_kavusturma": ("kizgin", "ciddi"), "hayir": ("ciddi", "kizgin", "uzgun"),
                "gitme": ("uzgun", "kizgin", "aglama"), "alkis": ("mutlu", "kahkaha")}
+
+
+_TIRNAK = re.compile(r'[“"«„]([^“”"«»„]{2,})[”"»“]')
+_ANLATIM = re.compile(r"\b(dedi|diye (sordu|bağırdı|fısıldadı|cevap verdi|seslendi)|sordu|fısıldadı|bağırdı|"
+                      r"said|asked|shouted|whispered|replied)\b", re.I)
+
+
+def _replik_temizle(s: dict) -> None:
+    """Replik karakterin kendi sesiyle okunur: '"Gitme!" dedi Ali.' -> 'Gitme!'. Tırnaksız anlatım ('Ali gitme
+    dedi') karakter sesiyle okunursa saçma olur: o zaman anlatıcı okur."""
+    for alan in ("metin", "metin_en"):
+        parca = _TIRNAK.findall(str(s.get(alan) or ""))
+        if parca:
+            s[alan] = " ".join(x.strip() for x in parca)
+        elif alan == "metin" and _ANLATIM.search(str(s.get(alan) or "")):
+            s["replik"] = False
+            return
 
 
 def _tutarlilik(sahneler: list[dict]) -> None:
@@ -719,7 +738,8 @@ the story context. Check it against this list:
    nothing contradicts the facts or the story so far.
 3) The viewer understands in 2 scenes who wants what and what is at risk.
 4) There is a fair twist and the emotions change; concrete details, no lecturing, no explaining feelings.
-5) Characters speak at least twice in their own voice; lines are short and natural in Turkish and English.
+5) Characters speak at least twice in their own voice; lines are short and natural in Turkish and English. When
+   "replik" is true, "metin" is ONLY the words that character says, in first person, with no "he said" narration.
 6) The A/B choice is a real dilemma, both tempting, each with a clear cost; A/B max 6 words.
 7) The last scene is the peak of tension and leaves an open question that only the next episode answers.
 8) Screen extras ("mesaj", "arama", "haber", "not", "foto", "ic_ses", "gecmis", "zaman", "damga") appear only where they move the story: at most

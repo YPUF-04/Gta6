@@ -1262,3 +1262,15 @@ def test_hikaye_tutarliligi():
     assert all(s["kisiler"][0].get("yarali") for s in b["sahneler"][2:])  # yara sonraki sahnelerde de var
     assert not b["sahneler"][1]["kisiler"][0].get("yarali")
     assert "The pictures match the words" in hy.GOZDEN and "score is 9 or more" in hy.GOZDEN
+
+
+def test_replik_temizligi():
+    s = {"metin": '"Gitme, lütfen!" dedi Ayşe.', "metin_en": '"Don\'t go, please!" Ayse said.', "replik": True}
+    hy._replik_temizle(s)
+    assert s["metin"] == "Gitme, lütfen!" and s["metin_en"] == "Don't go, please!" and s["replik"]
+    s = {"metin": "Ayşe ona gitmemesini söyledi ve ağladı, sonra sordu.", "metin_en": "x", "replik": True}
+    hy._replik_temizle(s)
+    assert s["replik"] is False
+    s = {"metin": "Bunu bana nasıl yaparsın?", "metin_en": "How could you?", "replik": True}
+    hy._replik_temizle(s)
+    assert s["metin"] == "Bunu bana nasıl yaparsın?" and s["replik"]
