@@ -1253,6 +1253,38 @@ def _vinyet() -> np.ndarray:
     return np.clip(1.08 - 0.45 * d ** 2.2, 0.55, 1.0)[:, :, None]
 
 
+SOK_VURUS = ((0.0, 1.03), (0.24, 1.06), (0.48, 1.11))    # "dan-dan-DAAN" notalarıyla kademeli yakınlaşma
+
+
+def sok_yakinlik(dt: float) -> tuple[float, float, float]:
+    """Ters köşe anında kamera: her notada bir kademe yakınlaşır, büyük notada sarsılır, sonra yavaşça geri açılır.
+    Döner: (yakınlık, x kayması, y kayması) piksel."""
+    if dt < 0 or dt > 2.0:
+        return 1.0, 0.0, 0.0
+    z = 1.0
+    for bas, hedef in SOK_VURUS:
+        if dt >= bas:
+            onceki = z
+            z = onceki + (hedef - onceki) * min(1.0, (dt - bas) / 0.05)
+    if dt > 1.2:                                   # geri açıl
+        u = min(1.0, (dt - 1.2) / 0.8)
+        z = 1.0 + (z - 1.0) * (1 - u * u * (3 - 2 * u))
+    dx = dy = 0.0
+    if 0.48 <= dt < 1.0:                           # büyük notada sönümlü sarsıntı
+        g = 11.0 * math.exp(-(dt - 0.48) * 6.0)
+        dx, dy = g * math.sin(dt * 71.0), g * 0.7 * math.cos(dt * 53.0)
+    return z, dx, dy
+
+
+def sok_uygula(img: np.ndarray, dt: float) -> np.ndarray:
+    z, dx, dy = sok_yakinlik(dt)
+    if z <= 1.001 and not dx and not dy:
+        return img
+    import cv2
+    m = np.float32([[z, 0, (1 - z) * W / 2 + dx], [0, z, (1 - z) * H * 0.45 + dy]])
+    return cv2.warpAffine(img, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+
+
 def _yakinlas(img: np.ndarray, z: float) -> np.ndarray:
     import cv2
     if z <= 1.001:
@@ -1492,6 +1524,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         ortam = np.zeros(n, np.float32)
         hayvan_duyuldu = set()
         sok_say = 0
+        sok_anlari = []
         for i, s in enumerate(b["sahneler"]):
             s0 = int(sahne_bas[i] * SR)
             s1 = int((sahne_bas[i + 1] if i + 1 < len(sahne_bas) else sure) * SR)
@@ -1519,6 +1552,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                     ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
             if s.get("duygu") == "sok" and i > 0 and sok_say < 2:   # ters köşe anı: dramatik "dan-dan-DAAN"
                 sok_say += 1
+                sok_anlari.append(sahne_bas[i] + 0.02)
                 e = _ses_efekti("sok")
                 e0 = int((sahne_bas[i] + 0.02) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
@@ -1595,6 +1629,9 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             itme = 1 + 0.06 * min(1.0, cdt / 3.5) + 0.07 * max(0.0, 1 - cdt / 0.14)   # yavaş yaklaşma + kesmede vuruş
             if kareler3d is not None:
                 img = kareler3d.al(f)
+                sa = next((a for a in sok_anlari if 0 <= t - a <= 2.0), None)
+                if sa is not None and not kart:        # ters köşe: notalarla yakınlaş + sarsıl
+                    img = sok_uygula(img, t - sa)
             else:
                 img = _yakinlas(arka_plan(sh.get("yer", "sokak")),
                                 1.0 + (0.05 if mod not in ("genis", "uzak") else 0) + 0.02 * min(1, cdt / 3.5))

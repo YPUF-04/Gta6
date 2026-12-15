@@ -500,3 +500,17 @@ def test_kuyumcu_ve_luks_mekan_sesi():
     for yer in ("otel", "galeri", "kuyumcu"):
         x = k._ortam(yer, n, 3)
         assert x.shape == (n,) and x.dtype == np.float32 and 0.0005 < np.abs(x).max() < 0.1
+
+
+def test_sok_ani_kamera_vurusu():
+    import numpy as np
+    from klipci import hikaye_kafa as k
+    assert k.sok_yakinlik(-0.1) == (1.0, 0.0, 0.0) and k.sok_yakinlik(2.5) == (1.0, 0.0, 0.0)
+    z1, z2, z3 = (k.sok_yakinlik(x)[0] for x in (0.1, 0.35, 0.8))
+    assert 1.02 < z1 < z2 < z3 <= 1.111
+    assert k.sok_yakinlik(0.55)[1] != 0.0 and k.sok_yakinlik(1.1)[1] == 0.0      # sadece büyük notada sarsılır
+    assert abs(k.sok_yakinlik(1.99)[0] - 1.0) < 0.01                              # sonunda geri açılır
+    img = np.random.default_rng(1).integers(0, 255, (k.H, k.W, 3), np.uint8)
+    out = k.sok_uygula(img, 0.6)
+    assert out.shape == img.shape and not np.array_equal(out, img)
+    assert k.sok_uygula(img, 3.0) is img
