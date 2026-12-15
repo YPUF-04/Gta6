@@ -1556,6 +1556,59 @@ def kostum_govde(ad, tarif, govde, kok):
         _govde_panel(f"{ad}_gomlek", [(-0.09, Z + 0.02), (0.09, Z + 0.02), (0.0, 1.4)], gomlek, kok, 0.006)
         if boyun:
             _boyun(ad, boyun, boyun_renk, kok, Z - 0.01)
+    elif yaka == "doktor":
+        # beyaz önlük (gövde beyaz boyanır): içte renkli forma V'si, beyaz yakalar, cepler, boyunda steteskop
+        ic = tuple(tarif.get("forma", [70, 140, 160]))
+        _govde_panel(f"{ad}_forma", [(-0.11, Z + 0.02), (0.11, Z + 0.02), (0.0, 1.3)], ic, kok, 0.006)
+        if boyun:
+            _boyun(ad, boyun, boyun_renk, kok, Z - 0.01)
+        yk = _koyu(govde, 0.9)
+        sol = [(-0.11, Z + 0.02), (-0.2, Z - 0.01), (-0.18, 1.5), (-0.2, 1.47), (-0.02, 1.16), (0.0, 1.3)]
+        for p in (sol, _ayna(sol)):
+            _govde_panel(f"{ad}_yaka", p, yk, kok, 0.012, 0.007)
+        _govde_panel(f"{ad}_onkesik", [(-0.008, 1.16), (0.008, 1.16), (0.008, 0.76), (-0.008, 0.76)], _koyu(govde, 0.6), kok, 0.012)
+        _dugmeler(ad, kok, -0.04, (1.06, 0.92), _koyu(govde, 0.7), 0.016, 0.015)
+        for s_ in (-1, 1):
+            _govde_panel(f"{ad}_cep{s_}", [(s_ * 0.08, 1.0), (s_ * 0.22, 1.0), (s_ * 0.22, 0.86), (s_ * 0.08, 0.86)],
+                         _koyu(govde, 0.88), kok, 0.014, 0.004)
+        _govde_panel(f"{ad}_kalemcep", [(0.1, 1.4), (0.2, 1.4), (0.2, 1.33), (0.1, 1.33)], _koyu(govde, 0.88), kok, 0.014, 0.004)
+        _govde_panel(f"{ad}_kalem", [(0.125, 1.45), (0.14, 1.45), (0.14, 1.38), (0.125, 1.38)], (40, 70, 160), kok, 0.017)
+        st = (55, 58, 66)
+        for s_ in (-1, 1):       # steteskop: boyundan inen iki hortum, altta gümüş kulak
+            _govde_panel(f"{ad}_stet{s_}", [(s_ * 0.12, Z - 0.02), (s_ * 0.15, Z - 0.02), (s_ * 0.075, 1.36),
+                                           (s_ * 0.05, 1.36)], st, kok, 0.02, 0.004)
+        _govde_panel(f"{ad}_stetalt", [(-0.075, 1.375), (0.075, 1.375), (0.02, 1.3), (-0.02, 1.3)], st, kok, 0.02, 0.004)
+        _govde_panel(f"{ad}_stetkulak", _elips(0.035, 0.035, 0.0, 1.27, 18), (200, 205, 212), kok, 0.024, 0.006)
+        _govde_panel(f"{ad}_rozet", [(-0.21, 1.44), (-0.1, 1.44), (-0.1, 1.39), (-0.21, 1.39)], (60, 120, 200), kok, 0.016)
+    elif yaka == "asci":
+        # beyaz aşçı ceketi: kruvaze iki sıra düğme, yan kapanan ön kanat, boyunda fular
+        _govde_panel(f"{ad}_kanat", [(-0.2, Z - 0.02), (0.07, Z), (0.1, 1.0), (0.06, 0.8), (-0.24, 0.8), (-0.24, 1.5)],
+                     _koyu(govde, 0.95), kok, 0.012, 0.006)
+        for x_ in (-0.1, 0.03):
+            _dugmeler(ad, kok, x_, (1.4, 1.22, 1.04), (70, 70, 78), 0.018, 0.017)
+        _govde_panel(f"{ad}_fular", [(-0.12, Z + 0.03), (0.12, Z + 0.03), (0.05, Z - 0.09), (-0.05, Z - 0.09)],
+                     boyun_renk if boyun else (190, 40, 45), kok, 0.016, 0.006)
+    elif yaka == "polis":
+        # üniforma: düğme sırası, göğüs cepleri, sol göğüste altın rozet, kemer ve toka
+        _govde_panel(f"{ad}_gomlek", [(-0.09, Z + 0.02), (0.09, Z + 0.02), (0.0, 1.5)], gomlek, kok, 0.006)
+        _boyun(ad, "kravat", tuple(tarif.get("kravat") or _koyu(govde, 0.6)), kok, Z - 0.01)
+        _dugmeler(ad, kok, 0.0, (1.36, 1.2, 1.04), (210, 175, 70))
+        for s_ in (-1, 1):
+            _govde_panel(f"{ad}_cep{s_}", [(s_ * 0.06, 1.42), (s_ * 0.2, 1.42), (s_ * 0.2, 1.3), (s_ * 0.13, 1.27),
+                                          (s_ * 0.06, 1.3)], _koyu(govde, 0.8), kok, 0.014, 0.004)
+            _dugmeler(ad, kok, s_ * 0.13, (1.33,), (210, 175, 70), 0.02, 0.012)
+        rz = 1.49
+        _govde_panel(f"{ad}_rozet", [(-0.16, rz + 0.05), (-0.13, rz + 0.06), (-0.1, rz + 0.05), (-0.1, rz - 0.01),
+                                    (-0.13, rz - 0.05), (-0.16, rz - 0.01)], (225, 185, 60), kok, 0.02, 0.006)
+        _govde_panel(f"{ad}_kemer", [(-0.32, 0.93), (0.32, 0.93), (0.32, 0.86), (-0.32, 0.86)], (25, 25, 30), kok, 0.014)
+        _govde_panel(f"{ad}_toka", [(-0.04, 0.94), (0.04, 0.94), (0.04, 0.85), (-0.04, 0.85)], (200, 200, 205), kok, 0.02, 0.004)
+    elif yaka == "elbise":
+        # elbise: beyaz yuvarlak yaka, belde ince kemer; etek karakter_sinema'da
+        for s_ in (-1, 1):
+            _govde_panel(f"{ad}_yaka{s_}", [(0.0, Z + 0.02), (s_ * 0.17, Z), (s_ * 0.16, Z - 0.08), (s_ * 0.06, Z - 0.1),
+                                           (0.0, Z - 0.05)][:: s_], tuple(tarif.get("gomlek", [245, 245, 240])), kok, 0.012, 0.006)
+        _govde_panel(f"{ad}_kemer", [(-0.32, 1.06), (0.32, 1.06), (0.32, 1.01), (-0.32, 1.01)], _koyu(govde, 0.6), kok, 0.014)
+        _dugmeler(ad, kok, 0.0, (1.48, 1.34, 1.2), (245, 240, 230), 0.016, 0.014)
 
 
 def kostum_sapka(ad, tip, renk, kafa, R=0.5, egim=0.0):
@@ -1601,6 +1654,29 @@ def kostum_sapka(ad, tip, renk, kafa, R=0.5, egim=0.0):
         cer.append(kure(f"{ad}_tac", (0, 0.03, 0.28), R * 1.04, renk, sp, (1.0, 1.0, 0.72), malz=m, seg=40))
         sil("kivrim", 0.35, 0.565, 0.12, 0.555, mk)    # taç kabuğunun DIŞINDA: çizgisi taca girip çentik yapmasın
         cer.append(kure(f"{ad}_ponpon", (0, 0.03, 0.66), 0.09, koyu, sp, malz=mk))
+    elif tip == "asci":
+        sil("bant", 0.42, 0.43, 0.16, 0.44)
+        for i, (x, y) in enumerate([(0, 0), (-0.18, 0.02), (0.18, 0.02), (0, -0.16), (0, 0.18)]):
+            cer.append(kure(f"{ad}_puf{i}", (x, y, 0.68), 0.27, renk, sp, (1.0, 1.0, 0.85), malz=m, seg=32))
+    elif tip in ("polis", "pilot"):
+        # siperli kep: düz geniş tepe, koyu bant, parlak siyah siper, önde altın arma
+        sil("tac", 0.47, 0.43, 0.2, 0.52)
+        sil("tepe", 0.58, 0.52, 0.03, 0.5)
+        sil("bant", 0.42, 0.44, 0.1, 0.44, _toon2((25, 25, 30), 0.6))
+        cer.append(kure(f"{ad}_siper", (0, -0.44, 0.33), 0.27, (20, 20, 24), sp, (1.0, 0.62, 0.07),
+                        don=(0.25, 0, 0), malz=_toon2((20, 20, 24), 0.75)))
+        if tip == "pilot":
+            altin = (225, 185, 60)
+            cer.append(kure(f"{ad}_orgu", (0, -0.43, 0.43), 0.2, altin, sp, (1.0, 0.12, 0.06), malz=_toon2(altin, 0.7)))
+        kure(f"{ad}_arma", (0, -0.45, 0.52), 0.06, (225, 185, 60), sp, (1.0, 0.3, 1.1), malz=_toon2((225, 185, 60), 0.7))
+    elif tip == "kask":
+        # açık yüzlü kask: kafayı saran kabuk, yüz açık; üstte koyu vizör, yanda şerit
+        k_ = _nesne(f"{ad}_kask", _esarp_me(), (0, 0.01, 0.02), sp, None, (R * 1.14, R * 1.12, R * 1.12))
+        _boya(k_, m)
+        cer.append(k_)
+        cer.append(kure(f"{ad}_vizor", (0, -0.4, 0.34), 0.34, (35, 40, 55), sp, (1.0, 0.5, 0.22),
+                        don=(0.35, 0, 0), malz=_toon2((35, 40, 55), 0.8)))
+        cer.append(kure(f"{ad}_serit", (0, 0.05, 0.56), 0.1, (240, 240, 240), sp, (0.5, 4.6, 0.25), malz=_toon2((240, 240, 240), 0.6)))
     else:
         return None, []
     return sp, cer
@@ -1677,7 +1753,8 @@ def kostum_kivircik(ad, kafa, R, renk, afro=False, sapkali=False, tohum=0):
 
 
 SAPKA_RENK = {"silindir": [28, 28, 32], "melon": [40, 32, 28], "fotr": [95, 80, 60], "kasket": [95, 100, 110],
-              "hasir": [226, 196, 120], "baret": [245, 190, 30], "bere": [170, 50, 50], "kep": [40, 90, 110]}
+              "hasir": [226, 196, 120], "baret": [245, 190, 30], "bere": [170, 50, 50], "kep": [40, 90, 110],
+              "asci": [246, 246, 242], "polis": [35, 45, 75], "pilot": [30, 36, 60], "kask": [200, 40, 40]}
 
 
 def kimlik(ad):
@@ -1695,6 +1772,15 @@ def kostum_sec(ad, tarif):
     kadin = t.get("sac_tip") in ("uzun", "topuz") or bool(t.get("esarp"))
     if t.get("yaka") == "duz" and not t.get("onluk") and not t.get("esarp") and r.random() < 0.8:
         t["yaka"] = r.choice(["takim", "yelek", "yelek", "tulum"])     # düz gömlek yerine dönem kıyafeti
+    if kadin and t.get("yaka") in (None, "duz", "takim") and not t.get("esarp") and r.random() < 0.45:
+        t["yaka"] = "elbise"
+    meslek_sapka = {"asci": "asci", "polis": "polis"}
+    if t.get("yaka") in meslek_sapka and "sapka" not in t and r.random() < 0.85:
+        t["sapka"] = meslek_sapka[t["yaka"]]
+    if t.get("yaka") in ("doktor", "asci", "polis", "elbise"):
+        t.setdefault("boyun", None)
+    if t.get("yaka") == "doktor":
+        t.setdefault("sapka", None)
     if "boyun" not in t and not t.get("kravat"):
         if t.get("yaka", "takim") in ("takim", "palto"):
             t["boyun"] = r.choice(["kravat", "kravat", "papyon", None]) if not kadin else r.choice([None, "fular"])
@@ -1736,7 +1822,7 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
     siyah_m = _toon2(SIYAH, 0.7)
     # bacaklar: kumaş pantolon (çubuk değil) + yuvarlak burunlu ayakkabı; örneklerdeki gibi giyinik
     bacaklar = []
-    pant = koyu_ac(tarif.get("pantolon") or (46, 50, 62), 62)
+    pant = koyu_ac(tarif.get("pantolon") or ((78, 62, 72) if tarif.get("yaka") == "elbise" else (46, 50, 62)), 62)
     pant_m = _toon2(pant, 0.62)
     ayk = tuple(tarif.get("ayakkabi") or ((70, 44, 30) if sum(pant) > 260 else (30, 28, 30)))
     ayk_m = _toon2(ayk, 0.45)
@@ -1755,6 +1841,10 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
         if sum(abs(a - b) for a, b in zip(govde, e_)) < 200:
             govde = tuple(int(c * 0.62) for c in govde)
     yaka = tarif.get("yaka", "takim")
+    if yaka in ("doktor", "asci"):          # beyaz önlük / aşçı ceketi; yazarın rengi içteki formaya
+        if yaka == "doktor" and "forma" not in tarif and sum(govde) < 600:
+            tarif["forma"] = list(govde)
+        govde = tuple(tarif.get("onluk_renk", [244, 244, 240]))
     govde_kumas = govde
     if yaka in ("tulum", "isci", "yelek"):       # gövde gömlek; tulum/yelek önde panel
         govde = tuple(tarif.get("gomlek", {"tulum": [200, 75, 65], "isci": [90, 110, 140]}.get(yaka, [228, 222, 205])))
@@ -1777,6 +1867,15 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
         # kanguru cep: gövdeye yapışık yamuk panel (oval cep "delik" gibi duruyordu)
         _govde_panel(f"{ad}_cep", [(-0.16, 1.07), (0.16, 1.07), (0.2, 0.9), (-0.2, 0.9)],
                      tuple(min(255, int(c * 1.1 + 6)) for c in govde), kok, 0.012, 0.004)
+    if yaka in ("elbise", "doktor"):       # etek / önlük eteği: belden dizlere genişleyen kumaş
+        alt_r = 0.43 if yaka == "elbise" else 0.33
+        boy_ = 0.6 if yaka == "elbise" else 0.42
+        et = silindir(f"{ad}_etek", (0, 0, 1.02 - boy_ / 2), alt_r, boy_, govde, kok, r2=0.29, seg=40)
+        et.material_slots[0].material = gm
+        cer.append(et)
+        if yaka == "elbise":
+            ek = silindir(f"{ad}_etekucu", (0, 0, 1.02 - boy_ + 0.025), alt_r + 0.006, 0.05, govde, kok, r2=alt_r - 0.004, seg=40)
+            ek.material_slots[0].material = _toon2(_koyu(govde, 0.72), 0.6)
     if tarif.get("onluk"):          # önlük: gövdenin önünde biraz daha açık tonda geniş panel (beyaz şerit gibi durmasın)
         acik_ton = tuple(min(255, int(c * 0.55 + o * 0.45)) for c, o in zip(govde, tarif["onluk"]))
         on_ = _nesne(f"{ad}_onluk", _govde_me(), (0, -0.03, 0.72), kok, None, (0.9, 0.92, 0.66))
@@ -1837,12 +1936,23 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
     elif sac != "yok" and tarif.get("sac_tip") in ("kivircik", "afro"):
         cer.extend(kostum_kivircik(ad, kafa, R, sr, tarif.get("sac_tip") == "afro",
                                    tarif.get("sapka") not in (None, "yok"), len(kimlik(ad))))
+    elif sac != "yok" and tarif.get("sapka") == "kask":
+        pass
     elif sac != "yok" and tarif.get("sapka") not in (None, "yok", "kep"):
         for s in (-1, 1):       # şapka altında: yanlarda ve ensede saç tutamı
             cer.append(kure(f"{ad}_sac", (s * 0.4, 0.1, 0.12), 0.15, sr, kafa, (0.6, 1.1, 0.9), malz=_toon2(sr, 0.6)))
         cer.append(kure(f"{ad}_ense", (0, 0.36, 0.1), 0.2, sr, kafa, (1.6, 0.6, 0.8), malz=_toon2(sr, 0.6)))
     elif sac != "yok":
         tip = tarif.get("sac_tip", "yan" if sac in ("siyah", "kahve") else "dagik")
+        sapkali = tarif.get("sapka") not in (None, "yok")
+        sm_ = _toon2(sr, 0.6)
+        if tip == "uzun":           # omuzlara inen uzun saç: arkada dökülen kütle + yüzün iki yanında perçem
+            cer.append(kure(f"{ad}_uzunsac", (0, 0.2, -0.22), R, sr, kafa, (1.02, 0.62, 1.2), malz=sm_))
+            for s_ in (-1, 1):
+                cer.append(kure(f"{ad}_percem", (s_ * 0.43, -0.06, -0.2), 0.16, sr, kafa, (0.48, 0.8, 1.9), malz=sm_))
+        elif tip == "topuz" and not sapkali:      # tepede/ensede topuz
+            cer.append(kure(f"{ad}_topuz", (0, 0.16, 0.53), 0.17, sr, kafa, (1.0, 0.95, 0.9), malz=sm_))
+        tip = {"uzun": "yan", "topuz": "kisa"}.get(tip, tip)
         tip = tip if tip in ("yan", "kisa", "dagik") else "yan"
         if tarif.get("sapka") not in (None, "yok") and tip == "dagik":   # şapka altında diken saç taşmasın
             tip = "kisa"
@@ -1859,7 +1969,7 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
         cer.append(kure(f"{ad}_kep", (0, 0.03, 0.2), R * 1.04, spr, kafa, (1.0, 1.0, 0.62), malz=sm))
         cer.append(kure(f"{ad}_siper", (0, -0.42, 0.22), 0.28, spr, kafa, (1.0, 0.75, 0.08), malz=sm))
     elif tarif.get("sapka"):
-        sp_tip = {"kask": "baret", "pilot": "bere"}.get(tarif["sapka"], tarif["sapka"])
+        sp_tip = tarif["sapka"]
         spr = tuple(tarif.get("sapka_renk", SAPKA_RENK.get(sp_tip, [60, 60, 70])))
         _, sc = kostum_sapka(ad, sp_tip, spr, kafa, R, 0.05 * math.sin(len(ad)))
         cer.extend(sc)
