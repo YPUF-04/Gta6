@@ -441,6 +441,65 @@ def _yumusak_k(u: float) -> float:
     return u * u * (3 - 2 * u)
 
 
+FOTO_BAS, FOTO_SURE = 0.5, 3.8    # ekranda gösterilen eski fotoğrafın gelişi ve kalışı (sn)
+_FOTO_KARE: dict = {}             # sahne başına donmuş fotoğraf karesi (bir kez alınır)
+
+
+def _foto_resmi(kare: np.ndarray, yazi: str) -> np.ndarray:
+    """Eski polaroid (BGRA): sahnenin donmuş karesi sepya, solgun, köşeleri kararmış; altta el yazısı not."""
+    import cv2
+    from PIL import Image, ImageDraw, ImageFilter
+    fw, fh = 620, 620
+    h, w = kare.shape[:2]
+    kx = min(w, int(h * fw / fh))
+    x0 = (w - kx) // 2
+    ky = min(h, int(kx * fh / fw))
+    y0 = max(0, min(h - ky, int(h * 0.42 - ky / 2)))                 # yüzlerin hizası ortada kalsın
+    kes = kare[y0:y0 + ky, x0:x0 + kx]
+    kes = cv2.resize(kes, (fw, fh), interpolation=cv2.INTER_AREA).astype(np.float32)
+    gri = kes.mean(axis=2, keepdims=True)
+    sep = np.concatenate([gri * 0.72 + 20, gri * 0.92 + 22, gri * 1.08 + 28], axis=2)      # BGR sepya
+    yy, xx = np.mgrid[0:fh, 0:fw].astype(np.float32)
+    vin = 1 - 0.55 * (((xx - fw / 2) / (fw / 2)) ** 2 + ((yy - fh / 2) / (fh / 2)) ** 2) / 2
+    sep = np.clip(sep * vin[..., None] * 0.95 + 18, 0, 255).astype(np.uint8)
+    sep = cv2.GaussianBlur(sep, (0, 0), 1.1)
+    pad, alt = 34, 150
+    kat = Image.new("RGBA", (fw + 2 * pad + 60, fh + pad + alt + 60), (0, 0, 0, 0))
+    golge = Image.new("RGBA", kat.size, (0, 0, 0, 0))
+    ImageDraw.Draw(golge).rectangle((36, 44, 30 + fw + 2 * pad, 40 + fh + pad + alt), fill=(0, 0, 0, 130))
+    kat.alpha_composite(golge.filter(ImageFilter.GaussianBlur(14)))
+    d = ImageDraw.Draw(kat)
+    d.rectangle((30, 30, 30 + fw + 2 * pad, 30 + fh + pad + alt), fill=(240, 234, 218, 255))
+    kat.paste(Image.fromarray(sep[:, :, ::-1]).convert("RGBA"), (30 + pad, 30 + pad))
+    if yazi:
+        fy = _el_yazisi(56)
+        tw = d.textlength(yazi, font=fy)
+        while tw > fw and fy.size > 30:
+            fy = _el_yazisi(fy.size - 4)
+            tw = d.textlength(yazi, font=fy)
+        d.text((30 + pad + (fw - tw) / 2, 30 + pad + fh + 34), yazi, font=fy, fill=(40, 50, 105, 255))
+    a = np.array(kat)
+    return np.ascontiguousarray(a[:, :, [2, 1, 0, 3]])
+
+
+def foto_goster(img: np.ndarray, dt: float, yazi: str, anahtar, y: int = 760) -> np.ndarray:
+    """Sahnenin başında yandan dönerek gelen eski fotoğraf (o anın donmuş, sepya karesi); biraz kalır, gider."""
+    u = dt - FOTO_BAS
+    if u < 0 or u > FOTO_SURE:
+        return img
+    if anahtar not in _FOTO_KARE:
+        if len(_FOTO_KARE) > 6:                        # bot gün boyu çalışır: eski videoların karelerini tutma
+            _FOTO_KARE.clear()
+        _FOTO_KARE[anahtar] = _foto_resmi(img.copy(), yazi)
+    spr = _FOTO_KARE[anahtar]
+    gel = _yumusak_k(min(1.0, u / 0.45))
+    git = _yumusak_k(min(1.0, max(0.0, (FOTO_SURE - u) / 0.35)))
+    aci = 4.0 + 18.0 * (1 - gel) - 14.0 * (1 - git)
+    x = W / 2 + (1 - gel) * (W * 0.9) - (1 - git) * (W * 0.9)
+    _yapistir(img, spr, x, y, 0.8, aci)
+    return img
+
+
 KONFETI_BAS, KONFETI_SURE = 0.45, 3.4    # kutlamada yukarıdan yağan konfetinin başlangıcı ve süresi (sn)
 KONFETI_RENK = ((60, 70, 235), (40, 200, 255), (90, 210, 90), (235, 150, 60), (200, 90, 230), (255, 255, 255))   # BGR
 
@@ -1901,6 +1960,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 e = _ses_efekti("haber")
                 e0 = int((sahne_bas[i] + HABER_BAS) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+            if isinstance(s.get("foto"), dict):             # fotoğraf çıkarılırken kâğıt hışırtısı
+                e = _ses_efekti("kagit") * 0.8
+                e0 = int((sahne_bas[i] + FOTO_BAS) * SR)
+                ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
             if isinstance(s.get("not"), dict):              # mektup açılırken kâğıt hışırtısı
                 e = _ses_efekti("kagit")
                 e0 = int((sahne_bas[i] + NOT_BAS) * SR)
@@ -2039,6 +2102,9 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 img = haber_bandi(img, dt, _m(haber, "metin", dil), dil, 330 if t > 2.8 else 760)
             if sh.get("hareket") == "kutlama" and not kart:      # kutlamada konfeti yağar
                 img = konfeti(img, dt, gi)
+            foto = sh.get("foto") if isinstance(sh.get("foto"), dict) and not kart else None
+            if foto:                                           # eski fotoğraf (sahnenin sepya, donmuş karesi)
+                img = foto_goster(img, dt, _m(foto, "yazi", dil), (id(b), gi, dil), 800 if t > 2.8 else 1000)
             notk = sh.get("not") if isinstance(sh.get("not"), dict) and not kart else None
             if notk:                                           # okunan mektup / not
                 img = not_kagidi(img, dt, _m(notk, "metin", dil), 430 if t > 2.8 else 820)

@@ -728,3 +728,18 @@ def test_kutlamada_konfeti():
     orta = k.konfeti(img.copy(), k.KONFETI_BAS + 1.2, 1)
     assert (orta.sum(axis=2) > 0).mean() > 0.002                           # ekranda renkli parçalar var
     assert k.konfeti(img.copy(), k.KONFETI_BAS + k.KONFETI_SURE + 0.1, 1).max() == 0
+
+
+def test_eski_fotograf_ekrani():
+    import numpy as np
+    from klipci import hikaye_kafa as k, hikaye_yazar
+    img = np.full((k.H, k.W, 3), 120, np.uint8)
+    assert (k.foto_goster(img.copy(), 0.1, "1998", ("t", 0)) == 120).all()
+    sonra = k.foto_goster(img.copy(), k.FOTO_BAS + 1.5, "1998, son yaz", ("t", 1))
+    assert (sonra != 120).any()
+    b = {"soru": "Ne olacak?", "a": "A", "b": "B", "soru_en": "What?", "a_en": "A", "b_en": "B",
+         "sahneler": [{"metin": f"Fotoğrafa uzun uzun baktı {i}.", "metin_en": f"Photo {i}.",
+                       "kisiler": [{"id": "ali"}], "foto": {"yazi": "1998, son yaz"}} for i in range(6)]}
+    sh = hikaye_yazar.bolum_duzelt(b, {"ali": {}})["sahneler"]
+    assert [("foto" in s) for s in sh].count(True) == 1
+    assert next(s for s in sh if "foto" in s).get("nesne") == "fotograf"

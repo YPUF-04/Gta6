@@ -88,6 +88,10 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
              (optional, at most ONE per episode: a handwritten letter or note a character reads in this scene, shown on
              screen as paper with handwriting; for a will, a goodbye note, an old love letter or a confession found
              later; max 14 words, written in the voice of whoever wrote it),
+   "foto": {{"yazi": "1998, son yaz", "yazi_en": "1998, last summer"}}  (optional, at most ONE per episode, never in the same
+             scene as "not" or "haber": this scene is shown as an OLD PHOTO (sepia polaroid) a character finds or looks at,
+             e.g. a childhood photo that proves who someone really is, or a happy memory before everything broke;
+             "yazi" is the short handwritten caption on the photo, max 5 words),
    "ic_ses": "Keşke hiç sormasaydım...", "ic_ses_en": "I wish I never asked..."  (optional, rare, at most 2 per episode:
              what a character thinks but does NOT say, shown in a thought cloud; max 8 words; it should reveal a
              secret feeling, a lie, or a plan, and make the viewer know something the others don't),
@@ -226,6 +230,7 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
     ic_sayisi = 0
     haber_sayisi = 0
     not_sayisi = 0
+    foto_sayisi = 0
     for s in sahneler[:11]:
         s["yer"] = s.get("yer") if s.get("yer") in YERLER else "ev"
         s["kamera"] = s.get("kamera") if s.get("kamera") in ("yakin", "genis", "cok_yakin") else "genis"
@@ -295,6 +300,15 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
             s.setdefault("nesne", "mektup")               # okunan mektup elde görünür
         else:
             s.pop("not", None)
+        ft = s.get("foto")
+        fy = re.sub(r"\s+", " ", str(ft.get("yazi") or "")).strip().strip('"') if isinstance(ft, dict) else ""
+        if isinstance(ft, dict) and len(fy) <= 40 and foto_sayisi < 1 and not s.get("not") and not s.get("haber"):
+            foto_sayisi += 1
+            fe = re.sub(r"\s+", " ", str(ft.get("yazi_en") or "")).strip().strip('"')
+            s["foto"] = {"yazi": fy, "yazi_en": fe if fe and len(fe) <= 40 else fy}
+            s.setdefault("nesne", "fotograf")             # fotoğraf elde görünür
+        else:
+            s.pop("foto", None)
         ic = re.sub(r"\s+", " ", str(s.get("ic_ses") or "")).strip().strip('"')
         if ic and len(ic) <= 70 and not s.get("mesaj") and not s.get("arama") and ic_sayisi < 2:
             s["ic_ses"] = ic
@@ -599,8 +613,8 @@ the story context. Check it against this list:
 5) Characters speak at least twice in their own voice; lines are short and natural in Turkish and English.
 6) The A/B choice is a real dilemma, both tempting, each with a clear cost; A/B max 6 words.
 7) The last scene is the peak of tension and leaves an open question that only the next episode answers.
-8) Screen extras ("mesaj", "arama", "haber", "not", "ic_ses", "gecmis", "zaman", "damga") appear only where they move the story: at most
-   one "mesaj" or "arama", one "haber", one "not" and two "ic_ses" per episode; a flashback is short and clearly matters now.
+8) Screen extras ("mesaj", "arama", "haber", "not", "foto", "ic_ses", "gecmis", "zaman", "damga") appear only where they move the story: at most
+   one "mesaj" or "arama", one "haber", one "not", one "foto" and two "ic_ses" per episode; a flashback is short and clearly matters now.
 Score it 1-10. If the score is 8 or more, output {"puan": N}. Otherwise output {"puan": N, "sorunlar": ["..."],
 "bolum": THE FULL IMPROVED EPISODE} that keeps the same events, characters, facts, number of scenes and JSON format
 but fixes the problems. Output ONLY JSON."""
