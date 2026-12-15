@@ -3826,14 +3826,75 @@ def m_kuyumcu(O):
     for x in (-3.0, -1.0, 1.0, 3.0):
         silindir("spot", O + Vector((x, 0.8, 5.12)), 0.12, 0.08, (255, 248, 230), isik=6.0)
 
+def _dambil(O, x, y, z, r, renk=(40, 40, 46)):
+    """Yatay dambıl: iki yuvarlak ağırlık + krom sap."""
+    silindir("dambilsap", O + Vector((x, y, z)), 0.025, r * 3.2, (200, 205, 210), don=(0, math.radians(90), 0),
+             metal=0.9, puruz=0.2, seg=10)
+    for sx in (-1, 1):
+        silindir("dambilagirlik", O + Vector((x + sx * r * 1.2, y, z)), r, r * 0.7, renk,
+                 don=(0, math.radians(90), 0), puruz=0.6, seg=16)
+
+
+def m_spor(O):
+    """Spor salonu: koyu kauçuk zemin, arkada boydan ayna, dambıl rafı, koşu bantları, sehpa ve halter,
+    neon şerit ışıklar, büyük harfli tabela."""
+    neon = (255, 70, 90)
+    _oda(O, (96, 100, 112), (70, 72, 80), yuk=5.4, tema={"zemin": ("dama", (78, 80, 88), (62, 64, 72), 1.0),
+                                                       "duvar": ("serit", (104, 108, 120), (92, 96, 108), 0.6),
+                                                     "pervaz": neon})
+    # arka duvar: boydan ayna, üstünde neon şerit ve tabela
+    kutu("ayna", O + Vector((0, 2.86, 1.6)), (6.6, 0.03, 2.2), (190, 202, 215), pah=0, metal=0.6, puruz=0.08)
+    kutu("aynacerceve", O + Vector((0, 2.88, 1.6)), (6.8, 0.02, 2.36), (25, 25, 28), pah=0)
+    for z in (0.35, 3.05):
+        kutu("neonserit", O + Vector((0, 2.84, z)), (6.8, 0.02, 0.04), neon, pah=0, isik=3.0)
+    kutu("tabela", O + Vector((0, 2.84, 4.0)), (3.2, 0.05, 0.7), (22, 22, 26), pah=0.03)
+    for i, gw in enumerate((0.24, 0.24, 0.3, 0.12, 0.24, 0.24, 0.24)):
+        kutu("tabelaharf", O + Vector((-0.95 + i * 0.32, 2.8, 4.0)), (gw, 0.02, 0.36), (250, 250, 250) if i < 3 else neon,
+             pah=0.02, isik=1.8)
+    # dambıl rafı (arkada orta, yüzleri kapatmayacak alçaklıkta)
+    kutu("dambilraf", O + Vector((0, 2.45, 0.42)), (3.6, 0.55, 0.06), (30, 30, 34), pah=0.01, metal=0.5)
+    kutu("dambilraf2", O + Vector((0, 2.55, 0.72)), (3.6, 0.45, 0.06), (30, 30, 34), pah=0.01, metal=0.5)
+    for sx in (-1.75, 1.75):
+        kutu("rafayak", O + Vector((sx, 2.5, 0.38)), (0.06, 0.55, 0.76), (30, 30, 34), pah=0, metal=0.5)
+    for i in range(6):
+        _dambil(O, -1.4 + i * 0.56, 2.35, 0.55, 0.08 + i * 0.008, (60, 62, 70))
+        _dambil(O, -1.4 + i * 0.56, 2.5, 0.86, 0.07 + i * 0.006, (210, 50, 65))
+    # koşu bantları (yanlarda, karakterlerin arkasında kenarda)
+    for x in (-3.7, -2.6, 2.7, 3.8):
+        kutu("bant", O + Vector((x, 1.9, 0.14)), (0.8, 1.9, 0.18), (35, 35, 40), pah=0.04, puruz=0.6)
+        kutu("bantyuzey", O + Vector((x, 1.9, 0.235)), (0.62, 1.75, 0.01), (20, 20, 22), pah=0)
+        for sx in (-0.36, 0.36):
+            kutu("bantkol", O + Vector((x + sx, 1.2, 0.75)), (0.05, 0.08, 1.1), (190, 195, 200), pah=0, metal=0.8)
+        kutu("bantekran", O + Vector((x, 1.18, 1.35)), (0.72, 0.18, 0.3), (30, 30, 36), pah=0.04,
+             don=(math.radians(-25), 0, 0))
+        kutu("bantekranisik", O + Vector((x, 1.08, 1.36)), (0.5, 0.01, 0.16), (90, 200, 255), pah=0, isik=1.6,
+             don=(math.radians(-25), 0, 0))
+    # sehpa + halter (sağ önde, kenarda)
+    kutu("sehpa", O + Vector((5.6, 0.6, 0.45)), (0.45, 1.4, 0.12), (170, 40, 55), pah=0.05, puruz=0.7)
+    kutu("sehpaayak", O + Vector((5.6, 0.6, 0.2)), (0.1, 1.1, 0.4), (40, 40, 44), pah=0, metal=0.6)
+    for sx in (-0.5, 0.5):
+        kutu("halterdikme", O + Vector((5.6 + sx, 0.05, 0.6)), (0.06, 0.06, 1.2), (40, 40, 44), pah=0, metal=0.6)
+    silindir("halterbar", O + Vector((5.6, 0.0, 1.12)), 0.022, 2.2, (205, 210, 215), don=(0, math.radians(90), 0),
+             metal=0.9, puruz=0.2)
+    for sx in (-0.95, 0.95):
+        silindir("halterplaka", O + Vector((5.6 + sx, 0.0, 1.12)), 0.26, 0.08, (30, 30, 34),
+                 don=(0, math.radians(90), 0), puruz=0.6, seg=20)
+    # sol önde: yoga topu ve mat
+    kure("pilatestopu", O + Vector((-5.6, 0.9, 0.38)), 0.38, (80, 170, 230), seg=20, puruz=0.4)
+    kutu("mat", O + Vector((-5.2, 0.0, 0.02)), (0.7, 1.8, 0.02), (120, 70, 160), pah=0.005)
+    for x in (-3.0, -1.0, 1.0, 3.0):
+        kutu("tavanneon", O + Vector((x, 0.6, 5.25)), (1.4, 0.08, 0.04), (235, 240, 255), pah=0, isik=5.0)
+
+
 MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar": m_kafe, "okul": m_okul,
             "sinif": m_okul, "banka": m_banka, "park": m_park, "hastane": m_hastane,
             "siper": m_siper, "havaalani": m_havaalani, "ameliyathane": m_ameliyathane, "otobus": m_otobus,
             "orman": m_orman, "sinema": m_sinema, "tiyatro": m_sinema, "mutfak": m_mutfak, "karakol": m_karakol,
             "ucak": m_ucak, "mahkeme": m_mahkeme, "dugun": m_dugun, "market": m_market,
             "malikane": m_malikane, "restoran": m_restoran, "koy": m_koy, "plaj": m_plaj, "insaat": m_insaat,
-            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu}
-BENZER = {"kuyumcu": "kuyumcu", "mucevher": "kuyumcu", "jewelry": "kuyumcu", "jeweler": "kuyumcu",
+            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu, "spor": m_spor}
+BENZER = {"spor": "spor", "gym": "spor", "fitness": "spor", "antrenman": "spor", "idman": "spor",
+          "kuyumcu": "kuyumcu", "mucevher": "kuyumcu", "jewelry": "kuyumcu", "jeweler": "kuyumcu",
           "altin": "kuyumcu", "galeri": "galeri", "showroom": "galeri", "bayi": "galeri", "oto": "galeri",
           "otel": "otel", "hotel": "otel", "resepsiyon": "otel", "lobi": "otel", "pansiyon": "otel",
           "insaat": "insaat", "santiye": "insaat", "construction": "insaat",

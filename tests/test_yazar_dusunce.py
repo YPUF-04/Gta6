@@ -581,3 +581,14 @@ def test_ic_yagmur_sesi_yumusak():
     carpan = float(kaynak[i:].split("* ")[1].split()[0])
     y = k._bant(k._yagmur_sesi(k.SR * 2, 1), 150, 1600) * carpan
     assert np.abs(y).max() < 0.08
+
+
+def test_spor_salonu_mekani():
+    import numpy as np
+    from pathlib import Path
+    from klipci import hikaye_kafa, hikaye_yazar
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "def m_spor(O):" in kaynak and '"spor": m_spor' in kaynak and 'BENZER = {"spor": "spor", "gym": "spor"' in kaynak
+    assert "spor" in hikaye_yazar.YERLER
+    x = hikaye_kafa._ortam("spor", hikaye_kafa.SR * 6, 0)
+    assert x.dtype == np.float32 and 0.005 < np.abs(x).max() < 0.2

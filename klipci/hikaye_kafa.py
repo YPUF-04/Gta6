@@ -848,6 +848,20 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                 zil = np.sin(2 * np.pi * frek[0] * tt) + 0.4 * np.sin(2 * np.pi * frek[0] * 2.76 * tt)
                 out[s0:s0 + uz] += (zil * np.exp(-tt * 4.5) * 0.008).astype(np.float32)
         return out.astype(np.float32)
+    if yer == "spor":                                 # spor salonu: alçak ritmik müzik vuruşu + ara ara demir tıngırtısı
+        out = oda.copy()
+        tt = np.arange(int(0.12 * SR)) / SR
+        vurus = (np.sin(2 * np.pi * 58 * tt) * np.exp(-tt * 28) * 0.02).astype(np.float32)
+        for k in np.arange(rnd.uniform(0, 0.5), n / SR, 0.5):
+            s0 = int(k * SR)
+            out[s0:s0 + len(vurus)] += vurus[: max(0, n - s0)]
+        for k in np.arange(rnd.uniform(1.5, 4.0), n / SR, rnd.uniform(4.0, 7.0)):
+            s0, uz = int(k * SR), int(0.6 * SR)
+            if s0 + uz < n:
+                t2 = np.arange(uz) / SR
+                tin = np.sin(2 * np.pi * 820 * t2) + 0.6 * np.sin(2 * np.pi * 1370 * t2)
+                out[s0:s0 + uz] += (tin * np.exp(-t2 * 9) * 0.012).astype(np.float32)
+        return out
     if yer == "malikane":                             # şömine çıtırtısı
         out = oda.copy()
         for k in rnd.uniform(0, n / SR, int(n / SR * 6)):
