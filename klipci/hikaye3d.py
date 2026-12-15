@@ -167,7 +167,9 @@ def hiz_metni() -> str:
         return "Çizim hızı: henüz ölçülmedi (ilk 3D videodan sonra burada yazar)\n"
     dk = h["sn_kare"] * 1800 / 60
     return (f"Ölçülen hız: {h['sn_kare']:.2f} sn/kare ({h.get('genislik')} piksel) → 1 dakikalık bölüm ≈ {dk:.0f} dk, "
-            f"günde ≈ {int(24 * 60 / max(1, dk))} bölüm\n")
+            f"günde ≈ {int(24 * 60 / max(1, dk))} bölüm\n"
+            + (f"Ekran kartı: {h['kart']}" + (" ⚠️ tümleşik grafik, çok yavaş" if tumlesik_mi(h["kart"]) else "") + "\n"
+               if h.get("kart") else ""))
 
 
 def durum_metni() -> str:
@@ -275,6 +277,38 @@ def gpu_tercihi(exe: str) -> None:
             log.info("Blender için yüksek performanslı ekran kartı seçildi")
     except Exception as e:  # noqa: BLE001
         log.debug("GPU tercihi yazılamadı: %r", e)
+
+
+KART: dict = {"ad": "", "uyarildi": False}     # Blender'ın çizdiği ekran kartı (ilk karede öğrenilir)
+
+
+def tumlesik_mi(ad: str) -> bool:
+    """Ekran kartı adı tümleşik (işlemcideki) grafik ya da yazılım çizimi mi? NVIDIA/ayrık kart değilse True."""
+    a = (ad or "").lower()
+    if not a or "bilinmiyor" in a or "nvidia" in a or "geforce" in a or "rtx" in a:
+        return False
+    if any(x in a for x in ("llvmpipe", "softpipe", "microsoft basic", "swiftshader", "software")):
+        return True
+    if "intel" in a:
+        return "arc a" not in a          # Intel Arc A-serisi ayrık kart
+    if "radeon" in a or "amd" in a:
+        return not re.search(r"\brx\s?\d", a)      # RX 6600 vb. ayrık, "Radeon(TM) Graphics" tümleşik
+    return False
+
+
+def kart_bildir(ad: str) -> None:
+    """Blender'ın bildirdiği ekran kartını kaydet; tümleşik grafikse bir kez uyar (çizim kat kat yavaşlar)."""
+    ad = " ".join((ad or "").split())[:120]
+    KART["ad"] = ad
+    if tumlesik_mi(ad):
+        if not KART["uyarildi"]:
+            KART["uyarildi"] = True
+            log.warning("Hikaye çizimi güçlü ekran kartında değil, tümleşik grafikte yapılıyor (%s): çok yavaş olur. "
+                        "Windows Ayarlar > Sistem > Ekran > Grafik'te blender.exe için 'Yüksek performans' seç, "
+                        "NVIDIA Denetim Masası'nda da 'Yüksek performanslı NVIDIA işlemci' seçili olsun ve "
+                        "dizüstü şarja takılı kalsın", ad)
+    else:
+        log.info("3D çizim ekran kartı: %s", ad)
 
 
 HIZ_DOSYA = Path("hikaye_gorsel") / "cizim_hizi.json"
@@ -424,6 +458,8 @@ def ciz(plan: dict, klasor: Path, komut: list[str] | None = None) -> bool:
                         durum.yaz(ilerleme_metni())
                     except Exception:  # noqa: BLE001
                         pass
+            elif satir.startswith("EKRAN_KARTI"):
+                kart_bildir(satir[11:].strip())
             elif satir and not satir.startswith(("Fra:", "Saved:", " Time:")):
                 son_satirlar = (son_satirlar + [satir])[-15:]
             if time.time() - bas > max(AYAR.get("zaman_asimi", 10800), 15 * len(plan["kareler"])):   # uzun bölüm kesilmesin
@@ -451,7 +487,7 @@ def ciz(plan: dict, klasor: Path, komut: list[str] | None = None) -> bool:
         return True             # çok az kare: hız ölçümü yanıltır, eski ölçüm kalsın
     try:      # ölçülen hız: /blender durumunda ve günlük video kapasitesi hesabında kullanılır
         HIZ_DOSYA.parent.mkdir(parents=True, exist_ok=True)
-        HIZ_DOSYA.write_text(json.dumps({"sn_kare": round(sure / cizilen, 3), "genislik": plan["w"],
+        HIZ_DOSYA.write_text(json.dumps({"sn_kare": round(sure / cizilen, 3), "genislik": plan["w"], "kart": KART["ad"],
                                          "ornek": plan.get("ornek"), "kare": cizilen,
                                          "zaman": int(time.time())}), encoding="utf-8")
     except Exception:  # noqa: BLE001

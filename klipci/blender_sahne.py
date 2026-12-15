@@ -7495,6 +7495,7 @@ def calistir(plan, cikti):
     os.makedirs(cikti, exist_ok=True)
     bas_zaman = time.time()
     devam = bool(plan.get("devam"))
+    kart_yazildi = False
     for sayac, f in enumerate(kareler):
         t = f / fps
         cek = max((c for c in cekimler if c["bas"] <= t + 1e-6), key=lambda c: c["bas"], default=cekimler[0])
@@ -7637,6 +7638,13 @@ def calistir(plan, cikti):
         sc.render.filepath = os.path.join(cikti, f"{f:05d}.jpg")
         if not (devam and os.path.exists(sc.render.filepath)):   # yarıda kalan çizim: hazır kare yeniden çizilmez
             bpy.ops.render.render(write_still=True)
+            if not kart_yazildi:          # hangi ekran kartında çizildiği (tümleşik grafik çok yavaştır)
+                kart_yazildi = True
+                try:
+                    import gpu
+                    print("EKRAN_KARTI", gpu.platform.renderer_get(), "|", gpu.platform.vendor_get(), flush=True)
+                except Exception as e:  # noqa: BLE001
+                    print("EKRAN_KARTI bilinmiyor", e, flush=True)
         if sayac % 20 == 0:
             gecen = time.time() - bas_zaman
             print(f"ILERLEME {sayac + 1}/{len(kareler)} {gecen:.0f}s", flush=True)
