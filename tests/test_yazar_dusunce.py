@@ -754,7 +754,7 @@ def test_yarali_karakter():
          "sahneler": [{"metin": f"Kazadan sonra hastanede uyandı {i}.", "metin_en": f"Woke {i}.",
                        "kisiler": [{"id": "ali", "yarali": True if i == 3 else "evet"}]} for i in range(6)]}
     sh = hikaye_yazar.bolum_duzelt(b, {"ali": {}})["sahneler"]
-    assert [k.get("yarali") for s in sh for k in s["kisiler"]].count(True) == 1
+    assert [k.get("yarali") for s in sh for k in s["kisiler"]] == [None] * 3 + [True] * 3   # yaralandıktan sonra hep
     assert all(k.get("yarali") in (True, None) for s in sh for k in s["kisiler"])
 
 
@@ -1247,3 +1247,18 @@ def test_toplar_hep_gozlu_cizilir():
         assert arena_ciz._resim_yolu({"id": "sword", "ad": "SWORD", "gor": {"top": True}}) is None
     finally:
         arena_ciz.RESIM_KULLAN = eski
+
+
+def test_hikaye_tutarliligi():
+    kar = {"ali": {}, "ayse": {}}
+    sah = [{"metin": f"Ali şöyle dedi {i}.", "metin_en": f"Ali said {i}.",
+            "kisiler": [{"id": "ali", "ifade": "mutlu"}, {"id": "ayse", "ifade": "normal"}]} for i in range(6)]
+    sah[1]["hareket"] = "yuz_kapama"
+    sah[1]["konusan"], sah[1]["replik"] = "ayse", True
+    sah[2]["kisiler"][0]["yarali"] = True
+    b = hy.bolum_duzelt({"soru": "Ne olacak?", "a": "Evet", "b": "Hayır", "sahneler": sah}, kar)
+    s1 = b["sahneler"][1]["kisiler"]
+    assert s1[1]["ifade"] == "aglama" and s1[0]["ifade"] == "mutlu"      # yüzünü kapatan ağlıyor
+    assert all(s["kisiler"][0].get("yarali") for s in b["sahneler"][2:])  # yara sonraki sahnelerde de var
+    assert not b["sahneler"][1]["kisiler"][0].get("yarali")
+    assert "The pictures match the words" in hy.GOZDEN and "score is 9 or more" in hy.GOZDEN

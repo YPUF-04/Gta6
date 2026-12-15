@@ -419,6 +419,7 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
             s.pop("gecmis", None)
             s.pop("gecmis_en", None)
     b["sahneler"] = sahneler[:11]
+    _tutarlilik(b["sahneler"])
     for alan in ("soru", "a", "b"):
         if not str(b.get(alan, "")).strip():
             raise ValueError(f"'{alan}' yok")
@@ -433,6 +434,33 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
     b.setdefault("kapanis", "Yorumlara A ya da B yaz. Çoğunluk ne derse, sıradaki bölüm öyle olacak.")
     b.setdefault("kapanis_en", "Comment A or B. Whatever the majority picks, the next episode will follow.")
     return b
+
+
+# hareket -> onu yapan kişiye yakışan yüzler (ilki, hiçbiri uymazsa verilen yüz): ağlarken gülen, tokat atarken
+# gülümseyen karakter olmasın
+HAREKET_YUZ = {"yuz_kapama": ("aglama", "uzgun", "utangac"), "tokat": ("kizgin",), "bayilma": ("saskin", "korku"),
+               "kafa_kasima": ("dusunceli", "saskin"), "kalp_kirilmasi": ("uzgun", "aglama"),
+               "saat_bakma": ("ciddi", "kizgin"), "dans": ("mutlu", "kahkaha"), "kutlama": ("mutlu", "kahkaha"),
+               "el_ovusturma": ("sinsi",), "sus": ("sinsi", "korku"), "fikir": ("mutlu", "saskin", "dusunceli"),
+               "diz_cokme": ("aglama", "uzgun"), "isaret_etme": ("kizgin", "saskin"),
+               "kol_kavusturma": ("kizgin", "ciddi"), "hayir": ("ciddi", "kizgin", "uzgun"),
+               "gitme": ("uzgun", "kizgin", "aglama"), "alkis": ("mutlu", "kahkaha")}
+
+
+def _tutarlilik(sahneler: list[dict]) -> None:
+    """Görüntü sözle çelişmesin: hareketi yapan yüze uygun ifade; yaralanan kişi sonraki sahnelerde de yaralı."""
+    yarali = set()
+    for s in sahneler:
+        kisiler = s.get("kisiler") or []
+        for k in kisiler:
+            if k.get("yarali"):
+                yarali.add(k["id"])
+            elif k["id"] in yarali:
+                k["yarali"] = True              # yara bir sonraki sahnede kaybolmaz
+        uygun = HAREKET_YUZ.get(s.get("hareket"))
+        if uygun and kisiler and not any(k.get("ifade") in uygun for k in kisiler):
+            yapan = next((k for k in kisiler if k["id"] == s.get("konusan")), kisiler[0])
+            yapan["ifade"] = uygun[0]
 
 
 _TR_HARF = re.compile(r"[çğıöşüÇĞİÖŞÜ]")
@@ -696,7 +724,14 @@ the story context. Check it against this list:
 7) The last scene is the peak of tension and leaves an open question that only the next episode answers.
 8) Screen extras ("mesaj", "arama", "haber", "not", "foto", "ic_ses", "gecmis", "zaman", "damga") appear only where they move the story: at most
    one "mesaj" or "arama", one "haber", one "not", one "foto" and two "ic_ses" per episode; a flashback is short and clearly matters now.
-Score it 1-10. If the score is 8 or more, output {"puan": N}. Otherwise output {"puan": N, "sorunlar": ["..."],
+9) The pictures match the words: in every scene the people in "kisiler", their "ifade", the "hareket", "yer",
+   "nesne" and "hava" fit what the text says is happening (someone crying has an aglama face, a call has the phone,
+   a scene said to be at night or in the rain shows it). The speaker ("konusan") is in the scene. Nobody is somewhere
+   they could not be (someone who left, is locked up or is far away does not just appear). Injuries, places and the
+   time of day stay consistent from scene to scene.
+10) The Turkish is natural everyday spoken Turkish with correct grammar, spelling and Turkish characters (no
+   word-for-word translation feel); the Turkish and English lines say the same thing.
+Score it 1-10. If the score is 9 or more, output {"puan": N}. Otherwise output {"puan": N, "sorunlar": ["..."],
 "bolum": THE FULL IMPROVED EPISODE} that keeps the same events, characters, facts, number of scenes and JSON format
 but fixes the problems. Output ONLY JSON."""
 
@@ -716,7 +751,7 @@ def gozden_gecir(b: dict, karakterler: dict, baglam: str) -> dict:
         puan = int(cevap.get("puan") or 0)
         b["puan"] = puan
         yeni = cevap.get("bolum")
-        if puan >= 8 or not isinstance(yeni, dict):
+        if puan >= 9 or not isinstance(yeni, dict):
             return b
         eski_say = len(b.get("sahneler") or [])
         yeni = bolum_duzelt(yeni, karakterler)
