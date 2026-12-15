@@ -293,7 +293,7 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
         ' "biyik": "kalin|burma|ince", "gozluk": "normal|koseli|gunes", "sac": "siyah|kahve|sari|kizil|beyaz",'
         ' "sac_tip": "kisa|uzun|topuz|kivircik|afro", "esarp": [R,G,B],'
         ' "sapka": "kasket|melon|silindir|hasir|fotr|bere|baret|kep|kask|pilot|polis|asci|yok", "sapka_renk": [R,G,B], "onluk": [R,G,B],'
-        ' "ad_tr": "Turkish first name", "ad_en": "English first name",'
+        ' "yas": "cocuk|genc|yasli", "ad_tr": "Turkish first name", "ad_en": "English first name",'
         ' "ses": {"perde": "-15Hz..+10Hz", "hiz": "-10%..+8%"}}  (3-6 characters, an ensemble with NO main character; all fields optional except govde and names;'
         ' dress each character distinctly like a period cartoon cast: different hat, collar and accessories per character;'
         ' a character with a clear job wears it so viewers know the role at a glance: doctor yaka doktor, cook yaka asci + sapka asci,'

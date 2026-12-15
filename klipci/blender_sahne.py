@@ -1791,6 +1791,19 @@ def kostum_sec(ad, tarif):
     t = dict(tarif)
     r = random.Random(zlib.crc32(kimlik(ad).encode("utf-8")))
     kadin = t.get("sac_tip") in ("uzun", "topuz") or bool(t.get("esarp"))
+    yas = t.get("yas")
+    if yas == "cocuk":            # çocuk: şapkasız, bıyıksız, kravatsız; kapüşonlu ya da düz giysi
+        t.setdefault("sapka", None)
+        t.setdefault("biyik", None)
+        t.setdefault("boyun", None)
+        if t.get("yaka") in (None, "takim", "palto"):
+            t["yaka"] = r.choice(["kapusonlu", "duz", "tulum"]) if not kadin else "elbise"
+    elif yas == "yasli":          # yaşlı: beyaz/kır saç, çoğu gözlüklü
+        t.setdefault("sac", "beyaz")
+        if "gozluk" not in t and r.random() < 0.6:
+            t["gozluk"] = "normal"
+        if "biyik" not in t and not kadin and r.random() < 0.6:
+            t["biyik"] = r.choice(["kalin", "burma"])
     if t.get("yaka") == "duz" and not t.get("onluk") and not t.get("esarp") and r.random() < 0.8:
         t["yaka"] = r.choice(["takim", "yelek", "yelek", "tulum"])     # düz gömlek yerine dönem kıyafeti
     if kadin and t.get("yaka") in (None, "duz", "takim") and not t.get("esarp") and r.random() < 0.45:
@@ -1930,6 +1943,8 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
     R = 0.5
     kafa = bos(f"{ad}_kafa", (0, 0, kz), kok)
     kafa.scale = (0.86, 0.86, 0.86)        # kafa çapı ~ gövde genişliğinin 1.3 katı (örnek oran)
+    if tarif.get("yas") == "cocuk":        # çocukta kafa gövdeye göre iri (sevimli oran)
+        kafa.scale = (0.98, 0.98, 0.98)
     km = _toon2(ten, 0.66, 0.12, 0.3)
     bas = kure(f"{ad}_bas", (0, 0, 0), R, ten, kafa, (1.0, 1.0, 1.0), seg=64, malz=km)
     cer.append(bas)
@@ -4260,6 +4275,8 @@ def calistir(plan, cikti):
             if SINEMA[0] and n > 1:       # sinema: iki kişi birbirine dönük (omuz üstü çekim yüzü görsün)
                 don = 0.7 if x < 0 else -0.7
             olc = float(k.get("olcek", 1.0))
+            if tarifler.get(k["id"], {}).get("yas") == "cocuk":     # çocuk: yetişkinin yaklaşık 3/4 boyu
+                olc *= 0.74
             c = karakter(f"s{i}_{k['id']}", tarifler.get(k["id"], {}), k.get("ifade", "normal"),
                          (x, 0, 0), kok, olc, don)
             c.setdefault("kafa_z", KAFA_Z)
