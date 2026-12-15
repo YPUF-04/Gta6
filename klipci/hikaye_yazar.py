@@ -29,7 +29,8 @@ NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "
             "fotograf", "bilet", "ilac", "cicek", "pasta", "gunluk", "kolye", "balon"]
 KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "iyilik_karsiligi", "gizli_kimlik", "hayatta_kalma", "okul", "is_yeri",
                 "komsu", "miras", "dostluk", "komedi", "macera", "hastane", "dugun"]
-HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme"]
+HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme", "isaret_etme",
+           "kol_kavusturma"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav"]
 HAYVAN = ["kopek", "kedi"]
@@ -55,7 +56,10 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
    "hareket": "{'|'.join(HAREKET)}" (optional, rare: a hug or handshake needs exactly 2 people;
                kosma = they run in; kutlama = they jump for joy; el_sallama = a wave hello or goodbye;
                omuz_silkme = a shrug, "I don't know / what can I do"; diz_cokme = someone collapses to their knees
-               in grief, defeat or begging, use it at most once per story for the most painful moment),
+               in grief, defeat or begging, use it at most once per story for the most painful moment;
+               isaret_etme = an angry or shocked person points straight at the other, "YOU did this!", for an
+               accusation or the big reveal (needs 2 people); kol_kavusturma = arms crossed and turning away, sulking,
+               stubborn or "I don't believe you"),
    "hava": "{'|'.join(HAVA)}" (optional; outdoors: night, rain, snow, sunset or fog; indoors only "gece" or "yagmur" work: gece = a dim lamp-lit
            room with dark windows, for late-night talks, secrets and phone calls at night; yagmur = grey rainy light through the
            windows and muffled rain on the glass, for sad or tense talks at home; keep the same weather for scenes

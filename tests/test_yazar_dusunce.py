@@ -522,7 +522,7 @@ def test_yeni_beden_hareketleri():
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     for h in ("el_sallama", "omuz_silkme", "diz_cokme"):
         assert h in hikaye_yazar.HAREKET and f'hareket == "{h}"' in kaynak
-    assert '"el_sallama", "omuz_silkme", "diz_cokme")' in kaynak
+    assert '"el_sallama", "omuz_silkme", "diz_cokme"' in kaynak
 
 
 def test_sis_havasi():
@@ -689,3 +689,11 @@ def test_mezarlik_mekani():
     assert "mezarlik" in hikaye_yazar.YERLER and "mezarlik" in hikaye_kafa.DIS_YERLER
     x = hikaye_kafa._ortam("mezarlik", hikaye_kafa.SR * 12, 0)
     assert x.dtype == np.float32 and 0.003 < np.abs(x).max() < 0.2
+
+
+def test_isaret_etme_ve_kol_kavusturma():
+    from pathlib import Path
+    from klipci import hikaye_yazar
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    for h in ("isaret_etme", "kol_kavusturma"):
+        assert h in hikaye_yazar.HAREKET and f'hareket == "{h}"' in kaynak and f'"{h}"' in kaynak.split("HAREKETLER = (")[1][:300]

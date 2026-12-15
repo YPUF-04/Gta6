@@ -4441,7 +4441,9 @@ def _kol(pv, s, ileri, yana, dirsek=None):
         dv.rotation_euler = Euler((-dirsek, 0, 0))
 
 
-HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme")
+KAVUS_BUKUM = 0.7     # kol kavuşturmada üst kolun içe burkulması (ön kollar göğüste çaprazlansın)
+HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme",
+              "isaret_etme", "kol_kavusturma")
 
 
 HAYVANLAR = ("kopek", "kedi")
@@ -4674,6 +4676,44 @@ def hareket_uygula(hareket, ks, t, dt, sure):
             k.rotation_euler.z *= 1 - 0.75 * u                   # omuz silkerken kameraya döner
             for pv, s_ in c.get("kollar", []):
                 _kol(pv, s_, 0.4 * u, 1.15 * u, 1.75 * u)                        # avuçlar yukarı, dirsek bükük
+    elif hareket == "isaret_etme":          # suçlama / "SEN!": öfkeli ya da şoktaki kişi karşısındakini parmağıyla gösterir
+        if len(ks) < 2:
+            return
+        sec = [c for c in ks if c.get("ifade") in ("kizgin", "sok", "ofke")] or ks[:1]
+        a = sec[0]
+        b = min((c for c in ks if c is not a), key=lambda c: abs(c["x"] - a["x"]))
+        yon = 1 if b["x"] > a["x"] else -1
+        u = _yumusak(max(0.0, min(1.0, (dt - 0.35) / 0.3)))
+        if u <= 0:
+            return
+        vur = max(0.0, math.sin((dt - 0.35) * 7.0)) * u                      # parmakla üç kez dürter gibi
+        k = a["kok"]
+        k.rotation_euler.z = k.rotation_euler.z * (1 - u) + yon * 0.75 * u
+        k.rotation_euler.x += 0.07 * u + 0.03 * vur
+        k.location.x += yon * 0.08 * u
+        for pv, s_ in a.get("kollar", []):
+            if s_ == yon:
+                _kol(pv, s_, (1.5 + 0.08 * vur) * u, 0.05 * u, 0.04)             # dümdüz uzanan kol
+            else:
+                _kol(pv, s_, 0.1 * u, 0.12 * u, 0.9 * u)                         # öbür el beline
+        kb = b["kok"]                                                             # gösterilen biraz geri çekilir
+        kb.rotation_euler.x -= 0.06 * u
+        kb.location.x += yon * 0.06 * u
+    elif hareket == "kol_kavusturma":       # küsme / inat / "inanmıyorum": kollar göğüste kavuşur, başını hafif çevirir
+        sec = [c for c in ks if c.get("ifade") in ("kizgin", "ofke", "dusunceli", "sinsi")] or ks[:1]
+        for c in sec[:1]:
+            u = _yumusak(max(0.0, min(1.0, (dt - 0.3) / 0.35)))
+            if u <= 0:
+                continue
+            k = c["kok"]
+            diger = [x for x in ks if x is not c]
+            yon = (1 if diger[0]["x"] > c["x"] else -1) if diger else 1
+            k.rotation_euler.z = k.rotation_euler.z * (1 - 0.6 * u) - yon * 0.35 * u     # karşısındakinden döner
+            k.rotation_euler.x -= 0.04 * u                                            # hafif geriye: burnu havada
+            k.location.z += 0.004 * math.sin(t * 2.2) * u
+            for pv, s_ in c.get("kollar", []):
+                _kol(pv, s_, 0.62 * u, -0.2 * u, 1.25 * u)                              # ön kollar göğüste çapraz
+                pv.rotation_euler.z = -s_ * KAVUS_BUKUM * u                             # ön kol içe döner, kollar üst üste
     elif hareket == "diz_cokme":            # yıkılış / yalvarma: dizlerinin üstüne çöker, öne eğilir
         hedefler = [c for c in ks if c.get("ifade") in ("aglama", "uzgun", "korku")] or ks[:1]
         for c in hedefler[:1]:
