@@ -1143,3 +1143,10 @@ def test_tren_kalkisi():
     assert kaynak.count("ebeveyn=tb") >= 10
     e = hk._ses_efekti("duduk")
     assert 1.0 < len(e) / hk.SR < 2.0 and 0.05 < abs(e).max() < 0.2
+
+
+def test_kahkaha_haha():
+    from pathlib import Path
+    kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
+    assert 'ifade == "kahkaha" and damlalar is not None' in kaynak
+    assert 'tur.startswith("haha")' in kaynak

@@ -1417,6 +1417,20 @@ def sinema_yuz(ad, kafa, R, ifade, ten, kadin=False, damlalar=None):
                 kure(f"{ad}_buhark", Vector((0, 0, 0)), 1.0, (240, 242, 246), ebeveyn=bk, seg=12, puruz=0.9, isik=0.7)
                 bk.scale = (0, 0, 0)
                 damlalar.append((bk, tuple(bk.location), f"buhar{bi}"))
+        if ifade == "kahkaha" and damlalar is not None and s > 0:      # kahkahada başın iki yanında zıplayan "HA HA"
+            for hi, (hx, hz, hd) in enumerate(((0.62, R * 0.35, -0.3), (-0.64, R * 0.6, 0.28))):
+                hk = bos(f"{ad}_haha", (hx, -0.3, hz), kafa)
+                turuncu = (255, 168, 36)
+                for cizgi in ([(-0.1, 0, -0.08), (-0.1, 0, 0.08)], [(-0.02, 0, -0.08), (-0.02, 0, 0.08)],
+                              [(-0.1, 0, 0.0), (-0.02, 0, 0.0)], [(0.02, 0, -0.08), (0.065, 0, 0.08), (0.11, 0, -0.08)],
+                              [(0.037, 0, -0.025), (0.093, 0, -0.025)]):
+                    yay(f"{ad}_hahac", cizgi, 0.03, turuncu, hk)
+                for ob_ in hk.children:
+                    if ob_.type == "CURVE" and len(ob_.data.materials):
+                        ob_.data.materials[0] = mat(turuncu, 0.5, isik=0.9)
+                hk.rotation_euler = (0, hd, 0)
+                hk.scale = (0, 0, 0)
+                damlalar.append((hk, tuple(hk.location), f"haha{hi}"))
         if ifade == "saskin" and damlalar is not None and s > 0:       # şaşırınca başın üstünde "!" belirir, zıplar, kaybolur
             uk = bos(f"{ad}_unlem", (0.1, 0.0, R + 0.14), kafa)       # tam tepede: kişi yana dönükken de görünür
             kirmizi = (238, 52, 44)
@@ -5954,6 +5968,13 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
                 ac = min(1.0, g_ / 0.18)
                 d.scale = (ac * (1 + 0.25 * math.sin(ac * math.pi)),) * 3
                 d.location = (yer[0], yer[1], yer[2] - 0.07 * _yumusak(min(1.0, max(0.0, g_ - 0.3) / 2.2)))
+        elif tur.startswith("haha"):      # "HA HA": sırayla zıplayarak belirir, sallanır
+            if dt < 0.3:
+                d.scale = (0, 0, 0)
+            else:
+                u = ((t * 1.25 + int(tur[4]) * 0.5) % 1.0)
+                d.scale = ((1.1 + 0.25 * math.sin(u * math.pi)) * min(1.0, u / 0.12) * (1 - _yumusak(max(0.0, (u - 0.8) / 0.2))),) * 3
+                d.location = (yer[0], yer[1], yer[2] + 0.06 * math.sin(u * math.pi))
         elif tur.startswith("buhar"):     # öfke buharı: kulaktan dışa-yukarı püfler, büyüyüp dağılır
             if dt < 0.6:
                 d.scale = (0, 0, 0)
