@@ -188,6 +188,43 @@ def _bildirim_resmi(kimden: str, metin: str, simdi: str) -> np.ndarray:
     return np.ascontiguousarray(a[:, :, [2, 1, 0, 3]])
 
 
+@lru_cache(maxsize=16)
+def _arama_resmi(kimden: str, alt: str) -> np.ndarray:
+    """Gelen arama ekranı (BGRA): koyu buzlu kutu, baş harfli yuvarlak avatar, arayanın adı, "Gelen arama",
+    sağda kırmızı (reddet) ve yeşil (aç) yuvarlak tuşlar."""
+    from PIL import Image, ImageDraw, ImageFilter
+    gw, gh = 980, 210
+    fk, fs, fb = _ince_font(56, True), _ince_font(36), _ince_font(62, True)
+    kat = Image.new("RGBA", (gw + 60, gh + 60), (0, 0, 0, 0))
+    golge = Image.new("RGBA", kat.size, (0, 0, 0, 0))
+    ImageDraw.Draw(golge).rounded_rectangle((30, 40, 30 + gw, 40 + gh), 54, fill=(0, 0, 0, 120))
+    kat.alpha_composite(golge.filter(ImageFilter.GaussianBlur(14)))
+    d = ImageDraw.Draw(kat)
+    x0, y0 = 30, 30
+    d.rounded_rectangle((x0, y0, x0 + gw, y0 + gh), 54, fill=(28, 28, 34, 240))
+    ax, ay, r = x0 + 40, y0 + 45, 60                              # avatar: baş harf
+    d.ellipse((ax, ay, ax + 2 * r, ay + 2 * r), fill=(120, 126, 140, 255))
+    bh = (kimden.strip()[:1] or "?").upper()
+    bw_ = d.textlength(bh, font=fb)
+    d.text((ax + r - bw_ / 2, ay + r - 38), bh, font=fb, fill=(255, 255, 255, 255))
+    tx = ax + 2 * r + 30
+    ad = kimden
+    while d.textlength(ad, font=fk) > gw - (tx - x0) - 300 and len(ad) > 3:
+        ad = ad[:-2] + "…"
+    d.text((tx, y0 + 50), ad, font=fk, fill=(255, 255, 255, 255))
+    d.text((tx, y0 + 122), alt, font=fs, fill=(170, 172, 182, 255))
+    for k, renk in enumerate(((235, 64, 52), (52, 199, 89))):      # reddet / aç
+        cx, cy = x0 + gw - 220 + k * 130, y0 + gh / 2
+        d.ellipse((cx - 50, cy - 50, cx + 50, cy + 50), fill=(*renk, 255))
+        ahize = [(cx - 26, cy + 4), (cx - 18, cy - 8), (cx, cy - 12), (cx + 18, cy - 8), (cx + 26, cy + 4),
+                 (cx + 16, cy + 8), (cx + 10, cy), (cx - 10, cy), (cx - 16, cy + 8)]
+        if k == 0:                                                 # reddet: ahize yatık
+            ahize = [(x, cy + (y - cy) * 0.9 + 4) for x, y in ahize]
+        d.polygon(ahize, fill=(255, 255, 255, 255))
+    a = np.array(kat)
+    return np.ascontiguousarray(a[:, :, [2, 1, 0, 3]])
+
+
 @lru_cache(maxsize=32)
 def _isim_resmi(ad: str, rol: str, renk: tuple) -> np.ndarray:
     """Karakter isim etiketi (BGRA): koyu yarı saydam kutu, solda karakterin renginde şerit, büyük isim, altında rol."""
@@ -296,6 +333,24 @@ def mesaj_bildirimi(img: np.ndarray, dt: float, kimden: str, metin: str, dil: st
     yy = y - (1 - k) ** 2 * (y + spr.shape[0])               # üstten kayarak gelir, yukarı kayıp gider
     olc = 1.0 + 0.04 * max(0.0, 1 - abs(u - 0.32) / 0.12) if u < 0.5 else 1.0     # gelince hafif "tık"
     _yapistir(img, spr, W / 2, yy, olc)
+    return img
+
+
+ARAMA_BAS, ARAMA_SURE = 0.5, 3.0    # gelen arama ekranının gelişi ve ekranda kalış süresi (sn)
+
+
+def arama_bildirimi(img: np.ndarray, dt: float, kimden: str, dil: str, y: int = 440) -> np.ndarray:
+    """Sahnenin başında üstten kayarak gelen arama ekranı; çalarken kısa titreşimlerle sallanır, sonra gider."""
+    u = dt - ARAMA_BAS
+    if not kimden or u < 0 or u > ARAMA_SURE:
+        return img
+    spr = _arama_resmi(kimden, "Gelen arama..." if dil == "tr" else "Incoming call...")
+    gel = min(1.0, u / 0.32)
+    git = min(1.0, max(0.0, (ARAMA_SURE - u) / 0.3))
+    k = min(gel, git)
+    yy = y - (1 - k) ** 2 * (y + spr.shape[0])
+    titre = 7.0 * math.sin(u * 70.0) if (u % 1.2) < 0.8 and 0.35 < u < ARAMA_SURE - 0.3 else 0.0   # zil çalarken titrer
+    _yapistir(img, spr, W / 2 + titre, yy, 1.0)
     return img
 
 
@@ -1624,6 +1679,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 e = _ses_efekti("sok")
                 e0 = int((sahne_bas[i] + 0.02) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+            if isinstance(s.get("arama"), dict):            # gelen arama: telefon zili
+                e = _ses_efekti("telefon") * 0.8
+                e0 = int((sahne_bas[i] + ARAMA_BAS + 0.1) * SR)
+                ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
             if isinstance(s.get("mesaj"), dict):            # mesaj bildirimi gelince "ding"
                 e = _ses_efekti("mesaj")
                 e0 = int((sahne_bas[i] + MESAJ_BAS) * SR)
@@ -1749,6 +1808,9 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             if mesaj:                                          # sahneye gelen telefon mesajı (bildirim)
                 img = mesaj_bildirimi(img, dt, _m(mesaj, "kimden", dil), _m(mesaj, "metin", dil), dil,
                                       440 if t > 2.8 else 820)
+            arama = sh.get("arama") if isinstance(sh.get("arama"), dict) and not kart else None
+            if arama:                                          # sahnenin başında gelen arama ekranı
+                img = arama_bildirimi(img, dt, _m(arama, "kimden", dil), dil, 440 if t > 2.8 else 820)
             for ts, ad_, rol_, renk_, sira_ in (isimler if not kart else []):   # karakter ilk kez: isim etiketi
                 if ts <= t <= ts + ISIM_SURE:
                     img = isim_etiketi(img, t - ts, ad_, rol_, renk_, int(H * 0.775), sag=sira_ % 2 == 1)

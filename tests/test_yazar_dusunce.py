@@ -615,3 +615,25 @@ def test_asansor_mekani_ve_yeni_konular():
     assert "asansor" in hikaye_yazar.YERLER and "degisim" in hikaye_yazar.KONU_TURLERI
     x = hikaye_kafa._ortam("asansor", hikaye_kafa.SR * 5, 0)
     assert x.dtype == np.float32 and 0.003 < np.abs(x).max() < 0.2
+
+
+def test_gelen_arama_ekrani():
+    import numpy as np
+    from klipci import hikaye_kafa as k, hikaye_yazar
+    kar = {"ali": {}}
+    b = {"soru": "Ne olacak?", "a": "Aç", "b": "Açma", "soru_en": "What?", "a_en": "Answer", "b_en": "Ignore",
+         "sahneler": [{"metin": f"Telefon çaldı {i}.", "metin_en": f"The phone rang {i}.", "kisiler": [{"id": "ali"}]}
+                      for i in range(6)]}
+    b["sahneler"][1]["arama"] = {"kimden": "Annem", "kimden_en": "Mom"}
+    b["sahneler"][2]["arama"] = {"kimden": "Patron"}
+    b["sahneler"][2]["mesaj"] = {"kimden": "Patron", "metin": "Gel."}
+    b["sahneler"][3]["arama"] = "bozuk"
+    out = hikaye_yazar.bolum_duzelt(b, kar)
+    s = out["sahneler"]
+    assert s[1]["arama"] == {"kimden": "Annem", "kimden_en": "Mom"} and s[1]["nesne"] == "telefon"
+    assert "arama" not in s[2] and "arama" not in s[3]
+    img = np.zeros((k.H, k.W, 3), np.uint8)
+    assert k.arama_bildirimi(img.copy(), 0.2, "Annem", "tr").max() == 0          # henüz gelmedi
+    assert k.arama_bildirimi(img.copy(), 1.5, "Annem", "tr").max() > 0           # ekranda
+    assert k.arama_bildirimi(img.copy(), 1.5, "Mom", "en")[300:700].max() > 0
+    assert '"arama": {{"kimden"' in open("klipci/hikaye_yazar.py", encoding="utf-8").read()
