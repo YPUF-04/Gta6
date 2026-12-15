@@ -56,8 +56,9 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
                kosma = they run in; kutlama = they jump for joy; el_sallama = a wave hello or goodbye;
                omuz_silkme = a shrug, "I don't know / what can I do"; diz_cokme = someone collapses to their knees
                in grief, defeat or begging, use it at most once per story for the most painful moment),
-   "hava": "{'|'.join(HAVA)}" (optional; outdoors: night, rain, snow, sunset or fog; indoors only "gece" works: a dim lamp-lit room with dark
-           windows, for late-night talks, secrets and phone calls at night; keep the same weather for scenes
+   "hava": "{'|'.join(HAVA)}" (optional; outdoors: night, rain, snow, sunset or fog; indoors only "gece" or "yagmur" work: gece = a dim lamp-lit
+           room with dark windows, for late-night talks, secrets and phone calls at night; yagmur = grey rainy light through the
+           windows and muffled rain on the glass, for sad or tense talks at home; keep the same weather for scenes
            that happen at the same place and time; rain fits sadness and tension, snow fits reunions and winter,
            gun_batimi (orange sunset sky) fits farewells, confessions, a last chance, a happy ending;
            sis (thick grey fog) fits mystery, fear, someone lost or a secret about to come out),

@@ -548,7 +548,7 @@ def test_ic_mekan_gecesi():
     from pathlib import Path
     from klipci import hikaye_yazar
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
-    assert "IC_GECE = {" in kaynak and '_pencere_gece(hava == "gece" and tur == "ic")' in kaynak
+    assert "IC_GECE = {" in kaynak and "_pencere_gece(hava if ic_hv is not None else None)" in kaynak
     assert "sl.material = yeni" in kaynak
     assert "indoors only \"gece\"" in hikaye_yazar.SEMA
 
@@ -562,3 +562,12 @@ def test_yeni_esyalar_pasta_gunluk_kolye():
         assert t in hikaye_yazar.NESNELER and f'elif tur == "{t}":' in kaynak
         a = hikaye_kafa._nesne(t)
         assert a.shape == (420, 520, 4) and np.count_nonzero(a[:, :, 3]) > 1000
+
+
+def test_ic_mekan_yagmuru():
+    from pathlib import Path
+    from klipci import hikaye_kafa, hikaye_yazar
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert 'IC_HAVA = {"gece": IC_GECE, "yagmur": IC_YAGMUR}' in kaynak and '"yagmur": ((96, 112, 132)' in kaynak
+    assert "ev" not in hikaye_kafa.DIS_YERLER and "sokak" in hikaye_kafa.DIS_YERLER
+    assert 'yagmur = grey rainy light' in hikaye_yazar.SEMA

@@ -5135,17 +5135,30 @@ def _gok_rengi(sc, renkler):
 # iç mekânda gece: pencereler lacivert, ışık sıcak lamba sarısı, oda loş (yazar "ev, gece" dediğinde)
 IC_GECE = {"gunes": 0.18, "renk": (1.0, 0.76, 0.52), "dunya": 0.36,
            "kisi": ((1.0, 0.93, 0.84), (0.72, 0.68, 0.74)), "gain": (0.98, 0.88, 0.76)}
+# iç mekânda yağmur: camlar gri-mavi, ışık soğuk ve kasvetli (dışarıda yağmur yağan odada konuşma)
+IC_YAGMUR = {"gunes": 0.42, "renk": (0.74, 0.82, 0.96), "dunya": 0.6,
+             "kisi": ((0.92, 0.95, 1.0), (0.8, 0.84, 0.92)), "gain": (0.93, 0.97, 1.04)}
+IC_HAVA = {"gece": IC_GECE, "yagmur": IC_YAGMUR}
 _PENCERE_ASIL = {}
 _PENCERE_SON = [None]
 
 
+_PENCERE_RENK = {"gece": ((22, 32, 66), 0.6, (34, 40, 66), 0.12),
+                 "yagmur": ((96, 112, 132), 0.45, (88, 96, 110), 0.1)}
+
+
 def _pencere_gece(gece):
-    """Pencere camlarını gece laciverdine çevirir / gündüze döndürür (değişmediyse dokunmaz)."""
+    """Pencere camlarını gece laciverdine / yağmurlu griye çevirir, gündüze döndürür (değişmediyse dokunmaz).
+    gece: None/False (gündüz), True ya da "gece", "yagmur"."""
+    gece = "gece" if gece is True else (gece or None)
     if _PENCERE_SON[0] == gece:
         return
     _PENCERE_SON[0] = gece
-    cam_m = mat((22, 32, 66), 0.1, 0.0, 0.6) if gece else None
-    bina_m = mat((34, 40, 66), 0.6, 0.0, 0.12) if gece else None
+    if gece:
+        cr, ci, br, bi = _PENCERE_RENK[gece]
+        cam_m, bina_m = mat(cr, 0.1, 0.0, ci), mat(br, 0.6, 0.0, bi)
+    else:
+        cam_m = bina_m = None
     for ob in bpy.data.objects:
         if not ob.name.startswith(("pcam", "uzakbina")) or not ob.material_slots:
             continue
@@ -5184,10 +5197,11 @@ def hava_uygula(sc, hava, tur):
     hv = HAVA.get(hava)
     _gok_rengi(sc, hv.get("gok") if hv is not None and tur != "ic" else None)
     _pus(sc, hv.get("pus") if hv is not None and tur != "ic" else None)
-    _pencere_gece(hava == "gece" and tur == "ic")
-    if hava == "gece" and tur == "ic":
-        hv = IC_GECE
-    if hv is None or (tur == "ic" and hv is not IC_GECE):
+    ic_hv = IC_HAVA.get(hava) if tur == "ic" else None
+    _pencere_gece(hava if ic_hv is not None else None)
+    if tur == "ic":
+        hv = ic_hv
+    if hv is None:
         return
     g = bpy.data.objects.get("gunes")
     if g is not None:

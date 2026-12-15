@@ -741,6 +741,9 @@ def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
     return y / max(1e-6, float(np.abs(y).max()))
 
 
+DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman"}
+
+
 def _yagmur_sesi(n: int, tohum: int) -> np.ndarray:
     rng = np.random.default_rng(100 + tohum)
     t = np.arange(n) / SR
@@ -1551,7 +1554,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             if s1 - s0 > SR // 4:
                 o = _ortam(s.get("yer", "sokak"), s1 - s0, i)
                 if s.get("hava") == "yagmur":        # yağmur sesi: hışırtı + ara ara iri damla tıkırtısı
-                    o = o + _yagmur_sesi(s1 - s0, i)
+                    y_ = _yagmur_sesi(s1 - s0, i)
+                    if s.get("yer", "sokak") not in DIS_YERLER:     # içeride: camın ardından boğuk yağmur
+                        y_ = _bant(y_, 150, 1600) * 1.6
+                    o = o + y_
                 elif s.get("hava") == "sis":         # sis: boğuk, inip kalkan alçak rüzgâr (ürpertici sessizlik)
                     o = o * 0.6 + _sis_sesi(s1 - s0, i)
                 kenar = min(len(o) // 4, int(0.12 * SR))
