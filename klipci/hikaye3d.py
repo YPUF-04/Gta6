@@ -279,6 +279,26 @@ def gpu_tercihi(exe: str) -> None:
 
 HIZ_DOSYA = Path("hikaye_gorsel") / "cizim_hizi.json"
 ONBELLEK = Path("hikaye_gorsel") / "cizim_onbellek"
+ILERLEME: dict = {}      # şu an çizilen bölüm: {"yapilan", "toplam", "bas", "ilk"} (/durum ve siyah pencere)
+
+
+def _sure_yazi(sn: float) -> str:
+    dk = max(1, int(sn // 60))
+    return f"{dk // 60} sa {dk % 60} dk" if dk >= 60 else f"{dk} dk"
+
+
+def ilerleme_metni() -> str:
+    """'🎬 Hikaye çiziliyor: 240/900 kare (%26), kalan yaklaşık 2 sa 10 dk' (çizim yoksa boş)."""
+    d = dict(ILERLEME)
+    if not d or not d.get("toplam"):
+        return ""
+    yap, top = int(d.get("yapilan", 0)), int(d["toplam"])
+    yeni = yap - int(d.get("ilk", 0))
+    gecen = time.time() - float(d.get("bas", time.time()))
+    metin = f"🎬 Hikaye çiziliyor: {yap}/{top} kare (%{100 * yap // max(1, top)})"
+    if yeni >= 10 and gecen > 60:
+        metin += f", kalan yaklaşık {_sure_yazi((top - yap) * gecen / yeni)}"
+    return metin
 
 
 def onbellek_klasoru(plan: dict) -> Path:
@@ -384,11 +404,26 @@ def ciz(plan: dict, klasor: Path, komut: list[str] | None = None) -> bool:
                     return
         import threading
         threading.Thread(target=_bekci, daemon=True).start()
+        ILERLEME.clear()
+        ILERLEME.update(yapilan=hazir, toplam=len(plan["kareler"]), bas=time.time(), ilk=hazir)
+        konsol_son = [time.time()]
         for satir in p.stdout:
             son_ses[0] = time.time()
             satir = satir.rstrip()
             if satir.startswith("ILERLEME"):
                 log.info("3D çizim %s", satir[9:])
+                m = re.match(r"ILERLEME (\d+)/(\d+)", satir)
+                if m:
+                    ILERLEME["yapilan"] = int(m.group(1))
+                    if int(m.group(1)) <= hazir + 1:       # atlanan hazır kareler: süre yeni çizilenlerden ölçülsün
+                        ILERLEME["bas"] = time.time()
+                if time.time() - konsol_son[0] > 900:      # siyah pencerede 15 dakikada bir: bot durdu sanılmasın
+                    konsol_son[0] = time.time()
+                    try:
+                        from . import durum
+                        durum.yaz(ilerleme_metni())
+                    except Exception:  # noqa: BLE001
+                        pass
             elif satir and not satir.startswith(("Fra:", "Saved:", " Time:")):
                 son_satirlar = (son_satirlar + [satir])[-15:]
             if time.time() - bas > max(AYAR.get("zaman_asimi", 10800), 15 * len(plan["kareler"])):   # uzun bölüm kesilmesin
@@ -396,11 +431,13 @@ def ciz(plan: dict, klasor: Path, komut: list[str] | None = None) -> bool:
                 log.warning("3D çizim çok uzun sürdü, durduruldu")
                 return False
         p.wait()
+        ILERLEME.clear()
         if donmus[0]:
             log.warning("3D çizim %d dakikadır ilerlemiyordu, durduruldu (sonra kaldığı yerden devam eder)",
                         int(float(AYAR.get("sessiz_sinir", 2400)) // 60))
             return False
     except Exception as e:  # noqa: BLE001
+        ILERLEME.clear()
         log.warning("Blender çalıştırılamadı: %r", e)
         return False
     eksik = [f for f in plan["kareler"] if not (klasor / f"{f:05d}.jpg").exists()]

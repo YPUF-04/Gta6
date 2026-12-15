@@ -62,3 +62,13 @@ def test_sessiz_takilan_blender_durdurulur(tmp_path, monkeypatch):
     bas = time.time()
     assert hikaye3d.ciz({"w": 8, "h": 16, "fps": 30, "kareler": [0]}, tmp_path / "k", [sys.executable]) is False
     assert time.time() - bas < 30
+
+
+def test_ilerleme_metni():
+    import time
+    hikaye3d.ILERLEME.clear()
+    assert hikaye3d.ilerleme_metni() == ""
+    hikaye3d.ILERLEME.update(yapilan=300, toplam=900, bas=time.time() - 3600, ilk=0)
+    m = hikaye3d.ilerleme_metni()
+    assert "300/900" in m and "%33" in m and "2 sa 0 dk" in m
+    hikaye3d.ILERLEME.clear()

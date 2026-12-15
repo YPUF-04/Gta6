@@ -3425,6 +3425,7 @@ class Uygulama:
                     + (f"📵 Kaydı hazır olmadığı için atlanan patlama: {self.sayac['kayitsiz']}\n"
                        if self.sayac.get("kayitsiz") else "")
                     + f"Altyazı: {self.yaziya.durum if self.yaziya else 'kapalı'}"
+                    + (f"\n{self._cizim_ilerleme()}" if self._cizim_ilerleme() else "")
                     + (f"\nSon sorun: {self.son_sorun}" if self.son_sorun else "")
                     + ("\n\nℹ️ İlk klip genelde 15-30 dk içinde gelir (chat'in gerçekten patlaması lazım)."
                        if self.sayac["klip"] == 0 else ""))
@@ -5801,6 +5802,14 @@ class Uygulama:
             return {"story": "HATA: " + " · ".join(hata)}
         return {"story": " + ".join({"instagram": "Instagram", "facebook": "Facebook"}[x] for x in olan)
                 + (" (olmayan: " + " · ".join(hata) + ")" if hata else "")}
+
+    @staticmethod
+    def _cizim_ilerleme() -> str:
+        try:
+            from . import hikaye3d
+            return hikaye3d.ilerleme_metni()
+        except Exception:  # noqa: BLE001
+            return ""
 
     def _ig_paylas(self, h: dict, hesap: str, mp4: Path, pm: dict) -> dict:
         from . import paylas
