@@ -4592,7 +4592,7 @@ class Uygulama:
     def _arena_eslesme(self, h: dict, istekler: list, yapilan: set, rnd: random.Random) -> tuple[str, str, bool]:
         from .arena import kadro
         from .arena_ciz import resim_var
-        for a, b, _n in istekler:
+        for a, b, *_ in istekler:
             if (a, b) not in yapilan:
                 return a, b, True
         # yeni hesabın ilk videoları: en çok tıklanan, en tanıdık eşleşmeler (ilk izlenim hesabın kaderini belirler)
@@ -4611,6 +4611,12 @@ class Uygulama:
                 return a, b, False
         a, b = sorted(rnd.sample(ids, 2))
         return a, b, False
+
+    def _arena_engelli_kisiler(self, hesap: str) -> set[str]:
+        """İsteği bugün ya da dün videoya dönüşmüş yorumcular: bu kişilerin yeni istekleri bugün yapılmaz."""
+        dun = (zaman.now().date() - timedelta(days=1)).isoformat()
+        ki = (self._durum_oku().get("arena_isteyen") or {}).get(hesap) or {}
+        return {k for k, g in ki.items() if str(g) >= dun}
 
     def _hazir_sayisi(self, ad: str) -> int:
         return len([k for k in list(self._bekleyen(ad)) + list((self.klasor / "hazir" / ad).glob("*"))
@@ -4655,15 +4661,14 @@ class Uygulama:
             d = self._durum_oku()
             son = (d.get("arena_son") or {}).get(h["ad"], [])
             yapilan = {tuple(x) for x in (d.get("arena_yapilan") or {}).get(h["ad"], [])}
-            # bu hesabın son videolarının BÜTÜN platformlardaki yorumları (Instagram, Facebook, Threads, YouTube);
-            # bir yorumun kalpleri o isteği o kadar kişi daha istemiş sayar
-            yorumlar: list[str] = []
+            # bu hesabın son videolarının BÜTÜN platformlardaki yorumları (Instagram, Facebook, Threads, YouTube)
             yorum_d: list[dict] = []          # kimin istediği (videoda yorum kartı + açıklamada etiket)
             for hid in son[-8:]:
-                for y in await asyncio.to_thread(self._tum_yorumlar, hid, h["ad"]):
-                    yorum_d.append(y)
-                    yorumlar += [str(y.get("metin", ""))] * (1 + min(20, max(0, int(y.get("begeni") or 0))))
-            istekler = ar.istek_bul(yorumlar, seri) if yorumlar else []
+                yorum_d += await asyncio.to_thread(self._tum_yorumlar, hid, h["ad"])
+            # her zaman EN YENİ yoruma bakılır; isteği dün ya da bugün yapılmış kişi atlanır
+            # (aynı kişinin isteği iki gün üst üste yapılmaz, bir gün ara verip tekrar bakılır)
+            engelli = self._arena_engelli_kisiler(h["ad"])
+            istekler = ar.istek_sirala(yorum_d, seri, engelli) if yorum_d else []
             rnd = random.Random()
             for j in range(adet or self._arena_gunluk_adet(h["ad"])):
                 d = self._durum_oku()
@@ -4695,11 +4700,10 @@ class Uygulama:
                     shutil.rmtree(klasor, ignore_errors=True)
                     continue
                 isteyen = None
-                if istekli and not cift and yorum_d:
-                    # bu maçı isteyen yorum (en çok kalp alan): videonun altına kart, açıklamada etiket
+                if istekli and not cift and istekler:
+                    # bu maçı isteyen yorum (seçilen en yeni istek): videonun altına kart, açıklamada etiket
                     from . import yorum_karti as yk
-                    isteyen = yk.en_iyi_yorum(yorum_d, lambda m_, c_=cift_k: any(
-                        tuple(sorted(x[:2])) == c_ for x in ar.istek_bul([m_], seri)))
+                    isteyen = next((x[3] for x in istekler if tuple(sorted(x[:2])) == cift_k), None)
                     if isteyen:
                         kart = yk.kart_ciz(isteyen.get("kim", "?"), isteyen.get("metin", ""),
                                            int(isteyen.get("begeni") or 0), h.get("dil", "en"),
@@ -4734,6 +4738,15 @@ class Uygulama:
                 d["arena_yapilan"][h["ad"]] = d["arena_yapilan"][h["ad"]][-300:]
                 d.setdefault("arena_son", {}).setdefault(h["ad"], []).append(hid)
                 d["arena_son"][h["ad"]] = d["arena_son"][h["ad"]][-20:]
+                kim_k = ar.kisi_anahtar((isteyen or {}).get("kim", ""))
+                if kim_k:
+                    bugun = zaman.now().date()
+                    ki = d.setdefault("arena_isteyen", {}).setdefault(h["ad"], {})
+                    ki[kim_k] = bugun.isoformat()
+                    for k_ in [k_ for k_, g_ in ki.items() if g_ < (bugun - timedelta(days=7)).isoformat()]:
+                        del ki[k_]
+                    engelli.add(kim_k)
+                    istekler = [x for x in istekler if ar.kisi_anahtar(x[3].get("kim", "")) not in engelli]
                 self._durum_yaz(d)
                 yapilan.add(cift_k)
                 yapilan_toplam += 1

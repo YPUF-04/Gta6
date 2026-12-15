@@ -1791,6 +1791,63 @@ def _norm(s: str) -> str:
     return re.sub(r"[^a-z0-9 ]+", " ", s.translate(_ASCII).lower()).strip()
 
 
+def _zaman_anahtar(t: str) -> float:
+    """Yorum zamanı (Instagram "2026-12-14T10:00:00+0000", YouTube "...Z", Facebook ISO) -> sıralama için saniye.
+    Okunamazsa 0 (en eski sayılır)."""
+    from datetime import datetime, timezone
+    t = str(t or "").strip()
+    if not t:
+        return 0.0
+    t = t.replace("Z", "+00:00")
+    t = re.sub(r"([+-]\d\d)(\d\d)$", r"\1:\2", t)
+    try:
+        z = datetime.fromisoformat(t)
+    except ValueError:
+        return 0.0
+    if z.tzinfo is None:
+        z = z.replace(tzinfo=timezone.utc)
+    return z.timestamp()
+
+
+def kisi_anahtar(kim: str) -> str:
+    """Yorum yazanın adı, karşılaştırma için (@, boşluk, büyük harf farkı yok). Bilinmiyorsa ''."""
+    k = re.sub(r"\s+", "", str(kim or "")).lstrip("@").lower()
+    return "" if k in ("", "?") else k
+
+
+def istek_sirala(yorumlar: list[dict], seri: str, engelli: set[str] | None = None) -> list[tuple[str, str, int, dict]]:
+    """Yorumlardaki dövüş istekleri, KİMİN yazdığına bakarak: [(id_a, id_b, kaç kişi istedi, isteyen yorum)].
+    En yeni yorum önce gelir (eşitse çok kalp alan). engelli: isteği yakın zamanda yapılmış kişiler; onların
+    yorumları atlanır (aynı kişinin isteği iki gün üst üste yapılmaz)."""
+    engelli = engelli or set()
+    adaylar: dict[tuple[str, str], dict] = {}
+    kisiler: dict[tuple[str, str], set] = {}
+    for y in yorumlar:
+        bul = istek_bul([str(y.get("metin", ""))], seri)
+        if not bul:
+            continue
+        cift = (bul[0][0], bul[0][1])
+        kim = kisi_anahtar(y.get("kim", ""))
+        kisiler.setdefault(cift, set()).add(kim or str(y.get("id") or id(y)))
+        if kim and kim in engelli:
+            continue
+        sira = (_zaman_anahtar(y.get("t", "")), int(y.get("begeni") or 0))
+        eski = adaylar.get(cift)
+        if eski is None or sira > (_zaman_anahtar(eski.get("t", "")), int(eski.get("begeni") or 0)):
+            adaylar[cift] = y
+    out = [(a, b, len(kisiler[(a, b)]), y) for (a, b), y in adaylar.items()]
+    out.sort(key=lambda x: (_zaman_anahtar(x[3].get("t", "")), int(x[3].get("begeni") or 0)), reverse=True)
+    return out
+
+
+# isim + Türkçe ek (yorumlarda "okla kılıç", "katanayla çekiç" diye yazılıyor); kısa adlarda sadece birkaç ek
+_TR_EKLER = {"la", "le", "yla", "yle", "a", "e", "ya", "ye", "i", "u", "yi", "yu", "in", "un", "nin", "nun", "yin",
+             "yun", "da", "de", "ta", "te", "dan", "den", "tan", "ten", "nda", "nde", "lar", "ler", "si", "su"}
+_KISA_EKLER = {"la", "le", "lar", "ler", "un", "a"}
+# yorumcuların kullandığı başka adlar (yay için "ok" yazıyorlar)
+_TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",)}
+
+
 def istek_bul(yorumlar: list[str], seri: str) -> list[tuple[str, str, int]]:
     """Yorumlarda geçen "X vs Y" / "X ile Y" isteklerini bul: [(id_a, id_b, kaç kişi istedi)] çoktan aza."""
     kd = kadro(seri)
@@ -1798,9 +1855,10 @@ def istek_bul(yorumlar: list[str], seri: str) -> list[tuple[str, str, int]]:
     for kid, k in kd.items():
         from .arena_ciz import TR_CEVIRI
         tr = TR_CEVIRI.get(k["ad"], k["ad"])
-        for ad in {k["ad"], kid, k["ad"].replace("-", " "), k["ad"].replace(" ", ""), tr}:
+        takma = _TAKMA_AD.get(kid, ())
+        for ad in {k["ad"], kid, k["ad"].replace("-", " "), k["ad"].replace(" ", ""), tr, *takma}:
             n = _norm(ad)
-            if len(n) >= 3:
+            if len(n) >= 3 or (len(n) == 2 and (ad == tr or ad in takma)):     # "ok" gibi kısa Türkçe adlar da
                 adlar.append((n, kid))
     adlar.sort(key=lambda x: -len(x[0]))
     sayac: dict[tuple[str, str], int] = {}
@@ -1808,9 +1866,19 @@ def istek_bul(yorumlar: list[str], seri: str) -> list[tuple[str, str, int]]:
         m = " " + _norm(y) + " "
         bulunan = []
         for n, kid in adlar:
-            if f" {n} " in m and kid not in bulunan:
+            if kid in bulunan:
+                continue
+            if f" {n} " in m:
                 bulunan.append(kid)
                 m = m.replace(f" {n} ", " ", 1)
+            elif " " not in n:
+                # Türkçe ekli hâli: "okla kılıç", "katanayla çekiç", "baltanın"
+                ekler = _KISA_EKLER if len(n) <= 2 else _TR_EKLER
+                for kel in m.split():
+                    if kel.startswith(n) and kel[len(n):] in ekler:
+                        bulunan.append(kid)
+                        m = m.replace(f" {kel} ", " ", 1)
+                        break
         if len(bulunan) >= 2:
             cift = tuple(sorted(bulunan[:2]))
             sayac[cift] = sayac.get(cift, 0) + 1

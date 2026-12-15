@@ -1360,3 +1360,31 @@ def test_ekran_yazisi_videonun_dilinde():
     assert _ekran_metni({"metin": "ERTESİ SABAH"}, "en") is None
     assert _ekran_metni({"metin": "1.000.000 ₺"}, "en") == "1,000,000"
     assert _ekran_metni({"metin": "İFLAS"}, "tr") == "İFLAS" and _ekran_metni(None, "tr") is None
+
+
+def test_yorum_istegi_ayni_kisi_iki_gun_ust_uste_yok(tmp_path, monkeypatch):
+    """Aynı kişinin isteği iki gün üst üste yapılmaz; her zaman en yeni yoruma bakılır."""
+    from datetime import date, timedelta
+    from klipci import arena as ar
+    assert ar.istek_bul(["okla kılıç atsın"], "top")[0][:2] == ("bow", "sword")
+    assert ar.istek_bul(["katanayla çekiç"], "top")[0][:2] == ("hammer", "katana")
+    assert ar.istek_bul(["okul bitti kılıç"], "top") == []
+    yorumlar = [
+        {"kim": "muratatar", "metin": "okla kılıç atsın", "begeni": 9, "t": "2026-12-14T10:00:00+0000"},
+        {"kim": "@MuratAtar", "metin": "katanayla çekiç", "begeni": 0, "t": "2026-12-15T09:00:00+0000"},
+        {"kim": "ayse", "metin": "balta vs kalkan", "begeni": 0, "t": "2026-12-15T08:00:00Z"},
+    ]
+    # en yeni yorum önce (kalp sayısından önce gelir)
+    sira = ar.istek_sirala(yorumlar, "top")
+    assert [x[:2] for x in sira] == [("hammer", "katana"), ("axe", "shield"), ("bow", "sword")]
+    # dün isteği yapılan kişi bugün atlanır
+    sira = ar.istek_sirala(yorumlar, "top", {"muratatar"})
+    assert [x[:2] for x in sira] == [("axe", "shield")]
+    u = _app(tmp_path, monkeypatch)
+    bugun = date.today()
+    d = u._durum_oku()
+    d["arena_isteyen"] = {"ARENA4": {"muratatar": (bugun - timedelta(days=1)).isoformat(),
+                                     "eski": (bugun - timedelta(days=2)).isoformat()}}
+    u._durum_yaz(d)
+    assert u._arena_engelli_kisiler("ARENA4") == {"muratatar"}     # 2 gün önceki tekrar seçilebilir
+    assert u._arena_engelli_kisiler("ARENA1") == set()
