@@ -1013,7 +1013,7 @@ def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
     return y / max(1e-6, float(np.abs(y).max()))
 
 
-DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik"}
+DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik", "cati"}
 
 
 def _yagmur_sesi(n: int, tohum: int) -> np.ndarray:
@@ -1149,6 +1149,18 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                 ses = np.sign(np.sin(faz)) * 0.5 + np.sin(2 * faz) * 0.5
                 out[a0:a0 + uz] += (_bant(ses.astype(np.float32), 300, 2500) * np.sin(np.pi * tt / tt[-1]) ** 2
                                     * 0.006).astype(np.float32)
+        return out.astype(np.float32)
+    if yer == "cati":                                 # çatı: aşağıdan gelen uzak şehir uğultusu + rüzgâr, ara ara uzak korna
+        ug = _bant(rnd.standard_normal(n).astype(np.float32), 50, 600) * 0.014
+        ruz = _bant(rnd.standard_normal(n).astype(np.float32), 200, 1400) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.17 * t)) * 0.008
+        out = ug + ruz
+        tk = np.arange(int(0.45 * SR)) / SR
+        korna = ((np.sign(np.sin(2 * np.pi * 410 * tk)) + np.sign(np.sin(2 * np.pi * 517 * tk)))
+                 * np.clip(tk / 0.02, 0, 1) * np.clip((tk[-1] - tk) / 0.05, 0, 1) * 0.004).astype(np.float32)
+        for k in np.arange(rnd.uniform(0.8, 2.0), n / SR, 3.3):
+            s0 = int(k * SR)
+            if s0 + len(korna) < n:
+                out[s0:s0 + len(korna)] += _bant(korna, 300, 1800) * 0.012     # _bant tepeyi 1e çeker: kıs
         return out.astype(np.float32)
     if yer == "cezaevi":                              # cezaevi: boş yankılı uğultu, damlayan su, uzakta demir kapı çarpması
         out = _bant(rnd.standard_normal(n).astype(np.float32), 60, 500) * 0.006

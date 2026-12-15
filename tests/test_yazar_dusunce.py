@@ -685,7 +685,7 @@ def test_mezarlik_mekani():
     from klipci import hikaye_kafa, hikaye_yazar
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     assert "def m_mezarlik(O):" in kaynak and '"mezarlik": m_mezarlik' in kaynak and '"mezar": "mezarlik"' in kaynak
-    assert "m_insaat, m_mezarlik) else" in kaynak
+    assert "m_insaat, m_mezarlik" in kaynak
     assert "mezarlik" in hikaye_yazar.YERLER and "mezarlik" in hikaye_kafa.DIS_YERLER
     x = hikaye_kafa._ortam("mezarlik", hikaye_kafa.SR * 12, 0)
     assert x.dtype == np.float32 and 0.003 < np.abs(x).max() < 0.2
@@ -823,3 +823,16 @@ def test_telefonla_konusma_hareketi():
                        "kisiler": [{"id": "ali"}], "hareket": "telefon_konusma" if i == 0 else None} for i in range(6)]}
     b = hy.bolum_duzelt(b, kar)
     assert b["sahneler"][0]["hareket"] == "telefon_konusma" and b["sahneler"][0]["nesne"] == "telefon"
+
+
+def test_cati_mekani():
+    import numpy as np
+    from pathlib import Path
+    from klipci import hikaye_kafa
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "def m_cati(O):" in kaynak and '"cati": m_cati' in kaynak and '"rooftop": "cati"' in kaynak
+    assert "m_mezarlik, m_cati) else" in kaynak                     # dış mekân
+    assert '"pcam"' in kaynak.split("def m_cati(O):")[1].split("\\ndef ")[0]   # gece şehir camları yanar
+    assert "cati" in hy.YERLER and "cati" in hikaye_kafa.DIS_YERLER
+    x = hikaye_kafa._ortam("cati", hikaye_kafa.SR * 8, 0)
+    assert x.dtype == np.float32 and 0.003 < np.abs(x).max() < 0.2

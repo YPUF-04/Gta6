@@ -4108,6 +4108,75 @@ def m_cezaevi(O):
         ob.location = O + Vector((x_, y_, 2.75))
 
 
+def m_cati(O):
+    """Bina çatısı: katranlı gri zemin, arkada alçak korkuluk duvarı, ötesinde aşağıda kalan şehir silueti
+    (gece camları yanar), su deposu, klima kutuları, merdiven çıkışı, iki direk arasında ampul dizisi.
+    Gece buluşmaları, itiraflar, yüzleşmeler ve 'her şeyi bırakıp gitme' anları için."""
+    import random
+    r = random.Random(71)
+    kutu("catizemin", O + Vector((0, -6.0, -0.1)), (17, 18.4, 0.2), (120, 118, 122), pah=0, puruz=0.95, doku=0.3)
+    for i in range(7):                     # zemin derz çizgileri
+        kutu("catiderz", O + Vector((-7.5 + i * 2.5, -4.0, 0.002)), (0.03, 14, 0.004), (70, 70, 74), pah=0)
+    # korkuluk duvarı ve üst kapak
+    kutu("korkuluk", O + Vector((0, 3.0, 0.52)), (17, 0.3, 1.05), (150, 146, 140), pah=0.01, puruz=0.9, doku=0.25)
+    kutu("korkulukkapak", O + Vector((0, 3.0, 1.08)), (17.2, 0.42, 0.07), (175, 172, 166), pah=0.01)
+    for s_ in (-1, 1):
+        kutu("yankorkuluk", O + Vector((s_ * 8.5, -4.5, 0.52)), (0.3, 15, 1.05), (150, 146, 140), pah=0.01, puruz=0.9)
+    # şehir: korkuluğun ötesinde, tabanı aşağıda kalan binalar (çatının yüksekte olduğu hissi)
+    renkler = [(120, 128, 140), (150, 140, 128), (98, 106, 118), (170, 160, 150), (110, 100, 96), (135, 145, 150)]
+    for k in range(22):
+        x = -26 + k * 2.45 + r.uniform(-0.6, 0.6)
+        y = r.uniform(16, 52)
+        gen = r.uniform(3.0, 6.5)
+        ust = r.uniform(-3.0, 4.0) + (y - 16) * 0.35       # uzaktakiler daha yüksek: ufukta görünsün
+        alt = -40.0
+        kutu("sehirbina", O + Vector((x, y + 2, (ust + alt) / 2)), (gen, 4, ust - alt), r.choice(renkler),
+             pah=0.05, puruz=0.85)
+        n = max(1, int(gen / 1.1))
+        z = ust - 1.2
+        satir = 0
+        while z > -2.5 and satir < 6:
+            for i in range(n):
+                px = x - gen / 2 + (i + 0.5) * gen / n
+                kutu("pcam", O + Vector((px, y - 0.03, z)), (0.5, 0.06, 0.7), (140, 175, 205), pah=0.0, puruz=0.15,
+                     metal=0.2)
+            z -= 1.4
+            satir += 1
+        if r.random() < 0.3:               # bazı çatılarda kırmızı ışıklı anten
+            silindir("sehiranten", O + Vector((x, y + 2, ust + 1.2)), 0.04, 2.4, (90, 90, 96), metal=0.5)
+            kure("antenisik", O + Vector((x, y + 2, ust + 2.45)), 0.12, (255, 60, 50), isik=6.0, seg=10)
+    kutu("asagisi", O + Vector((0, 30, -40)), (90, 60, 0.2), (40, 42, 48), pah=0)
+    # su deposu (ayaklı silindir)
+    silindir("sudeposu", O + Vector((-5.6, 1.4, 2.3)), 0.95, 1.7, (165, 120, 80), puruz=0.7, doku=0.3)
+    silindir("depokapak", O + Vector((-5.6, 1.4, 3.25)), 1.0, 0.22, (120, 85, 60), r2=0.15, puruz=0.7)
+    for dx, dy in ((-0.6, -0.6), (0.6, -0.6), (-0.6, 0.6), (0.6, 0.6)):
+        silindir("depoayak", O + Vector((-5.6 + dx, 1.4 + dy, 0.72)), 0.05, 1.45, (70, 70, 74), metal=0.5)
+    # klima kutuları
+    for x, y in ((4.3, 1.8), (5.6, 1.8), (5.0, 0.2)):
+        kutu("klima", O + Vector((x, y, 0.42)), (1.0, 0.75, 0.84), (205, 206, 200), pah=0.04, puruz=0.5)
+        silindir("klimafan", O + Vector((x, y - 0.38, 0.45)), 0.3, 0.02, (70, 72, 76), don=(math.radians(90), 0, 0))
+        silindir("klimafanmerkez", O + Vector((x, y - 0.4, 0.45)), 0.06, 0.02, (150, 150, 155), don=(math.radians(90), 0, 0))
+    # merdiven çıkışı (kapılı küçük yapı)
+    kutu("cikis", O + Vector((-6.6, -2.4, 1.3)), (2.2, 2.4, 2.6), (175, 168, 158), pah=0.02, puruz=0.9, doku=0.2)
+    kutu("cikiskapi", O + Vector((-5.48, -2.4, 1.05)), (0.04, 0.95, 2.05), (90, 72, 58), pah=0.02)
+    kure("cikislamba", O + Vector((-5.45, -2.4, 2.35)), 0.08, (255, 220, 160), isik=6.0, seg=10)
+    # çanak anten
+    silindir("canakayak", O + Vector((2.9, 2.4, 0.6)), 0.03, 1.2, (110, 110, 116), metal=0.5)
+    kure("canak", O + Vector((2.9, 2.3, 1.3)), 0.38, (225, 226, 228), olcek=(1, 0.3, 1), don=(math.radians(-25), 0, 0))
+    # iki direk arasında ampul dizisi
+    for x in (-4.4, 4.4):
+        silindir("direk", O + Vector((x, 2.6, 1.4)), 0.04, 2.8, (60, 60, 64), metal=0.5)
+    _isik_dizisi(O, -4.4, 4.4, 2.6, 2.75, r, adet=18)
+    for x in (-2.2, 2.2):                  # ampul dizisinin sıcak ışığı (gece çatıda yüzler karanlıkta kalmasın)
+        nk = bpy.data.lights.new("catiisik", "POINT")
+        nk.energy = 260
+        nk.color = (1.0, 0.82, 0.6)
+        nk.shadow_soft_size = 1.0
+        ob = bpy.data.objects.new("catiisik", nk)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.location = O + Vector((x, 1.2, 2.6))
+
+
 def m_metro(O):
     """Metro vagonu içi: arkada uzun pencereler (karanlık tünel, akan ışık çizgileri), altlarında oturma bankları,
     tavanda tutunma borusu ve sarkan halkalar, kenarlarda dikey direkler, hat haritası, tavan ışık şeritleri."""
@@ -4157,8 +4226,8 @@ MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar":
             "orman": m_orman, "sinema": m_sinema, "tiyatro": m_sinema, "mutfak": m_mutfak, "karakol": m_karakol,
             "ucak": m_ucak, "mahkeme": m_mahkeme, "dugun": m_dugun, "market": m_market,
             "malikane": m_malikane, "restoran": m_restoran, "koy": m_koy, "plaj": m_plaj, "insaat": m_insaat,
-            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu, "spor": m_spor, "kuafor": m_kuafor, "asansor": m_asansor, "metro": m_metro, "mezarlik": m_mezarlik, "cezaevi": m_cezaevi}
-BENZER = {"mezar": "mezarlik", "kabir": "mezarlik", "cemetery": "mezarlik", "graveyard": "mezarlik",
+            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu, "spor": m_spor, "kuafor": m_kuafor, "asansor": m_asansor, "metro": m_metro, "mezarlik": m_mezarlik, "cezaevi": m_cezaevi, "cati": m_cati}
+BENZER = {"cati": "cati", "çatı": "cati", "rooftop": "cati", "teras": "cati", "roof": "cati", "mezar": "mezarlik", "kabir": "mezarlik", "cemetery": "mezarlik", "graveyard": "mezarlik",
           "metro": "metro", "tren": "metro", "subway": "metro", "vagon": "metro", "marmaray": "metro",
           "tramvay": "metro", "asansor": "asansor", "elevator": "asansor", "lift": "asansor", "kuafor": "kuafor", "berber": "kuafor", "guzellik": "kuafor", "salon_guzellik": "kuafor",
           "barber": "kuafor", "hair": "kuafor", "spor": "spor", "gym": "spor", "fitness": "spor", "antrenman": "spor", "idman": "spor",
@@ -4247,7 +4316,7 @@ def mekan_kur(yer, O):
     if _SON_MEKAN[0] == "bar":
         _SON_MEKAN[0] = "kafe"
     f(O)
-    return "dis" if f in (m_sokak, m_park, m_siper, m_havaalani, m_otobus, m_orman, m_koy, m_plaj, m_insaat, m_mezarlik) else "ic"
+    return "dis" if f in (m_sokak, m_park, m_siper, m_havaalani, m_otobus, m_orman, m_koy, m_plaj, m_insaat, m_mezarlik, m_cati) else "ic"
 
 
 # ----------------------------------------------------------------------------------------------- eşyalar
@@ -5835,7 +5904,7 @@ def sinema_dolgu(O, mekan, tur, tohum=1):
     import random
     rnd = random.Random(tohum)
     if tur != "ic":
-        if mekan in ("orman", "koy", "plaj", "insaat", "mezarlik"):     # doğada ampul dizisi olmaz
+        if mekan in ("orman", "koy", "plaj", "insaat", "mezarlik", "cati"):     # doğada / çatıda (kendi dizisi var) ampul dizisi olmaz
             return
         for i in range(3):     # dışarıda: sokak boyunca asılı ampul dizileri
             _isik_dizisi(O, -7, 7, 6 + i * 3.5, 3.6 + i * 0.3, rnd, adet=18)
