@@ -1430,6 +1430,13 @@ def _ses_efekti(tur: str) -> np.ndarray:
             out += gu * np.sin(2 * np.pi * fr * tt) * np.exp(-tt * sn)
         out *= np.minimum(1.0, tt * 400) * 0.075
         return out.astype(np.float32)
+    if tur == "parilti":    # sinsi bakış: gözde yıldız parlarken kısa, metalik "çiiling"
+        tt = np.arange(int(0.6 * SR)) / SR
+        out = np.zeros(len(tt))
+        for fr, gu in ((3136.0, 1.0), (4186.0, 0.55), (5274.0, 0.3)):
+            out += gu * np.sin(2 * np.pi * fr * tt * (1 + 0.004 * np.sin(2 * np.pi * 14 * tt)))
+        out *= np.minimum(1.0, tt * 300) * np.exp(-tt * 6) * 0.05
+        return out.astype(np.float32)
     if tur == "pirilti":    # aşık / büyülenme: yükselen, ışıltılı dört nota
         out = np.zeros(int(0.9 * SR), np.float32)
         for k, fr in enumerate((1318.5, 1568.0, 1975.5, 2637.0)):
@@ -2139,7 +2146,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 e0 = int((sahne_bas[i] + max(0.5, min(sure_, 3.2) * 0.35) + 0.2) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
             ifadeler = {k.get("ifade") for k in s.get("kisiler", [])}
-            for ifd, ses_, an_ in (("saskin", "boing", 0.55), ("asik", "pirilti", 0.4)):
+            for ifd, ses_, an_ in (("saskin", "boing", 0.55), ("asik", "pirilti", 0.4), ("sinsi", "parilti", 0.55)):
                 if ifd in ifadeler and efekt not in ("sok", ses_):   # "!" fırlarken boing, kalp gözlerde pırıltı
                     e = _ses_efekti(ses_)
                     e0 = int((sahne_bas[i] + an_) * SR)

@@ -1150,3 +1150,12 @@ def test_kahkaha_haha():
     kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
     assert 'ifade == "kahkaha" and damlalar is not None' in kaynak
     assert 'tur.startswith("haha")' in kaynak
+
+
+def test_sinsi_parilti():
+    from pathlib import Path
+    kok = Path(__file__).resolve().parents[1] / "klipci"
+    kaynak = (kok / "blender_sahne.py").read_text(encoding="utf-8")
+    assert 'ifade == "sinsi" and damlalar is not None' in kaynak
+    assert 'tur == "sinsipar"' in kaynak
+    assert '("sinsi", "parilti", 0.55)' in (kok / "hikaye_kafa.py").read_text(encoding="utf-8")

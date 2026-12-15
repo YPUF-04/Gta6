@@ -1417,6 +1417,13 @@ def sinema_yuz(ad, kafa, R, ifade, ten, kadin=False, damlalar=None):
                 kure(f"{ad}_buhark", Vector((0, 0, 0)), 1.0, (240, 242, 246), ebeveyn=bk, seg=12, puruz=0.9, isik=0.7)
                 bk.scale = (0, 0, 0)
                 damlalar.append((bk, tuple(bk.location), f"buhar{bi}"))
+        if ifade == "sinsi" and damlalar is not None and s > 0:        # sinsi bakışta göz kenarında "çiling" diye parlayan yıldız
+            px, pz = GX + 0.08, GZ + 0.04
+            pk = bos(f"{ad}_sinsipar", (px, -math.sqrt(max(1e-6, R * R - px * px - pz * pz)) - 0.06, pz), kafa)
+            for w_, h_, dn_ in ((0.2, 0.022, None), (0.022, 0.2, None), (0.09, 0.014, (0, 0.785, 0)), (0.09, 0.014, (0, -0.785, 0))):
+                kutu(f"{ad}_sinsiparc", (0, -0.005 if dn_ else 0, 0), (w_, 0.008, h_), (255, 252, 230), ebeveyn=pk, don=dn_, pah=0.004, isik=5.0)
+            pk.scale = (0, 0, 0)
+            damlalar.append((pk, tuple(pk.location), "sinsipar"))
         if ifade == "kahkaha" and damlalar is not None and s > 0:      # kahkahada başın iki yanında zıplayan "HA HA"
             for hi, (hx, hz, hd) in enumerate(((0.62, R * 0.35, -0.3), (-0.64, R * 0.6, 0.28))):
                 hk = bos(f"{ad}_haha", (hx, -0.3, hz), kafa)
@@ -5968,6 +5975,14 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
                 ac = min(1.0, g_ / 0.18)
                 d.scale = (ac * (1 + 0.25 * math.sin(ac * math.pi)),) * 3
                 d.location = (yer[0], yer[1], yer[2] - 0.07 * _yumusak(min(1.0, max(0.0, g_ - 0.3) / 2.2)))
+        elif tur == "sinsipar":           # sinsi parıltı: göz kenarında dönerek bir kez parlar, söner
+            g_ = dt - 0.5
+            if g_ <= 0 or g_ >= 0.7:
+                d.scale = (0, 0, 0)
+            else:
+                ac = math.sin(math.pi * g_ / 0.7) ** 0.7
+                d.scale = (ac,) * 3
+                d.rotation_euler = (0, g_ * 2.4, 0)
         elif tur.startswith("haha"):      # "HA HA": sırayla zıplayarak belirir, sallanır
             if dt < 0.3:
                 d.scale = (0, 0, 0)
