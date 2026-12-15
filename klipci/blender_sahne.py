@@ -1417,6 +1417,12 @@ def sinema_yuz(ad, kafa, R, ifade, ten, kadin=False, damlalar=None):
                     ob_.data.materials[0] = mat(mavi, 0.5, isik=0.6) if len(ob_.data.materials) else None
             sk.scale = (0, 0, 0)
             damlalar.append((sk, tuple(sk.location), "soru"))
+        if ifade == "korku" and s > 0:                                   # korkudan alında mavi "dehşet" çizgileri
+            for i in range(5):
+                x = -0.16 + i * 0.08
+                ust = 0.39 - 0.025 * abs(i - 2)
+                yay(f"{ad}_dehset", [(x, -math.sqrt(max(1e-6, R * R - x * x - z * z)) - 0.02, z)
+                                     for z in (ust, (ust + 0.27) / 2, 0.27)], 0.013, (70, 100, 210), kafa)
         if ifade == "kahkaha" and damlalar is not None and s > 0:      # gülmekten tek damla sevinç gözyaşı
             dx, dz = cx + 0.075, GZ - 0.02
             d = _damla(f"{ad}_yas", (dx, -math.sqrt(max(1e-6, R * R - dx * dx - dz * dz)) - 0.012, dz), kafa, 0.03)

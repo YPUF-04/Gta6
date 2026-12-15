@@ -1049,3 +1049,9 @@ def test_dusunce_soru_isareti():
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     assert 'if ifade == "dusunceli" and damlalar is not None' in kaynak and '"soru"))' in kaynak
     assert 'elif tur == "soru":' in kaynak and "(g_ - 2.4) / 0.4" in kaynak   # bir süre sonra kaybolur
+
+
+def test_korku_cizgileri():
+    from pathlib import Path
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert 'if ifade == "korku" and s > 0:' in kaynak and '_dehset"' in kaynak
