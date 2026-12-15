@@ -1405,6 +1405,18 @@ def sinema_yuz(ad, kafa, R, ifade, ten, kadin=False, damlalar=None):
             uk.rotation_euler = (0, math.radians(-12), 0)
             uk.scale = (0, 0, 0)
             damlalar.append((uk, tuple(uk.location), "unlem"))
+        if ifade == "dusunceli" and damlalar is not None and s > 0:    # kafası karışık / düşünceli: tepede sallanan "?"
+            sk = bos(f"{ad}_soru", (0.12, 0.0, R + 0.14), kafa)
+            mavi = (70, 140, 235)
+            kanca = [(-0.1, 0, 0.47), (-0.07, 0, 0.55), (0.0, 0, 0.58), (0.08, 0, 0.55), (0.11, 0, 0.47), (0.07, 0, 0.39),
+                     (0.01, 0, 0.33), (0.0, 0, 0.24)]
+            yay(f"{ad}_soruc", kanca, 0.042, mavi, sk)
+            kure(f"{ad}_sorun", Vector((0, 0, 0.1)), 0.055, mavi, ebeveyn=sk, seg=12, isik=0.6)
+            for ob_ in sk.children:
+                if ob_.type == "CURVE":
+                    ob_.data.materials[0] = mat(mavi, 0.5, isik=0.6) if len(ob_.data.materials) else None
+            sk.scale = (0, 0, 0)
+            damlalar.append((sk, tuple(sk.location), "soru"))
         if ifade == "kahkaha" and damlalar is not None and s > 0:      # gülmekten tek damla sevinç gözyaşı
             dx, dz = cx + 0.075, GZ - 0.02
             d = _damla(f"{ad}_yas", (dx, -math.sqrt(max(1e-6, R * R - dx * dx - dz * dz)) - 0.012, dz), kafa, 0.03)
@@ -5637,6 +5649,12 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
                 buyu = ac * (1 + 0.35 * math.sin(ac * math.pi)) * (1 - _yumusak(max(0.0, (g_ - 1.6) / 0.3)))
                 d.scale = (buyu,) * 3
                 d.location = (yer[0], yer[1], yer[2] + 0.04 * math.sin(min(1.0, g_ / 0.3) * math.pi))
+        elif tur == "soru":               # "?": yavaşça belirir, iki yana sallanır, süzülür
+            g_ = dt - 0.5
+            a_ = 0.0 if g_ <= 0 else _yumusak(min(1.0, g_ / 0.35)) * (1 - _yumusak(max(0.0, min(1.0, (g_ - 2.4) / 0.4))))
+            d.scale = (a_,) * 3
+            d.rotation_euler = (0, 0.22 * math.sin(t * 2.6 + faz), 0)
+            d.location = (yer[0], yer[1], yer[2] + 0.03 * math.sin(t * 1.9 + faz))
         elif tur == "damar":              # öfke damarı: kalp atışı gibi çift zonklar
             v_ = (t + faz) % 0.9
             nab = max(0.0, math.sin(min(1.0, v_ / 0.14) * math.pi)) + 0.6 * max(0.0, math.sin(min(1.0, max(0.0, v_ - 0.2) / 0.14) * math.pi))

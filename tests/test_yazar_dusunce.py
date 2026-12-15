@@ -1042,3 +1042,10 @@ def test_sasirma_unlemi():
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     assert 'if ifade == "saskin" and damlalar is not None' in kaynak and '"unlem"))' in kaynak
     assert 'elif tur == "unlem":' in kaynak and "g_ > 1.9" in kaynak     # belirir, biraz kalır, kaybolur
+
+
+def test_dusunce_soru_isareti():
+    from pathlib import Path
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert 'if ifade == "dusunceli" and damlalar is not None' in kaynak and '"soru"))' in kaynak
+    assert 'elif tur == "soru":' in kaynak and "(g_ - 2.4) / 0.4" in kaynak   # bir süre sonra kaybolur
