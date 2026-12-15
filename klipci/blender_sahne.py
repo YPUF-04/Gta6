@@ -4266,14 +4266,80 @@ def m_metro(O):
         ob.location = O + Vector((x, y, 2.8))
 
 
+
+def m_yatak_odasi(O):
+    """Yatak odası: arkada kapitone başlıklı çift kişilik yatak (yastıklar, katlanmış yorgan), iki yanında komodin ve
+    sıcak ışıklı abajur, yatağın üstünde çerçeveli fotoğraflar, sağda perdeli pencere ve gardırop, yerde halı ve terlik.
+    Gece konuşmaları, hasta yatağı, sabah uyanışı, çocukla iyi geceler ve aile içi itiraflar için."""
+    _oda(O, (214, 196, 214), (150, 110, 80), yuk=3.4, gen=11,
+         tema={"duvar": ("serit", (210, 192, 212), (198, 180, 202), 0.35), "pervaz": (236, 226, 236)})
+    ahsap = (120, 82, 58)
+    BX, BY = -1.5, 1.72                    # yatak merkezi: başlık arka duvarda, ayak ucu kameraya doğru
+    kutu("yatakcerceve", O + Vector((BX, BY, 0.22)), (2.1, 2.3, 0.3), ahsap, pah=0.04, doku=0.12)
+    kutu("baslik", O + Vector((BX, 2.86, 0.95)), (2.3, 0.14, 1.25), (150, 120, 150), pah=0.08, puruz=0.85, doku=0.15)
+    for i in range(4):                     # kapitone düğmeler
+        for j in range(2):
+            kure("kapitone", O + Vector((BX - 0.8 + i * 0.53, 2.78, 0.95 + j * 0.38)), 0.03, (120, 92, 120), seg=8)
+    kutu("silte", O + Vector((BX, BY, 0.5)), (2.0, 2.2, 0.26), (246, 244, 240), pah=0.08, puruz=0.9)
+    kutu("yorgan", O + Vector((BX, BY - 0.25, 0.66)), (2.06, 1.72, 0.1), (90, 120, 170), pah=0.05, puruz=0.9,
+         doku=0.18)
+    kutu("yorgankivrim", O + Vector((BX, BY + 0.62, 0.7)), (2.06, 0.3, 0.12), (240, 238, 232), pah=0.05, puruz=0.9)
+    kutu("yorganucu", O + Vector((BX, BY - 1.1, 0.42)), (2.06, 0.06, 0.42), (80, 108, 155), pah=0.03, puruz=0.9)
+    for dx in (-0.48, 0.48):
+        kure("yastik", O + Vector((BX + dx, 2.5, 0.8)), 0.36, (250, 248, 244), olcek=(1.0, 0.5, 0.36), seg=16, puruz=0.9)
+    kure("kirlent", O + Vector((BX + 0.1, 2.35, 0.85)), 0.2, (230, 170, 90), olcek=(1.0, 0.45, 0.9), seg=14)
+    # komodinler + abajurlar (gece sahnelerinde odayı sıcak ışık doldursun)
+    for kx in (BX - 1.5, BX + 1.5):
+        kutu("komodin", O + Vector((kx, 2.6, 0.3)), (0.55, 0.45, 0.6), ahsap, pah=0.03, doku=0.12)
+        kutu("cekmece", O + Vector((kx, 2.37, 0.4)), (0.46, 0.01, 0.18), tuple(int(c * 0.8) for c in ahsap), pah=0)
+        kure("cekmecekol", O + Vector((kx, 2.36, 0.4)), 0.022, (210, 180, 100), seg=8, puruz=0.3)
+        silindir("abajurayak", O + Vector((kx, 2.6, 0.75)), 0.07, 0.3, (240, 236, 228), r2=0.04)
+        silindir("abajur", O + Vector((kx, 2.6, 1.05)), 0.2, 0.28, (255, 236, 196), r2=0.14, isik=2.2)
+        nk = bpy.data.lights.new("abajurisik", "POINT")
+        nk.energy = 70
+        nk.color = (1.0, 0.82, 0.6)
+        nk.shadow_soft_size = 0.4
+        ob = bpy.data.objects.new("abajurisik", nk)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.location = O + Vector((kx, 2.35, 1.1))
+    kutu("kitap", O + Vector((BX + 1.55, 2.55, 0.64)), (0.22, 0.3, 0.05), (180, 60, 60), pah=0.01)
+    silindir("bardaksu", O + Vector((BX - 1.4, 2.5, 0.67)), 0.04, 0.12, (210, 230, 240), puruz=0.15)
+    # yatağın üstünde fotoğraflar
+    _cerceve_resim(O, BX - 0.55, 2.1, 0.55, 0.42, (230, 190, 150))
+    _cerceve_resim(O, BX + 0.5, 2.15, 0.7, 0.5, (140, 180, 210))
+    # sağda perdeli pencere
+    _pencere(O, 2.3, 1.85, 1.4, 1.5, "sehir")
+    for s_ in (-1, 1):
+        kutu("perde", O + Vector((2.3 + s_ * 1.0, 2.74, 1.75)), (0.42, 0.08, 2.6), (120, 70, 110), pah=0.06, doku=0.2)
+    kutu("korniz", O + Vector((2.3, 2.72, 3.08)), (2.8, 0.05, 0.05), (90, 80, 70), pah=0.01, metal=0.3)
+    # gardırop
+    kutu("gardirop", O + Vector((4.5, 2.5, 1.2)), (1.6, 0.65, 2.4), (236, 228, 214), pah=0.03, puruz=0.6)
+    kutu("gardirophat", O + Vector((4.5, 2.17, 1.2)), (0.015, 0.01, 2.3), (170, 160, 150), pah=0)
+    for dx in (-0.08, 0.08):
+        silindir("gardiropkol", O + Vector((4.5 + dx, 2.15, 1.25)), 0.012, 0.3, (190, 160, 90), metal=0.6, puruz=0.3)
+    # zemin: halı, terlikler
+    kutu("hali", O + Vector((BX + 0.4, 0.25, 0.01)), (3.2, 1.7, 0.02), (196, 150, 120), pah=0.01, puruz=1.0, doku=0.3)
+    kutu("halisinir", O + Vector((BX + 0.4, 0.25, 0.006)), (3.4, 1.9, 0.01), (130, 80, 70), pah=0.01, puruz=1.0)
+    for dx in (0.0, 0.16):
+        kutu("terlik", O + Vector((BX + 1.25 + dx, 0.48, 0.04)), (0.12, 0.28, 0.07), (230, 150, 170), pah=0.03)
+    # oda genel sıcak dolgu ışığı
+    nk = bpy.data.lights.new("odaisik", "POINT")
+    nk.energy = 160
+    nk.color = (1.0, 0.9, 0.78)
+    nk.shadow_soft_size = 1.0
+    ob = bpy.data.objects.new("odaisik", nk)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location = O + Vector((0.0, -0.8, 3.0))
+
+
 MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar": m_kafe, "okul": m_okul,
             "sinif": m_okul, "banka": m_banka, "park": m_park, "hastane": m_hastane,
             "siper": m_siper, "havaalani": m_havaalani, "ameliyathane": m_ameliyathane, "otobus": m_otobus,
             "orman": m_orman, "sinema": m_sinema, "tiyatro": m_sinema, "mutfak": m_mutfak, "karakol": m_karakol,
             "ucak": m_ucak, "mahkeme": m_mahkeme, "dugun": m_dugun, "market": m_market,
             "malikane": m_malikane, "restoran": m_restoran, "koy": m_koy, "plaj": m_plaj, "insaat": m_insaat,
-            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu, "spor": m_spor, "kuafor": m_kuafor, "asansor": m_asansor, "metro": m_metro, "mezarlik": m_mezarlik, "cezaevi": m_cezaevi, "cati": m_cati}
-BENZER = {"cati": "cati", "çatı": "cati", "rooftop": "cati", "teras": "cati", "roof": "cati", "mezar": "mezarlik", "kabir": "mezarlik", "cemetery": "mezarlik", "graveyard": "mezarlik",
+            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu, "spor": m_spor, "kuafor": m_kuafor, "asansor": m_asansor, "metro": m_metro, "mezarlik": m_mezarlik, "cezaevi": m_cezaevi, "cati": m_cati, "yatak_odasi": m_yatak_odasi}
+BENZER = {"yatak_odasi": "yatak_odasi", "yatakodasi": "yatak_odasi", "yatak": "yatak_odasi", "bedroom": "yatak_odasi", "cocuk_odasi": "yatak_odasi", "uyku": "yatak_odasi", "cati": "cati", "çatı": "cati", "rooftop": "cati", "teras": "cati", "roof": "cati", "mezar": "mezarlik", "kabir": "mezarlik", "cemetery": "mezarlik", "graveyard": "mezarlik",
           "metro": "metro", "tren": "metro", "subway": "metro", "vagon": "metro", "marmaray": "metro",
           "tramvay": "metro", "asansor": "asansor", "elevator": "asansor", "lift": "asansor", "kuafor": "kuafor", "berber": "kuafor", "guzellik": "kuafor", "salon_guzellik": "kuafor",
           "barber": "kuafor", "hair": "kuafor", "spor": "spor", "gym": "spor", "fitness": "spor", "antrenman": "spor", "idman": "spor",
@@ -6109,7 +6175,7 @@ def _sarkac_yap(ust, nesneler, faz=0.0):
     return pv
 
 
-DOLU_MEKAN = {"malikane", "restoran", "mahkeme", "dugun", "market", "kuyumcu", "galeri", "otel", "spor", "kuafor"}
+DOLU_MEKAN = {"yatak_odasi", "malikane", "restoran", "mahkeme", "dugun", "market", "kuyumcu", "galeri", "otel", "spor", "kuafor"}
 SADE_MEKAN = {"asansor", "metro", "cezaevi"}          # dar kabin: raf, afiş, sarkan lamba eklenmez
 
 

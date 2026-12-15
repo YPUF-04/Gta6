@@ -942,3 +942,15 @@ def test_evlilik_teklifi():
     assert all(s.get("hareket") == "teklif" and s.get("nesne") == "yuzuk" for s in b["sahneler"])
     b = hy.bolum_duzelt(bolum([{"id": "ali"}]), kar)
     assert all(s.get("hareket") != "teklif" for s in b["sahneler"])
+
+
+def test_yatak_odasi_mekani():
+    from pathlib import Path
+    from klipci import hikaye_kafa
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "def m_yatak_odasi(O):" in kaynak and '"yatak_odasi": m_yatak_odasi' in kaynak
+    assert '"bedroom": "yatak_odasi"' in kaynak and 'DOLU_MEKAN = {"yatak_odasi"' in kaynak
+    govde = kaynak.split("def m_yatak_odasi(O):")[1].split("\ndef ")[0]
+    assert '"abajurisik"' in govde and '"yastik"' in govde                  # sıcak komodin ışığı, yatak
+    assert "yatak_odasi" in hy.YERLER and "yatak_odasi" not in hikaye_kafa.DIS_YERLER
+    assert "yatak_odasi = a bedroom" in hy.SEMA
