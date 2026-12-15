@@ -1876,6 +1876,20 @@ def kostum_sapka(ad, tip, renk, kafa, R=0.5, egim=0.0):
     return sp, cer
 
 
+# şapkaların kafa uzayındaki tepe yüksekliği (kafa tepesi R=0.5); başın üstündeki simgeler bunun üstüne çıkar
+SAPKA_TEPE = {"silindir": 0.98, "hasir": 0.6, "melon": 0.66, "fotr": 0.73, "kasket": 0.57, "baret": 0.64,
+              "bere": 0.76, "asci": 0.92, "polis": 0.62, "pilot": 0.62, "kask": 0.62, "kep": 0.52}
+UST_IKON_TURLERI = ("unlem", "soru", "karabulut")
+
+
+def sapka_ust_payi(sapka, R=0.5) -> float:
+    """Şapka varsa baş üstü simgelerinin ne kadar yukarı alınacağı (kafa uzayında)."""
+    tepe = SAPKA_TEPE.get(sapka) if isinstance(sapka, str) else None
+    if not tepe:
+        return 0.0
+    return max(0.0, tepe * (R / 0.5) + 0.06 - (R + 0.14))
+
+
 def tarif_bant(renk):
     return (150, 25, 35) if sum(renk) < 200 else (30, 30, 34)
 
@@ -2252,9 +2266,22 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
         kostum_yara(ad, kafa, R)
     for ob in cer:
         cerceve(ob, 0.022)
+    ek = sapka_ust_payi(tarif.get("sapka"), R)
+    if ek > 0:       # şapkalıda başın üstündeki simgeler şapkanın arkasında kalmasın
+        for i, (d, yer, tur) in enumerate(damlalar):
+            if tur in ("unlem", "soru"):
+                # "!" ve "?" başın yanına: üste çıksa uzun şapkada yakın çekimin dışında kalıyor
+                yer = (0.5 if tur == "unlem" else -0.5, -0.32, 0.2)     # biraz önde: yan saçın arkasında kalmasın
+                d.rotation_euler = (0, math.radians(-14 if tur == "unlem" else 10), 0)
+            elif tur == "karabulut" or tur.startswith(("kalp", "cise", "z")):
+                yer = (yer[0], yer[1], yer[2] + ek)
+            else:
+                continue
+            d.location = yer
+            damlalar[i] = (d, yer, tur)
     return {"kok": kok, "kafa": kafa, "gozler": gozler, "kapali": kapali, "acik": acik, "goz_olcek": gol,
             "kafa_z": kz, "acik_olcek": acik_olc, "kollar": kollar, "bacaklar": bacaklar, "sakin": True,
-            "damlalar": damlalar}
+            "damlalar": damlalar, "sapka_ek": ek}
 
 
 # ----------------------------------------------------------------------------------------------- mekânlar
@@ -5812,7 +5839,7 @@ def fikir_ampul_kur(c):
     """Kafanın üstünde yanacak çizgi film fikir ampulü: parlayan cam, vida dişli duy, etrafında ışık çizgileri."""
     ad = "fikir"
     _ust_ikonlari_gizle(c)
-    b = bos(f"{ad}_ampul", (0.05, 0.0, 0.77), c["kafa"])
+    b = bos(f"{ad}_ampul", (0.05, 0.0, 0.77 + c.get("sapka_ek", 0.0)), c["kafa"])
     cam_ = kure(f"{ad}_cam", Vector((0, 0, 0.03)), 0.12, (255, 232, 120), ebeveyn=b, olcek=(1, 1, 1.12), seg=24,
                 puruz=0.2, isik=3.5)
     cerceve(cam_, 0.01)
@@ -5859,6 +5886,7 @@ def _duz_cokgen(ad, noktalar, kal, renk, ebeveyn, isik=0.0):
 def kalp_ikon_kur(c):
     """Başın yanında kırmızı kalp: zikzak çizgiden ikiye ayrılacak iki düz yarım, üstünde parlama."""
     ad = "kalpikon"
+    _ust_ikonlari_gizle(c)          # başın yanındaki "!"/"?" kalple üst üste binmesin
     b = bos(ad, (0.66, -0.14, 0.46), c["kafa"])
     k = 0.46 / 32.0
     zz = [(0.0, 5 * k), (-0.032, 0.0), (0.026, -5 * k), (-0.028, -10 * k), (0.016, -14 * k), (0.0, -17 * k)]
@@ -5908,7 +5936,7 @@ def saat_ikon_kur(c):
     """Sabırsızın başının üstünde çizgi film çalar saati: kırmızı kasa, iki zil, beyaz kadran, hızla dönen ibreler."""
     ad = "saatikon"
     _ust_ikonlari_gizle(c)
-    b = bos(ad, (0.05, 0, 0.8), c["kafa"])
+    b = bos(ad, (0.05, 0, 0.8 + c.get("sapka_ek", 0.0)), c["kafa"])
     rx = (math.radians(90), 0, 0)
     silindir(f"{ad}_kasa", Vector((0, 0.01, 0)), 0.2, 0.08, (220, 50, 50), ebeveyn=b, don=rx, seg=32, puruz=0.4)
     silindir(f"{ad}_kadran", Vector((0, -0.032, 0)), 0.165, 0.01, (252, 250, 244), ebeveyn=b, don=rx, seg=32, isik=0.5)
