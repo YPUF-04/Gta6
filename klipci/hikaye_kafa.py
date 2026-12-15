@@ -810,6 +810,37 @@ def _ses_efekti(tur: str) -> np.ndarray:
         g = _bant(np.random.default_rng(5).standard_normal(len(tt)).astype(np.float32), 1500, 7000) * 0.05
         zarf = np.clip(tt / 0.08, 0, 1) * np.clip((0.9 - tt) / 0.15, 0, 1) * (0.8 + 0.2 * np.sin(tt * 90))
         return ((ton + g) * zarf).astype(np.float32)
+    if tur == "sok":        # ters köşe / şok: "dan-dan-DAAAN" (alçalan üç kalın nota, sonuncusu uzun)
+        out = np.zeros(int(1.9 * SR), np.float32)
+        for k, (bas_, f0, uz, guc) in enumerate(((0.0, 196.0, 0.18, 0.5), (0.24, 185.0, 0.18, 0.5),
+                                                 (0.48, 147.0, 1.3, 0.75))):
+            tt = np.arange(int(uz * SR)) / SR
+            faz = 2 * np.pi * f0 * tt
+            ton = sum(np.sin(faz * h) / h ** 1.25 for h in range(1, 8))          # pirinç gibi dolgun
+            ton += 0.6 * np.sin(faz * 0.5)                                        # altta oktav
+            zarf = np.clip(tt / 0.015, 0, 1) * (np.exp(-tt * (9 if uz < 0.5 else 1.6)))
+            s0 = int(bas_ * SR)
+            out[s0:s0 + len(tt)] += (ton * zarf * guc * 0.12).astype(np.float32)
+        tt = np.arange(len(out)) / SR                                             # altta gürleyen timpani
+        out += (np.sin(2 * np.pi * 55 * tt) * np.exp(-np.clip(tt - 0.48, 0, None) * 3) * (tt >= 0.48) * 0.18
+                ).astype(np.float32)
+        return out
+    if tur == "zaman":      # zaman atlaması: hızla geçen "vuuuş"
+        tt = np.arange(int(0.8 * SR)) / SR
+        g = np.random.default_rng(7).standard_normal(len(tt)).astype(np.float32)
+        lo = _bant(g, 300, 1200)
+        hi = _bant(g, 1500, 6000)
+        u = tt / tt[-1]
+        zarf = np.sin(np.pi * u) ** 1.5
+        return ((lo * (1 - u) + hi * u) * zarf * 0.22).astype(np.float32)
+    if tur == "gecmis":     # geçmişe dönüş: yükselen, yankılı rüya arpeji
+        out = np.zeros(int(1.6 * SR), np.float32)
+        for k, f0 in enumerate((523.0, 659.0, 784.0, 1047.0, 1319.0)):
+            tt = np.arange(int(1.0 * SR)) / SR
+            ton = (np.sin(2 * np.pi * f0 * tt) + 0.3 * np.sin(2 * np.pi * f0 * 2 * tt)) * np.exp(-tt * 3.2)
+            s0 = int(k * 0.11 * SR)
+            out[s0:s0 + len(tt)] += (ton * 0.05).astype(np.float32)
+        return out
     t = np.arange(int(0.5 * SR)) / SR
     if tur == "damga":      # tok "güm"
         return (np.sin(2 * np.pi * 70 * t) * np.exp(-t * 14) * 0.7 +
@@ -1408,6 +1439,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         # mekân sesi (sahne sahne, yumuşak geçişli) + sahne efekti (kapı, nefes, telefon)
         ortam = np.zeros(n, np.float32)
         hayvan_duyuldu = set()
+        sok_say = 0
         for i, s in enumerate(b["sahneler"]):
             s0 = int(sahne_bas[i] * SR)
             s1 = int((sahne_bas[i + 1] if i + 1 < len(sahne_bas) else sure) * SR)
@@ -1427,6 +1459,16 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             if efekt:
                 e = _ses_efekti(efekt)
                 e0 = int((sahne_bas[i] + 0.05) * SR)
+                ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+            for alan, ses_ad, gec in (("zaman", "zaman", 0.0), ("gecmis", "gecmis", 0.05)):
+                if s.get(alan):                              # zaman atlaması "vuuş", geçmişe dönüş arpeji
+                    e = _ses_efekti(ses_ad)
+                    e0 = int((sahne_bas[i] + gec) * SR)
+                    ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+            if s.get("duygu") == "sok" and i > 0 and sok_say < 2:   # ters köşe anı: dramatik "dan-dan-DAAN"
+                sok_say += 1
+                e = _ses_efekti("sok")
+                e0 = int((sahne_bas[i] + 0.02) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
             if isinstance(s.get("mesaj"), dict):            # mesaj bildirimi gelince "ding"
                 e = _ses_efekti("mesaj")

@@ -426,3 +426,12 @@ def test_hikaye_videosu_kapak_karesi_yazar(tmp_path):
     (mp4.parent / "kapak.json").write_text('{"ms": 5}', encoding="utf-8")
     hikaye_kafa.kapak_karesi_yaz(mp4, 55.0)                     # var olan seçime dokunmaz
     assert json.loads((mp4.parent / "kapak.json").read_text(encoding="utf-8")) == {"ms": 5}
+
+
+def test_sok_zaman_gecmis_sesleri():
+    import numpy as np
+    from klipci import hikaye_kafa
+    for tur, uz in (("sok", 1.9), ("zaman", 0.8), ("gecmis", 1.6)):
+        x = hikaye_kafa._ses_efekti(tur)
+        assert x.dtype == np.float32 and abs(len(x) / hikaye_kafa.SR - uz) < 0.01
+        assert np.isfinite(x).all() and 0.02 < np.abs(x).max() < 0.8
