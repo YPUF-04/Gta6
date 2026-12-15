@@ -336,3 +336,19 @@ def test_secim_karti_sonra_takip_et_yazisina_doner():
     assert (sonra[alt] != eski[alt]).any() and (once[alt] == hikaye_kafa.secim_karti(img.copy(), t0 + 2.0, t0, b, "tr")[alt]).all()
     son = hikaye_kafa.secim_karti(img.copy(), t0 + 4.2, t0, {**b, "son": True}, "tr", "9")
     assert (son[alt] != sonra[alt]).any()
+
+
+def test_zaman_atlamasi():
+    import numpy as np
+    from klipci import hikaye_yazar, hikaye_kafa
+    kar = {"ali": {}}
+    b = {"soru": "Ne olacak?", "a": "Git", "b": "Kal", "soru_en": "What?", "a_en": "Go", "b_en": "Stay",
+         "sahneler": [{"metin": f"Ali bu sabah çok üzgündü ve kapıya baktı {i}.", "metin_en": f"Ali was sad {i}.",
+                       "kisiler": [{"id": "ali"}], "zaman": ["1 hafta sonra", "3 gün sonra", "", "çok çok uzun bir zaman sonra işte"][i % 4],
+                       "zaman_en": "3 days later"} for i in range(6)]}
+    s = hikaye_yazar.bolum_duzelt(b, kar)["sahneler"]
+    assert "zaman" not in s[0] and s[1]["zaman"] == "3 gün sonra" and "zaman" not in s[2] and "zaman" not in s[3]
+    assert '"zaman"' in hikaye_yazar.SEMA
+    img = np.full((hikaye_kafa.H, hikaye_kafa.W, 3), 120, np.uint8)
+    o = hikaye_kafa.zaman_atlama(img.copy(), 0.5, "3 GÜN SONRA")
+    assert o.mean() < img.mean() and (hikaye_kafa.zaman_atlama(img.copy(), 2.0, "3 GÜN SONRA") == img).all()

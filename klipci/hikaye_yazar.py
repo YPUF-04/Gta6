@@ -68,6 +68,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
    "ic_ses": "Keşke hiç sormasaydım...", "ic_ses_en": "I wish I never asked..."  (optional, rare, at most 2 per episode:
              what a character thinks but does NOT say, shown in a thought cloud; max 8 words; it should reveal a
              secret feeling, a lie, or a plan, and make the viewer know something the others don't),
+   "zaman": "1 HAFTA SONRA", "zaman_en": "ONE WEEK LATER"  (optional: when this scene jumps forward in time from
+             the scene before (hours, days, years later); max 4 words; never on the first scene),
    "kanca": true   (on exactly ONE scene, not the first or the last: the most striking moment of the episode; its
                     first sentence is also played at the very start of the video as a hook, then the story starts over),
    "metin": "Turkish line (1-2 short sentences)", "metin_en": "English line"}} ],
@@ -255,6 +257,14 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
         else:
             s.pop("ic_ses", None)
             s.pop("ic_ses_en", None)
+        z = re.sub(r"\s+", " ", str(s.get("zaman") or "")).strip().strip('"')
+        if z and len(z) <= 28 and len(z.split()) <= 4 and not s.get("gecmis") and s is not sahneler[0]:
+            s["zaman"] = z
+            ze = re.sub(r"\s+", " ", str(s.get("zaman_en") or "")).strip().strip('"')
+            s["zaman_en"] = ze if ze and len(ze) <= 28 else "LATER"
+        else:
+            s.pop("zaman", None)
+            s.pop("zaman_en", None)
         g = re.sub(r"\s+", " ", str(s.get("gecmis") or "")).strip().strip('"')
         if g and len(g) <= 22 and len(g.split()) <= 4:
             s["gecmis"] = g

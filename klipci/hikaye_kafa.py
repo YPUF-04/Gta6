@@ -223,6 +223,23 @@ def ic_ses_bulutu(img: np.ndarray, dt: float, metin: str, y: int = 470) -> np.nd
     return cv2.addWeighted(kat, gor, img, 1 - gor, 0) if gor < 1 else kat
 
 
+def zaman_atlama(img: np.ndarray, dt: float, metin: str) -> np.ndarray:
+    """Zaman atlaması ("1 HAFTA SONRA"): sahne başında ekran kısa kararır, ortada büyük yazı belirir,
+    sonra yukarı süzülüp söner (toplam ~1.7 sn)."""
+    if not metin or dt > 1.7:
+        return img
+    import cv2
+    kar = 0.62 * min(1.0, dt / 0.08) * min(1.0, max(0.0, (0.95 - dt) / 0.35))
+    out = cv2.addWeighted(img, 1 - kar, np.zeros_like(img), kar, 0) if kar > 0 else img.copy()
+    pop = min(1.0, dt / 0.16)
+    kalk = max(0.0, (dt - 0.85) / 0.85)                       # 0.85 sn'den sonra yukarı süzülür
+    y = int(H * 0.42 - 420 * kalk ** 1.6)
+    kat = out.copy()
+    _pil_yaz(kat, [(metin, (255, 255, 255))], y, int(106 * (0.8 + 0.2 * pop) - 30 * kalk), 10, 980)
+    gor = min(pop, 1.0 - kalk)
+    return cv2.addWeighted(kat, gor, out, 1 - gor, 0) if gor < 1 else kat
+
+
 @lru_cache(maxsize=4)
 def _gren(i: int) -> np.ndarray:
     """Eski film greni (birkaç hazır desen sırayla döner): int16, ±."""
@@ -1395,6 +1412,9 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             if gecmis_m:                                       # geçmiş sahnesi: eski film görünümü + "10 YIL ÖNCE"
                 img = gecmis_yazi(gecmis_filtre(img, f), dt, buyuk(gecmis_m) if dil == "tr" else gecmis_m.upper(),
                                   230 if t > 2.8 else int(H * 0.36))   # açılış yazısı üstteyken altına
+            zaman_m = _m(sh, "zaman", dil) if sh.get("zaman") and not kart else ""
+            if zaman_m:                                        # zaman atlaması: "1 HAFTA SONRA"
+                img = zaman_atlama(img, dt, buyuk(zaman_m) if dil == "tr" else zaman_m.upper())
             ic_ses = _m(sh, "ic_ses", dil) if sh.get("ic_ses") and not kart else ""
             if ic_ses:                                         # iç ses: düşünce bulutu
                 img = ic_ses_bulutu(img, dt, ic_ses, 470 if t > 2.8 else 840)
