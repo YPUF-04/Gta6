@@ -30,7 +30,8 @@ KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "gizli_kimlik
                 "komsu", "miras", "dostluk", "komedi", "macera", "hastane", "dugun"]
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama"]
 HAVA = ["gece", "yagmur", "kar"]
-EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli"]
+EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav"]
+HAYVAN = ["kopek", "kedi"]
 _BITEN: dict[str, str] = {}      # model -> gün (bugünkü ücretsiz kotası bitti)
 
 SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
@@ -53,7 +54,10 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
            that happen at the same place and time; rain fits sadness and tension, snow fits reunions and winter),
    "efekt": "{'|'.join(EFEKT)}" (optional, rare: a sound heard at the start of the scene: kapi = knock at the door,
             telefon = phone rings, nefes = a sharp gasp, para = coin sound, adim = footsteps, alkis = applause,
-            cam = glass breaks, ofli = a crowd's "ooh"; only when the scene's line really has that sound),
+            cam = glass breaks, ofli = a crowd's "ooh", havlama = a dog barks, miyav = a cat meows; only when the
+            scene's line really has that sound),
+   "hayvan": "{'|'.join(HAYVAN)}" (optional: a pet dog or cat shown in the scene, only if the story has one; if
+             a series has a pet, it is always the same animal with the same name, and it may matter to the plot),
    "kanca": true   (on exactly ONE scene, not the first or the last: the most striking moment of the episode; its
                     first sentence is also played at the very start of the video as a hook, then the story starts over),
    "metin": "Turkish line (1-2 short sentences)", "metin_en": "English line"}} ],
@@ -212,6 +216,8 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
             s.pop("efekt", None)
         if s.get("hava") not in HAVA:
             s.pop("hava", None)
+        if s.get("hayvan") not in HAYVAN:
+            s.pop("hayvan", None)
     b["sahneler"] = sahneler[:11]
     for alan in ("soru", "a", "b"):
         if not str(b.get(alan, "")).strip():

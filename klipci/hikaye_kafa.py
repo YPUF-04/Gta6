@@ -538,6 +538,28 @@ def _ses_efekti(tur: str) -> np.ndarray:
             out += _bant(ses.astype(np.float32), 250, 1100) * rng.uniform(0.5, 1.0)
         out *= np.clip(tt / 0.2, 0, 1) * np.clip((sure - tt) / 0.6, 0, 1)
         return (out / max(1e-6, float(np.abs(out).max())) * 0.3).astype(np.float32)
+    if tur == "havlama":    # köpek: iki kısa "hav hav" (perdesi düşen, gırtlaklı)
+        out = np.zeros(int(0.75 * SR), np.float32)
+        rng = np.random.default_rng(10)
+        tt = np.arange(int(0.17 * SR)) / SR
+        for k, f0 in ((0.0, 520), (0.3, 470)):
+            frek = f0 * (1.25 - 0.55 * tt / tt[-1])
+            faz = 2 * np.pi * np.cumsum(frek) / SR
+            ses = sum(np.sin(faz * h) / h ** 0.7 for h in range(1, 7)) + rng.standard_normal(len(tt)) * 0.6
+            ses = _bant(ses.astype(np.float32), 350, 2600) * np.clip(tt / 0.015, 0, 1) * np.exp(-tt * 14)
+            s0 = int(k * SR)
+            out[s0:s0 + len(ses)] += ses * 0.45
+        return out
+    if tur == "miyav":      # kedi: "miyaav" (perdesi yükselip inen, burundan)
+        sure = 0.7
+        tt = np.arange(int(sure * SR)) / SR
+        u = tt / sure
+        frek = 560 + 300 * np.sin(np.pi * np.clip(u * 1.2, 0, 1)) - 120 * u
+        faz = 2 * np.pi * np.cumsum(frek) / SR
+        ses = sum(np.sin(faz * h) * (0.9 ** h) for h in range(1, 9))
+        ses = _bant(ses.astype(np.float32), 450, 4200)
+        zarf = np.clip(u / 0.08, 0, 1) * np.clip((1 - u) / 0.35, 0, 1) * (1 + 0.15 * np.sin(tt * 38))
+        return (ses * zarf * 0.32).astype(np.float32)
     # para sesi "çiling"
     return (sum(np.sin(2 * np.pi * f * t) for f in (1568, 2093, 2637)) * np.exp(-t * 7) * 0.12).astype(np.float32)
 
@@ -1013,6 +1035,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                     ana[s0:s0 + len(e)] += e[: max(0, n - s0)]
         # mekân sesi (sahne sahne, yumuşak geçişli) + sahne efekti (kapı, nefes, telefon)
         ortam = np.zeros(n, np.float32)
+        hayvan_duyuldu = set()
         for i, s in enumerate(b["sahneler"]):
             s0 = int(sahne_bas[i] * SR)
             s1 = int((sahne_bas[i + 1] if i + 1 < len(sahne_bas) else sure) * SR)
@@ -1025,6 +1048,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 o[-kenar:] *= np.linspace(1, 0, kenar)
                 ortam[s0:s1] += o
             efekt = s.get("efekt") or {"kosma": "adim", "kutlama": "alkis"}.get(s.get("hareket"))
+            if not efekt and s.get("hayvan") in ("kopek", "kedi") and s["hayvan"] not in hayvan_duyuldu:
+                efekt = {"kopek": "havlama", "kedi": "miyav"}[s["hayvan"]]    # hayvan ilk göründüğünde sesini duyur
+            if s.get("hayvan"):
+                hayvan_duyuldu.add(s["hayvan"])
             if efekt:
                 e = _ses_efekti(efekt)
                 e0 = int((sahne_bas[i] + 0.05) * SR)

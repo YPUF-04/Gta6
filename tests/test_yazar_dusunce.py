@@ -223,3 +223,18 @@ def test_yazar_istemi_kancayi_ve_acik_donguyu_anlatir():
     from klipci import hikaye_yazar as y
     assert "shown big on screen" in y.GOZDEN
     assert "Open a loop early" in y.SEMA and "shown big on screen" in y.SEMA
+
+
+def test_hayvan_dogrulanir_ve_sesi_var():
+    from klipci import hikaye_yazar, hikaye_kafa
+    kar = {"ali": {}}
+    b = {"soru": "Ne olacak?", "a": "Git", "b": "Kal", "soru_en": "What?", "a_en": "Go", "b_en": "Stay",
+         "sahneler": [{"metin": f"Köpek bekledi {i}.", "metin_en": f"The dog waited {i}.", "kisiler": [{"id": "ali"}],
+                       "hayvan": ["kopek", "kedi", "at"][i % 3], "efekt": ["havlama", "miyav", "kukreme"][i % 3]}
+                      for i in range(6)]}
+    b = hikaye_yazar.bolum_duzelt(b, kar)
+    assert [s.get("hayvan") for s in b["sahneler"][:3]] == ["kopek", "kedi", None]
+    assert [s.get("efekt") for s in b["sahneler"][:3]] == ["havlama", "miyav", None]
+    for t in ("havlama", "miyav"):
+        x = hikaye_kafa._ses_efekti(t)
+        assert 0.4 * hikaye_kafa.SR < len(x) < 1.0 * hikaye_kafa.SR and 0.1 < abs(x).max() < 0.6

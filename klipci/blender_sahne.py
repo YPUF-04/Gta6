@@ -3591,6 +3591,157 @@ def _kol(pv, s, ileri, yana, dirsek=None):
 HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama")
 
 
+HAYVANLAR = ("kopek", "kedi")
+HAYVAN_RENK = {"kopek": ((205, 145, 72), (245, 222, 182), (140, 90, 45)),     # gövde, ağız/göğüs, kulak
+               "kedi": ((232, 142, 62), (250, 236, 214), (190, 100, 40))}
+
+
+def hayvan(tur, konum, kok, yon=1.0):
+    """Çizgi film evcil hayvan (karakterlerle aynı dil: yuvarlak hatlar, iki tonlu gölge, siyah dış çizgi).
+    köpek: ayakta, kuyruk sallar; kedi: oturur, kuyruğu süzülür. Baş kameraya ve sahibine yarı dönük."""
+    if tur not in HAYVANLAR:
+        return None
+    ana, acik, kulak = HAYVAN_RENK[tur]
+    m_ana, m_acik, m_kulak = _toon2(ana, 0.6), _toon2(acik, 0.66), _toon2(kulak, 0.58)
+    siyah = _toon2((22, 22, 26), 0.7)
+    k = bos("hayvan", konum, kok)
+    cer, goz = [], []
+    s = 1.0 if yon >= 0 else -1.0
+    if tur == "kopek":
+        govde = bos("hgovde", (0, 0, 0), k)
+        cer.append(kure("hg", (0, 0, 0.56), 0.3, ana, govde, (1.45, 0.88, 0.82), seg=24, malz=m_ana))
+        cer.append(kure("hgogus", (s * 0.27, -0.1, 0.52), 0.2, acik, govde, (0.8, 0.7, 1.0), seg=18, malz=m_acik))
+        for dx in (-0.27, 0.27):
+            for dy in (-0.13, 0.13):
+                b = silindir("hbacak", (dx, dy, 0.2), 0.07, 0.4, ana, govde, seg=10)
+                b.material_slots[0].material = m_ana
+                cer.append(b)
+                cer.append(kure("hpati", (dx + s * 0.03, dy - 0.02, 0.03), 0.075, acik, govde, (1.2, 1.1, 0.6),
+                                seg=10, malz=m_acik))
+        bas = bos("hbas", (s * 0.42, 0, 0.86), govde)
+        bas.rotation_euler = (0, 0, s * 0.55)
+        cer.append(kure("hkafa", (0, 0, 0), 0.25, ana, bas, (1.0, 0.95, 0.92), seg=24, malz=m_ana))
+        cer.append(kure("hburun", (0, -0.22, -0.07), 0.13, acik, bas, (1.0, 1.15, 0.78), seg=18, malz=m_acik))
+        kure("hburunuc", (0, -0.36, -0.03), 0.045, (25, 22, 24), bas, (1.25, 0.8, 0.9), seg=10, malz=siyah)
+        dil = kure("hdil", (0, -0.31, -0.15), 0.045, (230, 110, 120), bas, (1.0, 0.7, 1.4), seg=10,
+                   malz=_toon2((230, 110, 120), 0.65))
+        kulaklar = []
+        for x_ in (-1, 1):
+            kp = bos("hkulakpv", (x_ * 0.2, 0, 0.12), bas)
+            kp.rotation_euler = (0, x_ * 0.25, 0)
+            cer.append(kure("hkulak", (x_ * 0.04, 0, -0.14), 0.11, kulak, kp, (0.45, 0.85, 1.5), seg=14, malz=m_kulak))
+            kulaklar.append(kp)
+        kuyruk = bos("hkuyrukpv", (-s * 0.42, 0, 0.66), govde)
+        ky = silindir("hkuyruk", (0, 0, 0.17), 0.04, 0.34, ana, kuyruk, r2=0.025, seg=8)
+        ky.material_slots[0].material = m_ana
+        cer.append(ky)
+        kuyruk.rotation_euler = (0, -s * 0.6, 0)
+        goz_z, goz_y, goz_r = 0.07, -0.21, 0.05
+    else:
+        govde = bos("hgovde", (0, 0, 0), k)
+        cer.append(kure("hg", (0, 0, 0.27), 0.23, ana, govde, (0.95, 0.85, 1.2), seg=24, malz=m_ana))
+        cer.append(kure("hgogus", (0, -0.12, 0.3), 0.15, acik, govde, (0.9, 0.6, 1.2), seg=16, malz=m_acik))
+        for dx in (-0.09, 0.09):
+            b = silindir("hbacak", (dx, -0.13, 0.13), 0.045, 0.26, ana, govde, seg=10)
+            b.material_slots[0].material = m_ana
+            cer.append(b)
+            cer.append(kure("hpati", (dx, -0.16, 0.02), 0.05, acik, govde, (1.0, 1.3, 0.6), seg=10, malz=m_acik))
+        for dx in (-0.17, 0.17):            # oturan arka bacaklar
+            cer.append(kure("harka", (dx, 0.02, 0.12), 0.11, ana, govde, (0.7, 1.2, 0.8), seg=14, malz=m_ana))
+        bas = bos("hbas", (0, -0.02, 0.62), govde)
+        bas.rotation_euler = (0, 0, s * 0.25)
+        cer.append(kure("hkafa", (0, 0, 0), 0.2, ana, bas, (1.1, 0.95, 0.9), seg=24, malz=m_ana))
+        cer.append(kure("hburun", (0, -0.15, -0.06), 0.08, acik, bas, (1.3, 0.8, 0.75), seg=14, malz=m_acik))
+        kure("hburunuc", (0, -0.21, -0.03), 0.025, (220, 120, 130), bas, (1.3, 0.8, 0.8), seg=8,
+             malz=_toon2((220, 120, 130), 0.65))
+        dil = None
+        kulaklar = []
+        for x_ in (-1, 1):
+            kp = bos("hkulakpv", (x_ * 0.13, 0, 0.13), bas)
+            kp.rotation_euler = (0, x_ * 0.35, 0)
+            kl = silindir("hkulak", (0, 0, 0.07), 0.075, 0.16, ana, kp, r2=0.005, seg=4)
+            kl.material_slots[0].material = m_ana
+            cer.append(kl)
+            kure("hkulakic", (0, -0.03, 0.05), 0.04, (240, 160, 165), kp, (0.8, 0.3, 1.3), seg=8,
+                 malz=_toon2((240, 160, 165), 0.65))
+            kulaklar.append(kp)
+            for z_, a_ in ((-0.04, 0.12), (-0.07, -0.05)):     # bıyıklar
+                yay("hbiyik", [Vector((x_ * 0.07, -0.19, z_)), Vector((x_ * 0.2, -0.2, z_ + a_ * 0.4)),
+                               Vector((x_ * 0.3, -0.18, z_ + a_))], 0.004, (40, 34, 34), bas)
+        kuyruk = bos("hkuyrukpv", (0.0, 0.2, 0.08), govde)
+        noktalar = [Vector((s * 0.12 * math.sin(u * 2.2), 0.06 * u, 0.02 + 0.42 * u * u)) for u in
+                    (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)]
+        yay("hkuyruk", noktalar, 0.035, ana, kuyruk)
+        goz_z, goz_y, goz_r = 0.04, -0.165, 0.045
+    for x_ in (-1, 1):                     # gözler: büyük siyah, parlak benekli (sevimli)
+        g = kure("hgoz", (x_ * (0.1 if tur == "kopek" else 0.085), goz_y, goz_z), goz_r, (20, 20, 24), bas,
+                 (1.0, 0.6, 1.15), seg=12, malz=siyah)
+        kure("hgozisik", (x_ * 0.09 + 0.015, goz_y - 0.035, goz_z + 0.025), goz_r * 0.32, (255, 255, 255), bas,
+             seg=8, isik=1.0)
+        g["z0"] = g.scale.z
+        goz.append(g)
+    for ob in cer:
+        cerceve(ob, 0.018)
+    return {"tur": tur, "kok": k, "govde": govde, "bas": bas, "kuyruk": kuyruk, "kulak": kulaklar, "goz": goz,
+            "dil": dil, "yon": s, "bas_don": bas.rotation_euler[2], "z0": k.location.z,
+            "dunya": (kok.location if kok is not None else Vector((0, 0, 0))) + Vector(konum) + bas.location}
+
+
+def hayvan_konum(ks):
+    """Hayvanın yeri: tek kişide yanında, iki kişide aralarının önünde (yüzleri kapatmayacak kadar alçak)."""
+    if not ks:
+        return Vector((0.9, -0.35, 0)), 1.0
+    if len(ks) == 1:
+        x = ks[0]["x"] + (1.05 if ks[0]["x"] <= 0.3 else -1.05)      # yanında, biraz geride: yakın çekimde öne taşmasın
+        return Vector((x, 0.2, 0)), (1.0 if ks[0]["x"] > x else -1.0)
+    return Vector((0.0, -0.75, 0)), (1.0 if (sum(c["x"] for c in ks) % 2) >= 0 else -1.0)
+
+
+def hayvan_oynat(hy, t, dt, duygu, kam=None):
+    """Kuyruk, nefes, baş eğme, göz kırpma; duyguya göre: mutlu/heyecan zıplar ve hızlı sallar, üzgün başı ve kuyruğu düşük."""
+    if not hy:
+        return
+    s = hy["yon"]
+    uzgun = duygu in ("uzgun", "korku")
+    neseli = duygu in ("mutlu", "heyecan")
+    nefes = 1.0 + 0.025 * math.sin(t * (5.0 if neseli else 3.0))
+    hy["govde"].scale = (1.0, 1.0, nefes)
+    egim = math.sin(t * 1.3 + 0.7) * 0.12 + (0.22 if math.sin(t * 0.37) > 0.6 else 0.0)     # ara ara merakla baş eğer
+    bas_x = -0.28 if uzgun else 0.0
+    yon_z = hy["bas_don"]
+    if kam is not None:                    # baş kameraya döner (yüz hep görünsün); gövdeye göre sınırlı
+        d = kam.location - hy["dunya"]
+        yon_z = max(-1.35, min(1.35, math.atan2(d.x, -d.y)))
+        try:                               # yakın çekimde kadrajın altından yarım taşan hayvan görünmesin
+            from bpy_extras.object_utils import world_to_camera_view
+            sc = bpy.context.scene
+            bpy.context.view_layer.update()
+            p = world_to_camera_view(sc, kam, hy["dunya"])
+            gorunur = p.z > 0 and p.y > 0.12 and -0.05 < p.x < 1.05
+            hy["kok"].scale = (1, 1, 1) if gorunur else (0, 0, 0)
+        except Exception:  # noqa: BLE001
+            pass
+    hy["bas"].rotation_euler = (bas_x, egim * s, yon_z + 0.08 * math.sin(t * 0.9))
+    if hy["tur"] == "kopek":
+        hiz, gen = (14.0, 0.75) if neseli else ((2.5, 0.15) if uzgun else (8.0, 0.45))
+        hy["kuyruk"].rotation_euler = (math.sin(t * hiz) * gen, -s * (0.15 if uzgun else 0.75), 0)
+        hy["kok"].location.z = hy["z0"] + (0.07 * abs(math.sin(t * 6.5)) if neseli else 0.0)
+        for i, kp in enumerate(hy["kulak"]):
+            kp.rotation_euler = (0, (i * 2 - 1) * (0.1 if uzgun else 0.25 + 0.08 * math.sin(t * 6.5)), 0)
+        if hy["dil"] is not None:
+            hy["dil"].hide_render = uzgun
+    else:
+        hy["kuyruk"].rotation_euler = (0, 0, math.sin(t * (1.8 if not neseli else 3.2)) * 0.35)
+        for i, kp in enumerate(hy["kulak"]):
+            kp.rotation_euler = (-0.35 if uzgun else 0.0, (i * 2 - 1) * (0.6 if uzgun else 0.35), 0)
+    faz = (t + (0.6 if hy["tur"] == "kedi" else 0.0)) % 3.4
+    kirp = 0.12 if faz < 0.12 else 1.0
+    if hy["tur"] == "kedi" and neseli:           # mutlu kedi: gözler yarı kapalı (keyifli)
+        kirp = min(kirp, 0.45)
+    for g in hy["goz"]:
+        g.scale.z = g["z0"] * kirp
+
+
 def hareket_uygula(hareket, ks, t, dt, sure):
     """Yazarın sahne hareketi, canlandir'ın duruşunun üstüne: sarılma, el sıkışma, koşma, kutlama."""
     if hareket not in HAREKETLER or not ks:
@@ -4748,6 +4899,13 @@ def calistir(plan, cikti):
         for c in ks:
             diger = [d for d in ks if d is not c]
             c["karsi_x"] = diger[0]["x"] if diger else None
+        hy = None
+        if sh.get("hayvan") in HAYVANLAR:
+            try:
+                yer_h, yon_h = hayvan_konum(ks)
+                hy = hayvan(sh["hayvan"], yer_h, kok, yon_h)
+            except Exception as e:  # noqa: BLE001
+                print("HAYVAN HATASI", e, flush=True)
         es = None
         if sh.get("nesne") and ks:
             hedef = next((c for c in ks if c["id"] == sh.get("konusan")), ks[0])
@@ -4756,7 +4914,7 @@ def calistir(plan, cikti):
                          "bas": sh["bas"], "bit": sh["bit"], "agiz": sh.get("agiz", {}),
                          "anlatim": sh.get("anlatim", {}), "jestler": sh.get("jestler", {}), "esya_t": sh.get("esya_t", 0.5),
                          "duygu": sh.get("duygu", "normal"), "hayat": hayat, "hareket": sh.get("hareket"),
-                         "hava": sh.get("hava")})
+                         "hava": sh.get("hava"), "hayvan": hy})
     if SINEMA[0]:
         isik_sinema(sc, sahneler[0]["tur"] if sahneler else "dis")
     cam_d = bpy.data.cameras.new("kamera")
@@ -4897,6 +5055,11 @@ def calistir(plan, cikti):
             if ek_don:
                 cam.rotation_euler.rotate_axis("Z", ek_don)
             cam_d.dof.focus_distance = (hedef - cam.location).length
+        if sh.get("hayvan") is not None:      # kamera yerleştikten sonra: hayvan kameraya bakar
+            try:
+                hayvan_oynat(sh["hayvan"], t, dt, sh["duygu"], cam)
+            except Exception as e:  # noqa: BLE001
+                print("HAYVAN HATASI", e, flush=True)
         sc.frame_current = f
         sc.render.filepath = os.path.join(cikti, f"{f:05d}.jpg")
         bpy.ops.render.render(write_still=True)
