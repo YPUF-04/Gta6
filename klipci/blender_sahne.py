@@ -933,7 +933,7 @@ KARAKTER_TON = {
     "sok": ((1.0, 0.98, 1.0), (0.74, 0.78, 1.0)),
     "uzgun": ((0.86, 0.92, 1.0), (0.6, 0.68, 0.9)),
     "korku": ((0.8, 0.93, 0.95), (0.42, 0.54, 0.74)),
-    "sinsi": ((0.86, 0.98, 0.86), (0.48, 0.56, 0.72)),
+    "sinsi": ((0.9, 0.98, 0.9), (0.5, 0.57, 0.72)),
     "fisilti": ((0.9, 0.9, 1.0), (0.6, 0.62, 0.86)),
 }
 _TON_GRUP = [None]
@@ -954,6 +954,39 @@ def _ton_grubu():
         ng.links.new(rgb.outputs[0], cik.inputs[k])
     _TON_GRUP[0] = ng
     return ng
+
+
+# Bütün kareye duygu renk tonu (örnek videolarda sahnenin tamamı duyguya bürünür): (lift, gain, doygunluk çarpanı)
+SAHNE_TON = {
+    "normal": ((0.97, 1.0, 1.03), (1.04, 1.0, 0.94), 1.0),
+    "mutlu": ((0.98, 0.99, 1.0), (1.07, 1.01, 0.9), 1.06),
+    "merak": ((0.96, 0.99, 1.04), (1.02, 1.0, 0.97), 1.0),
+    "heyecan": ((0.99, 0.98, 1.0), (1.08, 0.99, 0.88), 1.08),
+    "ofke": ((1.02, 0.97, 0.97), (1.1, 0.95, 0.86), 1.08),
+    "sok": ((0.96, 0.99, 1.05), (1.02, 1.0, 1.0), 0.95),
+    "uzgun": ((0.95, 0.98, 1.06), (0.94, 0.98, 1.04), 0.8),
+    "korku": ((0.93, 0.99, 1.08), (0.9, 0.98, 1.04), 0.85),
+    "sinsi": ((0.94, 1.01, 1.04), (0.95, 1.03, 0.95), 0.92),
+    "fisilti": ((0.95, 0.98, 1.06), (0.97, 0.98, 1.02), 0.9),
+}
+
+
+def sahne_ton(sc, onceki, simdiki, u):
+    """Kompozitördeki renk tonunu iki duygu arasında yumuşakça geçir (u: 0 -> 1)."""
+    try:
+        nt = sc.node_tree
+        cb, hs = nt.nodes.get("duygu_cb"), nt.nodes.get("duygu_hs")
+    except Exception:  # noqa: BLE001
+        return
+    a, b = SAHNE_TON.get(onceki, SAHNE_TON["normal"]), SAHNE_TON.get(simdiki, SAHNE_TON["normal"])
+    u = _yumusak(max(0.0, min(1.0, u)))
+
+    def ara(x, y):
+        return tuple(x[i] + (y[i] - x[i]) * u for i in range(3))
+    if cb is not None:
+        cb.lift, cb.gain = ara(a[0], b[0]), ara(a[1], b[1])
+    if hs is not None and "Saturation" in hs.inputs:
+        hs.inputs["Saturation"].default_value = 1.14 * (a[2] + (b[2] - a[2]) * u)
 
 
 def karakter_ton(onceki, simdiki, u):
@@ -2904,6 +2937,7 @@ def sinema_son_islem(sc):
         nt.links.new(son, gl.inputs["Image"])
         son = gl.outputs["Image"]
         hs = nt.nodes.new("CompositorNodeHueSat")
+        hs.name = "duygu_hs"
         for ad, d in (("Saturation", 1.14 if SINEMA[0] else 1.07), ("Value", 1.0)):     # örnekler gibi canlı renk
             if ad in hs.inputs:
                 hs.inputs[ad].default_value = d
@@ -2946,6 +2980,7 @@ def sinema_son_islem(sc):
             try:
                 cb = nt.nodes.new("CompositorNodeColorBalance")
                 cb.correction_method = "LIFT_GAMMA_GAIN"
+                cb.name = "duygu_cb"
                 cb.lift = (0.97, 1.0, 1.03)
                 cb.gamma = (1.0, 1.0, 1.0)
                 cb.gain = (1.04, 1.0, 0.94)
@@ -4029,6 +4064,8 @@ def calistir(plan, cikti):
             onceki = sahneler[si - 1]["duygu"] if si > 0 else sh["duygu"]
             isik_ayarla(sc, onceki, sh["duygu"], (t - sh["bas"]) / 0.6)
             karakter_ton(onceki, sh["duygu"], (t - sh["bas"]) / 0.6)
+            if SINEMA[0]:
+                sahne_ton(sc, onceki, sh["duygu"], (t - sh["bas"]) / 0.6)
         dt = t - sh["bas"]
         ks = sh["kisiler"]
         O = sh["O"]
