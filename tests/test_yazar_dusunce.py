@@ -321,3 +321,18 @@ def test_ic_ses_bulutu_en_fazla_iki_ve_cizilir():
     out = hikaye_kafa.ic_ses_bulutu(img.copy(), 1.2, "Keşke hiç sormasaydım...")
     assert (out != img).any() and out[470, hikaye_kafa.W // 2].mean() > 200    # beyaz bulut ortada
     assert '"ic_ses"' in hikaye_yazar.SEMA
+
+
+def test_secim_karti_sonra_takip_et_yazisina_doner():
+    import numpy as np
+    from klipci import hikaye_kafa
+    img = np.full((hikaye_kafa.H, hikaye_kafa.W, 3), 80, np.uint8)
+    b = {"soru": "Ne yapmalı?", "a": "Gitmeli", "b": "Kalmalı"}
+    t0 = 10.0
+    once = hikaye_kafa.secim_karti(img.copy(), t0 + 2.0, t0, b, "tr", "3")
+    sonra = hikaye_kafa.secim_karti(img.copy(), t0 + 4.2, t0, b, "tr", "3")
+    eski = hikaye_kafa.secim_karti(img.copy(), t0 + 4.2, t0, b, "tr")          # takip yazısı yoksa eskisi kalır
+    alt = slice(800, 1700)
+    assert (sonra[alt] != eski[alt]).any() and (once[alt] == hikaye_kafa.secim_karti(img.copy(), t0 + 2.0, t0, b, "tr")[alt]).all()
+    son = hikaye_kafa.secim_karti(img.copy(), t0 + 4.2, t0, {**b, "son": True}, "tr", "9")
+    assert (son[alt] != sonra[alt]).any()

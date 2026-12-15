@@ -876,7 +876,7 @@ def _secenek_resmi(harf: str, metin: str, renk: tuple) -> np.ndarray:
     return _bgra(im)
 
 
-def secim_karti(img, t: float, kart_bas: float, b: dict, dil: str):
+def secim_karti(img, t: float, kart_bas: float, b: dict, dil: str, sonraki: str = ""):
     """Bölüm sonu A/B kartı (yeni): sahne arkada bulanıklaşıp kararır; soru yukarıda, iki temiz kart sırayla
     aşağıdan kayarak gelir; altında 'yorumlara A ya da B yaz'. Hepsi Instagram'ın alt yazılarının üstünde kalır."""
     import cv2
@@ -904,9 +904,24 @@ def secim_karti(img, t: float, kart_bas: float, b: dict, dil: str):
     if u > 0.9:
         nab = 0.5 + 0.5 * math.sin(t * 6)
         _pil_yaz(img, [(YAZI[dil]["yorum"], (255, int(205 + 50 * nab), 40))], min(1470, y + 70), 64, 10)
-    if u > 1.4:      # DM paylaşımı Instagram'da en güçlü sinyal: arkadaşına sorsun
-        _pil_yaz(img, [(YAZI[dil]["gonder"], (255, 255, 255))], min(1550, y + 160), 42, 7)
+    takip = (f"BÖLÜM {sonraki} İÇİN TAKİP ET" if dil == "tr" else f"FOLLOW FOR PART {sonraki}") if sonraki else ""
+    if sonraki and b.get("son"):        # dizinin son bölümü: yeni hikâye için
+        takip = "YENİ HİKAYE İÇİN TAKİP ET" if dil == "tr" else "FOLLOW FOR THE NEXT STORY"
+    if u > 1.4:      # DM paylaşımı Instagram'da en güçlü sinyal: arkadaşına sorsun; sonra "takip et" (dizi izleyicisi)
+        gec = min(1.0, max(0.0, (u - TAKIP_BAS) / 0.25)) if takip else 0.0
+        yy = min(1550, y + 160)
+        if gec < 1:
+            kat = img.copy()
+            _pil_yaz(kat, [(YAZI[dil]["gonder"], (255, 255, 255))], yy, 42, 7)
+            img = cv2.addWeighted(kat, 1 - gec, img, gec, 0) if gec > 0 else kat
+        if gec > 0:
+            kat = img.copy()
+            _pil_yaz(kat, [(takip, (120, 205, 255))], yy, int(48 + 4 * max(0.0, math.sin((u - TAKIP_BAS) * 5))), 8)
+            img = cv2.addWeighted(kat, gec, img, 1 - gec, 0) if gec < 1 else kat
     return img
+
+
+TAKIP_BAS = 3.3     # A/B kartında "arkadaşına gönder" yazısı bu saniyeden sonra "Bölüm N için takip et"e döner
 
 
 def bilgi_karti(img, t: float, kart_bas: float, b: dict, dil: str):
@@ -1436,7 +1451,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                                         else buyuk(" ".join(k for _kb, _ke, k in grp[2])), (255, 255, 255))],
                                  int(H * ALTYAZI_Y), int(96 + 20 * (1 - pop)), 12)
             else:
-                img = bilgi_karti(img, t, kart_bas, b, dil) if bilgi else secim_karti(img, t, kart_bas, b, dil)
+                img = bilgi_karti(img, t, kart_bas, b, dil) if bilgi else secim_karti(img, t, kart_bas, b, dil,
+                                                                                         str(int(bolum_no) + 1))
             # üst şerit: sadece ilk saniyelerde (sonra ekran temiz kalsın, örnek videolardaki gibi)
             if t < UST_SURE and not sinema:
                 from .hikaye import _kutu
