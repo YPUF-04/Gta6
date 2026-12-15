@@ -478,3 +478,12 @@ def test_gok_rengi_degismeyince_yazmaz():
     from pathlib import Path
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     assert 'if _GOK_ASIL.get("son") == anahtar' in kaynak
+
+
+def test_galeri_ve_otel_mekanlari():
+    from pathlib import Path
+    from klipci import hikaye_yazar
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert '"galeri": m_galeri, "otel": m_otel' in kaynak
+    assert "def _luks_araba(" in kaynak and '"showroom": "galeri"' in kaynak and '"hotel": "otel"' in kaynak
+    assert "galeri" in hikaye_yazar.YERLER and "otel" in hikaye_yazar.YERLER

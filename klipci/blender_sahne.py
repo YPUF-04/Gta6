@@ -3658,13 +3658,126 @@ def m_insaat(O):
     _bulutlar(O)
 
 
+
+def _luks_araba(O, x, y, renk, don=0.0):
+    """Parlak spor araba: alçak gövde, cam tavan, krom jantlar, yanan farlar (galeri vitrini için)."""
+    k = bos("luksaraba", O + Vector((x, y, 0)))
+    k.rotation_euler = Euler((0, 0, don))
+    kutu("govde", (0, 0, 0.55), (1.95, 4.5, 0.55), renk, k, pah=0.22, puruz=0.12, metal=0.55)
+    kutu("burun", (0, 1.75, 0.5), (1.9, 1.0, 0.4), renk, k, pah=0.2, puruz=0.12, metal=0.55)
+    kutu("kabin", (0, -0.25, 1.0), (1.6, 2.0, 0.5), renk, k, pah=0.24, puruz=0.12, metal=0.55)
+    kutu("cam", (0, -0.25, 1.02), (1.63, 1.85, 0.4), (25, 32, 42), k, pah=0.2, puruz=0.04, metal=0.3)
+    kutu("izgara", (0, 2.25, 0.45), (1.2, 0.04, 0.16), (25, 25, 28), k, pah=0.02)
+    for sx in (-0.65, 0.65):
+        kure("far", (sx, 2.22, 0.62), 0.12, (255, 250, 235), k, olcek=(1.4, 0.4, 0.6), seg=12, isik=6.0)
+        kure("stop", (sx, -2.25, 0.66), 0.1, (230, 30, 30), k, olcek=(1.6, 0.4, 0.5), seg=10, isik=3.0)
+    for sx in (-1, 1):
+        for sy in (-1.4, 1.45):
+            silindir("lastik", (sx * 0.92, sy, 0.38), 0.38, 0.27, (22, 22, 25), k, (0, math.radians(90), 0), puruz=0.8)
+            silindir("jant", (sx * 1.06, sy, 0.38), 0.24, 0.02, (210, 212, 218), k, (0, math.radians(90), 0),
+                     metal=0.95, puruz=0.15)
+    return k
+
+
+def m_galeri(O):
+    """Araba galerisi (showroom): parlak koyu zemin, ışıklı podyumlarda iki lüks araba, fiyat standı,
+    satış masası, tavanda spot ışıklar, arkada büyük logo panosu."""
+    _oda(O, (226, 228, 232), (70, 72, 78), yuk=6.0, tema={"zemin": ("dama", (58, 60, 66), (46, 48, 54), 1.2),
+                                                         "duvar": ("serit", (232, 234, 238), (220, 223, 228), 1.1),
+                                                         "pervaz": (190, 195, 205)})
+    for x, y, renk in ((-2.5, 1.7, (200, 25, 30)), (2.7, 1.9, (25, 28, 34))):   # dar dikey kadraja girsin
+        silindir("podyum", O + Vector((x, y, 0.06)), 2.4, 0.12, (235, 236, 240), puruz=0.25, metal=0.2)
+        silindir("podyumisik", O + Vector((x, y, 0.125)), 2.42, 0.02, (205, 225, 255), isik=1.2)
+        _luks_araba(O, x, y, renk, don=math.radians(90 + (-15 if x < 0 else 15)))
+        kutu("fiyatstand", O + Vector((x + (-2.0 if x < 0 else 2.0), 0.4, 0.6)), (0.05, 0.05, 1.2), (60, 62, 68),
+             pah=0, metal=0.6)
+        kutu("fiyatpano", O + Vector((x + (-2.0 if x < 0 else 2.0), 0.4, 1.25)), (0.55, 0.04, 0.38),
+             (250, 250, 250), pah=0.02)
+        kutu("fiyatserit", O + Vector((x + (-2.0 if x < 0 else 2.0), 0.38, 1.36)), (0.5, 0.01, 0.08),
+             (200, 25, 30), pah=0)
+    # arka duvarda büyük logo panosu
+    kutu("logopano", O + Vector((0, 2.86, 3.6)), (5.0, 0.06, 1.2), (28, 30, 36), pah=0.04, puruz=0.3)
+    kutu("logoserit", O + Vector((0, 2.82, 3.25)), (4.6, 0.02, 0.06), (215, 175, 80), pah=0, metal=0.6, isik=1.2)
+    kure("amblem", O + Vector((-1.7, 2.8, 3.62)), 0.36, (235, 235, 240), olcek=(1, 0.08, 1), seg=24, isik=1.3)
+    kure("amblemic", O + Vector((-1.7, 2.77, 3.62)), 0.24, (28, 30, 36), olcek=(1, 0.08, 1), seg=24)
+    for i, gw in enumerate((0.24, 0.2, 0.26, 0.2, 0.24, 0.22, 0.2)):      # yazı gibi dar harfler
+        kutu("logoharf", O + Vector((-1.05 + i * 0.36, 2.82, 3.66)), (gw, 0.02, 0.36), (235, 235, 240), pah=0.03,
+             isik=1.5)
+    # satış masası + ekran (arka orta, yüzü kapatmayacak kadar geride)
+    kutu("satismasa", O + Vector((5.6, 2.35, 0.5)), (2.4, 0.8, 1.0), (245, 245, 248), pah=0.06, puruz=0.3)
+    kutu("masaust", O + Vector((5.6, 2.35, 1.02)), (2.5, 0.85, 0.05), (30, 32, 38), pah=0.01, puruz=0.2)
+    kutu("ekran", O + Vector((6.1, 2.5, 1.32)), (0.6, 0.03, 0.4), (25, 25, 30), pah=0.01)
+    kutu("ekranisik", O + Vector((6.1, 2.48, 1.32)), (0.54, 0.01, 0.34), (120, 170, 230), pah=0, isik=1.5)
+    _bitki(O, -6.3, 2.4, 1.2)
+    _bitki(O, 6.3, 2.4, 1.2)
+    for x in (-4.5, -1.5, 1.5, 4.5):          # tavan spotları
+        for y in (-1.0, 1.6):
+            silindir("spot", O + Vector((x, y, 5.92)), 0.16, 0.08, (255, 248, 230), isik=6.0)
+
+
+def m_otel(O):
+    """Otel lobisi: mermer zemin, ahşap ve altın resepsiyon bankosu, zil, anahtar dolabı, avize, koltuklar,
+    bavul arabası, büyük saksılar, arkada ışıklı otel tabelası."""
+    altin = (215, 175, 80)
+    _oda(O, (226, 214, 190), (232, 228, 220), yuk=6.5, tema={"zemin": ("dama", (236, 232, 224), (150, 130, 110), 1.0),
+                                                            "duvar": ("serit", (214, 196, 168), (204, 186, 158), 0.6),
+                                                            "lambri": ((120, 80, 55), 1.2), "pervaz": altin})
+    # resepsiyon bankosu (arka orta)
+    kutu("banko", O + Vector((0, 2.1, 0.6)), (4.2, 0.9, 1.2), (110, 70, 48), pah=0.05, puruz=0.4, doku=0.1)
+    kutu("bankoust", O + Vector((0, 2.05, 1.23)), (4.4, 1.05, 0.07), (235, 230, 222), pah=0.02, puruz=0.2)
+    kutu("bankoserit", O + Vector((0, 1.64, 0.95)), (4.2, 0.02, 0.06), altin, pah=0, metal=0.7)
+    silindir("zil", O + Vector((1.2, 1.85, 1.3)), 0.09, 0.07, altin, r2=0.03, metal=0.85, puruz=0.2)
+    kure("zilbas", O + Vector((1.2, 1.85, 1.36)), 0.02, altin, seg=8, puruz=0.2)
+    kutu("defter", O + Vector((-1.0, 1.9, 1.28)), (0.5, 0.35, 0.03), (130, 30, 40), pah=0.01)
+    kutu("lamba_ayak", O + Vector((-1.7, 2.2, 1.45)), (0.05, 0.05, 0.4), altin, pah=0, metal=0.7)
+    silindir("abajur", O + Vector((-1.7, 2.2, 1.72)), 0.2, 0.22, (250, 235, 200), r2=0.13, isik=2.5)
+    # arkada anahtar dolabı ve tabela
+    kutu("dolap", O + Vector((0, 2.86, 2.6)), (2.6, 0.06, 1.3), (95, 60, 40), pah=0.03)
+    for i in range(4):
+        for j in range(8):
+            kutu("goz", O + Vector((-1.12 + j * 0.32, 2.82, 2.15 + i * 0.3)), (0.26, 0.02, 0.24), (70, 42, 28), pah=0)
+            if (i * 8 + j) % 3:
+                kutu("anahtar", O + Vector((-1.12 + j * 0.32, 2.8, 2.12 + i * 0.3)), (0.03, 0.01, 0.1), altin,
+                     pah=0, metal=0.8)
+    kutu("tabela", O + Vector((0, 2.86, 4.2)), (3.2, 0.06, 0.7), (30, 26, 24), pah=0.03)
+    for i, gw in enumerate((0.2, 0.22, 0.18, 0.22, 0.2)):        # yazı gibi dar harfler
+        kutu("tabelaharf", O + Vector((-0.6 + i * 0.3, 2.82, 4.2)), (gw, 0.02, 0.34), altin, pah=0.03, isik=1.6)
+    for x in (-1.2, 1.2):
+        kutu("yildiz", O + Vector((x, 2.82, 4.2)), (0.14, 0.02, 0.14), altin, don=(0, math.radians(45), 0), pah=0,
+             isik=1.4)
+    # avize
+    av = O + Vector((0, 0.6, 5.1))
+    silindir("avizezincir", av + Vector((0, 0, 0.75)), 0.02, 1.5, altin, metal=0.7)
+    silindir("avizegovde", av, 0.16, 0.35, altin, r2=0.05, metal=0.7, puruz=0.3)
+    for k in range(8):
+        a = k * math.pi / 4
+        kure("avizelamba", av + Vector((0.6 * math.cos(a), 0.6 * math.sin(a), -0.15)), 0.08, (255, 228, 170),
+             seg=10, isik=5.0)
+    silindir("avizehalka", av + Vector((0, 0, -0.2)), 0.6, 0.04, altin, metal=0.7, puruz=0.3)
+    # yanlarda koltuklar, bavul arabası, saksılar
+    for x in (-5.0, 5.0):
+        kutu("koltuk", O + Vector((x, 1.5, 0.38)), (1.8, 0.85, 0.5), (130, 28, 40), pah=0.12, puruz=0.7, doku=0.15)
+        kutu("koltuksirt", O + Vector((x, 1.9, 0.8)), (1.8, 0.2, 0.7), (130, 28, 40), pah=0.1, puruz=0.7)
+    b = bos("bavularaba", O + Vector((3.2, 1.1, 0)))
+    kutu("taban", (0, 0, 0.12), (1.0, 0.6, 0.04), altin, b, pah=0.01, metal=0.8)
+    for sx in (-0.48, 0.48):
+        silindir("dikme", (sx, 0, 0.95), 0.025, 1.65, altin, b, metal=0.8)
+    silindir("ust", (0, 0, 1.78), 0.025, 1.0, altin, b, (0, math.radians(90), 0), metal=0.8)
+    kutu("bavul1", (-0.15, 0, 0.45), (0.5, 0.3, 0.62), (40, 60, 110), b, pah=0.06)
+    kutu("bavul2", (0.25, 0, 0.36), (0.36, 0.26, 0.44), (150, 95, 55), b, pah=0.05)
+    _bitki(O, -6.3, 2.4, 1.3)
+    _bitki(O, 6.3, 2.4, 1.3)
+
 MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar": m_kafe, "okul": m_okul,
             "sinif": m_okul, "banka": m_banka, "park": m_park, "hastane": m_hastane,
             "siper": m_siper, "havaalani": m_havaalani, "ameliyathane": m_ameliyathane, "otobus": m_otobus,
             "orman": m_orman, "sinema": m_sinema, "tiyatro": m_sinema, "mutfak": m_mutfak, "karakol": m_karakol,
             "ucak": m_ucak, "mahkeme": m_mahkeme, "dugun": m_dugun, "market": m_market,
-            "malikane": m_malikane, "restoran": m_restoran, "koy": m_koy, "plaj": m_plaj, "insaat": m_insaat}
-BENZER = {"insaat": "insaat", "santiye": "insaat", "construction": "insaat",
+            "malikane": m_malikane, "restoran": m_restoran, "koy": m_koy, "plaj": m_plaj, "insaat": m_insaat,
+            "galeri": m_galeri, "otel": m_otel}
+BENZER = {"galeri": "galeri", "showroom": "galeri", "bayi": "galeri", "oto": "galeri",
+          "otel": "otel", "hotel": "otel", "resepsiyon": "otel", "lobi": "otel", "pansiyon": "otel",
+          "insaat": "insaat", "santiye": "insaat", "construction": "insaat",
           "plaj": "plaj", "sahil": "plaj", "deniz": "plaj", "beach": "plaj", "tatil": "plaj", "kumsal": "plaj",
           "malikane": "malikane", "villa": "malikane", "konak": "malikane", "saray": "malikane", "mansion": "malikane",
           "zengin": "malikane", "yali": "malikane", "koy": "koy", "village": "koy", "ciftlik": "koy", "tarla": "koy",
