@@ -117,3 +117,15 @@ def test_hareket_iki_kisilik_degilse_silinir():
     out = hy.bolum_duzelt(b, KAR)
     assert "hareket" not in out["sahneler"][0] and "hareket" not in out["sahneler"][3]
     assert out["sahneler"][1]["hareket"] == "sarilma" and out["sahneler"][2]["hareket"] == "kutlama"
+
+
+def test_son_turler_yeni_diziyi_farkli_ture_yonlendirir(tmp_path):
+    import os
+    import time as _t
+    for i, tur in enumerate(["ask", "intikam", "aile"]):
+        f = tmp_path / f"oto_d{i}_hesap1.json"
+        f.write_text(json.dumps({"konu_turu": tur}), encoding="utf-8")
+        os.utime(f, (_t.time() + i, _t.time() + i))
+    (tmp_path / "oto_x_baska.json").write_text(json.dumps({"konu_turu": "gizem"}), encoding="utf-8")
+    assert hy.son_turler(tmp_path, "HESAP1") == ["aile", "intikam", "ask"]
+    assert "DIFFERENT kind" in hy.son_turler_bolumu(["aile"]) and hy.son_turler_bolumu([]) == ""

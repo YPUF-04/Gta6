@@ -25,6 +25,8 @@ IFADE = ["normal", "saskin", "uzgun", "mutlu", "sinsi", "dusunceli", "ciddi", "k
 DUYGU = ["normal", "korku", "heyecan", "uzgun", "sinsi", "ofke", "merak", "sok", "fisilti", "mutlu"]
 NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "anahtar", "yuzuk", "hediye",
             "fotograf", "bilet", "ilac", "cicek"]
+KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "gizli_kimlik", "hayatta_kalma", "okul", "is_yeri",
+                "komsu", "miras", "dostluk", "komedi", "macera", "hastane", "dugun"]
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama"]
 _BITEN: dict[str, str] = {}      # model -> gün (bugünkü ücretsiz kotası bitti)
 
@@ -328,6 +330,33 @@ def _karakter_duzelt(kar: dict) -> dict:
     return out
 
 
+def son_turler(klasor: Path, hesap: str, en_cok: int = 5) -> list[str]:
+    """Bu hesabın en son açılan dizilerinin konu türleri (yeniden eskiye)."""
+    try:
+        dosyalar = sorted(Path(klasor).glob(f"oto_*_{hesap.lower()}.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    except OSError:
+        return []
+    out = []
+    for f in dosyalar[:12]:
+        try:
+            t = json.loads(f.read_text(encoding="utf-8")).get("konu_turu")
+        except (OSError, ValueError):
+            continue
+        if t:
+            out.append(str(t))
+        if len(out) >= en_cok:
+            break
+    return out
+
+
+def son_turler_bolumu(turler: list[str]) -> str:
+    if not turler:
+        return ""
+    return ("\n\nKINDS OF STORY WE MADE MOST RECENTLY (newest first): " + ", ".join(turler)
+            + ". Pick a DIFFERENT kind this time so the feed stays fresh, unless viewers clearly ask for one of these "
+            "or it is among our most viewed series.")
+
+
 def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[str] | None = None,
                 iyi: list[str] | None = None, kotu: list[str] | None = None) -> str:
     """Yeni dizi kur + 1. bölüm. Dosya: klasor/<id>.json. Döner: dizi kimliği (olmazsa ValueError)."""
@@ -338,12 +367,13 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
         "tank, ninja, wedding, silk road, survival, rich-poor, secret identity videos and series. Pick ONE strong "
         "premise that clearly gets huge views, then REWRITE it completely in your own words with original characters "
         "(never copy). Avoid these already used titles: " + (", ".join(kullanilan[-40:]) or "-")
-        + izleyici_bolumu(istekler, iyi, kotu) + "\n\n"
+        + izleyici_bolumu(istekler, iyi, kotu) + son_turler_bolumu(son_turler(klasor, hesap)) + "\n\n"
         "Output ONLY one JSON object:\n"
         '{"id": "short_ascii_id", "tarz": "kafa", "dizi": {"tr": "TÜRKÇE BÜYÜK HARF AD", "en": "ENGLISH TITLE"},\n'
         ' "toplam_bolum": 6-12 (decide by how big the story is),\n'
         ' "dusunce": "THINK FIRST (English, 3-5 sentences, not shown): why will viewers stop scrolling, who will they root '
         'for, what will they argue about in the comments, and what makes this different from the videos you found",\n'
+        ' "konu_turu": one of ' + json.dumps(KONU_TURLERI) + ',\n'
         ' "merkez_soru": "the one big question the whole series keeps viewers waiting for (English)",\n'
         ' "buyuk_sir": "the hidden truth behind the story, revealed only near the end; plant small clues for it (English)",\n'
         ' "plan": "English outline of the whole series in 5-8 sentences, including possible branches and an ending",\n'
@@ -389,6 +419,8 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
         i += 1
     h["id"] = hid
     h["tarz"] = "kafa"
+    if h.get("konu_turu") not in KONU_TURLERI:
+        h.pop("konu_turu", None)
     h["toplam_bolum"] = max(6, min(12, int(h.get("toplam_bolum") or 8)))
     if not isinstance(h.get("dizi"), dict):
         h["dizi"] = {"tr": str(h.get("dizi") or "YENİ HİKAYE").upper(), "en": "NEW STORY"}
