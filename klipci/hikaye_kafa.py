@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import math
+import os
 import random
 import re
 import subprocess
@@ -853,7 +854,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         for bas, x in [(p[0], p[1]) for p in parcalar] + [(kart_bas, kart_ses)]:
             s0 = int(bas * SR)
             ana[s0:s0 + len(x)] += x[: n - s0]
-        muzik = _muzik(sure, sum(map(ord, hid)))
+        muzik = _muzik(sure, int.from_bytes(os.urandom(4), "little") % 1_000_000)   # her bölüm farklı fon
         konusma = np.convolve(np.abs(ana) > 0.02, np.ones(SR // 5) / (SR // 5), "same")
         muzik *= 1 - 0.5 * np.clip(konusma * 3, 0, 1)
         for i, s in enumerate(b["sahneler"]):

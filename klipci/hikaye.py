@@ -718,32 +718,88 @@ def _mp3_oku(yol: Path) -> np.ndarray:
     return np.frombuffer(ham, np.float32).copy()
 
 
-def _muzik(sure: float, tohum: int) -> np.ndarray:
-    """Hafif duygusal fon: minör akorlar üzerinde yumuşak pad + seyrek piyano notaları."""
+_HK_YURUYUS = [   # hikaye fonu: (kök yarım ton, minör mü), dört ölçü
+    [(0, 1), (8, 0), (3, 0), (10, 0)], [(0, 1), (5, 1), (8, 0), (7, 0)], [(0, 1), (10, 0), (8, 0), (7, 0)],
+    [(0, 1), (3, 0), (8, 0), (5, 1)], [(0, 0), (9, 1), (5, 0), (7, 0)], [(0, 0), (4, 1), (9, 1), (5, 0)],
+    [(9, 1), (5, 0), (0, 0), (7, 0)], [(0, 1), (8, 0), (10, 0), (0, 1)],
+]
+
+
+def _hk_sentez(calgi: str, f: float, sure: float) -> np.ndarray:
+    tt = np.arange(int(sure * SR)) / SR
+    w = 2 * np.pi * f * tt
+    if calgi == "piyano":
+        x = (np.sin(w) + 0.35 * np.sin(2 * w) + 0.12 * np.sin(3 * w)) * np.exp(-tt * 2.6)
+    elif calgi == "kutu":        # müzik kutusu
+        x = (np.sin(w) + 0.3 * np.sin(4.02 * w)) * np.exp(-tt * 3.5)
+    elif calgi == "pluck":
+        x = (np.sin(w) + 0.5 * np.sin(2 * w)) * np.exp(-tt * 6)
+    else:                        # yumuşak flüt/ıslık
+        x = (np.sin(w) + 0.08 * np.sin(2 * w)) * np.minimum(1, tt / 0.12) * np.exp(-tt * 1.4)
+    return (x * np.minimum(1, tt / 0.004)).astype(np.float32)
+
+
+def muzik_sec(tohum: int) -> dict:
     rnd = random.Random(tohum)
+    yur = rnd.choice(_HK_YURUYUS)
+    return {"yur": yur, "ton": rnd.randint(-4, 5), "bar": rnd.choice([2.6, 3.0, 3.4, 4.0]),
+            "calgi": rnd.choice(["piyano", "piyano", "kutu", "pluck", "flut"]),
+            "vurus": rnd.random() < 0.45,                  # hafif lo-fi davul
+            "arp": rnd.random() < 0.5, "pad": rnd.uniform(0.6, 1.0),
+            "olcek": [0, 2, 3, 5, 7, 8, 10] if yur[0][1] else [0, 2, 4, 5, 7, 9, 11]}
+
+
+def _muzik(sure: float, tohum: int) -> np.ndarray:
+    """Hafif fon müziği; her tohum ayrı şarkı (muzik_sec): ton, akor yürüyüşü, tempo, çalgı, arpej, lo-fi davul."""
+    m = muzik_sec(tohum)
+    rnd = random.Random(tohum * 7 + 1)
     n = int(sure * SR)
     t = np.arange(n) / SR
-    out = np.zeros(n, np.float32)
-    akorlar = [(220.0, 261.63, 329.63), (174.61, 220.0, 261.63), (130.81, 164.81, 196.0), (196.0, 246.94, 293.66)]
-    bar = 4.0
+    out = np.zeros(n + SR * 6, np.float32)
+    bar = m["bar"]
+    kok0 = 57 + m["ton"]
+
+    def nota(mi):
+        return 440.0 * 2 ** ((mi - 69) / 12)
+
+    def ekle(t0, x, kat):
+        i = int(t0 * SR)
+        if 0 <= i < len(out):
+            k = min(len(x), len(out) - i)
+            out[i:i + k] += x[:k] * kat
+    tt_bar = np.arange(int((bar + 0.6) * SR)) / SR
+    zarf = np.minimum(1, tt_bar / 1.0) * np.minimum(1, np.maximum(0, (bar + 0.6 - tt_bar) / 0.9))
+    kick_t = np.arange(int(0.4 * SR)) / SR
+    kick = (np.sin(2 * np.pi * np.cumsum(48 + 60 * np.exp(-kick_t * 25)) / SR) * np.exp(-kick_t * 10)).astype(np.float32)
+    g = np.random.default_rng(tohum % 100000).standard_normal(int(0.2 * SR)).astype(np.float32)
+    g = np.convolve(g, np.ones(6) / 6, "same")
+    snare = g * np.exp(-np.arange(len(g)) / SR * 22) * 0.5
     for k in range(int(sure / bar) + 1):
-        a = akorlar[k % len(akorlar)]
-        s0, s1 = int(k * bar * SR), min(n, int((k + 1) * bar * SR + 0.5 * SR))
-        if s0 >= n:
-            break
-        tt = t[s0:s1] - k * bar
-        zarf = np.minimum(1, tt / 1.2) * np.minimum(1, np.maximum(0, (bar + 0.5 - tt) / 1.0))
-        for f in a:
-            out[s0:s1] += (0.05 * np.sin(2 * np.pi * f * tt) + 0.02 * np.sin(2 * np.pi * f * 2.001 * tt)) * zarf
-        for _ in range(2):   # piyano
-            b = rnd.uniform(0, bar - 1)
-            f = rnd.choice(a) * 2
-            p0 = s0 + int(b * SR)
-            p1 = min(n, p0 + int(1.6 * SR))
-            if p0 < n:
-                pt = np.arange(p1 - p0) / SR
-                out[p0:p1] += 0.06 * np.sin(2 * np.pi * f * pt) * np.exp(-pt * 2.6)
-    return out
+        kok, minor = m["yur"][k % 4]
+        kok += kok0
+        akor = [kok, kok + (3 if minor else 4), kok + 7]
+        t0 = k * bar
+        for mi in akor:                      # pad
+            f = nota(mi - 12)
+            ekle(t0, ((0.05 * np.sin(2 * np.pi * f * tt_bar) + 0.02 * np.sin(2 * np.pi * f * 2.003 * tt_bar)) * zarf
+                      ).astype(np.float32), m["pad"])
+        if m["arp"]:                         # yumuşak arpej (8'lik)
+            for j in range(8):
+                mi = (akor + [kok + 12])[[0, 1, 2, 3, 2, 1, 2, 3][j]]
+                ekle(t0 + j * bar / 8, _hk_sentez(m["calgi"], nota(mi), 0.9), 0.022)
+        for _ in range(rnd.choice([1, 2, 2, 3])):     # melodi notaları (ölçekten, akora yakın)
+            d = rnd.choice([0, 2, 4, 4, 7, 9])
+            mi = kok0 + 12 + m["olcek"][d % 7] if rnd.random() < 0.5 else rnd.choice(akor) + 12
+            ekle(t0 + rnd.choice([0, 1, 2, 3, 4, 5, 6]) * bar / 8, _hk_sentez(m["calgi"], nota(mi), 1.8), 0.055)
+        if m["vurus"] and k >= 1:
+            for j in range(4):
+                if j in (0, 2):
+                    ekle(t0 + j * bar / 4, kick, 0.12)
+                else:
+                    ekle(t0 + j * bar / 4, snare, 0.05)
+    out = out[:n]
+    r = float(np.sqrt(np.mean(out ** 2))) if n else 0.0
+    return (out * (0.056 / r)).astype(np.float32) if r > 1e-6 else out     # her şarkı aynı yükseklikte
 
 
 def _vus(n: int) -> np.ndarray:

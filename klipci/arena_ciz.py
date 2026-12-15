@@ -3185,7 +3185,9 @@ def _ses(olaylar, sure, konusmalar, sekmeler=None, kutlama=None) -> np.ndarray:
             sesler.append((t, ses_guzellestir(np.frombuffer(ham, np.float32).copy(), arena_ses.SR)))
         except Exception as e:  # noqa: BLE001
             log.debug("seslendirme eklenemedi: %r", e)
-    ses = arena_ses.miks(olaylar, sure, sesler, tohum=int(sure * 10), sekmeler=sekmeler, kutlama=kutlama)
+    import os
+    tohum = int.from_bytes(os.urandom(4), "little") % 1_000_000   # her video farklı şarkı (sarki_sec)
+    ses = arena_ses.miks(olaylar, sure, sesler, tohum=tohum, sekmeler=sekmeler, kutlama=kutlama)
     return np.stack([ses, ses], axis=1)
 
 

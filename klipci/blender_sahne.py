@@ -912,6 +912,7 @@ IFADE_S = {  # kaş iç, kaş dış, göz tipi, göz ölçeği, ağız eğriliğ
     "ciddi": (-0.03, 0.0, "yarim", 1.0, 0.0, 0.055),
 }
 _TOON2 = {}
+KENAR = [0.38]      # sinema karakterlerinde kenar ışığı gücü (0: kapalı)
 
 
 def _toon2(renk, golge=0.6, sinir=0.42, isik=0.0):
@@ -950,7 +951,43 @@ def _toon2(renk, golge=0.6, sinir=0.42, isik=0.0):
     nt.links.new(vt.outputs[0], dot.inputs[0])
     nt.links.new(dot.outputs["Value"], rmp.inputs[0])
     nt.links.new(rmp.outputs[0], renkli[1])
-    nt.links.new([o for o in mx.outputs if o.type == "RGBA"][0], em.inputs["Color"])
+    taban = [o for o in mx.outputs if o.type == "RGBA"][0]
+    lum = sum(c * w for c, w in zip(renk, (0.3, 0.59, 0.11))) / 255
+    guc = KENAR[0] * (1 - 0.72 * lum)       # koyu kıyafette belirgin, açık tende hafif
+    if guc > 0.01:
+        # Kenar ışığı (rim): karakterin silüetinde, anahtar ışığın tersi (sağ) tarafta ince sıcak çizgi.
+        # Koyu takım elbise arka plandan ayrılır, kafa/omuz hacimli görünür (sahne ışığına bağlı değil).
+        ayir = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(vt.outputs[0], ayir.inputs[0])
+        mut = nt.nodes.new("ShaderNodeMath")
+        mut.operation = "ABSOLUTE"
+        nt.links.new(ayir.outputs["Z"], mut.inputs[0])
+        kr = nt.nodes.new("ShaderNodeMapRange")
+        kr.inputs["From Min"].default_value, kr.inputs["From Max"].default_value = 0.42, 0.22
+        kr.interpolation_type = "SMOOTHSTEP"
+        nt.links.new(mut.outputs[0], kr.inputs["Value"])
+        yan = nt.nodes.new("ShaderNodeMapRange")
+        yan.inputs["From Min"].default_value, yan.inputs["From Max"].default_value = -0.3, 0.5
+        yan.inputs["To Min"].default_value = 0.3
+        yan.interpolation_type = "SMOOTHSTEP"
+        nt.links.new(ayir.outputs["X"], yan.inputs["Value"])
+        car = nt.nodes.new("ShaderNodeMath")
+        car.operation = "MULTIPLY"
+        nt.links.new(kr.outputs["Result"], car.inputs[0])
+        nt.links.new(yan.outputs["Result"], car.inputs[1])
+        car2 = nt.nodes.new("ShaderNodeMath")
+        car2.operation = "MULTIPLY"
+        car2.inputs[1].default_value = guc
+        nt.links.new(car.outputs[0], car2.inputs[0])
+        ek = nt.nodes.new("ShaderNodeMix")
+        ek.data_type = "RGBA"
+        ek.blend_type = "ADD"
+        er = [i for i in ek.inputs if i.type == "RGBA"]
+        er[1].default_value = (1.0, 0.86, 0.66, 1)
+        nt.links.new(car2.outputs[0], ek.inputs[0])
+        nt.links.new(taban, er[0])
+        taban = [o for o in ek.outputs if o.type == "RGBA"][0]
+    nt.links.new(taban, em.inputs["Color"])
     nt.links.new(em.outputs[0], out.inputs[0])
     _TOON2[anahtar] = m
     return m
