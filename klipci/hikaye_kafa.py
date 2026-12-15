@@ -862,6 +862,17 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                 tin = np.sin(2 * np.pi * 820 * t2) + 0.6 * np.sin(2 * np.pi * 1370 * t2)
                 out[s0:s0 + uz] += (tin * np.exp(-t2 * 9) * 0.012).astype(np.float32)
         return out
+    if yer == "asansor":                              # asansör: alçak motor uğultusu + başta yumuşak "ding"
+        hum = _bant(rnd.standard_normal(n).astype(np.float32), 70, 260)
+        out = hum * 0.006 + oda * 0.5
+        uz = int(1.4 * SR)
+        if uz + int(0.4 * SR) < n:
+            tt = np.arange(uz) / SR
+            for j, f in enumerate((1318.5, 1046.5)):
+                s0 = int((0.4 + j * 0.35) * SR)
+                d = np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(2 * np.pi * f * 2 * tt)
+                out[s0:s0 + uz] += (d * np.exp(-tt * 3.5) * 0.01)[: n - s0].astype(np.float32)
+        return out.astype(np.float32)
     if yer == "kuafor":                               # kuaför: ara ara fön uğultusu + makas şıkırtısı
         out = oda.copy()
         for k in np.arange(rnd.uniform(0.5, 2.0), n / SR, rnd.uniform(5.0, 8.0)):

@@ -3931,14 +3931,58 @@ def m_kuafor(O):
         silindir("spot", O + Vector((x, 0.8, 4.92)), 0.12, 0.08, (255, 248, 236), isik=5.0)
 
 
+def m_asansor(O):
+    """Asansör kabini: dar fırçalı çelik kabin, arkada ayna ve krom tutamak, yan duvarda düğme paneli ve kat
+    göstergesi, tavanda ışık paneli. Sıkışma, gergin sessizlik, beklenmedik karşılaşma sahneleri için."""
+    celik = (178, 184, 192)
+    krom = (215, 220, 226)
+    _oda(O, celik, (64, 64, 70), yuk=3.0, gen=5.6, tema={"zemin": ("dama", (70, 70, 76), (54, 54, 60), 0.5),
+                                                       "duvar": ("serit", (184, 190, 198), (170, 176, 184), 0.12),
+                                                       "pervaz": krom})
+    kutu("ayna", O + Vector((0, 2.87, 1.85)), (4.4, 0.02, 1.5), (205, 215, 226), pah=0, metal=0.6, puruz=0.08)
+    kutu("aynacerceve", O + Vector((0, 2.89, 1.85)), (4.56, 0.02, 1.62), (120, 124, 130), pah=0, metal=0.7)
+    kutu("altpanel", O + Vector((0, 2.87, 0.52)), (5.4, 0.02, 0.9), (110, 80, 60), pah=0, puruz=0.5, doku=0.12)
+    silindir("tutamak", O + Vector((0, 2.72, 0.98)), 0.025, 5.2, krom, don=(0, math.radians(90), 0), metal=0.9,
+             puruz=0.15)
+    for x in (-2.4, 0.0, 2.4):
+        silindir("tutamakdirsek", O + Vector((x, 2.8, 0.98)), 0.02, 0.16, krom, don=(math.radians(90), 0, 0),
+                 metal=0.9, puruz=0.15)
+    for sx in (-1, 1):                     # yan duvarlarda tutamak
+        silindir("yantutamak", O + Vector((sx * 2.66, 0.4, 0.98)), 0.025, 4.6, krom, don=(math.radians(90), 0, 0),
+                 metal=0.9, puruz=0.15)
+    # sağ duvarda düğme paneli ve kat göstergesi
+    kutu("dugmepanel", O + Vector((2.68, 1.6, 1.3)), (0.03, 0.42, 0.95), (140, 146, 154), pah=0.01, metal=0.7)
+    for j in range(6):
+        for i in range(2):
+            kure("dugme", O + Vector((2.66, 1.5 + i * 0.2, 1.0 + j * 0.12)), 0.032,
+                 (255, 170, 60) if (i, j) == (1, 3) else (235, 238, 242), seg=10,
+                 isik=2.5 if (i, j) == (1, 3) else 0.3)
+    kutu("katgosterge", O + Vector((2.68, 1.6, 2.2)), (0.03, 0.42, 0.22), (20, 20, 24), pah=0.01)
+    for k, gw in enumerate((0.06, 0.09)):
+        kutu("katrakam", O + Vector((2.66, 1.53 + k * 0.13, 2.2)), (0.01, gw, 0.13), (255, 60, 50), pah=0, isik=2.5)
+    kure("katok", O + Vector((2.66, 1.78, 2.2)), 0.03, (255, 60, 50), olcek=(1, 1, 1.4), seg=6, isik=2.5)
+    kutu("tavankaplama", O + Vector((0, -2.0, 2.985)), (5.6, 10.0, 0.02), (200, 204, 212), pah=0, isik=0.5)
+    kutu("tavanisik", O + Vector((0, 0.8, 2.97)), (3.6, 3.0, 0.02), (240, 246, 255), pah=0, isik=2.2)
+    for x in (-1.2, 1.2):
+        silindir("tavanspot", O + Vector((x, -1.0, 2.97)), 0.08, 0.03, (255, 250, 240), isik=6.0)
+    for x, y in ((-1.0, 0.6), (1.0, 0.6), (0.0, -2.2)):     # kabin içi soğuk beyaz ışık
+        nk = bpy.data.lights.new("kabinisik", "POINT")
+        nk.energy = 180
+        nk.color = (0.92, 0.96, 1.0)
+        nk.shadow_soft_size = 0.8
+        ob = bpy.data.objects.new("kabinisik", nk)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.location = O + Vector((x, y, 2.7))
+
+
 MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar": m_kafe, "okul": m_okul,
             "sinif": m_okul, "banka": m_banka, "park": m_park, "hastane": m_hastane,
             "siper": m_siper, "havaalani": m_havaalani, "ameliyathane": m_ameliyathane, "otobus": m_otobus,
             "orman": m_orman, "sinema": m_sinema, "tiyatro": m_sinema, "mutfak": m_mutfak, "karakol": m_karakol,
             "ucak": m_ucak, "mahkeme": m_mahkeme, "dugun": m_dugun, "market": m_market,
             "malikane": m_malikane, "restoran": m_restoran, "koy": m_koy, "plaj": m_plaj, "insaat": m_insaat,
-            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu, "spor": m_spor, "kuafor": m_kuafor}
-BENZER = {"kuafor": "kuafor", "berber": "kuafor", "guzellik": "kuafor", "salon_guzellik": "kuafor",
+            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu, "spor": m_spor, "kuafor": m_kuafor, "asansor": m_asansor}
+BENZER = {"asansor": "asansor", "elevator": "asansor", "lift": "asansor", "kuafor": "kuafor", "berber": "kuafor", "guzellik": "kuafor", "salon_guzellik": "kuafor",
           "barber": "kuafor", "hair": "kuafor", "spor": "spor", "gym": "spor", "fitness": "spor", "antrenman": "spor", "idman": "spor",
           "kuyumcu": "kuyumcu", "mucevher": "kuyumcu", "jewelry": "kuyumcu", "jeweler": "kuyumcu",
           "altin": "kuyumcu", "galeri": "galeri", "showroom": "galeri", "bayi": "galeri", "oto": "galeri",
@@ -4829,7 +4873,7 @@ _FIG_RENK = [(200, 70, 60), (60, 110, 190), (235, 180, 60), (90, 160, 110), (150
 _ASKER_RENK = [(110, 105, 70), (95, 90, 60), (125, 115, 80)]
 # mekâna göre figüranların yürüdüğü şeritler: (y, yarım uzunluk)
 _SERIT = {"sokak": [(3.3, 13), (4.4, 13)], "otobus": [(4.8, 13), (1.9, 13)], "park": [(4.6, 12), (7.8, 14)],
-          "havaalani": [(4.0, 12), (11.5, 16)], "siper": [], "orman": [(6.0, 12)]}
+          "havaalani": [(4.0, 12), (11.5, 16)], "siper": [], "orman": [(6.0, 12)], "asansor": []}
 
 
 def figuran(ad, konum, renk, olcek=1.0, sapka=None):
@@ -5518,7 +5562,8 @@ def _sarkac_yap(ust, nesneler, faz=0.0):
     return pv
 
 
-DOLU_MEKAN = {"malikane", "restoran", "mahkeme", "dugun", "market"}
+DOLU_MEKAN = {"malikane", "restoran", "mahkeme", "dugun", "market", "kuyumcu", "galeri", "otel", "spor", "kuafor"}
+SADE_MEKAN = {"asansor"}          # dar kabin: raf, afiş, sarkan lamba eklenmez
 
 
 def sinema_dolgu(O, mekan, tur, tohum=1):
@@ -5530,6 +5575,8 @@ def sinema_dolgu(O, mekan, tur, tohum=1):
             return
         for i in range(3):     # dışarıda: sokak boyunca asılı ampul dizileri
             _isik_dizisi(O, -7, 7, 6 + i * 3.5, 3.6 + i * 0.3, rnd, adet=18)
+        return
+    if mekan in SADE_MEKAN:
         return
     # arka duvar (y≈2.6): iki yanda dolu raflar, arada afiş ve ampul dizisi
     # (kendi arka duvarı dolu olan mekânlarda atlanır: üst üste binmesin)
