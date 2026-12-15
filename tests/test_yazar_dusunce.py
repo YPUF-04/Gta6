@@ -247,3 +247,11 @@ def test_yeni_mekanlar_yazarda_ve_sesi_var():
     for y in ("malikane", "restoran", "kafe"):
         x = hikaye_kafa._ortam(y, hikaye_kafa.SR * 2, 3)
         assert x.dtype == np.float32 and len(x) == hikaye_kafa.SR * 2 and 0.003 < abs(x).max() < 0.08
+
+
+def test_koy_mekani_ve_doga_sesi():
+    import numpy as np
+    from klipci import hikaye_yazar, hikaye_kafa
+    assert "koy" in hikaye_yazar.YERLER
+    x = hikaye_kafa._ortam("koy", hikaye_kafa.SR * 3, 4)
+    assert x.dtype == np.float32 and 0.003 < abs(x).max() < 0.06

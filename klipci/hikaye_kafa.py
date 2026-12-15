@@ -451,6 +451,21 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                     tt = np.arange(uz) / SR
                     out[s0:s0 + uz] += np.sin(2 * np.pi * rnd.uniform(2500, 4200) * tt) * np.exp(-tt * 40) * 0.012
         return out.astype(np.float32)
+    if yer in ("koy", "park", "orman"):              # doğa: hafif rüzgâr + ara ara kuş cıvıltısı (köyde horoz)
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 60, 500) * 0.012 \
+            * (0.6 + 0.4 * np.sin(2 * np.pi * 0.15 * t + rnd.uniform(0, 6)))
+        for k in np.arange(rnd.uniform(0.3, 1.5), n / SR, rnd.uniform(1.2, 2.5)):
+            s0 = int(k * SR)
+            for j in range(rnd.integers(2, 5)):        # cik cik: hızlı, perdesi kayan kısa ıslıklar
+                uz = int(0.07 * SR)
+                a0 = s0 + j * int(0.11 * SR)
+                if a0 + uz >= n:
+                    break
+                tt = np.arange(uz) / SR
+                f0 = rnd.uniform(3000, 4500)
+                faz = 2 * np.pi * np.cumsum(f0 * (1 + 0.35 * tt / tt[-1])) / SR
+                out[a0:a0 + uz] += (np.sin(faz) * np.sin(np.pi * tt / tt[-1]) * 0.012).astype(np.float32)
+        return out.astype(np.float32)
     if yer == "malikane":                             # şömine çıtırtısı
         out = oda.copy()
         for k in rnd.uniform(0, n / SR, int(n / SR * 6)):
