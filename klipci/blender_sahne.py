@@ -3300,6 +3300,46 @@ def esya(tur, kok):
     elif tur == "telefon":
         kutu("tel", (0, 0, 0.1), (0.13, 0.02, 0.26), (25, 25, 30), k, pah=0.02)
         kutu("telekran", (0, -0.012, 0.1), (0.11, 0.005, 0.22), (90, 170, 240), k, pah=0, isik=1.5)
+    elif tur in ("zarf", "mektup"):   # kapalı zarf: kâğıt, kapak üçgeni, kırmızı mühür
+        kutu("zarf", (0, 0, 0.1), (0.36, 0.02, 0.24), (245, 238, 220), k, pah=0.004, don=(0, 0.15, 0))
+        yay("zarfkapak", [(-0.17, -0.013, 0.21), (0, -0.013, 0.08), (0.17, -0.013, 0.21)], 0.006, (190, 180, 160), k)
+        silindir("muhur", (0, -0.016, 0.1), 0.035, 0.012, (180, 30, 35), k, (math.radians(90), 0, 0))
+    elif tur == "anahtar":
+        silindir("anahtarbas", (-0.1, 0, 0.12), 0.06, 0.02, (225, 185, 70), k, (math.radians(90), 0, 0), metal=0.7, puruz=0.3)
+        kutu("anahtargovde", (0.04, 0, 0.12), (0.22, 0.02, 0.03), (225, 185, 70), k, pah=0.005, metal=0.7, puruz=0.3)
+        for i in range(2):
+            kutu("anahtardis", (0.1 + i * 0.05, 0, 0.09), (0.025, 0.02, 0.05), (225, 185, 70), k, pah=0, metal=0.7)
+    elif tur == "yuzuk":           # açık kadife kutu, içinde parlak yüzük
+        kutu("yuzukkutu", (0, 0, 0.09), (0.26, 0.22, 0.16), (150, 25, 40), k, pah=0.03, puruz=0.8)
+        kutu("yuzukkapak", (0, 0.11, 0.24), (0.26, 0.04, 0.19), (150, 25, 40), k, pah=0.03, don=(math.radians(-20), 0, 0))
+        kutu("yuzukic", (0, -0.005, 0.175), (0.22, 0.18, 0.012), (240, 235, 225), k, pah=0)
+        silindir("yuzuk", (0, -0.03, 0.24), 0.065, 0.02, (235, 200, 90), k, (math.radians(90), 0, 0), metal=0.9, puruz=0.2)
+        kure("tas", (0, -0.03, 0.32), 0.035, (220, 240, 255), k, seg=12, isik=2.0)
+    elif tur == "hediye":
+        kutu("hediye", (0, 0, 0.12), (0.3, 0.26, 0.24), (220, 60, 80), k, pah=0.01)
+        kutu("serit1", (0, 0, 0.12), (0.05, 0.27, 0.25), (250, 215, 90), k, pah=0)
+        kutu("serit2", (0, 0, 0.12), (0.31, 0.05, 0.25), (250, 215, 90), k, pah=0)
+        for s_ in (-1, 1):
+            kure("fiyonk", (s_ * 0.05, 0, 0.27), 0.05, (250, 215, 90), k, olcek=(1.2, 0.6, 0.7), seg=10)
+    elif tur == "fotograf":        # beyaz çerçeveli fotoğraf, içinde iki kişi
+        kutu("foto", (0, 0, 0.12), (0.26, 0.015, 0.3), (250, 250, 248), k, pah=0.003, don=(0, -0.12, 0))
+        kutu("fotoic", (0, -0.009, 0.14), (0.21, 0.004, 0.21), (150, 190, 220), k, pah=0, don=(0, -0.12, 0))
+        for s_ in (-1, 1):
+            kure("fotokisi", (s_ * 0.05, -0.012, 0.13), 0.035, (240, 215, 190), k, olcek=(1, 0.2, 1), seg=10)
+    elif tur == "bilet":
+        kutu("bilet", (0, 0, 0.1), (0.32, 0.01, 0.14), (250, 215, 90), k, pah=0.003, don=(0, 0.25, 0))
+        kutu("biletcizgi", (0.08, -0.007, 0.1), (0.005, 0.004, 0.13), (180, 140, 50), k, pah=0, don=(0, 0.25, 0))
+        kutu("biletyazi", (-0.04, -0.007, 0.12), (0.16, 0.004, 0.025), (120, 60, 40), k, pah=0, don=(0, 0.25, 0))
+    elif tur == "ilac":
+        silindir("ilac", (0, 0, 0.1), 0.06, 0.18, (230, 140, 50), k, puruz=0.2)
+        silindir("ilackapak", (0, 0, 0.21), 0.065, 0.05, (250, 250, 250), k)
+        kutu("ilacetiket", (0, -0.058, 0.1), (0.09, 0.006, 0.09), (250, 250, 245), k, pah=0)
+    elif tur == "cicek":           # buket: kâğıt huni + renkli çiçek başları
+        silindir("buketkagit", (0, 0, 0.1), 0.03, 0.3, (240, 225, 235), k, r2=0.14, don=(0, math.radians(15), 0))
+        for i in range(7):
+            a = i * 0.9
+            kure("buketcicek", (0.04 + math.cos(a) * 0.08, math.sin(a) * 0.06, 0.3 + (i % 3) * 0.03), 0.055,
+                 [(230, 60, 90), (250, 240, 240), (250, 170, 60)][i % 3], k, seg=10)
     else:
         kure("top", (0, 0, 0.1), 0.12, (230, 200, 60), k)
     k.scale = (0, 0, 0)

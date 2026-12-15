@@ -23,6 +23,8 @@ YERLER = ["sokak", "ofis", "ev", "kafe", "okul", "banka", "park", "hastane", "si
           "otobus", "mutfak", "karakol", "ucak", "mahkeme", "dugun", "market"]
 IFADE = ["normal", "saskin", "uzgun", "mutlu", "sinsi", "dusunceli", "ciddi", "kizgin", "korku"]
 DUYGU = ["normal", "korku", "heyecan", "uzgun", "sinsi", "ofke", "merak", "sok", "fisilti", "mutlu"]
+NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "anahtar", "yuzuk", "hediye",
+            "fotograf", "bilet", "ilac", "cicek"]
 _BITEN: dict[str, str] = {}      # model -> gün (bugünkü ücretsiz kotası bitti)
 
 SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
@@ -37,7 +39,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
    "konusan": "CHARACTER_ID (only if a character speaks the line)", "replik": true/false,
    "duygu": one of {DUYGU},
    "damga": {{"metin": "SHORT TURKISH STAMP", "metin_en": "SHORT ENGLISH STAMP", "renk": [B,G,R]}}   (optional, every 2-3 scenes),
-   "nesne": "para|sozlesme|canta|telefon|kalem" (optional),
+   "nesne": "{'|'.join(NESNELER)}" (optional: the object that matters in this scene, shown in a hand;
+             a ring for a proposal, an envelope or letter for a secret, a key, a photo, a ticket, a gift, flowers, pills),
    "kanca": true   (on exactly ONE scene, not the first or the last: the most striking moment of the episode; its
                     first sentence is also played at the very start of the video as a hook, then the story starts over),
    "metin": "Turkish line (1-2 short sentences)", "metin_en": "English line"}} ],
@@ -180,7 +183,7 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
             s["replik"] = False
         if s.get("damga") and not isinstance(s["damga"], dict):
             s.pop("damga")
-        if s.get("nesne") not in (None, "para", "sozlesme", "canta", "telefon", "kalem"):
+        if s.get("nesne") not in (None, *NESNELER):
             s.pop("nesne")
     b["sahneler"] = sahneler[:11]
     for alan in ("soru", "a", "b"):

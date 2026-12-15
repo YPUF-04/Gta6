@@ -673,7 +673,7 @@ def _nesne(tur: str) -> np.ndarray:
             d.rounded_rectangle((40, y, 480, y + 90), radius=12, fill=(70, 160, 80, 255), outline=(25, 70, 30, 255), width=6)
             d.ellipse((215, y + 18, 305, y + 72), outline=(200, 240, 200, 255), width=6)
         d.rectangle((200, 150, 320, 390), fill=(240, 230, 200, 255), outline=(120, 100, 60, 255), width=5)
-    elif tur == "sozlesme":
+    elif tur in ("sozlesme", "zarf", "mektup", "fotograf", "bilet"):
         d.rectangle((90, 20, 430, 410), fill=(250, 250, 245, 255), outline=(60, 60, 60, 255), width=6)
         for j in range(8):
             d.line((130, 70 + j * 32, 390 - (j % 3) * 40, 70 + j * 32), fill=(120, 120, 130, 255), width=7)

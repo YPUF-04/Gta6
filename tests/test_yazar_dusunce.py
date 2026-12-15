@@ -75,3 +75,12 @@ def test_editor_kota_darken_atlanir(monkeypatch):
     monkeypatch.setattr(hy, "_kota_rahat", lambda: False)
     monkeypatch.setattr(hy, "yazdir", lambda *a, **k: (_ for _ in ()).throw(AssertionError("çağrılmamalı")))
     assert hy.gozden_gecir(b, KAR, "ctx") is b
+
+
+def test_yeni_esyalar_kalir_bilinmeyen_silinir():
+    b = _bolum()
+    b["sahneler"][1]["nesne"] = "yuzuk"
+    b["sahneler"][2]["nesne"] = "uzay_gemisi"
+    out = hy.bolum_duzelt(b, KAR)
+    assert out["sahneler"][1]["nesne"] == "yuzuk" and "nesne" not in out["sahneler"][2]
+    assert "zarf" in hy.SEMA and "cicek" in hy.SEMA
