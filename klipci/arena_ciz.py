@@ -42,7 +42,7 @@ TR_CEVIRI = {
     # ekran yazıları
     "WHO WILL WIN?": "KİM KAZANIR?", "WHO WINS THIS?": "BUNU KİM KAZANIR?", "WHO SHOULD FIGHT NEXT? COMMENT BELOW!":
     "SIRADA KİM DÖVÜŞSÜN? YORUMA YAZ!", "WHO SHOULD FIGHT NEXT?": "SIRADA KİM DÖVÜŞSÜN?",
-    "WRITE IT IN THE COMMENTS": "YORUMLARA YAZ", "POWER UP!": "GÜÇLENDİ!", "TIME STOP!": "ZAMAN DURDU!",
+    "WRITE IT IN THE COMMENTS": "YORUMLARA YAZ", "WHO WINS? VOTE IN THE COMMENTS": "SENCE KİM KAZANIR? YORUMA YAZ", "OR": "YA DA", "POWER UP!": "GÜÇLENDİ!", "TIME STOP!": "ZAMAN DURDU!",
     "SUDDEN DEATH: DMG x2": "ANİ ÖLÜM: HASAR x2", "NAME WRITTEN!": "İSMİ YAZILDI!", "COPIED!": "KOPYALANDI!",
     "THUNDER STRIKE!": "GÖKTEN YILDIRIM!", "BATMOBILE!": "BATMOBİL!", "FORGED!": "DÖVÜLDÜ!", "CRIT!": "KRİTİK!",
     "HUMAN FORM: x1.6 DMG": "İNSAN HALİ: x1.6 HASAR", "PUNCH BOX": "YUMRUK KUTUSU", "FART BOMB": "OSURUK BOMBASI",
@@ -1704,6 +1704,60 @@ def _top_sprite(renk: tuple, r: int) -> np.ndarray:
     return out.astype(np.uint8)
 
 
+def _bolge(pts, pay):
+    """Noktaları kapsayan kırpılmış bölge (x0, y0, x1, y1) ya da None."""
+    xs = [float(q[0]) for q in pts]
+    ys = [float(q[1]) for q in pts]
+    x0, y0 = max(0, int(min(xs) - pay)), max(0, int(min(ys) - pay))
+    x1, y1 = min(W, int(max(xs) + pay)), min(H, int(max(ys) + pay))
+    return (x0, y0, x1, y1) if x0 < x1 and y0 < y1 else None
+
+
+def _kuyruk_ciz(img, iz, r, renk):
+    """Hızlı giden topun arkasında yumuşak, incelen, parlayan kuyruk (kuyruklu yıldız gibi)."""
+    import cv2
+    if len(iz) < 3:
+        return img
+    yol = [np.array(q, float) for q in iz]
+    if float(np.linalg.norm(yol[-1] - yol[0])) < r * 0.9:     # yavaşken iz yok (sade)
+        return img
+    b = _bolge(yol, r + 30)
+    if b is None:
+        return img
+    x0, y0, x1, y1 = b
+    kat = np.zeros((y1 - y0, x1 - x0, 3), np.uint8)
+    maske = np.zeros((y1 - y0, x1 - x0), np.uint8)
+    n = len(yol)
+    acik = _acik(renk, 0.2)
+    for j in range(n - 1):
+        for k_ in range(4):          # noktalar arasını doldur: kesiksiz şerit
+            u = (j + k_ / 4) / (n - 1)
+            q = yol[j] + (yol[j + 1] - yol[j]) * (k_ / 4)
+            rr = max(2, int(r * (0.25 + 0.7 * u)))
+            o = (int(q[0]) - x0, int(q[1]) - y0)
+            cv2.circle(kat, o, rr, acik, -1, cv2.LINE_AA)
+            cv2.circle(maske, o, rr, int(255 * (0.15 + 0.6 * u)), -1, cv2.LINE_AA)
+    kat = cv2.GaussianBlur(kat, (0, 0), 4)
+    a = cv2.GaussianBlur(maske, (0, 0), 5).astype(np.float32)[..., None] / 255 * 0.9
+    bol = img[y0:y1, x0:x1].astype(np.float32)
+    img[y0:y1, x0:x1] = np.clip(bol * (1 - a) + kat.astype(np.float32) * a, 0, 255).astype(np.uint8)
+    return img
+
+
+def _parilti(img, a, b, renk, kalin, guc=0.6):
+    """Silahın arkasında topun renginde yumuşak parıltı."""
+    import cv2
+    bl = _bolge([a, b], kalin * 2 + 20)
+    if bl is None:
+        return
+    x0, y0, x1, y1 = bl
+    m = np.zeros((y1 - y0, x1 - x0), np.uint8)
+    cv2.line(m, (int(a[0]) - x0, int(a[1]) - y0), (int(b[0]) - x0, int(b[1]) - y0), 255, int(kalin), cv2.LINE_AA)
+    m = cv2.GaussianBlur(m, (0, 0), kalin * 0.45).astype(np.float32)[..., None] / 255 * guc
+    bol = img[y0:y1, x0:x1].astype(np.float32)
+    img[y0:y1, x0:x1] = np.clip(bol * (1 - m) + np.array(_acik(renk, 0.4), np.float32) * m, 0, 255).astype(np.uint8)
+
+
 def _halka(img, p, r, renk, kalin, alfa):
     import cv2
     if alfa <= 0.02 or r <= 1:
@@ -2370,9 +2424,7 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
         r = f["r"] * (0.6 if f["kucuk"] > 0 else 1.0)
         if f.get("kos", 0) > 0 and not f["k"].get("gor", {}).get("top"):
             continue   # dash: arkasında iz/kopya yok (gereksiz kalabalık yapıyordu)
-        for j, q in enumerate(iz[:-1]):
-            oran = (j + 1) / len(iz)
-            img = _halka(img, q, r * (0.35 + 0.5 * oran) / 2, c, r * (0.35 + 0.5 * oran), 0.22 * oran)
+        img = _kuyruk_ciz(img, iz, r, c)
         if f["k"].get("gor", {}).get("simsek_iz") and len(iz) > 2:   # Flash: arkasında sarı şimşek
             rnd_ = np.random.default_rng(int(t * 30))
             for kol in range(2):
@@ -2498,6 +2550,7 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
                     a = st["aci"] + j * 2 * math.pi / n
                     uc = (x + math.cos(a) * (r + st["uzun"]), yy + math.sin(a) * (r + st["uzun"]))
                     bas = (x + math.cos(a) * r * 0.7, yy + math.sin(a) * r * 0.7)
+                    _parilti(img, bas, uc, tuple(int(c) for c in k["renk"]), 36, 0.7)
                     silah_ciz(img, s.get("sekil", "kilic"), bas, uc, 14, tuple(int(c) for c in s.get("renk_kilic", k["renk"])))
             elif s["t"] == "kalkan":
                 cv2.ellipse(img, (x, yy), (r + 34, r + 34), 0, math.degrees(st["aci"] - s.get("yay", 1.3)),
@@ -2924,7 +2977,7 @@ def _siradaki_bandi(img, to) -> None:
     bw = max(ust_y.shape[1], alt_y.shape[1]) + 90
     bw = min(bw, W - 40)
     bh = 150
-    x0, y0 = W // 2 - bw // 2, 1690
+    x0, y0 = W // 2 - bw // 2, 1480     # Instagram alt yazısının üstünde kalsın
     kat = img.copy()
     _yuvarlak_kutu_ciz(kat, x0 - 10, y0 - 10, x0 + bw + 10, y0 + bh + 10, 60, (60, 60, 255))     # parıltı
     img[:] = cv2.addWeighted(kat, 0.25 + 0.25 * nab, img, 0.75 - 0.25 * nab, 0)
@@ -2939,6 +2992,33 @@ def _siradaki_bandi(img, to) -> None:
     pts = np.array([(W // 2 - 30, oy), (W // 2 + 30, oy), (W // 2, oy + 34)], np.int32)
     cv2.fillPoly(img, [pts + np.array([0, 4])], (20, 15, 15), LA)
     cv2.fillPoly(img, [pts], (255, 255, 255), LA)
+
+
+def _anket_seridi(img, to, adlar, renkler, alfa=1.0) -> None:
+    """Maç boyunca altta küçük anket: "KİM KAZANIR? YORUMA YAZ" + iki oyuncunun renkli hapı (yorum getirir)."""
+    import cv2
+    if alfa <= 0.02:
+        return
+    kat = img.copy()
+    bas_y = yazi("WHO WINS? VOTE IN THE COMMENTS", 34, (255, 255, 255), 5, (20, 20, 30))
+    # Instagram'ın alt yazı/kullanıcı adı alanının ÜSTÜNDE kalsın (en alttaki ~250 px görünmez)
+    koy(kat, bas_y, W / 2, 1618, min(1.0, (W - 80) / max(1, bas_y.shape[1])))
+    hy0, hy1 = 1648, 1726
+    for i in (0, 1):
+        c = tuple(int(v) for v in renkler[i])
+        nab = 0.5 + 0.5 * math.sin(to * 5 + i * math.pi)
+        x0, x1 = (60, W // 2 - 70) if i == 0 else (W // 2 + 70, W - 60)
+        _yuvarlak_kutu_ciz(kat, x0, hy0 + 5, x1, hy1 + 5, 39, (15, 12, 12))
+        _yuvarlak_kutu_ciz(kat, x0, hy0, x1, hy1, 39, _koyu(c, 0.75))
+        _yuvarlak_kutu_ciz(kat, x0 + 5, hy0 + 5, x1 - 5, (hy0 + hy1) // 2, 34, _acik(c, 0.25), -1, 0.45)
+        _yuvarlak_kutu_ciz(kat, x0, hy0, x1, hy1, 39, (255, 255, 255), 3 + int(2 * nab))
+        ad_y = yazi(adlar[i], 44, (255, 255, 255), 6, (20, 20, 30))
+        koy(kat, ad_y, (x0 + x1) / 2, (hy0 + hy1) / 2, min(1.0, (x1 - x0 - 40) / max(1, ad_y.shape[1])))
+    cv2.circle(kat, (W // 2, (hy0 + hy1) // 2), 46, (20, 20, 30), -1, cv2.LINE_AA)
+    cv2.circle(kat, (W // 2, (hy0 + hy1) // 2), 46, (60, 200, 255), 4, cv2.LINE_AA)
+    ya = yazi("OR", 30, (60, 200, 255), 4, (20, 20, 30))
+    koy(kat, ya, W / 2, (hy0 + hy1) / 2, min(1.0, 74 / max(1, ya.shape[1])))
+    img[:] = cv2.addWeighted(kat, alfa, img, 1 - alfa, 0)
 
 
 def _kart_ciz(img, pts, renk_dis, renk_ic, sol, alfa=0.9) -> None:
@@ -3093,7 +3173,7 @@ def _olay_yazilari(olaylar, adlar, sure, ks=None):
     return out
 
 
-def _ses(olaylar, sure, konusmalar) -> np.ndarray:
+def _ses(olaylar, sure, konusmalar, sekmeler=None, kutlama=None) -> np.ndarray:
     """Efektler + dövüş müziği + seslendirme (arena_ses). Stereo float32."""
     from . import arena_ses
     sesler = []
@@ -3105,7 +3185,7 @@ def _ses(olaylar, sure, konusmalar) -> np.ndarray:
             sesler.append((t, ses_guzellestir(np.frombuffer(ham, np.float32).copy(), arena_ses.SR)))
         except Exception as e:  # noqa: BLE001
             log.debug("seslendirme eklenemedi: %r", e)
-    ses = arena_ses.miks(olaylar, sure, sesler, tohum=int(sure * 10))
+    ses = arena_ses.miks(olaylar, sure, sesler, tohum=int(sure * 10), sekmeler=sekmeler, kutlama=kutlama)
     return np.stack([ses, ses], axis=1)
 
 
@@ -3531,7 +3611,17 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
             yol = td / f"s{i}.wav"
             if asyncio.run(_spiker_tts(metin, yol)):
                 konusmalar.append((t, yol))
-        (td / "ses.raw").write_bytes(_ses(olay_v, sure_out, konusmalar).astype(np.float32).tobytes())
+        sekmeler = []          # topların duvardan sekme anları (ses için), sadece birebir maçlarda
+        if ks:
+            gorulen = set()
+            for kare_, _a, _u in kareler_ve_ctx:
+                for i_, f_ in enumerate(kare_["f"][:2]):
+                    ct = float(f_.get("carp_t", -9.0))
+                    if ct >= 0 and (i_, round(ct, 4)) not in gorulen:
+                        gorulen.add((i_, round(ct, 4)))
+                        sekmeler.append(esle(ct))
+        kutlama_t = (esle(bitis) + 1.25) if kutla else None
+        (td / "ses.raw").write_bytes(_ses(olay_v, sure_out, konusmalar, sekmeler, kutlama_t).astype(np.float32).tobytes())
         cikti.parent.mkdir(parents=True, exist_ok=True)
         ff = subprocess.Popen(
             [arac("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error",
@@ -3541,7 +3631,7 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
              "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-shortest", "-movflags", "+faststart", str(Path(cikti).resolve())],
             stdin=subprocess.PIPE, creationflags=_PENCERESIZ)
         from collections import deque
-        izler: list[deque] = [deque(maxlen=7), deque(maxlen=7)]
+        izler: list[deque] = [deque(maxlen=10), deque(maxlen=10)]
         onceki_ad, onceki_tren = None, []
         etkili = [(t_, tur, i) for t_, tur, _d, i in olaylar if tur in ("evre", "ulti", "ko", "defter", "tren", "patlama", "duvar",
                                                                        "inis", "simsek")]
@@ -3705,6 +3795,11 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
                 son_mu = bitis is not None and to > esle(bitis) + 1.3
                 if son_mu:   # sade: bu bant maç boyunca değil, sadece sonda
                     _siradaki_bandi(img, to)
+                elif ks and len(kare["f"]) >= 2 and to > 3.4 and not aktif:
+                    # maç boyunca altta küçük "kim kazanır" anketi (olay yazısı çıkınca yer açar)
+                    kalan = (esle(bitis) - to) if bitis is not None else 9.0
+                    a_ = min(1.0, (to - 3.4) / 0.4, max(0.0, kalan / 0.4))
+                    _anket_seridi(img, to, adlar, [kare["f"][0]["k"]["renk"], kare["f"][1]["k"]["renk"]], a_)
                 if bitis is not None and 0 <= to - esle(bitis) < 1.6:      # dev K.O. yazısı
                     yk = to - esle(bitis)
                     koy(img, yazi("K.O.!", 190, (40, 40, 230), 14, (255, 255, 255)), W / 2, AY0 + AS / 2,
