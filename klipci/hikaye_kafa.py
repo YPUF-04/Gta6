@@ -1556,7 +1556,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 if s.get("hava") == "yagmur":        # yağmur sesi: hışırtı + ara ara iri damla tıkırtısı
                     y_ = _yagmur_sesi(s1 - s0, i)
                     if s.get("yer", "sokak") not in DIS_YERLER:     # içeride: camın ardından boğuk yağmur
-                        y_ = _bant(y_, 150, 1600) * 1.6
+                        y_ = _bant(y_, 150, 1600) * 0.045     # _bant tepeyi 1.0 yapar
                     o = o + y_
                 elif s.get("hava") == "sis":         # sis: boğuk, inip kalkan alçak rüzgâr (ürpertici sessizlik)
                     o = o * 0.6 + _sis_sesi(s1 - s0, i)

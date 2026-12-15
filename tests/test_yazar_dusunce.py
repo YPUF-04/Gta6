@@ -571,3 +571,13 @@ def test_ic_mekan_yagmuru():
     assert 'IC_HAVA = {"gece": IC_GECE, "yagmur": IC_YAGMUR}' in kaynak and '"yagmur": ((96, 112, 132)' in kaynak
     assert "ev" not in hikaye_kafa.DIS_YERLER and "sokak" in hikaye_kafa.DIS_YERLER
     assert 'yagmur = grey rainy light' in hikaye_yazar.SEMA
+
+
+def test_ic_yagmur_sesi_yumusak():
+    import numpy as np
+    from klipci import hikaye_kafa as k
+    kaynak = open("klipci/hikaye_kafa.py", encoding="utf-8").read()
+    i = kaynak.index("y_ = _bant(y_, 150, 1600) * ")
+    carpan = float(kaynak[i:].split("* ")[1].split()[0])
+    y = k._bant(k._yagmur_sesi(k.SR * 2, 1), 150, 1600) * carpan
+    assert np.abs(y).max() < 0.08
