@@ -1292,3 +1292,22 @@ def test_karakter_sesleri_cinsiyete_uyar_ve_farkli():
     assert s["NINE"] == "Gacrux" and s["OZEL"] == "Fenrir"
     assert "Charon" not in s.values()
     assert hk.karakter_sesi(h, "AYSE")["perde"] == 3
+
+
+def test_tek_oyuncu_hareketi_konusan_yapar():
+    import ast
+    from pathlib import Path
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    agac = ast.parse(kaynak)
+    ad_ = {"_saat_kisi", "_fikir_kisi", "_kalp_kisi"}
+    ns: dict = {}
+    for d in agac.body:
+        if isinstance(d, ast.FunctionDef) and d.name in ad_:
+            exec(compile(ast.Module([d], []), "x", "exec"), ns)
+    a = {"id": "A", "ifade": "normal", "don": 0.0}
+    b = {"id": "B", "ifade": "normal", "don": 0.5, "konusan_mi": True}
+    for f in ad_:
+        assert ns[f]([a, b]) is b                      # konuşan uygun yüzdeyse hareketi o yapar
+        assert ns[f]([a, dict(b, konusan_mi=False)]) is a
+    assert 'TEK_OYUNCU = {"fikir": _fikir_kisi, "saat_bakma": _saat_kisi, "kalp_kirilmasi": _kalp_kisi}' in kaynak
+    assert "_ust_ikonlari_gizle(c)" in kaynak

@@ -5763,6 +5763,9 @@ def hareket_uygula(hareket, ks, t, dt, sure):
 def _saat_kisi(ks):
     """Saatine bakan sabırsız kişi: kızgın / ciddi / düşünceli / normal yüzlülerden en çok kameraya bakanı."""
     sec = [c for c in ks if c.get("ifade") in ("kizgin", "ciddi", "dusunceli", "normal", "uzgun")] or ks[:1]
+    kon = [c for c in sec if c.get("konusan_mi")]       # konuşan kişi uygunsa hareketi o yapar (söz ile hareket aynı kişide)
+    if kon:
+        return kon[0]
     return min(sec, key=lambda x: abs(x.get("don", 0.0)))
 
 
@@ -5786,17 +5789,26 @@ def kol_saati_kur(c):
 def _fikir_kisi(ks):
     """Fikri bulan kişi: mutlu / şaşkın / düşünceli yüzlülerden en çok kameraya bakanı."""
     sec = [c for c in ks if c.get("ifade") in ("mutlu", "saskin", "dusunceli", "sinsi", "normal")] or ks[:1]
+    kon = [c for c in sec if c.get("konusan_mi")]       # konuşan kişi uygunsa hareketi o yapar (söz ile hareket aynı kişide)
+    if kon:
+        return kon[0]
     return min(sec, key=lambda x: abs(x.get("don", 0.0)))
+
+
+def _ust_ikonlari_gizle(c):
+    """Başın tepesine büyük bir simge (ampul, çalar saat) gelecekse aynı yerdeki "!", "?" ve kara bulut gizlenir:
+    üst üste binip karışık görünmesin."""
+    for ob_ in list(c["kafa"].children):
+        if ob_.name.endswith(("_unlem", "_soru", "_karabulut")):
+            for x in [ob_] + list(ob_.children_recursive):
+                x.hide_render = True
+                x.hide_viewport = True
 
 
 def fikir_ampul_kur(c):
     """Kafanın üstünde yanacak çizgi film fikir ampulü: parlayan cam, vida dişli duy, etrafında ışık çizgileri."""
     ad = "fikir"
-    for ob_ in list(c["kafa"].children):     # ampul başın tepesinde: aynı yerdeki "!" / "?" ile üst üste binmesin
-        if ob_.name.endswith(("_unlem", "_soru")):
-            for x in [ob_] + list(ob_.children_recursive):
-                x.hide_render = True
-                x.hide_viewport = True
+    _ust_ikonlari_gizle(c)
     b = bos(f"{ad}_ampul", (0.05, 0.0, 0.77), c["kafa"])
     cam_ = kure(f"{ad}_cam", Vector((0, 0, 0.03)), 0.12, (255, 232, 120), ebeveyn=b, olcek=(1, 1, 1.12), seg=24,
                 puruz=0.2, isik=3.5)
@@ -5817,7 +5829,13 @@ def fikir_ampul_kur(c):
 def _kalp_kisi(ks):
     """Kalbi kırılan: üzgün / ağlayan / şaşkın yüzlülerden en çok kameraya bakanı."""
     sec = [c for c in ks if c.get("ifade") in ("uzgun", "aglama", "saskin", "normal")] or ks[:1]
+    kon = [c for c in sec if c.get("konusan_mi")]       # konuşan kişi uygunsa hareketi o yapar (söz ile hareket aynı kişide)
+    if kon:
+        return kon[0]
     return min(sec, key=lambda x: abs(x.get("don", 0.0)))
+
+
+TEK_OYUNCU = {"fikir": _fikir_kisi, "saat_bakma": _saat_kisi, "kalp_kirilmasi": _kalp_kisi}
 
 
 def _duz_cokgen(ad, noktalar, kal, renk, ebeveyn, isik=0.0):
@@ -5886,6 +5904,7 @@ def kalp_oynat(f, dt, t):
 def saat_ikon_kur(c):
     """Sabırsızın başının üstünde çizgi film çalar saati: kırmızı kasa, iki zil, beyaz kadran, hızla dönen ibreler."""
     ad = "saatikon"
+    _ust_ikonlari_gizle(c)
     b = bos(ad, (0.05, 0, 0.8), c["kafa"])
     rx = (math.radians(90), 0, 0)
     silindir(f"{ad}_kasa", Vector((0, 0.01, 0)), 0.2, 0.08, (220, 50, 50), ebeveyn=b, don=rx, seg=32, puruz=0.4)
@@ -7341,6 +7360,7 @@ def calistir(plan, cikti):
         for c in ks:
             diger = [d for d in ks if d is not c]
             c["karsi_x"] = diger[0]["x"] if diger else None
+            c["konusan_mi"] = sh.get("konusan") is not None and c["id"] == sh.get("konusan")
         hy = None
         if sh.get("hayvan") in HAYVANLAR:
             try:
@@ -7503,6 +7523,8 @@ def calistir(plan, cikti):
             odak = ks[min(cek.get("odak", 0), len(ks) - 1)] if ks else None
             if cek.get("konusan") is not None:
                 odak = next((c for c in ks if c["id"] == cek["konusan"]), odak)
+            elif ks and sh.get("hareket") in TEK_OYUNCU:     # anlatımda kamera hareketi yapanı (ampul, saat, kalp) gösterir
+                odak = TEK_OYUNCU[sh["hareket"]](ks)
             kamera_sinema(cam, cam_d, sh, cek, ks, odak, t, cdt, c_sure)
             on_plan.hide_render = True
             for o in on_plan.children:
