@@ -275,3 +275,49 @@ def test_gecmis_sahnesi_dogrulanir_ve_filtre_calisir():
     assert orta[2] > orta[0]                      # gri kare sıcak kahveye döner
     assert (hikaye_kafa.gecmis_yazi(out.copy(), 1.0, "10 YIL ÖNCE") != out).any()
     assert (hikaye_kafa.gecmis_yazi(out.copy(), 3.5, "10 YIL ÖNCE") == out).all()
+
+
+def test_mesaj_bildirimi_dogrulanir_cizilir_ve_ses_verir():
+    import numpy as np
+    from klipci import hikaye_yazar, hikaye_kafa
+    kar = {"ali": {}}
+    b = {"soru": "Ne olacak?", "a": "Git", "b": "Kal", "soru_en": "What?", "a_en": "Go", "b_en": "Stay",
+         "sahneler": [{"metin": f"Ali bu sabah çok üzgündü ve kapıya baktı {i}.", "metin_en": f"Ali was sad {i}.",
+                       "kisiler": [{"id": "ali"}],
+                       "mesaj": [{"kimden": "Patron", "metin": "Yarın   gelme.", "metin_en": "Don't come."},
+                                 {"kimden": "Anne"}, "metin", {"metin": "Neredesin?"}][i % 4]} for i in range(6)]}
+    b = hikaye_yazar.bolum_duzelt(b, kar)
+    s = b["sahneler"]
+    assert s[0]["mesaj"]["metin"] == "Yarın gelme." and s[0]["mesaj"]["kimden_en"] == "Patron"
+    assert s[0]["nesne"] == "telefon" and "nesne" not in s[1]
+    assert "mesaj" not in s[1] and "mesaj" not in s[2]
+    assert s[3]["mesaj"]["kimden"] == "Mesaj" and s[3]["mesaj"]["kimden_en"] == "Message"
+    img = np.full((hikaye_kafa.H, hikaye_kafa.W, 3), 60, np.uint8)
+    assert (hikaye_kafa.mesaj_bildirimi(img.copy(), 0.2, "Patron", "Yarın gelme.", "tr") == img).all()   # henüz gelmedi
+    assert (hikaye_kafa.mesaj_bildirimi(img.copy(), 1.5, "Patron", "Yarın gelme.", "tr") != img).any()
+    assert (hikaye_kafa.mesaj_bildirimi(img.copy(), 5.0, "Patron", "Yarın gelme.", "tr") == img).all()   # gitti
+    e = hikaye_kafa._ses_efekti("mesaj")
+    assert e.dtype == np.float32 and 0.05 < float(np.abs(e).max()) < 0.6
+
+
+def test_yazar_mesaj_alanini_biliyor():
+    from klipci import hikaye_yazar
+    assert '"mesaj"' in hikaye_yazar.SEMA and "phone notification" in hikaye_yazar.SEMA
+
+
+def test_ic_ses_bulutu_en_fazla_iki_ve_cizilir():
+    import numpy as np
+    from klipci import hikaye_yazar, hikaye_kafa
+    kar = {"ali": {}}
+    b = {"soru": "Ne olacak?", "a": "Git", "b": "Kal", "soru_en": "What?", "a_en": "Go", "b_en": "Stay",
+         "sahneler": [{"metin": f"Ali bu sabah çok üzgündü ve kapıya baktı {i}.", "metin_en": f"Ali was sad {i}.",
+                       "kisiler": [{"id": "ali"}], "ic_ses": "Keşke hiç sormasaydım...",
+                       **({"mesaj": {"metin": "Neredesin?"}} if i == 0 else {})} for i in range(6)]}
+    b = hikaye_yazar.bolum_duzelt(b, kar)
+    var = [bool(s.get("ic_ses")) for s in b["sahneler"]]
+    assert var == [False, True, True, False, False, False]      # mesajlı sahnede yok, en fazla 2
+    img = np.full((hikaye_kafa.H, hikaye_kafa.W, 3), 60, np.uint8)
+    assert (hikaye_kafa.ic_ses_bulutu(img.copy(), 0.1, "Keşke hiç sormasaydım...") == img).all()
+    out = hikaye_kafa.ic_ses_bulutu(img.copy(), 1.2, "Keşke hiç sormasaydım...")
+    assert (out != img).any() and out[470, hikaye_kafa.W // 2].mean() > 200    # beyaz bulut ortada
+    assert '"ic_ses"' in hikaye_yazar.SEMA

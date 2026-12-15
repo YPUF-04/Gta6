@@ -61,6 +61,13 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
              a series has a pet, it is always the same animal with the same name, and it may matter to the plot),
    "gecmis": "10 YIL ÖNCE", "gecmis_en": "10 YEARS AGO"  (optional, only for a flashback scene that shows something
              that happened in the past and matters now; short time label, max 3 words; then the story returns to now),
+   "mesaj": {{"kimden": "Patron", "metin": "Yarın ofise gelme.", "kimden_en": "Boss", "metin_en": "Don't come to the office
+             tomorrow."}}  (optional, rare: a text message that a character receives in this scene, shown on screen as a
+             phone notification; only when the message itself moves the story (a secret, a firing, a confession, a
+             threat); sender is a role or first name, max 2 words; message max 12 words, written like a real text),
+   "ic_ses": "Keşke hiç sormasaydım...", "ic_ses_en": "I wish I never asked..."  (optional, rare, at most 2 per episode:
+             what a character thinks but does NOT say, shown in a thought cloud; max 8 words; it should reveal a
+             secret feeling, a lie, or a plan, and make the viewer know something the others don't),
    "kanca": true   (on exactly ONE scene, not the first or the last: the most striking moment of the episode; its
                     first sentence is also played at the very start of the video as a hook, then the story starts over),
    "metin": "Turkish line (1-2 short sentences)", "metin_en": "English line"}} ],
@@ -191,6 +198,7 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
     if len(sahneler) < 5:
         raise ValueError(f"çok az sahne ({len(sahneler)})")
     ilk = next(iter(karakterler))
+    ic_sayisi = 0
     for s in sahneler[:11]:
         s["yer"] = s.get("yer") if s.get("yer") in YERLER else "ev"
         s["kamera"] = s.get("kamera") if s.get("kamera") in ("yakin", "genis", "cok_yakin") else "genis"
@@ -221,6 +229,32 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
             s.pop("hava", None)
         if s.get("hayvan") not in HAYVAN:
             s.pop("hayvan", None)
+        ms = s.get("mesaj")
+        if isinstance(ms, dict) and str(ms.get("metin") or "").strip():
+            temiz = {}
+            for alan, sinir in (("kimden", 24), ("metin", 110)):
+                for ek in ("", "_en"):
+                    v = re.sub(r"\s+", " ", str(ms.get(alan + ek) or "")).strip().strip('"')
+                    if v:
+                        temiz[alan + ek] = v[:sinir]
+            temiz.setdefault("kimden", "Mesaj")
+            temiz.setdefault("kimden_en", "Message" if temiz["kimden"] == "Mesaj" else temiz["kimden"])
+            s["mesaj"] = temiz
+            s.setdefault("nesne", "telefon")              # mesajı alan elinde telefonuyla görünür
+        else:
+            s.pop("mesaj", None)
+        ic = re.sub(r"\s+", " ", str(s.get("ic_ses") or "")).strip().strip('"')
+        if ic and len(ic) <= 70 and not s.get("mesaj") and ic_sayisi < 2:
+            s["ic_ses"] = ic
+            ic_sayisi += 1
+            ie = re.sub(r"\s+", " ", str(s.get("ic_ses_en") or "")).strip().strip('"')
+            if ie and len(ie) <= 70:
+                s["ic_ses_en"] = ie
+            else:
+                s.pop("ic_ses_en", None)
+        else:
+            s.pop("ic_ses", None)
+            s.pop("ic_ses_en", None)
         g = re.sub(r"\s+", " ", str(s.get("gecmis") or "")).strip().strip('"')
         if g and len(g) <= 22 and len(g.split()) <= 4:
             s["gecmis"] = g

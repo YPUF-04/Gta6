@@ -80,6 +80,149 @@ def kanca_yazisi(img: np.ndarray, t: float, metin: str, dil: str) -> np.ndarray:
     return cv2.addWeighted(kat, gor, img, 1 - gor, 0) if gor < 1 else kat
 
 
+@lru_cache(maxsize=8)
+def _ince_font(boy: int, kalin: bool = False):
+    """Telefon bildirimi yazısı: sade (Arial/Segoe/DejaVu), Arial Black değil."""
+    from PIL import ImageFont
+    adlar = (("arialbd.ttf", "C:/Windows/Fonts/arialbd.ttf", "segoeuib.ttf", "DejaVuSans-Bold.ttf",
+              "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf") if kalin else
+             ("arial.ttf", "C:/Windows/Fonts/arial.ttf", "segoeui.ttf", "DejaVuSans.ttf",
+              "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"))
+    for ad in adlar:
+        try:
+            return ImageFont.truetype(ad, boy)
+        except OSError:
+            continue
+    from .hikaye import _font
+    return _font(boy)
+
+
+def _satirla(d, metin: str, font, genis: int, en_cok: int) -> list:
+    satir, out = "", []
+    for k in metin.split():
+        dene = (satir + " " + k).strip()
+        if d.textlength(dene, font=font) <= genis or not satir:
+            satir = dene
+        else:
+            out.append(satir)
+            satir = k
+    if satir:
+        out.append(satir)
+    if len(out) > en_cok:
+        out = out[:en_cok]
+        while out[-1] and d.textlength(out[-1] + "…", font=font) > genis:
+            out[-1] = out[-1][:-1]
+        out[-1] = out[-1].rstrip() + "…"
+    return out
+
+
+@lru_cache(maxsize=16)
+def _bildirim_resmi(kimden: str, metin: str, simdi: str) -> np.ndarray:
+    """Telefon kilit ekranı bildirimi (BGRA): yuvarlak köşeli buzlu kutu, yeşil mesaj simgesi, gönderen, mesaj."""
+    from PIL import Image, ImageDraw, ImageFilter
+    gw, pad = 980, 36
+    fk, fm, fs = _ince_font(47, True), _ince_font(46), _ince_font(33)
+    d0 = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    satirlar = _satirla(d0, metin, fm, gw - 2 * pad - 130, 3)
+    gh = 128 + 56 * len(satirlar) + 26
+    kat = Image.new("RGBA", (gw + 60, gh + 60), (0, 0, 0, 0))
+    golge = Image.new("RGBA", kat.size, (0, 0, 0, 0))
+    ImageDraw.Draw(golge).rounded_rectangle((30, 40, 30 + gw, 40 + gh), 46, fill=(0, 0, 0, 110))
+    kat.alpha_composite(golge.filter(ImageFilter.GaussianBlur(14)))
+    d = ImageDraw.Draw(kat)
+    x0, y0 = 30, 30
+    d.rounded_rectangle((x0, y0, x0 + gw, y0 + gh), 46, fill=(246, 246, 250, 238))
+    ix, iy = x0 + pad, y0 + 36                                  # mesaj uygulaması simgesi
+    d.rounded_rectangle((ix, iy, ix + 92, iy + 92), 24, fill=(52, 199, 89, 255))
+    d.ellipse((ix + 18, iy + 22, ix + 74, iy + 64), fill=(255, 255, 255, 255))
+    d.polygon([(ix + 28, iy + 56), (ix + 22, iy + 74), (ix + 44, iy + 62)], fill=(255, 255, 255, 255))
+    tx = ix + 92 + 28
+    d.text((tx, y0 + 34), kimden, font=fk, fill=(20, 20, 24, 255))
+    sw = d.textlength(simdi, font=fs)
+    d.text((x0 + gw - pad - sw, y0 + 42), simdi, font=fs, fill=(130, 130, 138, 255))
+    for k, st in enumerate(satirlar):
+        d.text((tx, y0 + 34 + 62 + k * 56), st, font=fm, fill=(45, 45, 50, 255))
+    a = np.array(kat)
+    return np.ascontiguousarray(a[:, :, [2, 1, 0, 3]])
+
+
+MESAJ_BAS, MESAJ_SURE = 0.55, 3.4    # sahne içinde bildirimin gelişi ve ekranda kalış süresi (sn)
+
+
+def mesaj_bildirimi(img: np.ndarray, dt: float, kimden: str, metin: str, dil: str, y: int = 440) -> np.ndarray:
+    """Sahnenin başında üstten kayarak gelen telefon mesajı bildirimi; biraz kalır, yukarı kayıp gider."""
+    u = dt - MESAJ_BAS
+    if not metin or u < 0 or u > MESAJ_SURE:
+        return img
+    spr = _bildirim_resmi(kimden or ("Mesaj" if dil == "tr" else "Message"), metin, "şimdi" if dil == "tr" else "now")
+    gel = min(1.0, u / 0.32)
+    git = min(1.0, max(0.0, (MESAJ_SURE - u) / 0.3))
+    k = min(gel, git)
+    yy = y - (1 - k) ** 2 * (y + spr.shape[0])               # üstten kayarak gelir, yukarı kayıp gider
+    olc = 1.0 + 0.04 * max(0.0, 1 - abs(u - 0.32) / 0.12) if u < 0.5 else 1.0     # gelince hafif "tık"
+    _yapistir(img, spr, W / 2, yy, olc)
+    return img
+
+
+@lru_cache(maxsize=16)
+def _bulut_resmi(metin: str) -> np.ndarray:
+    """İç ses (düşünce) bulutu (BGRA): kabarık beyaz bulut, altında karaktere inen küçük yuvarlaklar."""
+    from PIL import Image, ImageDraw, ImageFilter
+    f = _ince_font(48, True)
+    d0 = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    satirlar = _satirla(d0, metin, f, 700, 3)
+    tw = max(d0.textlength(st, font=f) for st in satirlar)
+    bw, bh = int(tw + 150), 70 + 62 * len(satirlar) + 40
+    gw, gh = bw + 80, bh + 170
+    kat = Image.new("RGBA", (gw, gh), (0, 0, 0, 0))
+    sekil = Image.new("L", (gw, gh), 0)
+    d = ImageDraw.Draw(sekil)
+    x0, y0 = 40, 30
+    d.rounded_rectangle((x0 + 30, y0 + 30, x0 + bw - 30, y0 + bh - 30), 60, fill=255)
+    rnd = np.random.default_rng(len(metin))
+    n = max(5, int(bw / 120))
+    for k in range(n + 1):                                   # üst ve alt kenarda kabarıklar
+        cx = x0 + 40 + (bw - 80) * k / n
+        for cy, r in ((y0 + 42, 48 + rnd.integers(0, 14)), (y0 + bh - 42, 44 + rnd.integers(0, 12))):
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=255)
+    for cy in (y0 + bh * 0.38, y0 + bh * 0.66):               # yanlarda
+        for cx in (x0 + 38, x0 + bw - 38):
+            d.ellipse((cx - 46, cy - 46, cx + 46, cy + 46), fill=255)
+    for k, r in enumerate((30, 20, 12)):                     # karaktere inen düşünce yuvarlakları
+        cx, cy = x0 + bw * 0.36 - k * 34, y0 + bh + 26 + k * 44
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=255)
+    golge = Image.new("RGBA", (gw, gh), (0, 0, 0, 0))
+    golge.putalpha(sekil.filter(ImageFilter.GaussianBlur(12)).point(lambda v: v * 0.45))
+    kat.alpha_composite(golge, (0, 10))
+    beyaz = Image.new("RGBA", (gw, gh), (252, 252, 255, 255))
+    beyaz.putalpha(sekil)
+    kat.alpha_composite(beyaz)
+    d = ImageDraw.Draw(kat)
+    for k, st in enumerate(satirlar):
+        w = d.textlength(st, font=f)
+        d.text((x0 + bw / 2 - w / 2, y0 + 58 + k * 62), st, font=f, fill=(55, 55, 70, 255))
+    a = np.array(kat)
+    return np.ascontiguousarray(a[:, :, [2, 1, 0, 3]])
+
+
+IC_SES_BAS, IC_SES_SURE = 0.4, 3.0
+
+
+def ic_ses_bulutu(img: np.ndarray, dt: float, metin: str, y: int = 470) -> np.ndarray:
+    """Karakterin içinden geçen (sesli söylenmeyen) düşünce: bulut "pop" ile açılır, hafif süzülür, söner."""
+    import cv2
+    u = dt - IC_SES_BAS
+    if not metin or u < 0 or u > IC_SES_SURE:
+        return img
+    spr = _bulut_resmi(metin)
+    pop = min(1.0, u / 0.22)
+    olc = (0.55 + 0.45 * pop) * (1 + 0.06 * math.sin(min(1.0, u / 0.22) * math.pi))
+    gor = min(1.0, (IC_SES_SURE - u) / 0.3)
+    kat = img.copy()
+    _yapistir(kat, spr, W / 2, y + 6 * math.sin(u * 2.4), olc)
+    return cv2.addWeighted(kat, gor, img, 1 - gor, 0) if gor < 1 else kat
+
+
 @lru_cache(maxsize=4)
 def _gren(i: int) -> np.ndarray:
     """Eski film greni (birkaç hazır desen sırayla döner): int16, ±."""
@@ -546,6 +689,14 @@ def _ses_efekti(tur: str) -> np.ndarray:
         tt = np.arange(int(0.45 * SR)) / SR
         g = _bant(np.random.default_rng(3).standard_normal(len(tt)).astype(np.float32), 700, 3500)
         return (g * np.sin(np.pi * np.clip(tt / 0.45, 0, 1)) ** 0.6 * np.exp(-tt * 3) * 0.6).astype(np.float32)
+    if tur == "mesaj":      # mesaj geldi: kısa, parlak iki notalı "di-ding"
+        out = np.zeros(int(0.6 * SR), np.float32)
+        for k, fr in ((0.0, 1568.0), (0.11, 2093.0)):
+            tt = np.arange(int(0.45 * SR)) / SR
+            nota = (np.sin(2 * np.pi * fr * tt) + 0.3 * np.sin(4 * np.pi * fr * tt)) * np.exp(-tt * 9) * 0.16
+            s0 = int(k * SR)
+            out[s0:s0 + len(nota)] += nota[: len(out) - s0].astype(np.float32)
+        return out
     if tur == "telefon":    # zil: iki ton, iki kez
         out = np.zeros(int(2.2 * SR), np.float32)
         tt = np.arange(int(0.8 * SR)) / SR
@@ -1119,6 +1270,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 e = _ses_efekti(efekt)
                 e0 = int((sahne_bas[i] + 0.05) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+            if isinstance(s.get("mesaj"), dict):            # mesaj bildirimi gelince "ding"
+                e = _ses_efekti("mesaj")
+                e0 = int((sahne_bas[i] + MESAJ_BAS) * SR)
+                ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
         mono = ana + muzik * 0.7 + ortam
         mono /= max(1.0, float(np.abs(mono).max()) / 0.95)
         (td / "ses.raw").write_bytes(ses_seviyele(np.stack([mono, mono], 1)).astype(np.float32).tobytes())
@@ -1225,6 +1380,13 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             if gecmis_m:                                       # geçmiş sahnesi: eski film görünümü + "10 YIL ÖNCE"
                 img = gecmis_yazi(gecmis_filtre(img, f), dt, buyuk(gecmis_m) if dil == "tr" else gecmis_m.upper(),
                                   230 if t > 2.8 else int(H * 0.36))   # açılış yazısı üstteyken altına
+            ic_ses = _m(sh, "ic_ses", dil) if sh.get("ic_ses") and not kart else ""
+            if ic_ses:                                         # iç ses: düşünce bulutu
+                img = ic_ses_bulutu(img, dt, ic_ses, 470 if t > 2.8 else 840)
+            mesaj = sh.get("mesaj") if isinstance(sh.get("mesaj"), dict) and not kart else None
+            if mesaj:                                          # sahneye gelen telefon mesajı (bildirim)
+                img = mesaj_bildirimi(img, dt, _m(mesaj, "kimden", dil), _m(mesaj, "metin", dil), dil,
+                                      440 if t > 2.8 else 820)
             if kopru and kopru[0] <= t < sahne_bas[1]:      # kanca bitti: geri sarılır, hikaye baştan başlar
                 u = (t - kopru[0]) / max(0.1, sahne_bas[1] - kopru[0])
                 kaynak = kopru[0] - u * (kopru[0] - 0.0)
