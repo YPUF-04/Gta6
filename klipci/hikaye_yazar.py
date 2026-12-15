@@ -21,7 +21,8 @@ MODELLER = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.1-flash", "gemi
             "gemini-flash-lite-latest", "gemini-2.5-flash-lite"]
 YERLER = ["sokak", "ofis", "ev", "kafe", "okul", "banka", "park", "hastane", "siper", "havaalani", "ameliyathane", "sinema",
           "otobus", "mutfak", "karakol", "ucak", "mahkeme", "dugun", "market"]
-IFADE = ["normal", "saskin", "uzgun", "mutlu", "sinsi", "dusunceli", "ciddi", "kizgin", "korku"]
+IFADE = ["normal", "saskin", "uzgun", "mutlu", "sinsi", "dusunceli", "ciddi", "kizgin", "korku",
+         "aglama", "utangac", "kahkaha"]
 DUYGU = ["normal", "korku", "heyecan", "uzgun", "sinsi", "ofke", "merak", "sok", "fisilti", "mutlu"]
 NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "anahtar", "yuzuk", "hediye",
             "fotograf", "bilet", "ilac", "cicek"]
@@ -87,6 +88,8 @@ CRAFT (what makes viewers watch to the end and comment):
   not like a narrator.
 - Never open with "Bir gün", "Bir zamanlar", "Once upon a time" or "One day"; start in the middle of the action.
 - No moral lecture, no explaining the feeling ("he felt sad"); the viewer must feel it from what happens.
+- Faces carry the feeling: use "aglama" (sobbing) only at the strongest sad moment, "utangac" (shy, blushing) for
+  crushes and embarrassment, "kahkaha" (laughing hard) for a big comic beat; vary faces between scenes.
 - Avoid overused endings: it was a dream, a sudden heart attack, a random stranger saves everyone.
 - The A/B question is a real dilemma (loyalty vs. money, truth vs. safety, revenge vs. forgiveness), never an obvious
   good vs. bad choice; viewers should argue in the comments."""

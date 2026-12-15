@@ -42,6 +42,10 @@ def _kas(d, cx, cy, uz, kal, aci, ters):
     _kalin_cizgi(d, (cx - dx, cy - dy), (cx + dx, cy + dy), kal)
 
 
+# 2B çizimde olmayan ifadeler en yakın ifadeyle çizilir
+IFADE_2D = {"aglama": "uzgun", "utangac": "mutlu", "kahkaha": "mutlu"}
+
+
 @lru_cache(maxsize=256)
 def karakter_sprite(tarif_json: str, ifade: str, agiz: str, goz_kapali: bool) -> np.ndarray:
     """Karakterin BGRA resmi (900x1300). Kafa merkezi (450, 430), yarıçap 360."""
@@ -977,7 +981,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 konusan_id = sh.get("konusan") or (ks["id"] if len(kisiler) == 1 else None)
                 agiz = ("acik" if (f // 3) % 2 == 0 else "yarim") if (konusan_id == ks["id"] and konusuyor and not kart) else ""
                 goz = (t + j * 1.3) % 3.4 < 0.12
-                spr = karakter_sprite(tarifler[ks["id"]], ks.get("ifade", "normal"), agiz, goz)
+                spr = karakter_sprite(tarifler[ks["id"]], IFADE_2D.get(ks.get("ifade", "normal"), ks.get("ifade", "normal")), agiz, goz)
                 pop = 0.88 + 0.12 * (1 - (1 - min(1.0, cdt / 0.2)) ** 3)
                 sallan = math.sin(t * 2.2 + j) * 8
                 aci = 0.0

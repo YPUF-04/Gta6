@@ -129,3 +129,10 @@ def test_son_turler_yeni_diziyi_farkli_ture_yonlendirir(tmp_path):
     (tmp_path / "oto_x_baska.json").write_text(json.dumps({"konu_turu": "gizem"}), encoding="utf-8")
     assert hy.son_turler(tmp_path, "HESAP1") == ["aile", "intikam", "ask"]
     assert "DIFFERENT kind" in hy.son_turler_bolumu(["aile"]) and hy.son_turler_bolumu([]) == ""
+
+
+def test_yeni_ifadeler_kabul_edilir():
+    from klipci import hikaye_yazar, hikaye_kafa
+    for i in ("aglama", "utangac", "kahkaha"):
+        assert i in hikaye_yazar.IFADE
+        assert hikaye_kafa.IFADE_2D[i] in hikaye_yazar.IFADE
