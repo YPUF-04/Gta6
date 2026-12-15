@@ -1133,3 +1133,13 @@ def test_istasyon_mekani():
     assert "istasyon" in hikaye_kafa.DIS_YERLER
     o = hikaye_kafa._ortam("istasyon", hikaye_kafa.SR * 3, 6)
     assert o.dtype == np.float32 and 0.003 < float(np.abs(o).max()) < 0.2
+
+
+def test_tren_kalkisi():
+    from pathlib import Path
+    from klipci import hikaye_kafa as hk
+    kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
+    assert 'TREN_KALKIS = ("el_sallama",)' in kaynak and "def tren_oynat(" in kaynak and '_CANLI["tren"].append(tb)' in kaynak
+    assert kaynak.count("ebeveyn=tb") >= 10
+    e = hk._ses_efekti("duduk")
+    assert 1.0 < len(e) / hk.SR < 2.0 and 0.05 < abs(e).max() < 0.2

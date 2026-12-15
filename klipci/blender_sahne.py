@@ -4382,25 +4382,27 @@ def m_istasyon(O):
     for y in (3.55, 4.65):
         kutu("ray", O + Vector((0, y, -0.34)), (44, 0.07, 0.1), (150, 150, 156), pah=0.01, metal=0.8, puruz=0.3)
     # bekleyen tren: beyaz gövde, kırmızı şerit, sıcak ışıklı pencereler, kapılar
-    kutu("trengovde", O + Vector((0, 4.1, 1.12)), (22, 2.7, 2.9), (228, 230, 234), pah=0.25, puruz=0.35, metal=0.2)
-    kutu("trencati", O + Vector((0, 4.1, 2.62)), (22, 2.3, 0.18), (150, 154, 160), pah=0.08, metal=0.4)
-    kutu("trenalt", O + Vector((0, 4.1, -0.18)), (21.6, 2.3, 0.3), (50, 52, 58), pah=0.04)
-    kutu("trenserit", O + Vector((0, 2.74, 0.45)), (22, 0.02, 0.2), (200, 40, 50), pah=0)
-    kutu("trenserit2", O + Vector((0, 2.74, 2.2)), (22, 0.02, 0.07), (200, 40, 50), pah=0)
+    tb = bos("tren", O)                                          # tren tek parça: el sallanan sahnede peron dan ayrılır
+    _CANLI["tren"].append(tb)
+    kutu("trengovde", Vector((0, 4.1, 1.12)), (22, 2.7, 2.9), (228, 230, 234), ebeveyn=tb, pah=0.25, puruz=0.35, metal=0.2)
+    kutu("trencati", Vector((0, 4.1, 2.62)), (22, 2.3, 0.18), (150, 154, 160), ebeveyn=tb, pah=0.08, metal=0.4)
+    kutu("trenalt", Vector((0, 4.1, -0.18)), (21.6, 2.3, 0.3), (50, 52, 58), ebeveyn=tb, pah=0.04)
+    kutu("trenserit", Vector((0, 2.74, 0.45)), (22, 0.02, 0.2), (200, 40, 50), ebeveyn=tb, pah=0)
+    kutu("trenserit2", Vector((0, 2.74, 2.2)), (22, 0.02, 0.07), (200, 40, 50), ebeveyn=tb, pah=0)
     for i in range(-5, 6):
         x = i * 2.0
         if abs(abs(x) - 5.0) < 0.6:
-            kutu("trenkapi", O + Vector((x, 2.735, 0.98)), (1.15, 0.03, 2.0), (185, 190, 198), pah=0.04, metal=0.3)
+            kutu("trenkapi", Vector((x, 2.735, 0.98)), (1.15, 0.03, 2.0), (185, 190, 198), ebeveyn=tb, pah=0.04, metal=0.3)
             for dx in (-0.27, 0.27):
-                kutu("kapicam", O + Vector((x + dx, 2.72, 1.45)), (0.4, 0.02, 0.75), (214, 168, 112), pah=0.05,
+                kutu("kapicam", Vector((x + dx, 2.72, 1.45)), (0.4, 0.02, 0.75), (214, 168, 112), ebeveyn=tb, pah=0.05,
                      isik=0.9)
             continue
-        kutu("trencam", O + Vector((x, 2.735, 1.45)), (1.35, 0.02, 0.8), (214, 168, 112), pah=0.08, isik=0.9)
-        kutu("trencerceve", O + Vector((x, 2.745, 1.45)), (1.45, 0.015, 0.9), (60, 62, 70), pah=0.08)
+        kutu("trencam", Vector((x, 2.735, 1.45)), (1.35, 0.02, 0.8), (214, 168, 112), ebeveyn=tb, pah=0.08, isik=0.9)
+        kutu("trencerceve", Vector((x, 2.745, 1.45)), (1.45, 0.015, 0.9), (60, 62, 70), ebeveyn=tb, pah=0.08)
         if (i * 7) % 3:                                          # camın ardında oturan yolcu siluetleri
             px = x + 0.25 * ((i * 5) % 3 - 1)
-            kure("yolcu", O + Vector((px, 2.722, 1.5)), 0.15, (120, 86, 60), olcek=(1, 0.05, 1.1), seg=16, puruz=0.9)
-            kure("yolcuomuz", O + Vector((px, 2.722, 1.1)), 0.3, (120, 86, 60), olcek=(1, 0.05, 0.45), seg=16, puruz=0.9)
+            kure("yolcu", Vector((px, 2.722, 1.5)), 0.15, (120, 86, 60), ebeveyn=tb, olcek=(1, 0.05, 1.1), seg=16, puruz=0.9)
+            kure("yolcuomuz", Vector((px, 2.722, 1.1)), 0.3, (120, 86, 60), ebeveyn=tb, olcek=(1, 0.05, 0.45), seg=16, puruz=0.9)
     # saçak, direkler, ışık şeritleri
     kutu("sacak", O + Vector((0, 1.9, 4.3)), (44, 3.4, 0.14), (84, 90, 100), pah=0.02, metal=0.3)
     kutu("sacakon", O + Vector((0, 0.22, 4.18)), (44, 0.1, 0.36), (60, 66, 76), pah=0.02, metal=0.4)
@@ -5653,6 +5655,21 @@ def fikir_oynat(f, dt, t):
 KONFETI_HAREKET = {"kutlama": 0.5, "alkis": 0.3}      # bu hareketlerde tepeden renkli konfeti yağar (başlama sn)
 
 
+TREN_KALKIS = ("el_sallama",)     # peronda el sallanırken bekleyen tren yavaşça kalkıp gider
+TREN_KALKIS_AN = 0.8
+
+
+def tren_oynat(trenler, dt):
+    """Tren kalkışı: önce hafif sarsılır, sonra hızlanarak sola çekilir."""
+    g_ = dt - TREN_KALKIS_AN
+    for ob, yer in trenler:
+        if g_ <= 0:
+            ob.location = yer
+            continue
+        x = -0.55 * g_ * g_ - 0.1 * g_
+        ob.location = yer + Vector((x, 0, 0.006 * math.sin(g_ * 31) * min(1.0, g_ * 3)))
+
+
 def konfeti_kur(O, ks, tohum):
     """Kutlama/alkış sahnesi için karakterlerin üstünden süzülecek renkli kâğıt parçaları."""
     import random
@@ -6007,7 +6024,7 @@ def kamera_duygu(duygu, cdt, t, mod):
 # ----------------------------------------------------------------------------------------------- CANLI DÜNYA
 # Örnek videolardaki "canlı" his: arka planda yürüyen insanlar, uçan kuşlar, tüten duman, havada uçuşan toz,
 # dalgalanan bayrak, kayan bulut; her çekimde kamera belirgin hareket eder (itme, yay, vinç, alçak açı, kaydırma).
-_CANLI = {"bez": [], "bulut": [], "sarkac": [], "perde": [], "seyirci": [], "alev": [], "flasor": []}       # mekân kurulurken oluşan, sonra oynatılacak nesneler
+_CANLI = {"bez": [], "bulut": [], "sarkac": [], "perde": [], "seyirci": [], "alev": [], "flasor": [], "tren": []}       # mekân kurulurken oluşan, sonra oynatılacak nesneler
 _FIG_RENK = [(200, 70, 60), (60, 110, 190), (235, 180, 60), (90, 160, 110), (150, 90, 170), (230, 130, 160),
              (70, 70, 80), (240, 240, 235), (120, 85, 60)]
 _ASKER_RENK = [(110, 105, 70), (95, 90, 60), (125, 115, 80)]
@@ -6185,8 +6202,9 @@ def hayat_kur(O, mekan, tur, tohum, kalabalik=None):
     h = {"O": O, "yuruyen": [], "kus": [], "duman": [], "toz": [], "patlama": [],
          "bez": _CANLI["bez"][:], "bulut": [(o, o.location.copy()) for o in _CANLI["bulut"]], "dis": dis,
          "sarkac": _CANLI["sarkac"][:], "perde": _CANLI["perde"][:], "seyirci": _CANLI["seyirci"][:],
-         "alev": _CANLI["alev"][:], "flasor": _CANLI["flasor"][:]}
-    for k_ in ("bez", "sarkac", "perde", "seyirci", "alev", "flasor"):
+         "alev": _CANLI["alev"][:], "flasor": _CANLI["flasor"][:],
+         "tren": [(o, o.location.copy()) for o in _CANLI["tren"]]}
+    for k_ in ("bez", "sarkac", "perde", "seyirci", "alev", "flasor", "tren"):
         _CANLI[k_].clear()
     _CANLI["bulut"].clear()
     seritler = _SERIT.get(mekan, [(2.35, 5.5)] if not dis else [(4.0, 12)])
@@ -7120,6 +7138,8 @@ def calistir(plan, cikti):
             konfeti_oynat(sh["konfeti"], dt, KONFETI_HAREKET.get(sh.get("hareket"), 0.5))
         if sh.get("fikir"):
             fikir_oynat(sh["fikir"], dt, t)
+        if sh.get("hareket") in TREN_KALKIS and sh.get("hayat") and sh["hayat"].get("tren"):
+            tren_oynat(sh["hayat"]["tren"], dt)
         for c in ks:
             if c.get("yatakta"):
                 yatakta_pozu(c, t)

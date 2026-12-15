@@ -54,7 +54,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
      yol = a dark roadside with a broken-down car, hood up and hazard lights blinking, for breakdowns, hitchhikers,
      road trips and roadside fights, best with hava gece; istasyon = a night train platform with a waiting
      train, its lit windows, a station clock and a departure board, for goodbyes, reunions, the last train,
-     a stay-or-go decision, running away; asansor = an elevator, for being stuck together; yatak_odasi = a bedroom with a big bed and warm
+     a stay-or-go decision, running away; with hareket el_sallama there the waiting train blows its horn and
+     pulls away, so the one waving is left behind on the platform; asansor = an elevator, for being stuck together; yatak_odasi = a bedroom with a big bed and warm
      bedside lamps, for late-night talks, someone sick in bed, waking up, tucking a child in, best with hava gece; orman = a forest camp with a crackling campfire and a tent,
      for camping trips, getting lost, scary stories and honest talks by the fire, best with hava gece;
      change the place when the story moves on),

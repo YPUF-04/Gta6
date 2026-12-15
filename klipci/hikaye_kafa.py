@@ -1414,6 +1414,15 @@ def _ses_efekti(tur: str) -> np.ndarray:
         faz = 2 * np.pi * np.cumsum(fr) / SR
         out = (np.sin(faz) + 0.35 * np.sin(2 * faz)) * np.minimum(1.0, tt * 200) * np.exp(-tt * 6.5) * 0.12
         return out.astype(np.float32)
+    if tur == "duduk":      # tren kalkarken uzun, iki kademeli tren düdüğü (akor)
+        tt = np.arange(int(1.4 * SR)) / SR
+        zarf = np.minimum(1.0, tt / 0.06) * np.clip((tt[-1] - tt) / 0.35, 0, 1)
+        out = np.zeros(len(tt))
+        for fr in (277.2, 349.2, 415.3):
+            faz = 2 * np.pi * fr * tt * (1 + 0.003 * np.sin(2 * np.pi * 5 * tt))
+            out += np.sin(faz) + 0.45 * np.sin(2 * faz) + 0.2 * np.sin(3 * faz)
+        out = _bant((out * zarf).astype(np.float32), 200, 3000) * 0.085
+        return out.astype(np.float32)
     if tur == "ding":       # fikir ampulü yanınca parlak, çınlayan tek zil "ding!"
         tt = np.arange(int(0.8 * SR)) / SR
         out = np.zeros(len(tt))
@@ -2138,6 +2147,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             if s.get("hareket") == "bayilma":                 # bayılanın yere düşme sesi
                 e = _ses_efekti("dusme")
                 e0 = int((sahne_bas[i] + BAYILMA_AN) * SR)
+                ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+            if s.get("hareket") == "el_sallama" and s.get("yer") == "istasyon":   # tren kalkarken düdük
+                e = _ses_efekti("duduk")
+                e0 = int((sahne_bas[i] + 0.35) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
             if s.get("hareket") == "fikir":                   # ampul yanarken "ding!"
                 e = _ses_efekti("ding")
