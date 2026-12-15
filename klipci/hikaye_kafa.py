@@ -2099,17 +2099,33 @@ def kadin_mi(t: dict) -> bool:
         or bool(t.get("esarp")) or t.get("yaka") == "elbise"
 
 
+def _tarif_sozluk(t) -> dict:
+    """Eski hikayelerde karakter tarifi düz yazı ("a tired kind Turkish woman..."): cinsiyet/yaş yazıdan çıkarılır."""
+    if isinstance(t, dict):
+        return t
+    if not isinstance(t, str):
+        return {}
+    y = t.lower()
+    d: dict = {}
+    if re.search(r"\b(woman|girl|mother|mom|lady|wife|grandma|grandmother|sister|daughter|aunt)\b|kad[ıi]n|k[ıi]z|anne|teyze|nine", y):
+        d["cinsiyet"] = "kadin"
+    if re.search(r"(?<!year )(?<!years )(?<!year-)\bold\b|\b(elderly|grandpa|grandfather|grandma|grandmother)\b"
+                 r"|ya[şs]l[ıi]|dede|nine", y):
+        d["yas"] = "yasli"
+    elif re.search(r"\b(child|kid|little boy|little girl)\b|\b([1-9]|1[0-2])[ -]years?[ -]old|[çc]ocuk", y):
+        d["yas"] = "cocuk"
+    return d
+
+
 def karakter_sesi(h: dict, kim: str) -> dict:
     """Konuşan karakterin ses ayarı (perde/hız korunur) + cinsiyetine ve yaşına uyan, hikayede ona ait Gemini sesi."""
-    kar = h.get("karakterler") or {}
+    kar = {k: _tarif_sozluk(v) for k, v in (h.get("karakterler") or {}).items()}
     t = kar.get(kim) or {}
     ayar = dict(t.get("ses") or {})
     if ayar.get("gemini"):
         return ayar
     sira = {"kadin": 0, "erkek": 0}
     for kid, tt in kar.items():
-        if not isinstance(tt, dict):
-            continue
         cins = "kadin" if kadin_mi(tt) else "erkek"
         yas = tt.get("yas")
         if yas == "yasli":
