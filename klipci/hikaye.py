@@ -1125,6 +1125,10 @@ def aciklama(sonuc: dict, dil: str = "tr") -> str:
         ilk += ("Bu dizi yorumlarınızdaki bir istekten doğdu. Sıradaki fikir senden gelsin, yorumlara yaz.\n\n"
                 if dil == "tr" else "This series came from a request in your comments. Write your idea for the next one.\n\n")
     son = bool(sonuc.get("son"))      # dizinin son bölümü: A/B sıradaki yeni hikaye fikri, PART N+1 yok
+    onceki = ""
+    if int(sonuc.get("bolum") or 1) > 1:  # diziye ortadan gelen: baştan izlemek için profile gitsin
+        onceki = ("\nÖnceki bölümler profilimde, kaçırdıysan baştan izle 👆" if dil == "tr"
+                  else "\nMissed the start? Earlier parts are on my profile 👆")
     if dil == "tr":
         ek = "".join(f" #{e}" for e in (sonuc.get("etiketler") or [])[:4])
         cagri = ("Bu dizinin son bölümüydü. Sıradaki hikaye hangisi olsun? Yorumlara A ya da B yaz 👇\n"
@@ -1132,14 +1136,14 @@ def aciklama(sonuc: dict, dil: str = "tr") -> str:
                  f"Yorumlara A ya da B yaz 👇 Çoğunluk ne derse PART {sonuc['bolum'] + 1} öyle devam edecek!\n"
                  f"Takip et, PART {sonuc['bolum'] + 1} gelince kaçırma.")
         return (f"{ilk}{sonuc['baslik']} | {'SON BÖLÜM' if son else 'PART ' + str(sonuc['bolum'])} 📖\n{sonuc['soru']}\n"
-                f"🅰️ {sonuc['a']}\n🅱️ {sonuc['b']}\n{cagri}\n\n"
+                f"🅰️ {sonuc['a']}\n🅱️ {sonuc['b']}\n{cagri}{onceki}\n\n"
                 f"#hikaye #dizi #senkararver #keşfet #duygusal #shorts{ek}")
     cagri = ("That was the final episode. Which story should come next? Comment A or B 👇\n"
              "Follow so you don't miss the new story." if son else
              f"Comment A or B 👇 The majority decides how PART {sonuc['bolum'] + 1} goes!\n"
              f"Follow so you don't miss PART {sonuc['bolum'] + 1}.")
     return (f"{ilk}{sonuc['baslik']} | {'FINAL PART' if son else 'PART ' + str(sonuc['bolum'])} 📖\n{sonuc['soru']}\n"
-            f"🅰️ {sonuc['a']}\n🅱️ {sonuc['b']}\n{cagri}\n\n#story #youdecide #drama #shorts")
+            f"🅰️ {sonuc['a']}\n🅱️ {sonuc['b']}\n{cagri}{onceki}\n\n#story #youdecide #drama #shorts")
 
 
 def yt_baslik(sonuc: dict, dil: str = "tr") -> str:

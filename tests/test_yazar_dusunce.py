@@ -534,3 +534,11 @@ def test_sis_havasi():
     assert "sis" in hikaye_yazar.HAVA
     x = k._sis_sesi(k.SR * 5, 1)
     assert x.dtype == np.float32 and 0.001 < np.abs(x).max() < 0.2
+
+
+def test_aciklama_onceki_bolumler_profilde():
+    from klipci import hikaye
+    temel = {"baslik": "SON 100 LİRA", "soru": "Ne yapmalı?", "a": "x", "b": "y", "etiketler": []}
+    assert "Önceki bölümler profilimde" in hikaye.aciklama({**temel, "bolum": 2}, "tr")
+    assert "Önceki bölümler profilimde" not in hikaye.aciklama({**temel, "bolum": 1}, "tr")
+    assert "Earlier parts are on my profile" in hikaye.aciklama({**temel, "bolum": 3}, "en")
