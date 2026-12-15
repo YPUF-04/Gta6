@@ -4913,11 +4913,12 @@ def _kol(pv, s, ileri, yana, dirsek=None):
 KAVUS_BUKUM = 0.7     # kol kavuşturmada üst kolun içe burkulması (ön kollar göğüste çaprazlansın)
 HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme",
               "isaret_etme", "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat",
-              "evet", "hayir", "gitme", "teklif", "bayilma", "kafa_kasima", "alkis")
+              "evet", "hayir", "gitme", "teklif", "bayilma", "kafa_kasima", "alkis", "fikir")
 ALKIS_KOL = (1.25, 0.32, 0.95)     # alkışlarken kol: ileri, yana (eller açık), dirsek; eller göğüs önünde birleşir
 KASIMA_KOL = (0.3, 2.9, 1.8, 0.0, 1.5)   # başını kaşırken kol: ileri, yana, dirsek, burkulma, uzama
 BAYILAN_IFADE = ("sok", "saskin", "korku", "aglama", "uzgun")
 BAYILMA_AN = 1.2    # bayılanın yere düştüğü an (hikaye_kafa "dusme" sesini buna göre koyar)
+FIKIR_AN = 0.7      # fikir ampulünün yandığı an (sn); hikaye_kafa "ding" sesini buna göre koyar
 TOKAT_AN = 1.4      # tokadın yüze değdiği an (sahne başından sn); hikaye_kafa sesi ve sarsıntıyı buna göre koyar
 TEL_KOL = (1.7, 0.0, 1.6, 1.2, 1.15)   # telefonu kulağa tutan kol: ileri, yana, dirsek, dışa dönüş, uzama
 TEL_YER = (0.43, -0.2, 1.74)         # telefonun yeri (karakter kökünde): kulaktan ağza doğru, ekranı dışa dönük
@@ -5274,6 +5275,26 @@ def hareket_uygula(hareket, ks, t, dt, sure):
             c["kafa"].rotation_euler.x -= 0.05 * u                      # başı hafif yukarı, gülerek
             for pv, s_ in c.get("kollar", []):
                 _kol(pv, s_, ile * u, (yan * cirp - 0.12 * (1 - cirp)) * u, dir_ * u)
+    elif hareket == "fikir":                # aklına bir fikir gelir: parmağını havaya kaldırır, başı kalkar, hafifçe zıplar
+        c = _fikir_kisi(ks)
+        v = dt - (FIKIR_AN - 0.3)
+        if v <= 0:
+            return
+        bit = max(1.3, sure - 0.6)
+        u = _yumusak(min(1.0, v / 0.3)) * (1 - _yumusak(max(0.0, min(1.0, (v - bit) / 0.4))))
+        if u <= 0:
+            return
+        diger = [x for x in ks if x is not c]
+        yon = (1 if diger[0]["x"] > c["x"] else -1) if diger else 1
+        k, kafa = c["kok"], c["kafa"]
+        k.rotation_euler.z *= 1 - 0.3 * u
+        kafa.rotation_euler.x -= 0.1 * u
+        w = dt - FIKIR_AN
+        if 0 < w < 0.35:
+            k.location.z += 0.05 * c["olcek"] * math.sin(math.pi * w / 0.35)
+        for pv, s_ in c.get("kollar", []):
+            if s_ == -yon:                                           # dış kol: dirsek önde, ön kol dikey, işaret parmağı yukarı
+                _kol(pv, s_, 1.55 * u, 0.3 * u, 1.45 * u)
     elif hareket == "kafa_kasima":          # kafası karışık / ne diyeceğini bilemiyor: bir eliyle başını kaşır, başı yana eğik
         sec = [c for c in ks if c.get("ifade") in ("dusunceli", "saskin", "utangac", "normal")] or ks[:1]
         c = min(sec, key=lambda x: abs(x.get("don", 0.0)))
@@ -5474,6 +5495,45 @@ def hareket_uygula(hareket, ks, t, dt, sure):
                 _kol(pv, s_, 0.55, 2.3 + 0.25 * math.sin(math.pi * v), 0.25)       # kollar havada
             for pv, s_ in c.get("bacaklar", []):
                 pv.rotation_euler = Euler((-0.35 * math.sin(math.pi * v) * s_, 0, 0))
+
+
+def _fikir_kisi(ks):
+    """Fikri bulan kişi: mutlu / şaşkın / düşünceli yüzlülerden en çok kameraya bakanı."""
+    sec = [c for c in ks if c.get("ifade") in ("mutlu", "saskin", "dusunceli", "sinsi", "normal")] or ks[:1]
+    return min(sec, key=lambda x: abs(x.get("don", 0.0)))
+
+
+def fikir_ampul_kur(c):
+    """Kafanın üstünde yanacak çizgi film fikir ampulü: parlayan cam, vida dişli duy, etrafında ışık çizgileri."""
+    ad = "fikir"
+    b = bos(f"{ad}_ampul", (0.05, 0.0, 0.77), c["kafa"])
+    cam_ = kure(f"{ad}_cam", Vector((0, 0, 0.03)), 0.12, (255, 232, 120), ebeveyn=b, olcek=(1, 1, 1.12), seg=24,
+                puruz=0.2, isik=3.5)
+    cerceve(cam_, 0.01)
+    kure(f"{ad}_parilti", Vector((-0.045, -0.1, 0.08)), 0.028, (255, 255, 255), ebeveyn=b, seg=10, isik=3.0)
+    silindir(f"{ad}_boyun", Vector((0, 0, -0.1)), 0.06, 0.06, (170, 172, 180), ebeveyn=b, r2=0.07, metal=0.6, puruz=0.35)
+    for i in range(3):
+        silindir(f"{ad}_dis", Vector((0, 0, -0.14 - i * 0.03)), 0.058, 0.018, (140, 142, 150), ebeveyn=b, metal=0.6,
+                 puruz=0.35)
+    isin = bos(f"{ad}_isinlar", (0, 0, 0.03), b)
+    for a in (-1.9, -0.95, 0.0, 0.95, 1.9):
+        kutu(f"{ad}_isin", Vector((0.22 * math.sin(a), 0, 0.22 * math.cos(a))), (0.028, 0.012, 0.1), (255, 214, 60),
+             ebeveyn=isin, don=(0, a, 0), pah=0, isik=3.0)
+    b.scale = (0, 0, 0)
+    return {"ob": b, "yer": tuple(b.location), "isin": isin, "kisi": c}
+
+
+def fikir_oynat(f, dt, t):
+    g_ = dt - FIKIR_AN
+    b = f["ob"]
+    if g_ <= 0:
+        b.scale = (0, 0, 0)
+        return
+    ac = min(1.0, g_ / 0.16)
+    b.scale = (ac * (1 + 0.3 * math.sin(ac * math.pi)),) * 3
+    b.location = (f["yer"][0], f["yer"][1], f["yer"][2] + 0.02 * math.sin(t * 3.0))
+    yan = 1.0 if g_ > 0.3 or 0.08 < g_ < 0.15 else 0.0               # cızırdayıp yanar: önce bir çakar, sonra sürekli
+    f["isin"].scale = (yan * (0.85 + 0.25 * math.sin(t * 10.0)),) * 3
 
 
 KONFETI_HAREKET = {"kutlama": 0.5, "alkis": 0.3}      # bu hareketlerde tepeden renkli konfeti yağar (başlama sn)
@@ -6660,6 +6720,9 @@ def kamera_sinema(cam, cam_d, sh, cek, ks, odak, t, cdt, c_sure):
         lens, H, aci_d, alc, f = 28, 1.8 - 0.15 * u, 14, -0.04, 0.45
     else:
         lens, H, aci_d, alc, f = 32, 2.6 - 0.2 * u, 26, -0.12, 0.6
+    ust = 0.0
+    if sh.get("fikir") and sh["fikir"].get("kisi") is odak:   # kafanın üstündeki fikir ampulü kadraja sığsın
+        H, ust = H + 0.5, 0.3
     d = H * lens / 24.0
     # açı çeşidi: aynı göz hizası çekim üst üste gelmesin (biri alttan, biri hafif üstten bakar)
     alc += (0.0, -0.34, 0.22)[sira % 3] * H / 2.4
@@ -6668,7 +6731,7 @@ def kamera_sinema(cam, cam_d, sh, cek, ks, odak, t, cdt, c_sure):
     aci = bakis * 0.55 + math.radians(yan * (aci_d - 16) + yan * 5 * (u - 0.5))
     goz = k + Vector((math.sin(aci) * d, -math.cos(aci) * d, alc))
     cam.location = goz + el
-    hedef = k + Vector((0, 0, -0.2 * H))        # kafa üst üçte birde kalsın
+    hedef = k + Vector((0, 0, -0.2 * H + ust))  # kafa üst üçte birde kalsın
     cam_d.lens, cam_d.dof.aperture_fstop = lens, f
     _bak(cam, hedef)
     cam_d.dof.focus_distance = (k - cam.location).length - 0.35
@@ -6859,7 +6922,14 @@ def calistir(plan, cikti):
                 konf = konfeti_kur(O, ks, i * 7 + 1)
             except Exception as e:  # noqa: BLE001
                 print("KONFETI HATASI", e, flush=True)
+        fk = None
+        if sh.get("hareket") == "fikir" and ks:
+            try:
+                fk = fikir_ampul_kur(_fikir_kisi(ks))
+            except Exception as e:  # noqa: BLE001
+                print("FIKIR HATASI", e, flush=True)
         sahneler.append({"O": O, "kisiler": ks, "tur": tur, "esya": es, "mekan": _SON_MEKAN[0], "konfeti": konf,
+                         "fikir": fk,
                          "bas": sh["bas"], "bit": sh["bit"], "agiz": sh.get("agiz", {}),
                          "anlatim": sh.get("anlatim", {}), "jestler": sh.get("jestler", {}), "esya_t": sh.get("esya_t", 0.5),
                          "duygu": sh.get("duygu", "normal"), "hayat": hayat, "hareket": sh.get("hareket"),
@@ -6926,6 +6996,8 @@ def calistir(plan, cikti):
             hareket_uygula(sh["hareket"], ks, t, dt, sh["bit"] - sh["bas"])
         if sh.get("konfeti"):
             konfeti_oynat(sh["konfeti"], dt, KONFETI_HAREKET.get(sh.get("hareket"), 0.5))
+        if sh.get("fikir"):
+            fikir_oynat(sh["fikir"], dt, t)
         for c in ks:
             if c.get("yatakta"):
                 yatakta_pozu(c, t)

@@ -502,6 +502,7 @@ def foto_goster(img: np.ndarray, dt: float, yazi: str, anahtar, y: int = 760) ->
 
 BAYILMA_AN = 1.2   # blender_sahne.BAYILMA_AN ile aynı: bayılanın yere düştüğü an
 TOKAT_AN = 1.4     # blender_sahne.TOKAT_AN ile aynı: tokadın yüze değdiği an
+FIKIR_AN = 0.7     # blender_sahne.FIKIR_AN ile aynı: fikir ampulünün yandığı an
 SIMSEK_CAKMA = ((0.05, 0.13, 0.62), (0.22, 0.48, 0.48))   # gök gürültüsünde iki şimşek çakması: (baş, son, güç)
 
 
@@ -1394,6 +1395,13 @@ def _ses_efekti(tur: str) -> np.ndarray:
         faz = 2 * np.pi * np.cumsum(fr) / SR
         out = (np.sin(faz) + 0.35 * np.sin(2 * faz)) * np.minimum(1.0, tt * 200) * np.exp(-tt * 6.5) * 0.12
         return out.astype(np.float32)
+    if tur == "ding":       # fikir ampulü yanınca parlak, çınlayan tek zil "ding!"
+        tt = np.arange(int(0.8 * SR)) / SR
+        out = np.zeros(len(tt))
+        for fr, gu, sn in ((1760.0, 1.0, 5.0), (4420.0, 0.35, 9.0), (2650.0, 0.18, 7.0), (880.0, 0.25, 4.0)):
+            out += gu * np.sin(2 * np.pi * fr * tt) * np.exp(-tt * sn)
+        out *= np.minimum(1.0, tt * 400) * 0.075
+        return out.astype(np.float32)
     if tur == "pirilti":    # aşık / büyülenme: yükselen, ışıltılı dört nota
         out = np.zeros(int(0.9 * SR), np.float32)
         for k, fr in enumerate((1318.5, 1568.0, 1975.5, 2637.0)):
@@ -2111,6 +2119,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             if s.get("hareket") == "bayilma":                 # bayılanın yere düşme sesi
                 e = _ses_efekti("dusme")
                 e0 = int((sahne_bas[i] + BAYILMA_AN) * SR)
+                ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+            if s.get("hareket") == "fikir":                   # ampul yanarken "ding!"
+                e = _ses_efekti("ding")
+                e0 = int((sahne_bas[i] + FIKIR_AN) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
             if s.get("hareket") == "tokat":                   # tokat sesi, el yüze değdiği anda
                 e = _ses_efekti("tokat")

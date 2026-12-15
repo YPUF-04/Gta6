@@ -1025,7 +1025,7 @@ def test_kafa_kasima_hareketi():
 def test_alkis_hareketi():
     from pathlib import Path
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
-    assert '"kafa_kasima", "alkis")' in kaynak and 'elif hareket == "alkis":' in kaynak and "ALKIS_KOL = (" in kaynak
+    assert '"kafa_kasima", "alkis"' in kaynak and 'elif hareket == "alkis":' in kaynak and "ALKIS_KOL = (" in kaynak
     assert '"alkis": "alkis"}' in Path("klipci/hikaye_kafa.py").read_text(encoding="utf-8")   # alkış sesi kendiliğinden
     assert "alkis" in hy.HAREKET and "alkis = everyone claps" in hy.SEMA
 
@@ -1096,3 +1096,15 @@ def test_utanc_ter_damlasi():
     kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
     assert 'ifade == "utangac" and damlalar is not None' in kaynak
     assert '"utanter"' in kaynak and 'tur == "utanter"' in kaynak
+
+
+def test_fikir_ampulu():
+    from pathlib import Path
+    from klipci import hikaye_kafa as hk
+    kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
+    assert "fikir" in hy.HAREKET and "fikir = someone suddenly gets an idea" in hy.SEMA
+    assert '"kafa_kasima", "alkis", "fikir")' in kaynak
+    assert "def fikir_ampul_kur(" in kaynak and "fikir_oynat(sh[\"fikir\"], dt, t)" in kaynak
+    assert "FIKIR_AN = 0.7" in kaynak and hk.FIKIR_AN == 0.7
+    e = hk._ses_efekti("ding")
+    assert 0.6 < len(e) / hk.SR < 1.0 and 0.05 < abs(e).max() < 0.2
