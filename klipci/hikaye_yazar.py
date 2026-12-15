@@ -29,6 +29,7 @@ NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "
 KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "gizli_kimlik", "hayatta_kalma", "okul", "is_yeri",
                 "komsu", "miras", "dostluk", "komedi", "macera", "hastane", "dugun"]
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama"]
+EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli"]
 _BITEN: dict[str, str] = {}      # model -> gün (bugünkü ücretsiz kotası bitti)
 
 SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
@@ -47,6 +48,9 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
              a ring for a proposal, an envelope or letter for a secret, a key, a photo, a ticket, a gift, flowers, pills),
    "hareket": "sarilma|el_sikisma|kosma|kutlama" (optional, rare: a hug or handshake needs exactly 2 people;
                kosma = they run in; kutlama = they jump for joy),
+   "efekt": "{'|'.join(EFEKT)}" (optional, rare: a sound heard at the start of the scene: kapi = knock at the door,
+            telefon = phone rings, nefes = a sharp gasp, para = coin sound, adim = footsteps, alkis = applause,
+            cam = glass breaks, ofli = a crowd's "ooh"; only when the scene's line really has that sound),
    "kanca": true   (on exactly ONE scene, not the first or the last: the most striking moment of the episode; its
                     first sentence is also played at the very start of the video as a hook, then the story starts over),
    "metin": "Turkish line (1-2 short sentences)", "metin_en": "English line"}} ],
@@ -198,6 +202,8 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
             s.pop("nesne")
         if s.get("hareket") not in HAREKET or (s["hareket"] in ("sarilma", "el_sikisma") and len(kisiler) != 2):
             s.pop("hareket", None)
+        if s.get("efekt") not in EFEKT:
+            s.pop("efekt", None)
     b["sahneler"] = sahneler[:11]
     for alan in ("soru", "a", "b"):
         if not str(b.get(alan, "")).strip():

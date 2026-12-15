@@ -136,3 +136,23 @@ def test_yeni_ifadeler_kabul_edilir():
     for i in ("aglama", "utangac", "kahkaha"):
         assert i in hikaye_yazar.IFADE
         assert hikaye_kafa.IFADE_2D[i] in hikaye_yazar.IFADE
+
+
+def test_efekt_listesi_ve_sesleri():
+    import numpy as np
+    from klipci import hikaye_yazar, hikaye_kafa
+    for e in hikaye_yazar.EFEKT:
+        x = hikaye_kafa._ses_efekti(e)
+        assert len(x) > 0 and np.isfinite(x).all() and np.abs(x).max() < 1.5
+
+
+def test_bilinmeyen_efekt_silinir():
+    from klipci import hikaye_yazar
+    kar = {"ali": {}}
+    b = {"soru": "Ne olacak?", "a": "Git", "b": "Kal",
+         "soru_en": "What happens?", "a_en": "Go", "b_en": "Stay",
+         "sahneler": [{"metin": f"Ali kapıyı açtı {i}.", "metin_en": f"Ali opened the door {i}.",
+                       "kisiler": [{"id": "ali"}], "efekt": "kapi" if i == 0 else "patlama"} for i in range(6)]}
+    b = hikaye_yazar.bolum_duzelt(b, kar)
+    assert b["sahneler"][0].get("efekt") == "kapi"
+    assert "efekt" not in b["sahneler"][1]

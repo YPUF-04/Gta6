@@ -418,6 +418,53 @@ def _ses_efekti(tur: str) -> np.ndarray:
             s0 = int(k * SR)
             out[s0:s0 + len(zil)] += zil[: len(out) - s0]
         return out
+    if tur == "adim":       # koşan/yürüyen ayak sesleri: tok "tap tap" (sağ-sol biraz farklı)
+        out = np.zeros(int(1.6 * SR), np.float32)
+        tt = np.arange(int(0.09 * SR)) / SR
+        rng = np.random.default_rng(6)
+        for i, k in enumerate(np.arange(0.0, 1.5, 0.21)):
+            vur = (np.sin(2 * np.pi * (95 + 18 * (i % 2)) * tt) * 0.5
+                   + _bant(rng.standard_normal(len(tt)).astype(np.float32), 300, 2500) * 0.25) * np.exp(-tt * 55)
+            s0 = int(k * SR)
+            out[s0:s0 + len(vur)] += vur * (0.6 + 0.4 * min(1.0, k / 0.4))
+        return out
+    if tur == "alkis":      # alkış: çok sayıda kısa, parlak el çırpması; kabarıp söner
+        sure = 2.2
+        out = np.zeros(int(sure * SR), np.float32)
+        rng = np.random.default_rng(7)
+        tt = np.arange(int(0.03 * SR)) / SR
+        for k in rng.uniform(0, sure - 0.05, 260):
+            vur = _bant(rng.standard_normal(len(tt)).astype(np.float32), 900 + rng.uniform(0, 900), 5500)
+            vur *= np.exp(-tt * 160) * rng.uniform(0.3, 1.0)
+            s0 = int(k * SR)
+            out[s0:s0 + len(vur)] += vur
+        z = np.arange(len(out)) / SR
+        out *= np.clip(z / 0.25, 0, 1) * np.clip((sure - z) / 0.7, 0, 1) * 0.55
+        return out.astype(np.float32)
+    if tur == "cam":        # cam kırılması: sert vuruş + dağılan tiz şıngırtılar
+        out = np.zeros(int(1.2 * SR), np.float32)
+        rng = np.random.default_rng(8)
+        tt = np.arange(len(out)) / SR
+        out += _bant(rng.standard_normal(len(out)).astype(np.float32), 2500, 9000) * np.exp(-tt * 9) * 0.35
+        for k in rng.uniform(0.02, 0.9, 30):
+            f = rng.uniform(2500, 6000)
+            t2 = np.arange(int(0.12 * SR)) / SR
+            s0 = int(k * SR)
+            out[s0:s0 + len(t2)] += (np.sin(2 * np.pi * f * t2) * np.exp(-t2 * 40) * 0.08)[: len(out) - s0]
+        return out
+    if tur == "ofli":       # kalabalığın "ooo"su: birkaç sesli, aşağı kayan perdeli insan sesi
+        sure = 1.4
+        tt = np.arange(int(sure * SR)) / SR
+        rng = np.random.default_rng(9)
+        out = np.zeros(len(tt), np.float32)
+        for _ in range(9):
+            f0 = rng.uniform(150, 320)
+            frek = f0 * (1.08 - 0.16 * tt / sure)
+            faz = 2 * np.pi * np.cumsum(frek) / SR + rng.uniform(0, 6)
+            ses = sum(np.sin(faz * h) / h for h in (1, 2, 3, 4))
+            out += _bant(ses.astype(np.float32), 250, 1100) * rng.uniform(0.5, 1.0)
+        out *= np.clip(tt / 0.2, 0, 1) * np.clip((sure - tt) / 0.6, 0, 1)
+        return (out / max(1e-6, float(np.abs(out).max())) * 0.3).astype(np.float32)
     # para sesi "çiling"
     return (sum(np.sin(2 * np.pi * f * t) for f in (1568, 2093, 2637)) * np.exp(-t * 7) * 0.12).astype(np.float32)
 
@@ -898,8 +945,9 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 o[:kenar] *= np.linspace(0, 1, kenar)
                 o[-kenar:] *= np.linspace(1, 0, kenar)
                 ortam[s0:s1] += o
-            if s.get("efekt"):
-                e = _ses_efekti(s["efekt"])
+            efekt = s.get("efekt") or {"kosma": "adim", "kutlama": "alkis"}.get(s.get("hareket"))
+            if efekt:
+                e = _ses_efekti(efekt)
                 e0 = int((sahne_bas[i] + 0.05) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
         mono = ana + muzik * 0.7 + ortam
