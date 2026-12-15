@@ -3768,14 +3768,73 @@ def m_otel(O):
     _bitki(O, -6.3, 2.4, 1.3)
     _bitki(O, 6.3, 2.4, 1.3)
 
+
+def m_kuyumcu(O):
+    """Kuyumcu / mücevher mağazası: ışıklı cam vitrin tezgâhları, kadife tepsilerde yüzük ve kolyeler,
+    kolye büstleri, arkada aynalı raflar, kasa, parlak spotlar, altın tabela."""
+    altin = (225, 182, 70)
+    kadife = (40, 22, 48)
+    _oda(O, (236, 230, 222), (228, 224, 218), yuk=5.2, tema={"zemin": ("dama", (240, 238, 234), (205, 198, 188), 0.8),
+                                                            "duvar": ("serit", (40, 34, 44), (52, 44, 56), 0.5),
+                                                            "pervaz": altin})
+    # arka duvar: aynalı ışıklı raflar, kolye büstleri
+    kutu("arkapano", O + Vector((0, 2.86, 2.2)), (5.6, 0.05, 2.6), (30, 26, 34), pah=0.02)
+    for j in range(3):
+        z = 1.2 + j * 0.8
+        kutu("raf", O + Vector((0, 2.72, z)), (5.2, 0.3, 0.04), (240, 240, 245), pah=0.005, puruz=0.1)
+        kutu("rafisik", O + Vector((0, 2.84, z + 0.38)), (5.2, 0.01, 0.03), (255, 240, 210), pah=0, isik=2.5)
+        for i in range(7):
+            x = -2.25 + i * 0.75
+            if (i + j) % 2:
+                kure("bust", O + Vector((x, 2.7, z + 0.22)), 0.15, (236, 226, 210), olcek=(1, 0.6, 1.4), seg=16)
+                silindir("kolye", O + Vector((x, 2.6, z + 0.14)), 0.13, 0.03, altin,
+                         don=(math.radians(70), 0, 0), metal=0.9, puruz=0.15, seg=20, isik=0.4)
+                kure("tas", O + Vector((x, 2.54, z + 0.05)), 0.04, (60, 140, 230), seg=10, isik=2.0)
+            else:
+                kutu("kutu", O + Vector((x, 2.7, z + 0.07)), (0.22, 0.18, 0.12), kadife, pah=0.02)
+                kure("yuzuk", O + Vector((x, 2.66, z + 0.2)), 0.06, altin, olcek=(1, 0.3, 1), seg=12, puruz=0.15,
+                     isik=0.5)
+                kure("pirilti", O + Vector((x, 2.63, z + 0.27)), 0.025, (255, 255, 255), seg=8, isik=4.0)
+    kutu("tabela", O + Vector((0, 2.84, 4.15)), (3.0, 0.05, 0.6), (20, 18, 24), pah=0.03)
+    kure("tabelaelmas", O + Vector((-1.05, 2.8, 4.15)), 0.18, (190, 225, 255), olcek=(1, 0.2, 1.25), seg=4,
+         isik=2.0)
+    for i, gw in enumerate((0.2, 0.22, 0.18, 0.22, 0.2, 0.18)):
+        kutu("tabelaharf", O + Vector((-0.6 + i * 0.3, 2.8, 4.15)), (gw, 0.02, 0.32), altin, pah=0.03, isik=1.6)
+    # vitrin tezgâhları: arkada orta, yanlarda (yüzü kapatmasın diye geride ve kenarda)
+    for x, y, gen in ((0, 1.85, 3.2), (-4.2, 1.2, 2.4), (4.2, 1.2, 2.4)):
+        kutu("tezgah", O + Vector((x, y, 0.45)), (gen, 0.75, 0.9), (245, 243, 240), pah=0.03, puruz=0.25)
+        kutu("tezgahserit", O + Vector((x, y - 0.38, 0.85)), (gen, 0.02, 0.05), altin, pah=0, metal=0.8)
+        kutu("tepsi", O + Vector((x, y, 0.93)), (gen - 0.25, 0.6, 0.03), kadife, pah=0.01, puruz=0.9)
+        for i in range(int(gen / 0.4)):
+            px = x - gen / 2 + 0.3 + i * 0.4
+            if i % 3 == 0:
+                silindir("tkolye", O + Vector((px, y, 0.96)), 0.11, 0.012, altin, metal=0.9, puruz=0.15, seg=20)
+            else:
+                kure("tyuzuk", O + Vector((px, y - 0.05, 0.99)), 0.04, altin, olcek=(1, 0.3, 1), seg=12, puruz=0.15)
+                kure("ttas", O + Vector((px, y - 0.05, 1.04)), 0.02, [(230, 40, 60), (60, 140, 230), (240, 245, 255)][i % 3],
+                     seg=8, isik=1.0)
+        kutu("cam", O + Vector((x, y, 1.3)), (gen, 0.72, 0.02), (215, 232, 242), pah=0.005, puruz=0.05, metal=0.3)
+        for sx in (-1, 1):                         # camın köşe dikmeleri (içi açık görünsün)
+            kutu("camdikme", O + Vector((x + sx * (gen / 2 - 0.02), y, 1.12)), (0.03, 0.72, 0.36), (200, 205, 210),
+                 pah=0, metal=0.7, puruz=0.2)
+        kutu("vitrinisik", O + Vector((x, y, 1.285)), (gen - 0.1, 0.6, 0.01), (255, 245, 225), pah=0, isik=2.5)
+    # kasa ve terazi (sağda)
+    kutu("kasa", O + Vector((5.8, 2.4, 0.6)), (0.9, 0.8, 1.2), (70, 74, 80), pah=0.04, metal=0.6, puruz=0.3)
+    silindir("kasakol", O + Vector((5.8, 1.98, 0.7)), 0.12, 0.05, (190, 195, 200), don=(math.radians(90), 0, 0),
+             metal=0.9)
+    _bitki(O, -6.3, 2.4, 1.1)
+    for x in (-3.0, -1.0, 1.0, 3.0):
+        silindir("spot", O + Vector((x, 0.8, 5.12)), 0.12, 0.08, (255, 248, 230), isik=6.0)
+
 MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar": m_kafe, "okul": m_okul,
             "sinif": m_okul, "banka": m_banka, "park": m_park, "hastane": m_hastane,
             "siper": m_siper, "havaalani": m_havaalani, "ameliyathane": m_ameliyathane, "otobus": m_otobus,
             "orman": m_orman, "sinema": m_sinema, "tiyatro": m_sinema, "mutfak": m_mutfak, "karakol": m_karakol,
             "ucak": m_ucak, "mahkeme": m_mahkeme, "dugun": m_dugun, "market": m_market,
             "malikane": m_malikane, "restoran": m_restoran, "koy": m_koy, "plaj": m_plaj, "insaat": m_insaat,
-            "galeri": m_galeri, "otel": m_otel}
-BENZER = {"galeri": "galeri", "showroom": "galeri", "bayi": "galeri", "oto": "galeri",
+            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu}
+BENZER = {"kuyumcu": "kuyumcu", "mucevher": "kuyumcu", "jewelry": "kuyumcu", "jeweler": "kuyumcu",
+          "altin": "kuyumcu", "galeri": "galeri", "showroom": "galeri", "bayi": "galeri", "oto": "galeri",
           "otel": "otel", "hotel": "otel", "resepsiyon": "otel", "lobi": "otel", "pansiyon": "otel",
           "insaat": "insaat", "santiye": "insaat", "construction": "insaat",
           "plaj": "plaj", "sahil": "plaj", "deniz": "plaj", "beach": "plaj", "tatil": "plaj", "kumsal": "plaj",

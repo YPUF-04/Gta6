@@ -487,3 +487,16 @@ def test_galeri_ve_otel_mekanlari():
     assert '"galeri": m_galeri, "otel": m_otel' in kaynak
     assert "def _luks_araba(" in kaynak and '"showroom": "galeri"' in kaynak and '"hotel": "otel"' in kaynak
     assert "galeri" in hikaye_yazar.YERLER and "otel" in hikaye_yazar.YERLER
+
+
+def test_kuyumcu_ve_luks_mekan_sesi():
+    import numpy as np
+    from pathlib import Path
+    from klipci import hikaye_kafa as k, hikaye_yazar
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert '"kuyumcu": m_kuyumcu' in kaynak and '"jewelry": "kuyumcu"' in kaynak
+    assert "kuyumcu" in hikaye_yazar.YERLER
+    n = k.SR * 30
+    for yer in ("otel", "galeri", "kuyumcu"):
+        x = k._ortam(yer, n, 3)
+        assert x.shape == (n,) and x.dtype == np.float32 and 0.0005 < np.abs(x).max() < 0.1

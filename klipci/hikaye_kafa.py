@@ -825,6 +825,17 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                 faz = 2 * np.pi * np.cumsum(f0 * (1 + 0.35 * tt / tt[-1])) / SR
                 out[a0:a0 + uz] += (np.sin(faz) * np.sin(np.pi * tt / tt[-1]) * 0.012).astype(np.float32)
         return out.astype(np.float32)
+    if yer in ("otel", "galeri", "kuyumcu"):          # sakin lüks salon: yumuşak mırıltı + ara ara zil / cam tınısı
+        mir = _bant(rnd.standard_normal(n).astype(np.float32), 250, 1000)
+        out = mir * (0.7 + 0.3 * np.sin(2 * np.pi * 0.2 * t + rnd.uniform(0, 6))) * 0.009 + oda
+        frek = {"otel": (2093.0, 9.0), "galeri": (1320.0, 12.0), "kuyumcu": (3520.0, 7.0)}[yer]
+        for k in np.arange(rnd.uniform(2.0, 5.0), n / SR, rnd.uniform(frek[1], frek[1] * 1.5)):
+            s0, uz = int(k * SR), int(1.2 * SR)
+            if s0 + uz < n:
+                tt = np.arange(uz) / SR
+                zil = np.sin(2 * np.pi * frek[0] * tt) + 0.4 * np.sin(2 * np.pi * frek[0] * 2.76 * tt)
+                out[s0:s0 + uz] += (zil * np.exp(-tt * 4.5) * 0.008).astype(np.float32)
+        return out.astype(np.float32)
     if yer == "malikane":                             # şömine çıtırtısı
         out = oda.copy()
         for k in rnd.uniform(0, n / SR, int(n / SR * 6)):
