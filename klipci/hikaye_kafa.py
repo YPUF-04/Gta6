@@ -500,6 +500,7 @@ def foto_goster(img: np.ndarray, dt: float, yazi: str, anahtar, y: int = 760) ->
     return img
 
 
+BAYILMA_AN = 1.2   # blender_sahne.BAYILMA_AN ile aynı: bayılanın yere düştüğü an
 TOKAT_AN = 1.4     # blender_sahne.TOKAT_AN ile aynı: tokadın yüze değdiği an
 SIMSEK_CAKMA = ((0.05, 0.13, 0.62), (0.22, 0.48, 0.48))   # gök gürültüsünde iki şimşek çakması: (baş, son, güç)
 
@@ -1319,6 +1320,12 @@ def _ses_efekti(tur: str) -> np.ndarray:
             s0 = int(bas * SR)
             out[s0:s0 + len(tt)] += (ton * 0.22)[: len(out) - s0].astype(np.float32)
         return out
+    if tur == "dusme":      # yere yığılan beden: boğuk, alçak "puf-güm"
+        rng = np.random.default_rng(7)
+        tt = np.arange(int(0.6 * SR)) / SR
+        gum = np.sin(2 * np.pi * 55 * tt * (1 - 0.3 * tt)) * np.exp(-tt * 11) * 0.6
+        gum += _bant(rng.standard_normal(len(tt)).astype(np.float32), 60, 700) * np.exp(-tt * 18) * 0.4
+        return gum.astype(np.float32)
     if tur == "carpma":     # kapı çarpması: tok, sert "GÜM" + kısa çerçeve tıkırtısı
         rng = np.random.default_rng(5)
         tt = np.arange(int(0.8 * SR)) / SR
@@ -1492,6 +1499,10 @@ def _cekim_plani(sahneler, parcalar, kart_bas):
             kis = sh["kisiler"]
             gid = next((j for j, k in enumerate(kis) if k.get("ifade") in ("kizgin", "ofke", "uzgun", "aglama", "ciddi")), 0)
             git_an = max(0.5, min(bitis, 3.2) * 0.35) + 0.6
+        elif sh.get("hareket") == "bayilma" and n >= 2:    # yere düşen kadraj dışında kalır: yakın çekim yanındakine
+            kis = sh["kisiler"]
+            gid = next((j for j, k in enumerate(kis) if k.get("ifade") in ("sok", "saskin", "korku", "aglama", "uzgun")), 0)
+            git_an = BAYILMA_AN - 0.2
         for j, x in enumerate(sinir):
             mod, odak = dongu[(j + ofs) % len(dongu)]
             if gid is not None and x >= git_an and odak == gid and mod != "genis":
@@ -2060,6 +2071,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 sure_ = (sahne_bas[i + 1] if i + 1 < len(sahne_bas) else n / SR) - sahne_bas[i]
                 e = _ses_efekti("adim") * 0.8
                 e0 = int((sahne_bas[i] + max(0.5, min(sure_, 3.2) * 0.35) + 0.2) * SR)
+                ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+            if s.get("hareket") == "bayilma":                 # bayılanın yere düşme sesi
+                e = _ses_efekti("dusme")
+                e0 = int((sahne_bas[i] + BAYILMA_AN) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
             if s.get("hareket") == "tokat":                   # tokat sesi, el yüze değdiği anda
                 e = _ses_efekti("tokat")

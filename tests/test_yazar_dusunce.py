@@ -954,3 +954,20 @@ def test_yatak_odasi_mekani():
     assert '"abajurisik"' in govde and '"yastik"' in govde                  # sıcak komodin ışığı, yatak
     assert "yatak_odasi" in hy.YERLER and "yatak_odasi" not in hikaye_kafa.DIS_YERLER
     assert "yatak_odasi = a bedroom" in hy.SEMA
+
+
+def test_bayilma_hareketi():
+    from pathlib import Path
+    from klipci import hikaye_kafa
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert '"teklif", "bayilma")' in kaynak and 'elif hareket == "bayilma":' in kaynak
+    assert "bayilma" in hy.HAREKET and "bayilma = someone hears shocking news" in hy.SEMA
+    assert hikaye_kafa.BAYILMA_AN == float(kaynak.split("BAYILMA_AN = ")[1].split()[0])   # ses düşüşle aynı anda
+    e = hikaye_kafa._ses_efekti("dusme")
+    assert e.dtype.name == "float32" and 0.1 < abs(e).max() < 1.0
+    kel = [(0.1 + i * 0.5, 0.5 + i * 0.5, "kelime.") for i in range(8)]
+    sahneler = [{"yer": "ev", "kisiler": [{"id": "a", "ifade": "normal"}, {"id": "b", "ifade": "sok"}],
+                 "konusan": "a", "hareket": "bayilma", "kamera": "yakin"}]
+    plan = hikaye_kafa._cekim_plani(sahneler, [(0.0, None, kel)], 4.6)
+    sonra = [c for c in plan if c[0] >= hikaye_kafa.BAYILMA_AN - 0.2 and c[2] != "genis"]
+    assert sonra and all(c[3] != 1 for c in sonra)          # yere düşenin boş kadrajı değil, yanındaki çekilir

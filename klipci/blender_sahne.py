@@ -4740,7 +4740,9 @@ def _kol(pv, s, ileri, yana, dirsek=None):
 KAVUS_BUKUM = 0.7     # kol kavuşturmada üst kolun içe burkulması (ön kollar göğüste çaprazlansın)
 HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme",
               "isaret_etme", "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat",
-              "evet", "hayir", "gitme", "teklif")
+              "evet", "hayir", "gitme", "teklif", "bayilma")
+BAYILAN_IFADE = ("sok", "saskin", "korku", "aglama", "uzgun")
+BAYILMA_AN = 1.2    # bayılanın yere düştüğü an (hikaye_kafa "dusme" sesini buna göre koyar)
 TOKAT_AN = 1.4      # tokadın yüze değdiği an (sahne başından sn); hikaye_kafa sesi ve sarsıntıyı buna göre koyar
 TEL_KOL = (1.7, 0.0, 1.6, 1.2, 1.15)   # telefonu kulağa tutan kol: ileri, yana, dirsek, dışa dönüş, uzama
 TEL_YER = (0.43, -0.2, 1.74)         # telefonun yeri (karakter kökünde): kulaktan ağza doğru, ekranı dışa dönük
@@ -5191,6 +5193,45 @@ def hareket_uygula(hareket, ks, t, dt, sure):
                 _kol(pv, s_, (ile - 0.15) * v, yan * v, dir_ * v)
                 pv.rotation_euler.z = -s_ * bur * v
                 pv.scale = (1 + (uza - 1) * v,) * 3
+    elif hareket == "bayilma":              # kötü haberi duyunca bayılır: sendeler, gözleri kayar, yana yığılır
+        sec = [c for c in ks if c.get("ifade") in BAYILAN_IFADE] or ks[:1]
+        a = sec[0]
+        diger = [x for x in ks if x is not a]
+        yon = (1 if a["x"] < diger[0]["x"] else -1) if diger else (1 if a["x"] < 0 else -1)   # kadrajın ortasına düşer
+        ka = a["kok"]
+        w = dt - (BAYILMA_AN - 0.75)
+        if w > 0:
+            sendele = _yumusak(min(1.0, w / 0.35))
+            dus = max(0.0, min(1.0, (dt - (BAYILMA_AN - 0.4)) / 0.4)) ** 2           # yerçekimiyle hızlanarak
+            sek = max(0.0, dt - BAYILMA_AN)
+            sekme = 0.06 * math.exp(-sek * 9) * abs(math.sin(sek * 22)) if sek > 0 else 0.0
+            aci = yon * (0.12 * math.sin(w * 9) * sendele * (1 - dus) + 0.8 * dus)
+            ka.rotation_euler.z *= 1 - sendele                                   # sendelerken kameraya döner: yüzü görünsün
+            ka.rotation_euler.y += aci                                           # çapraz geriye yığılır: kadrajda kalır
+            ka.rotation_euler.x -= 0.06 * sendele * (1 - dus) + 1.15 * dus
+            ka.location.z += (0.2 * dus + sekme) * a["olcek"]                   # gövde yere gömülmesin
+            if a.get("kafa") is not None:
+                a["kafa"].rotation_euler.x -= 0.35 * sendele
+            for pv, s_ in a.get("bacaklar", []):
+                pv.rotation_euler = Euler(((0.35 if s_ == yon else -0.15) * sendele * (1 - dus) + 0.25 * dus, 0, 0))
+            for pv, s_ in a.get("kollar", []):
+                if dus > 0:                                                    # kollar savrulur, yere serilir
+                    _kol(pv, s_, (0.7 if s_ == yon else 0.25) * dus, 0.35 * dus, 0.3)
+                else:
+                    _kol(pv, s_, 0.3 * sendele, 0.25 * sendele, 0.9 * sendele)   # el başına gider
+        v = max(0.0, dt - BAYILMA_AN + 0.15)                                    # yanındaki: korkuyla elleri ağzında
+        u = _yumusak(min(1.0, v / 0.3))
+        if u > 0:
+            for b_ in diger[:1]:
+                kb = b_["kok"]
+                kb.rotation_euler.x -= 0.1 * u
+                kb.location.z += 0.06 * b_["olcek"] * math.exp(-v * 5) * u
+                kb.rotation_euler.z = kb.rotation_euler.z * (1 - u) + yon * 0.25 * u
+                ile, yan, dir_, bur, uza = YUZ_KOL
+                for pv, s_ in b_.get("kollar", []):
+                    _kol(pv, s_, (ile - 0.15) * u, yan * u, dir_ * u)
+                    pv.rotation_euler.z = -s_ * bur * u
+                    pv.scale = (1 + (uza - 1) * u,) * 3
     elif hareket == "diz_cokme":            # yıkılış / yalvarma: dizlerinin üstüne çöker, öne eğilir
         hedefler = [c for c in ks if c.get("ifade") in ("aglama", "uzgun", "korku")] or ks[:1]
         for c in hedefler[:1]:
