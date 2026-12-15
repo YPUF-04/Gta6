@@ -1405,6 +1405,12 @@ def sinema_yuz(ad, kafa, R, ifade, ten, kadin=False, damlalar=None):
                 yay(f"{ad}_damarc", [(qx * 0.04, 0, qz * 0.15), (qx * 0.06, 0, qz * 0.06), (qx * 0.15, 0, qz * 0.04)],
                     0.022, (215, 38, 42), vk)
             damlalar.append((vk, tuple(vk.location), "damar"))
+        if ifade == "utangac" and damlalar is not None and s > 0:      # utanınca şakakta kocaman çizgi film ter damlası
+            tx, tz = 0.36, R * 0.3
+            tk = bos(f"{ad}_utanter", (tx, -math.sqrt(max(1e-6, R * R - tx * tx - tz * tz)) - 0.03, tz), kafa)
+            _damla(f"{ad}_utanterd", (0, 0, 0), tk, 0.1)
+            tk.scale = (0, 0, 0)
+            damlalar.append((tk, tuple(tk.location), "utanter"))
         if ifade == "saskin" and damlalar is not None and s > 0:       # şaşırınca başın üstünde "!" belirir, zıplar, kaybolur
             uk = bos(f"{ad}_unlem", (0.1, 0.0, R + 0.14), kafa)       # tam tepede: kişi yana dönükken de görünür
             kirmizi = (238, 52, 44)
@@ -5749,6 +5755,14 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
                 u = ((t * 1.6 + int(tur[4]) / 3) % 1.0)
                 d.scale = (1.0 if u < 0.9 else 0.0,) * 3
                 d.location = (yer[0] + 0.03 * math.sin(t * 0.9 + faz), yer[1], yer[2] - 0.22 * u)
+        elif tur == "utanter":            # utanç teri: "pıt" diye belirir, yavaşça şakaktan aşağı kayar
+            g_ = dt - 0.45
+            if g_ <= 0:
+                d.scale = (0, 0, 0)
+            else:
+                ac = min(1.0, g_ / 0.18)
+                d.scale = (ac * (1 + 0.25 * math.sin(ac * math.pi)),) * 3
+                d.location = (yer[0], yer[1], yer[2] - 0.07 * _yumusak(min(1.0, max(0.0, g_ - 0.3) / 2.2)))
         elif tur == "damar":              # öfke damarı: kalp atışı gibi çift zonklar
             v_ = (t + faz) % 0.9
             nab = max(0.0, math.sin(min(1.0, v_ / 0.14) * math.pi)) + 0.6 * max(0.0, math.sin(min(1.0, max(0.0, v_ - 0.2) / 0.14) * math.pi))

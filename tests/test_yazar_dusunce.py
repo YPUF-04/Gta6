@@ -1089,3 +1089,10 @@ def test_isaret_sesleri():
         assert e.dtype == np.float32 and 0.03 < float(np.abs(e).max()) < 0.5
     from pathlib import Path
     assert '("saskin", "boing", 0.55)' in Path("klipci/hikaye_kafa.py").read_text(encoding="utf-8")
+
+
+def test_utanc_ter_damlasi():
+    from pathlib import Path
+    kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
+    assert 'ifade == "utangac" and damlalar is not None' in kaynak
+    assert '"utanter"' in kaynak and 'tur == "utanter"' in kaynak
