@@ -5792,6 +5792,11 @@ def _fikir_kisi(ks):
 def fikir_ampul_kur(c):
     """Kafanın üstünde yanacak çizgi film fikir ampulü: parlayan cam, vida dişli duy, etrafında ışık çizgileri."""
     ad = "fikir"
+    for ob_ in list(c["kafa"].children):     # ampul başın tepesinde: aynı yerdeki "!" / "?" ile üst üste binmesin
+        if ob_.name.endswith(("_unlem", "_soru")):
+            for x in [ob_] + list(ob_.children_recursive):
+                x.hide_render = True
+                x.hide_viewport = True
     b = bos(f"{ad}_ampul", (0.05, 0.0, 0.77), c["kafa"])
     cam_ = kure(f"{ad}_cam", Vector((0, 0, 0.03)), 0.12, (255, 232, 120), ebeveyn=b, olcek=(1, 1, 1.12), seg=24,
                 puruz=0.2, isik=3.5)
