@@ -4864,12 +4864,31 @@ HAVA = {
                "kisi": ((0.8, 0.84, 0.92), (0.62, 0.67, 0.82)), "gain": (0.84, 0.9, 0.98)},
     "kar": {"gunes": 0.75, "renk": (0.9, 0.95, 1.0), "dunya": 0.95,
             "kisi": ((0.96, 0.98, 1.03), (0.84, 0.9, 1.02)), "gain": (0.97, 1.0, 1.07)},
+    "gun_batimi": {"gunes": 0.9, "renk": (1.0, 0.52, 0.26), "dunya": 0.8,
+                   "kisi": ((1.06, 0.9, 0.8), (0.86, 0.66, 0.72)), "gain": (1.08, 0.95, 0.86),
+                   "gok": ((0.42, 0.26, 0.58, 1), (1.0, 0.56, 0.3, 1))},     # mor-lacivert tepe, turuncu ufuk
 }
+_GOK_ASIL = {}     # gökyüzü rampasının asıl renkleri (gün batımından sonra geri dönmek için)
+
+
+def _gok_rengi(sc, renkler):
+    """Gökyüzü rampasını verilen iki renge çeker; None ise asıl (gündüz) renklerine döndürür."""
+    try:
+        rmp = next(n for n in sc.world.node_tree.nodes if n.bl_idname == "ShaderNodeValToRGB")
+    except Exception:  # noqa: BLE001
+        return
+    el = rmp.color_ramp.elements
+    if "renk" not in _GOK_ASIL:
+        _GOK_ASIL["renk"] = (tuple(el[0].color), tuple(el[1].color))
+    hedef = renkler or _GOK_ASIL["renk"]
+    for k in range(2):
+        el[k].color = hedef[k]
 
 
 def hava_uygula(sc, hava, tur):
     """Duygu ışığı kurulduktan sonra çağrılır (her karede): geceyi karartır, yağmurda bulutlu gri, karda soğuk beyaz."""
     hv = HAVA.get(hava)
+    _gok_rengi(sc, hv.get("gok") if hv is not None and tur != "ic" else None)
     if hv is None or tur == "ic":
         return
     g = bpy.data.objects.get("gunes")

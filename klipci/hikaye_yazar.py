@@ -30,7 +30,7 @@ NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "
 KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "gizli_kimlik", "hayatta_kalma", "okul", "is_yeri",
                 "komsu", "miras", "dostluk", "komedi", "macera", "hastane", "dugun"]
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama"]
-HAVA = ["gece", "yagmur", "kar"]
+HAVA = ["gece", "yagmur", "kar", "gun_batimi"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav"]
 HAYVAN = ["kopek", "kedi"]
 _BITEN: dict[str, str] = {}      # model -> gün (bugünkü ücretsiz kotası bitti)
@@ -51,8 +51,9 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
              a ring for a proposal, an envelope or letter for a secret, a key, a photo, a ticket, a gift, flowers, pills),
    "hareket": "sarilma|el_sikisma|kosma|kutlama" (optional, rare: a hug or handshake needs exactly 2 people;
                kosma = they run in; kutlama = they jump for joy),
-   "hava": "{'|'.join(HAVA)}" (optional, outdoor places only: night, rain or snow; keep the same weather for scenes
-           that happen at the same place and time; rain fits sadness and tension, snow fits reunions and winter),
+   "hava": "{'|'.join(HAVA)}" (optional, outdoor places only: night, rain, snow or sunset; keep the same weather for scenes
+           that happen at the same place and time; rain fits sadness and tension, snow fits reunions and winter,
+           gun_batimi (orange sunset sky) fits farewells, confessions, a last chance, a happy ending),
    "efekt": "{'|'.join(EFEKT)}" (optional, rare: a sound heard at the start of the scene: kapi = knock at the door,
             telefon = phone rings, nefes = a sharp gasp, para = coin sound, adim = footsteps, alkis = applause,
             cam = glass breaks, ofli = a crowd's "ooh", havlama = a dog barks, miyav = a cat meows; only when the

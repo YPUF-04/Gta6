@@ -406,3 +406,11 @@ def test_ikinci_isim_etiketi_sagdan_gelir():
     img = np.zeros((hikaye_kafa.H, hikaye_kafa.W, 3), np.uint8)
     out = hikaye_kafa.isim_etiketi(img, 1.0, "Hasan", "Milyoner", (120, 80, 50), 1490, sag=True)
     assert out[1400:1580, 700:1050].max() > 150 and out[1400:1580, :300].max() == 0
+
+
+def test_gun_batimi_havasi_yazarda_ve_sahnede():
+    from pathlib import Path
+    from klipci import hikaye_yazar
+    assert "gun_batimi" in hikaye_yazar.HAVA
+    kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
+    assert '"gun_batimi": {"gunes"' in kaynak and "_gok_rengi(sc, hv.get(\"gok\")" in kaynak
