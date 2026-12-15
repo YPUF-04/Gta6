@@ -5032,7 +5032,7 @@ def _kol(pv, s, ileri, yana, dirsek=None):
 KAVUS_BUKUM = 0.7     # kol kavuşturmada üst kolun içe burkulması (ön kollar göğüste çaprazlansın)
 HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme",
               "isaret_etme", "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat",
-              "evet", "hayir", "gitme", "teklif", "bayilma", "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi")
+              "evet", "hayir", "gitme", "teklif", "bayilma", "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi", "sus")
 ALKIS_KOL = (1.25, 0.32, 0.95)     # alkışlarken kol: ileri, yana (eller açık), dirsek; eller göğüs önünde birleşir
 KASIMA_KOL = (0.3, 2.9, 1.8, 0.0, 1.5)   # başını kaşırken kol: ileri, yana, dirsek, burkulma, uzama
 BAYILAN_IFADE = ("sok", "saskin", "korku", "aglama", "uzgun")
@@ -5436,6 +5436,25 @@ def hareket_uygula(hareket, ks, t, dt, sure):
         ile, yan, dir_ = ALKIS_KOL
         for pv, s_ in c.get("kollar", []):
             _kol(pv, s_, (ile - 0.1 + 0.13 * ov * s_) * u, -0.12 * u, (dir_ + 0.08 * ov * s_) * u)
+    elif hareket == "sus":                  # "şşşt!": işaret parmağı dudaklarda, öne eğilir, gözucuyla etrafa bakar
+        sec = [c for c in ks if c.get("ifade") in ("sinsi", "korku", "ciddi", "normal", "saskin")] or ks[:1]
+        c = min(sec, key=lambda x: abs(x.get("don", 0.0)))
+        v = dt - 0.25
+        if v <= 0:
+            return
+        u = _yumusak(min(1.0, v / 0.3)) * (1 - _yumusak(max(0.0, min(1.0, (v - max(1.6, sure - 0.6)) / 0.4))))
+        if u <= 0:
+            return
+        k, kafa = c["kok"], c["kafa"]
+        k.rotation_euler.z *= 1 - 0.55 * u
+        k.rotation_euler.x += 0.07 * u                               # gizlice öne eğilir
+        kafa.rotation_euler.z += 0.18 * math.sin(max(0.0, v - 0.4) * 2.2) * u   # sağa sola kaçamak bakış
+        ile, yan, dir_, bur, uza = YUZ_KOL
+        for pv, s_ in c.get("kollar", []):
+            if s_ == 1:                                              # tek el ağza: parmak dudakta
+                _kol(pv, s_, (ile - 0.3) * u, (yan - 0.2) * u, (dir_ + 0.15) * u)
+                pv.rotation_euler.z = -s_ * (bur + 0.45) * u
+                pv.scale = (1 + (uza - 1) * u,) * 3
     elif hareket == "kalp_kirilmasi":       # kalp kırıklığı: eli göğsünde, kalp kırılınca başı düşer, omuzları çöker
         c = _kalp_kisi(ks)
         v = dt - 0.3

@@ -1202,3 +1202,11 @@ def test_kalp_kirilmasi():
     assert 'elif hareket == "kalp_kirilmasi":' in kaynak and "def kalp_ikon_kur(" in kaynak
     assert 'if tur == "kirilma"' in (kok / "hikaye_kafa.py").read_text(encoding="utf-8")
     assert "kalp_kirilmasi" in hy.HAREKET and "kalp_kirilmasi = a red heart" in hy.SEMA
+
+
+def test_sus_hareketi():
+    from pathlib import Path
+    kok = Path(__file__).resolve().parents[1] / "klipci"
+    assert 'elif hareket == "sus":' in (kok / "blender_sahne.py").read_text(encoding="utf-8")
+    assert 'if tur == "sus"' in (kok / "hikaye_kafa.py").read_text(encoding="utf-8")
+    assert "sus" in hy.HAREKET and "sus = someone puts a finger" in hy.SEMA

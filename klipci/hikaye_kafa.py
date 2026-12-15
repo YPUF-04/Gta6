@@ -1425,6 +1425,13 @@ def _ses_efekti(tur: str) -> np.ndarray:
             out += np.sin(faz) + 0.45 * np.sin(2 * faz) + 0.2 * np.sin(3 * faz)
         out = _bant((out * zarf).astype(np.float32), 200, 3000) * 0.085
         return out.astype(np.float32)
+    if tur == "sus":        # "şşşt": dudaktan çıkan, yükselip alçalan yumuşak hışırtı
+        tt = np.arange(int(0.9 * SR)) / SR
+        rng = np.random.default_rng(3)
+        g = _bant(rng.standard_normal(len(tt)).astype(np.float32), 2200, 6500)
+        zarf = np.minimum(1.0, tt / 0.12) * np.clip((tt[-1] - tt) / 0.25, 0, 1) * (0.85 + 0.15 * np.sin(2 * np.pi * 3 * tt))
+        out = g / (np.abs(g).max() + 1e-9) * zarf * 0.07
+        return out.astype(np.float32)
     if tur == "kirilma":    # kalp kırılması: kuru çatırtı + aşağı inen, yavaş iki hüzünlü nota
         out = np.zeros(int(1.6 * SR), np.float32)
         rng = np.random.default_rng(5)
@@ -2211,6 +2218,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             if s.get("hareket") == "el_sallama" and s.get("yer") == "istasyon":   # tren kalkarken düdük
                 e = _ses_efekti("duduk")
                 e0 = int((sahne_bas[i] + 0.35) * SR)
+                ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+            if s.get("hareket") == "sus":                     # parmak dudaktayken uzun, yumuşak "şşşşt"
+                e = _ses_efekti("sus")
+                e0 = int((sahne_bas[i] + 0.55) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
             if s.get("hareket") == "kalp_kirilmasi":          # kalp çatlarken kırılma sesi + inen hüzünlü iki nota
                 e = _ses_efekti("kirilma")
