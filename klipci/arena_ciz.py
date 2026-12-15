@@ -2941,42 +2941,87 @@ def _siradaki_bandi(img, to) -> None:
     cv2.fillPoly(img, [pts], (255, 255, 255), LA)
 
 
+def _kart_ciz(img, pts, renk_dis, renk_ic, sol, alfa=0.9) -> None:
+    """Eğik kenarlı oyuncu kartı: portre tarafında oyuncunun koyu rengi, ortaya doğru lacivert-siyaha geçer."""
+    import cv2
+    LA = cv2.LINE_AA
+    x0, y0 = pts[:, 0].min(), pts[:, 1].min()
+    x1, y1 = pts[:, 0].max(), pts[:, 1].max()
+    w, h = x1 - x0, y1 - y0
+    u = np.linspace(0, 1, w, dtype=np.float32)
+    if not sol:
+        u = u[::-1]
+    u = u ** 1.3
+    grad = (np.array(renk_dis, np.float32)[None, :] * (1 - u[:, None]) + np.array(renk_ic, np.float32)[None, :] * u[:, None])
+    grad = np.repeat(grad[None], h, axis=0)
+    dikey = np.linspace(1.12, 0.82, h, dtype=np.float32)[:, None, None]       # üstten hafif aydınlık
+    grad = np.clip(grad * dikey, 0, 255)
+    m = np.zeros((h, w), np.uint8)
+    cv2.fillPoly(m, [pts - np.array([x0, y0])], 255, LA)
+    a = (m.astype(np.float32) / 255 * alfa)[..., None]
+    bol = img[y0:y1, x0:x1].astype(np.float32)
+    img[y0:y1, x0:x1] = (bol * (1 - a) + grad * a).astype(np.uint8)
+    cv2.polylines(img, [pts], True, (20, 16, 14), 4, LA)
+    cv2.polylines(img, [pts + np.array([0, 0])], True, _acik(renk_dis, 0.55), 2, LA)
+
+
+def _yildiz(merkez, r_dis, r_ic, n, aci0=0.0):
+    cx, cy = merkez
+    pts = []
+    for j in range(n * 2):
+        r = r_dis if j % 2 == 0 else r_ic
+        a = aci0 + j * math.pi / n
+        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return np.array(pts, np.int32)
+
+
 def _ust_panel(img, kare, adlar, seri, ust, ek=None) -> None:
-    """Dövüş oyunu paneli: yuvarlak portreler, eğik renkli can barları (hasar izi beyaz kalır, yavaşça erir),
-    can sayısı, isimler, ortada VS amblemi, altta evre/hasar etiketi ve yetenek adı şeridi."""
+    """Dövüş oyunu paneli: iki eğik oyuncu kartı (renk geçişli), taşan büyük portreler, kalın bölmeli can barı,
+    isim, değişen güç rozeti ve ortada parlayan yıldızlı VS amblemi."""
     import cv2
     LA = cv2.LINE_AA
     ek = ek or {}
     f0, f1 = kare["f"][0], kare["f"][1]
     t = kare["t"]
     Y = 300
-    # panel zemini: yarı saydam koyu, yuvarlak köşeli cam kart (her mekânda okunur)
-    kat = img.copy()
-    _yuvarlak_kutu_ciz(kat, 18, 196, W - 18, 404, 44, (28, 20, 18))
-    img[:] = cv2.addWeighted(kat, 0.58, img, 0.42, 0)
-    _yuvarlak_kutu_ciz(img, 18, 196, W - 18, 404, 44, (255, 255, 255), 3, 0.25)
+    orta = W // 2
     for i, f in enumerate((f0, f1)):
         k = f["k"]
         c = tuple(int(v) for v in k["renk"])
         sol = i == 0
-        px = 108 if sol else W - 108
-        # portre + çerçeve
-        cv2.circle(img, (px, Y), 82, (15, 15, 15), -1, LA)
-        cv2.circle(img, (px, Y), 79, _acik(c, 0.2), -1, LA)
-        sarsil = int(np.random.uniform(-4, 4)) if f["sars"] > 0.1 else 0
-        koy(img, _portre(k["id"]), px + sarsil, Y)
-        if f["sars"] > 0.1:
-            img[:] = _halka(img, (px, Y), 75, (60, 60, 255), -1, 0.35)
-        cv2.circle(img, (px, Y), 80, _acik(c, 0.35), 7, LA)
-        cv2.circle(img, (px, Y), 84, (20, 20, 20), 2, LA)
-        # can barı: sade, yuvarlak uçlu hap şekli (eğik değil, bölme çizgisi yok)
-        x0, x1 = (200, 492) if sol else (W - 492, W - 200)
-        y0, y1 = Y - 26, Y + 14
-        egim = 0
+        sg = -1 if sol else 1
+        # kart
+        if sol:
+            pts = np.array([(24, 222), (orta - 46, 222), (orta - 82, 382), (24, 382)], np.int32)
+        else:
+            pts = np.array([(orta + 46, 222), (W - 24, 222), (W - 24, 382), (orta + 82, 382)], np.int32)
+        sars_k = f["sars"] > 0.1
+        _kart_ciz(img, pts, _koyu(c, 0.55) if not sars_k else (40, 40, 160), (36, 24, 20), sol, 0.9)
+        # portre: karttan taşar, oyuncu renginde parlayan halka
+        px = 116 if sol else W - 116
+        sarsil = int(np.random.uniform(-5, 5)) if sars_k else 0
+        img[:] = _halka(img, (px, Y), 100, _acik(c, 0.3), -1, 0.35)
+        cv2.circle(img, (px, Y), 94, (18, 15, 15), -1, LA)
+        cv2.circle(img, (px, Y), 88, _acik(c, 0.15), -1, LA)
+        koy(img, _portre(k["id"], 172), px + sarsil, Y)
+        if sars_k:
+            img[:] = _halka(img, (px, Y), 86, (60, 60, 255), -1, 0.35)
+        cv2.circle(img, (px, Y), 88, (255, 255, 255), 6, LA)
+        cv2.circle(img, (px, Y), 94, (18, 15, 15), 3, LA)
+        # can barı: kalın, yuvarlak uçlu, %10'luk bölmeli
+        x0, x1 = (226, orta - 92) if sol else (orta + 92, W - 226)
+        y0, y1 = Y - 22, Y + 22
         oran = max(0.0, f["can"]) / max(1.0, f.get("maxcan", 100))
         iz = (ek.get("can_iz") or [None, None])[i]
         iz_oran = max(oran, (iz / max(1.0, f.get("maxcan", 100))) if iz is not None else oran)
         _hap_bar(img, x0, y0, x1, y1, oran, iz_oran, _can_renk(oran), sol)
+        dolu = (x1 - x0) * oran                    # bölme çizgileri sadece dolu kısımda, sayının üstünde değil
+        for j in range(1, 10):
+            d_ = (x1 - x0) * j / 10
+            if d_ >= dolu - 4 or d_ < 92:
+                continue
+            bx = int(x0 + d_) if sol else int(x1 - d_)
+            cv2.line(img, (bx, y0 + 8), (bx, y1 - 8), _koyu(_can_renk(oran), 0.45), 2, LA)
         if 0 < oran < 0.25:      # can azaldı: bar kırmızı nabız gibi atar
             nab = 0.5 + 0.5 * math.sin(t * 11)
             kat = img.copy()
@@ -2986,54 +3031,37 @@ def _ust_panel(img, kare, adlar, seri, ust, ek=None) -> None:
             cv2.ellipse(kat, (x0 - 8 + hh, (y0 + y1) // 2), (hh, hh), 0, 90, 270, (40, 40, 255), 5, LA)
             cv2.ellipse(kat, (x1 + 8 - hh, (y0 + y1) // 2), (hh, hh), 0, -90, 90, (40, 40, 255), 5, LA)
             img[:] = cv2.addWeighted(kat, 0.35 + 0.55 * nab, img, 0.65 - 0.55 * nab, 0)
-        can_y = yazi(f"{int(math.ceil(max(0.0, f['can']) * GOSTER_KAT))}", 30, (255, 255, 255), 5)
-        koy(img, can_y, (x0 + 26) if sol else (x1 - 26), (y0 + y1) / 2, 0.9, hiza="sol" if sol else "sag")
-        # isim (barın üstünde)
-        ad_y = yazi(adlar[i], 40, (255, 255, 255), 6, (25, 20, 20))
+        can_y = yazi(f"{int(math.ceil(max(0.0, f['can']) * GOSTER_KAT))}", 32, (255, 255, 255), 6)
+        koy(img, can_y, (x0 + 24) if sol else (x1 - 24), (y0 + y1) / 2, 0.95, hiza="sol" if sol else "sag")
+        # isim
+        ad_y = yazi(adlar[i], 46, (255, 255, 255), 7, (20, 15, 15))
         olc = min(1.0, (x1 - x0) / max(1, ad_y.shape[1]))
-        koy(img, ad_y, (x0 + 8) if sol else (x1 + egim - 8), y0 - 30, olc, hiza="sol" if sol else "sag")
-        # alt etiket: evre adı / tür + hasar bonusu (yuvarlak hap)
-        # sade arayüz: sabit tür etiketi yok; sadece maç içinde DEĞİŞEN bilgi (dönüşüm adı / büyüyen güç sayacı)
+        koy(img, ad_y, (x0 + 4) if sol else (x1 - 4), y0 - 34, olc, hiza="sol" if sol else "sag")
+        # değişen bilgi (dönüşüm adı / büyüyen güç sayacı): renkli küçük hap rozet
         ev = k.get("evreler") or []
         alt = ev[f["evre"]]["ad"] if ev and f["evre"] > 0 else ""
-        if f.get("stat"):      # her vuruşta büyüyen güç: canlı sayaç (izleyici sayının büyümesini izler)
+        if f.get("stat"):
             alt = f"{_t(f['stat'][0])} {f['stat'][1]}"
-        metin = alt
-        if metin:
-            hy = yazi(metin, 26, (210, 240, 255), 5)
+        if alt:
+            hy = yazi(alt, 26, (255, 255, 255), 5, (20, 15, 15))
             en_fazla = (x1 - x0) - 10
-            if hy.shape[1] + 24 > en_fazla:
-                hy = cv2.resize(hy, (en_fazla - 24, max(1, int(hy.shape[0] * (en_fazla - 24) / hy.shape[1]))))
-            hw = hy.shape[1] + 24
-            hx0 = (x0 + 4) if sol else (x1 + egim - 4 - hw)
-            koy(img, hy, hx0 + hw / 2, y1 + 26)          # sade: kutusuz küçük yazı
-        # yetenek adı şeridi (o an kullanılan yetenek)
-        for (bi, bad, byas) in (ek.get("yetenek", []) if YETENEK_SERIDI else []):
-            if bi != i or byas > 1.5:
-                continue
-            kay = min(1.0, byas / 0.15)
-            alfa = 1.0 if byas < 1.2 else max(0.0, 1 - (byas - 1.2) / 0.3)
-            yz = yazi(bad, 36, (255, 255, 255), 6, (20, 20, 20))
-            bw = yz.shape[1] + 50
-            sy0 = y1 + 56
-            if sol:
-                sx0 = int(-bw + (x0 + 10 + bw) * kay)
-            else:
-                sx0 = int(W - (W - x1 + 10 + bw) * kay + (W - x1 - egim))
-                sx0 = min(sx0, W - 20 - bw) if kay >= 1 else sx0
-            pts = np.array([(sx0 + 14, sy0), (sx0 + bw + 14, sy0), (sx0 + bw, sy0 + 48), (sx0, sy0 + 48)], np.int32)
-            kat = img.copy()
-            cv2.fillPoly(kat, [pts], _koyu(c, 0.7), LA)
-            cv2.polylines(kat, [pts], True, (60, 220, 255), 3, LA)
-            img[:] = cv2.addWeighted(kat, alfa, img, 1 - alfa, 0)
-            koy(img, yz, sx0 + bw / 2 + 7, sy0 + 24, alfa=alfa)
-    # VS rozeti: koyu daire, altın halka; biri vurulunca hafifçe zıplar
+            if hy.shape[1] + 30 > en_fazla:
+                hy = cv2.resize(hy, (en_fazla - 30, max(1, int(hy.shape[0] * (en_fazla - 30) / hy.shape[1]))))
+            hw, hh_ = hy.shape[1] + 30, 38
+            hx0 = (x0 + 2) if sol else (x1 - 2 - hw)
+            hy0 = y1 + 10
+            _yuvarlak_kutu_ciz(img, hx0, hy0, hx0 + hw, hy0 + hh_, hh_ // 2, _koyu(c, 0.35))
+            _yuvarlak_kutu_ciz(img, hx0, hy0, hx0 + hw, hy0 + hh_, hh_ // 2, _acik(c, 0.45), 2)
+            koy(img, hy, hx0 + hw / 2, hy0 + hh_ / 2)
+    # VS amblemi: dönen altın yıldız + koyu daire + beyaz VS; biri vurulunca büyür
     vur = max(f0["sars"], f1["sars"])
-    rv = int(40 + 10 * min(1.0, vur / 0.2))
-    cv2.circle(img, (W // 2, Y - 6), rv + 4, (15, 12, 12), -1, LA)
-    cv2.circle(img, (W // 2, Y - 6), rv, (40, 30, 30), -1, LA)
-    cv2.circle(img, (W // 2, Y - 6), rv, (40, 200, 255), 4, LA)
-    koy(img, yazi("VS", 36, (40, 215, 255), 6), W / 2, Y - 6, rv / 40)
+    b_ = 1 + 0.18 * min(1.0, vur / 0.2)
+    m = (orta, Y - 2)
+    cv2.fillPoly(img, [_yildiz((m[0], m[1] + 4), 70 * b_, 50 * b_, 10, t * 0.8)], (15, 12, 12), LA)
+    cv2.fillPoly(img, [_yildiz(m, 68 * b_, 48 * b_, 10, t * 0.8)], (30, 190, 255), LA)
+    cv2.circle(img, m, int(44 * b_), (20, 16, 30), -1, LA)
+    cv2.circle(img, m, int(44 * b_), (255, 255, 255), 3, LA)
+    koy(img, yazi("VS", 44, (255, 255, 255), 7, (40, 30, 200)), m[0], m[1], b_)
 
 
 # ================================================================ büyük yazılar (olaylardan)
