@@ -661,7 +661,7 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
         ' "biyik": "kalin|burma|ince", "sakal": "dolu|keci", "gozluk": "normal|koseli|gunes", "sac": "siyah|kahve|sari|kizil|beyaz",'
         ' "sac_tip": "kisa|uzun|topuz|kivircik|afro", "esarp": [R,G,B],'
         ' "sapka": "kasket|melon|silindir|hasir|fotr|bere|baret|kep|kask|pilot|polis|asci|yok", "sapka_renk": [R,G,B], "onluk": [R,G,B],'
-        ' "yas": "cocuk|genc|yasli", "ad_tr": "Turkish first name", "ad_en": "English first name",'
+        ' "cinsiyet": "erkek|kadin", "yas": "cocuk|genc|yasli", "ad_tr": "Turkish first name", "ad_en": "English first name",'
         ' "rol_tr": "who they are in 1-3 Turkish words, shown on screen under the name the first time we meet them,'
         ' e.g. Milyoner, Sokak satıcısı, Kerem\'in annesi", "rol_en": "the same in English",'
         ' "ses": {"perde": "-15Hz..+10Hz", "hiz": "-10%..+8%"}}  (3-6 characters, an ensemble with NO main character; all fields optional except govde and names;'

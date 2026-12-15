@@ -1274,3 +1274,21 @@ def test_replik_temizligi():
     s = {"metin": "Bunu bana nasıl yaparsın?", "metin_en": "How could you?", "replik": True}
     hy._replik_temizle(s)
     assert s["metin"] == "Bunu bana nasıl yaparsın?" and s["replik"]
+
+
+def test_karakter_sesleri_cinsiyete_uyar_ve_farkli():
+    from klipci import hikaye_kafa as hk
+    h = {"karakterler": {
+        "AYSE": {"sac_tip": "uzun", "ses": {"perde": 3}},
+        "MEHMET": {"sac_tip": "kisa"},
+        "ZEYNEP": {"cinsiyet": "kadin"},
+        "ALI": {"cinsiyet": "erkek"},
+        "NINE": {"esarp": True, "yas": "yasli"},
+        "OZEL": {"ses": {"gemini": "Fenrir"}},
+    }}
+    s = {k: hk.karakter_sesi(h, k)["gemini"] for k in h["karakterler"]}
+    assert s["AYSE"] in hk.KADIN_SES and s["ZEYNEP"] in hk.KADIN_SES and s["AYSE"] != s["ZEYNEP"]
+    assert s["MEHMET"] in hk.ERKEK_SES and s["ALI"] in hk.ERKEK_SES and s["MEHMET"] != s["ALI"]
+    assert s["NINE"] == "Gacrux" and s["OZEL"] == "Fenrir"
+    assert "Charon" not in s.values()
+    assert hk.karakter_sesi(h, "AYSE")["perde"] == 3

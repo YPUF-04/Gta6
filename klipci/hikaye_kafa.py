@@ -2082,6 +2082,51 @@ def _ekran_metni(d: dict | None, dil: str) -> str | None:
     return None
 
 
+# Karakter replikleri için Gemini sesleri (anlatıcı "Charon"dan farklı): kadın karaktere kadın sesi, yaşlıya olgun
+# ses; aynı hikayedeki karakterler sırayla farklı ses alır, böylece kimin konuştuğu kulaktan da anlaşılır
+KADIN_SES = ["Kore", "Aoede", "Sulafat", "Despina", "Zephyr", "Autonoe"]
+ERKEK_SES = ["Orus", "Puck", "Iapetus", "Umbriel", "Enceladus", "Algieba"]
+YASLI_SES = {"kadin": "Gacrux", "erkek": "Algenib"}
+COCUK_SES = {"kadin": "Leda", "erkek": "Puck"}
+
+
+def kadin_mi(t: dict) -> bool:
+    """3B çizimdeki kuralın aynısı: yüz kadınsa ses de kadın olsun."""
+    c = str(t.get("cinsiyet") or "").lower()
+    if c in ("erkek", "e", "male", "m"):
+        return False
+    return c in ("kadin", "kadın", "k", "female", "f") or t.get("sac_tip") in ("uzun", "topuz") \
+        or bool(t.get("esarp")) or t.get("yaka") == "elbise"
+
+
+def karakter_sesi(h: dict, kim: str) -> dict:
+    """Konuşan karakterin ses ayarı (perde/hız korunur) + cinsiyetine ve yaşına uyan, hikayede ona ait Gemini sesi."""
+    kar = h.get("karakterler") or {}
+    t = kar.get(kim) or {}
+    ayar = dict(t.get("ses") or {})
+    if ayar.get("gemini"):
+        return ayar
+    sira = {"kadin": 0, "erkek": 0}
+    for kid, tt in kar.items():
+        if not isinstance(tt, dict):
+            continue
+        cins = "kadin" if kadin_mi(tt) else "erkek"
+        yas = tt.get("yas")
+        if yas == "yasli":
+            ses = YASLI_SES[cins]
+        elif yas == "cocuk":
+            ses = COCUK_SES[cins]
+        else:
+            havuz = KADIN_SES if cins == "kadin" else ERKEK_SES
+            ses = havuz[sira[cins] % len(havuz)]
+            sira[cins] += 1
+        if kid == kim:
+            ayar["gemini"] = ses
+            return ayar
+    ayar["gemini"] = ERKEK_SES[0]
+    return ayar
+
+
 def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dict:
     import json
     import cv2
@@ -2112,7 +2157,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             yol = td / f"a{i}.mp3"
             # replik: karakter kendi sesiyle konuşur (karakterin 'ses' ayarı); değilse anlatıcı. Duyguya göre okunur.
             kim = s.get("konusan") if s.get("replik") else None
-            ayar = (h["karakterler"].get(kim) or {}).get("ses") if kim else None
+            ayar = karakter_sesi(h, kim) if kim else None
             x, kel = seslendir(_m(s, "metin", dil), ((ayar or {}).get(dil) or ses_adi), td, f"a{i}",
                                s.get("duygu", "normal"), ayar)
             if i == 0 and kanca_var:     # kanca cümlesi + kısa es + anlatıcı: "Peki her şey nasıl başladı?"
