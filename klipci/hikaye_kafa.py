@@ -2048,6 +2048,11 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 e = _ses_efekti(efekt)
                 e0 = int((sahne_bas[i] + 0.05) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+            if s.get("hareket") == "gitme" and efekt != "adim":   # giden kişinin uzaklaşan ayak sesleri
+                sure_ = (sahne_bas[i + 1] if i + 1 < len(sahne_bas) else n / SR) - sahne_bas[i]
+                e = _ses_efekti("adim") * 0.8
+                e0 = int((sahne_bas[i] + max(0.5, min(sure_, 3.2) * 0.35) + 0.2) * SR)
+                ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
             if s.get("hareket") == "tokat":                   # tokat sesi, el yüze değdiği anda
                 e = _ses_efekti("tokat")
                 e0 = int((sahne_bas[i] + TOKAT_AN) * SR)

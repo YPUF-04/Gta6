@@ -905,3 +905,11 @@ def test_gitme_hareketi():
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     assert "gitme" in hy.HAREKET and 'hareket == "gitme"' in kaynak
     assert '"evet", "hayir", "gitme")' in kaynak and "gitme = one person turns their back" in hy.SEMA
+
+
+def test_gitme_ayak_sesi():
+    from pathlib import Path
+    kaynak = Path("klipci/hikaye_kafa.py").read_text(encoding="utf-8")
+    assert 's.get("hareket") == "gitme"' in kaynak and 'max(0.5, min(sure_, 3.2) * 0.35) + 0.2' in kaynak
+    b = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "v = dt - max(0.5, sure * 0.35)" in b and "yurume = max(0.0, v - 0.2)" in b   # ses ile adım aynı an
