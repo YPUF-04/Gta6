@@ -4284,6 +4284,106 @@ def isik_ayarla(sc, onceki, simdiki, u):
         pass
 
 
+# hava / gün saati (yazarın sahne "hava"sı, sadece dış mekânda): duygu ışığının üstüne çarpan olarak biner.
+# gunes: güneş gücü çarpanı, renk: güneş rengi, dunya: gökyüzü/ortam çarpanı, kisi: karakter (aydın, gölge) çarpanı,
+# gain: tüm kare renk kazancı çarpanı
+HAVA = {
+    "gece": {"gunes": 0.2, "renk": (0.55, 0.66, 1.0), "dunya": 0.16,
+             "kisi": ((0.66, 0.72, 0.95), (0.42, 0.48, 0.75)), "gain": (0.8, 0.88, 1.08)},
+    "yagmur": {"gunes": 0.28, "renk": (0.78, 0.84, 0.95), "dunya": 0.42,
+               "kisi": ((0.8, 0.84, 0.92), (0.62, 0.67, 0.82)), "gain": (0.84, 0.9, 0.98)},
+    "kar": {"gunes": 0.75, "renk": (0.9, 0.95, 1.0), "dunya": 0.95,
+            "kisi": ((0.96, 0.98, 1.03), (0.84, 0.9, 1.02)), "gain": (0.97, 1.0, 1.07)},
+}
+
+
+def hava_uygula(sc, hava, tur):
+    """Duygu ışığı kurulduktan sonra çağrılır (her karede): geceyi karartır, yağmurda bulutlu gri, karda soğuk beyaz."""
+    hv = HAVA.get(hava)
+    if hv is None or tur == "ic":
+        return
+    g = bpy.data.objects.get("gunes")
+    if g is not None:
+        g.data.energy *= hv["gunes"]
+        g.data.color = tuple(g.data.color[k] * 0.35 + hv["renk"][k] * 0.65 for k in range(3))
+    try:
+        bg = sc.world.node_tree.nodes["Background"].inputs[1]
+        bg.default_value *= hv["dunya"]
+    except Exception:  # noqa: BLE001
+        pass
+    ng = _TON_GRUP[0]
+    if ng is not None:
+        for k, ad in enumerate(("Aydin", "Golge")):
+            v = ng.nodes[ad].outputs[0].default_value
+            ng.nodes[ad].outputs[0].default_value = (*(v[i] * hv["kisi"][k][i] for i in range(3)), 1.0)
+    try:
+        cb = sc.node_tree.nodes.get("duygu_cb")
+        if cb is not None:
+            cb.gain = tuple(cb.gain[i] * hv["gain"][i] for i in range(3))
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def gece_pencereleri(O, tohum=0):
+    """Gece sahnesi: bu sahnedeki binaların camlarının bir kısmı sarı yanar, vitrinler aydınlanır (şehir gecesi)."""
+    import random as _r
+    rng = _r.Random(tohum)
+    sari = [mat((255, 205, 120), 0.3, 0.0, 1.6), mat((255, 225, 160), 0.3, 0.0, 1.3)]
+    for ob in list(bpy.context.scene.objects):
+        if not ob.name.startswith(("pcam", "vitrin")) or abs(ob.location.x - O.x) > ARALIK / 2:
+            continue
+        if ob.name.startswith("vitrin") or rng.random() < 0.55:
+            _boya(ob, sari[rng.randrange(2)])
+
+
+def hava_kur(cam, havalar):
+    """Kameraya bağlı yağmur çizgileri / kar taneleri (gerekirse). Döner: {tür: [(nesne, x, y0, z, hız, faz)]}."""
+    import random as _r
+    out = {}
+    rng = _r.Random(11)
+    if "yagmur" in havalar:
+        grp = bos("yagmur", (0, 0, 0), cam)
+        ilk = silindir("damla_cizgi", (0, 0, -3), 0.006, 0.34, (205, 220, 240), grp,
+                       don=(math.radians(90), 0, math.radians(8)), seg=6, isik=1.2)
+        ps = []
+        for i in range(380):
+            ob = ilk if i == 0 else ilk.copy()
+            if i:
+                bpy.context.scene.collection.objects.link(ob)
+            ps.append((ob, rng.uniform(-2.6, 2.6), rng.uniform(-4.5, 4.5), -rng.uniform(1.2, 8.0),
+                       rng.uniform(8.0, 11.0), 0.0))
+        out["yagmur"] = ps
+    if "kar" in havalar:
+        grp = bos("kar", (0, 0, 0), cam)
+        ilk = kure("kar_tane", (0, 0, -3), 0.026, (252, 252, 255), grp, seg=8, isik=1.5)
+        ps = []
+        for i in range(280):
+            ob = ilk if i == 0 else ilk.copy()
+            if i:
+                bpy.context.scene.collection.objects.link(ob)
+            ob.scale = tuple(v * rng.uniform(0.6, 1.6) for v in ilk.scale) if i else ob.scale
+            ps.append((ob, rng.uniform(-2.6, 2.6), rng.uniform(-4.5, 4.5), -rng.uniform(1.2, 8.0),
+                       rng.uniform(0.45, 0.8), rng.uniform(0, 6.28)))
+        out["kar"] = ps
+    return out
+
+
+def hava_oynat(hp, hava, tur, t):
+    """Bu sahnenin havasındaki parçacıklar görünür ve düşer, ötekiler gizlenir (iç mekânda hiçbiri görünmez)."""
+    for ad, ps in hp.items():
+        gor = ad == hava and tur != "ic"
+        for ob, x, y0, z, hiz, faz in ps:
+            ob.hide_render = not gor
+            if not gor:
+                continue
+            y = (y0 - hiz * t + 4.5) % 9.0 - 4.5
+            if ad == "kar":
+                x = x + 0.18 * math.sin(t * 0.9 + faz)
+            else:
+                x = x + 0.05 * y
+            ob.location = (x, y, z)
+
+
 # kamera stilleri: (sapma açısı başı, sonu [derece], uzaklık çarpanı başı, sonu, yükseklik başı, sonu, yana kayma başı, sonu)
 STIL = {
     "itme":   (12, 4, 1.25, 0.82, 0.0, -0.1, 0.0, 0.0),
@@ -4607,6 +4707,11 @@ def calistir(plan, cikti):
                     ic_anahtar_isik(O)
             except Exception as e:  # noqa: BLE001
                 print("ISIK HATASI", e, flush=True)
+        if sh.get("hava") == "gece" and tur != "ic":
+            try:
+                gece_pencereleri(O, i * 13 + 5)
+            except Exception as e:  # noqa: BLE001
+                print("GECE HATASI", e, flush=True)
         hayat = None
         if canli:
             try:
@@ -4650,7 +4755,8 @@ def calistir(plan, cikti):
         sahneler.append({"O": O, "kisiler": ks, "tur": tur, "esya": es, "mekan": _SON_MEKAN[0],
                          "bas": sh["bas"], "bit": sh["bit"], "agiz": sh.get("agiz", {}),
                          "anlatim": sh.get("anlatim", {}), "jestler": sh.get("jestler", {}), "esya_t": sh.get("esya_t", 0.5),
-                         "duygu": sh.get("duygu", "normal"), "hayat": hayat, "hareket": sh.get("hareket")})
+                         "duygu": sh.get("duygu", "normal"), "hayat": hayat, "hareket": sh.get("hareket"),
+                         "hava": sh.get("hava")})
     if SINEMA[0]:
         isik_sinema(sc, sahneler[0]["tur"] if sahneler else "dis")
     cam_d = bpy.data.cameras.new("kamera")
@@ -4668,6 +4774,11 @@ def calistir(plan, cikti):
                                    (0.06, -0.15, 0.09))):
         kure("onyaprak", Vector((x, y, 0)), r, (34 + i * 4, 62 + i * 5, 40), on_plan, olcek=(1.0, 0.7, 0.35), seg=10)
     silindir("ondal", Vector((-0.1, 0.0, 0)), 0.012, 0.5, (60, 45, 32), on_plan, don=(0, math.radians(80), math.radians(20)))
+    try:
+        hava_p = hava_kur(cam, {sh.get("hava") for sh in sahneler})
+    except Exception as e:  # noqa: BLE001
+        print("HAVA HATASI", e, flush=True)
+        hava_p = {}
     cekimler = sorted(plan["cekimler"], key=lambda c: c["bas"])
     kareler = plan.get("kareler") or list(range(int(plan["kare_sayisi"])))
     os.makedirs(cikti, exist_ok=True)
@@ -4692,6 +4803,9 @@ def calistir(plan, cikti):
             karakter_ton(onceki, sh["duygu"], (t - sh["bas"]) / 0.6)
             if SINEMA[0]:
                 sahne_ton(sc, onceki, sh["duygu"], (t - sh["bas"]) / 0.6)
+            hava_uygula(sc, sh["hava"], sh["tur"])
+        if hava_p:
+            hava_oynat(hava_p, sh["hava"], sh["tur"], t)
         dt = t - sh["bas"]
         ks = sh["kisiler"]
         O = sh["O"]

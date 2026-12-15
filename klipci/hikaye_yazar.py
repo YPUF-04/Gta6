@@ -29,6 +29,7 @@ NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "
 KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "gizli_kimlik", "hayatta_kalma", "okul", "is_yeri",
                 "komsu", "miras", "dostluk", "komedi", "macera", "hastane", "dugun"]
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama"]
+HAVA = ["gece", "yagmur", "kar"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli"]
 _BITEN: dict[str, str] = {}      # model -> gün (bugünkü ücretsiz kotası bitti)
 
@@ -48,6 +49,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
              a ring for a proposal, an envelope or letter for a secret, a key, a photo, a ticket, a gift, flowers, pills),
    "hareket": "sarilma|el_sikisma|kosma|kutlama" (optional, rare: a hug or handshake needs exactly 2 people;
                kosma = they run in; kutlama = they jump for joy),
+   "hava": "{'|'.join(HAVA)}" (optional, outdoor places only: night, rain or snow; keep the same weather for scenes
+           that happen at the same place and time; rain fits sadness and tension, snow fits reunions and winter),
    "efekt": "{'|'.join(EFEKT)}" (optional, rare: a sound heard at the start of the scene: kapi = knock at the door,
             telefon = phone rings, nefes = a sharp gasp, para = coin sound, adim = footsteps, alkis = applause,
             cam = glass breaks, ofli = a crowd's "ooh"; only when the scene's line really has that sound),
@@ -204,6 +207,8 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
             s.pop("hareket", None)
         if s.get("efekt") not in EFEKT:
             s.pop("efekt", None)
+        if s.get("hava") not in HAVA:
+            s.pop("hava", None)
     b["sahneler"] = sahneler[:11]
     for alan in ("soru", "a", "b"):
         if not str(b.get(alan, "")).strip():

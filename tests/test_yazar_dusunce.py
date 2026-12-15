@@ -169,3 +169,13 @@ def test_izleyici_istegi_rozeti_ve_aciklama():
     assert "yorumlarınızdaki bir istekten" in hikaye.aciklama(s, "tr")
     assert "request in your comments" in hikaye.aciklama(s, "en")
     assert "istekten" not in hikaye.aciklama({**s, "istek": False}, "tr")
+
+
+def test_hava_dogrulanir():
+    from klipci import hikaye_yazar
+    kar = {"ali": {}}
+    b = {"soru": "Ne olacak?", "a": "Git", "b": "Kal", "soru_en": "What?", "a_en": "Go", "b_en": "Stay",
+         "sahneler": [{"metin": f"Yağmur yağdı {i}.", "metin_en": f"It rained {i}.", "kisiler": [{"id": "ali"}],
+                       "hava": ["yagmur", "firtina"][i % 2]} for i in range(6)]}
+    b = hikaye_yazar.bolum_duzelt(b, kar)
+    assert b["sahneler"][0]["hava"] == "yagmur" and "hava" not in b["sahneler"][1]

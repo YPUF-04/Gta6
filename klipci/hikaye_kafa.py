@@ -369,6 +369,19 @@ def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
     return y / max(1e-6, float(np.abs(y).max()))
 
 
+def _yagmur_sesi(n: int, tohum: int) -> np.ndarray:
+    rng = np.random.default_rng(100 + tohum)
+    t = np.arange(n) / SR
+    h = _bant(rng.standard_normal(n).astype(np.float32), 900, 7000) * (0.85 + 0.15 * np.sin(t * 0.7 + tohum))
+    out = h * 0.055
+    tt = np.arange(int(0.025 * SR)) / SR
+    for k in rng.uniform(0, max(0.01, n / SR - 0.03), int(n / SR * 14)):
+        s0 = int(k * SR)
+        tik = np.sin(2 * np.pi * rng.uniform(1800, 3800) * tt) * np.exp(-tt * 260) * rng.uniform(0.02, 0.06)
+        out[s0:s0 + len(tik)] += tik[: n - s0]
+    return out.astype(np.float32)
+
+
 def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
     """Mekân sesi: sokakta trafik uğultusu ve geçen arabalar, barda kalabalık mırıltısı, odada hafif oda sesi + saat."""
     rnd = np.random.default_rng(tohum)
@@ -957,6 +970,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             s1 = int((sahne_bas[i + 1] if i + 1 < len(sahne_bas) else sure) * SR)
             if s1 - s0 > SR // 4:
                 o = _ortam(s.get("yer", "sokak"), s1 - s0, i)
+                if s.get("hava") == "yagmur":        # yağmur sesi: hışırtı + ara ara iri damla tıkırtısı
+                    o = o + _yagmur_sesi(s1 - s0, i)
                 kenar = min(len(o) // 4, int(0.12 * SR))
                 o[:kenar] *= np.linspace(0, 1, kenar)
                 o[-kenar:] *= np.linspace(1, 0, kenar)
