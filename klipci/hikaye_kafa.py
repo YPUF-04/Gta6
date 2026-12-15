@@ -1028,7 +1028,7 @@ def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
     return y / max(1e-6, float(np.abs(y).max()))
 
 
-DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik", "cati"}
+DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik", "cati", "yol"}
 
 
 def _yagmur_sesi(n: int, tohum: int) -> np.ndarray:
@@ -1173,6 +1173,22 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                 ses = np.sign(np.sin(faz)) * 0.5 + np.sin(2 * faz) * 0.5
                 out[a0:a0 + uz] += (_bant(ses.astype(np.float32), 300, 2500) * np.sin(np.pi * tt / tt[-1]) ** 2
                                     * 0.006).astype(np.float32)
+        return out.astype(np.float32)
+    if yer == "yol":                                  # yol kenarı: gece cırcır böcekleri, dörtlü tıkırtısı, ara ara geçen araba
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 60, 500) * 0.006
+        tt = np.arange(int(0.025 * SR)) / SR
+        tik = (np.sin(2 * np.pi * 2400 * tt) * np.exp(-tt * 260)).astype(np.float32)
+        for k in np.arange(0.1, n / SR, 0.4):          # dörtlüler: tik ... tak
+            s0 = int(k * SR)
+            if s0 + len(tik) < n:
+                out[s0:s0 + len(tik)] += tik * (0.010 if int(k / 0.4) % 2 == 0 else 0.007)
+        cir = np.sin(2 * np.pi * 4300 * t) * (np.sin(2 * np.pi * 26 * t) > 0.3) * (0.5 + 0.5 * np.sin(2 * np.pi * 0.6 * t))
+        out += (cir * 0.0035).astype(np.float32)
+        for k in np.arange(rnd.uniform(1.5, 3.0), n / SR, rnd.uniform(6, 9)):     # hızla geçen araba
+            s0, uz = int(k * SR), int(2.2 * SR)
+            if s0 + uz < n:
+                ar = _bant(rnd.standard_normal(uz).astype(np.float32), 80, 1500)
+                out[s0:s0 + uz] += ar * np.exp(-((np.linspace(-1, 1, uz)) ** 2) * 6) * 0.03
         return out.astype(np.float32)
     if yer == "cati":                                 # çatı: aşağıdan gelen uzak şehir uğultusu + rüzgâr, ara ara uzak korna
         ug = _bant(rnd.standard_normal(n).astype(np.float32), 50, 600) * 0.014

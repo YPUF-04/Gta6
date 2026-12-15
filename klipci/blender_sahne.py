@@ -4350,14 +4350,93 @@ def m_yatak_odasi(O):
     ob.location = O + Vector((0.0, -0.8, 3.0))
 
 
+def _bozuk_araba(O, x, y, renk):
+    """Yolda kalmış araba (yan görünüş): kaputu açık, motordan ince duman, dörtlüleri yanıp söner, farlar yanar."""
+    k = bos("bozukaraba", O + Vector((x, y, 0)))
+    k.rotation_euler = Euler((0, 0, math.radians(90)))       # burnu -x'e değil +x'e: yerel +y dünyada -x
+    kutu("kasa", (0, 0, 0.6), (1.9, 4.2, 0.62), renk, k, pah=0.2, puruz=0.3, metal=0.3)
+    kutu("kabin", (0, 0.35, 1.18), (1.7, 2.1, 0.6), renk, k, pah=0.22, puruz=0.3, metal=0.3)
+    kutu("cam", (0, 0.35, 1.2), (1.74, 1.9, 0.46), (40, 55, 72), k, pah=0.14, puruz=0.05, metal=0.2)
+    kutu("tampon", (0, -2.12, 0.42), (1.95, 0.12, 0.22), (60, 60, 64), k, pah=0.05)
+    kutu("tamponarka", (0, 2.12, 0.42), (1.95, 0.12, 0.22), (60, 60, 64), k, pah=0.05)
+    kutu("motor", (0, -1.45, 0.95), (1.5, 0.9, 0.16), (70, 70, 76), k, pah=0.04, metal=0.6, puruz=0.4)
+    kap = bos("kaputmentese", (0, -0.98, 0.92), k)
+    kap.rotation_euler = Euler((math.radians(-62), 0, 0))     # kaput havada
+    kutu("kaput", (0, -0.6, 0.0), (1.86, 1.2, 0.05), renk, kap, pah=0.03, puruz=0.3, metal=0.3)
+    for sx in (-1, 1):
+        for sy in (-1.35, 1.4):
+            silindir("teker", (sx * 0.95, sy, 0.36), 0.36, 0.26, (25, 25, 28), k, (0, math.radians(90), 0))
+            silindir("jant", (sx * 1.09, sy, 0.36), 0.2, 0.03, (190, 192, 198), k, (0, math.radians(90), 0), metal=0.8)
+        kure("far", (sx * 0.65, -2.12, 0.66), 0.13, (255, 248, 220), k, olcek=(1, 0.4, 0.8), isik=2.5)
+        kutu("stop", (sx * 0.72, 2.13, 0.7), (0.32, 0.04, 0.16), (220, 30, 30), k, pah=0.02, isik=3.0)
+    flasorler = []
+    for sx in (-1, 1):
+        for sy in (-2.1, 2.1):
+            f = kure("dortlu", (sx * 0.9, sy, 0.62), 0.06, (255, 150, 30), k, isik=2.5)
+            if f is not None:
+                flasorler.append((f, f.scale.copy()))
+    nk = bpy.data.lights.new("dortluisik", "POINT")
+    nk.energy = 260
+    nk.color = (1.0, 0.55, 0.12)
+    nk.shadow_soft_size = 0.5
+    ob = bpy.data.objects.new("dortluisik", nk)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location = O + Vector((x, y - 1.6, 0.9))
+    _CANLI["flasor"].append({"ob": flasorler, "isik": (nk, nk.energy)})
+    return k
+
+
+def m_yol(O):
+    """Gece yol kenarı: asfalt, şerit çizgileri, bariyer, arkada kaputu açık yolda kalmış araba (dörtlüler yanıp
+    söner), sokak lambası, uzakta şehir ışıkları ve tepeler. Yolda kalma, otostop, kaza sonrası, yol kavgası için."""
+    _zemin(O, (92, 96, 82))
+    kutu("asfalt", O + Vector((0, 3.6, 0.01)), (60, 4.6, 0.04), (58, 58, 62), pah=0, puruz=0.95, doku=0.3)
+    kutu("banket", O + Vector((0, 0.6, 0.02)), (60, 1.6, 0.04), (120, 112, 96), pah=0, puruz=1.0, doku=0.35)
+    kutu("kenarcizgi", O + Vector((0, 1.42, 0.035)), (60, 0.12, 0.01), (240, 238, 228), pah=0)
+    for i in range(-10, 11):
+        kutu("serit", O + Vector((i * 3.0, 4.0, 0.035)), (1.5, 0.14, 0.01), (245, 210, 80), pah=0)
+    for i in range(-14, 15):              # karşı taraftaki bariyer ve dikmeleri
+        kutu("bariyer", O + Vector((i * 2.0, 6.1, 0.62)), (2.0, 0.06, 0.28), (190, 194, 200), pah=0.02, metal=0.6,
+             puruz=0.35)
+        silindir("bariyerdikme", O + Vector((i * 2.0, 6.15, 0.36)), 0.05, 0.72, (120, 122, 126), metal=0.5)
+        kutu("reflektor", O + Vector((i * 2.0, 6.06, 0.66)), (0.08, 0.02, 0.06), (255, 180, 60), pah=0, isik=4.0)
+    _bozuk_araba(O, 1.6, 2.9, (196, 54, 48))
+    # sokak lambası (yol tarafına uzanan kol)
+    silindir("direk", O + Vector((-3.6, 2.0, 2.4)), 0.06, 4.8, (60, 64, 70), metal=0.6, puruz=0.4)
+    kutu("lambakol", O + Vector((-3.6, 2.6, 4.75)), (0.08, 1.2, 0.08), (60, 64, 70), pah=0.02, metal=0.6)
+    kutu("lambabas", O + Vector((-3.6, 3.15, 4.68)), (0.3, 0.5, 0.12), (255, 226, 160), pah=0.03, isik=7.0)
+    nk = bpy.data.lights.new("yollamba", "SPOT")
+    nk.energy = 900
+    nk.color = (1.0, 0.86, 0.62)
+    nk.spot_size = math.radians(80)
+    nk.spot_blend = 0.6
+    ob = bpy.data.objects.new("yollamba", nk)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location = O + Vector((-3.6, 2.9, 4.6))
+    # uyarı üçgeni
+    for a in range(3):
+        aci = a * 2 * math.pi / 3
+        kutu("ucgen", O + Vector((-1.4 + 0.13 * math.sin(aci), 2.1, 0.2 + 0.13 * math.cos(aci))), (0.3, 0.02, 0.04),
+             (235, 40, 30), pah=0, don=(0, -aci + math.pi / 2, 0), isik=1.5)
+    # uzakta tepeler ve şehir ışıkları
+    for i, (x, h_) in enumerate(((-20, 5), (-9, 7), (3, 6), (15, 8), (26, 5))):
+        kure("tepe", O + Vector((x, 34, -1.0)), 9.0, (52, 66, 60), olcek=(1.4, 0.6, h_ / 9.0), seg=20, puruz=1.0)
+    import random
+    r = random.Random(11)
+    for _ in range(70):
+        kure("sehirisik", O + Vector((r.uniform(-28, 28), r.uniform(26, 30), r.uniform(0.4, 3.2))), r.uniform(0.05, 0.12),
+             r.choice([(255, 220, 150), (255, 240, 210), (200, 220, 255)]), seg=6, isik=6.0)
+    _bulutlar(O)
+
+
 MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar": m_kafe, "okul": m_okul,
             "sinif": m_okul, "banka": m_banka, "park": m_park, "hastane": m_hastane,
             "siper": m_siper, "havaalani": m_havaalani, "ameliyathane": m_ameliyathane, "otobus": m_otobus,
             "orman": m_orman, "sinema": m_sinema, "tiyatro": m_sinema, "mutfak": m_mutfak, "karakol": m_karakol,
             "ucak": m_ucak, "mahkeme": m_mahkeme, "dugun": m_dugun, "market": m_market,
             "malikane": m_malikane, "restoran": m_restoran, "koy": m_koy, "plaj": m_plaj, "insaat": m_insaat,
-            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu, "spor": m_spor, "kuafor": m_kuafor, "asansor": m_asansor, "metro": m_metro, "mezarlik": m_mezarlik, "cezaevi": m_cezaevi, "cati": m_cati, "yatak_odasi": m_yatak_odasi}
-BENZER = {"yatak_odasi": "yatak_odasi", "yatakodasi": "yatak_odasi", "yatak": "yatak_odasi", "bedroom": "yatak_odasi", "cocuk_odasi": "yatak_odasi", "uyku": "yatak_odasi", "cati": "cati", "çatı": "cati", "rooftop": "cati", "teras": "cati", "roof": "cati", "mezar": "mezarlik", "kabir": "mezarlik", "cemetery": "mezarlik", "graveyard": "mezarlik",
+            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu, "spor": m_spor, "kuafor": m_kuafor, "asansor": m_asansor, "metro": m_metro, "mezarlik": m_mezarlik, "cezaevi": m_cezaevi, "cati": m_cati, "yatak_odasi": m_yatak_odasi, "yol": m_yol}
+BENZER = {"yol": "yol", "otoyol": "yol", "yol_kenari": "yol", "otoban": "yol", "highway": "yol", "road": "yol", "araba": "yol", "otostop": "yol", "yatak_odasi": "yatak_odasi", "yatakodasi": "yatak_odasi", "yatak": "yatak_odasi", "bedroom": "yatak_odasi", "cocuk_odasi": "yatak_odasi", "uyku": "yatak_odasi", "cati": "cati", "çatı": "cati", "rooftop": "cati", "teras": "cati", "roof": "cati", "mezar": "mezarlik", "kabir": "mezarlik", "cemetery": "mezarlik", "graveyard": "mezarlik",
           "metro": "metro", "tren": "metro", "subway": "metro", "vagon": "metro", "marmaray": "metro",
           "tramvay": "metro", "asansor": "asansor", "elevator": "asansor", "lift": "asansor", "kuafor": "kuafor", "berber": "kuafor", "guzellik": "kuafor", "salon_guzellik": "kuafor",
           "barber": "kuafor", "hair": "kuafor", "spor": "spor", "gym": "spor", "fitness": "spor", "antrenman": "spor", "idman": "spor",
@@ -4446,7 +4525,7 @@ def mekan_kur(yer, O):
     if _SON_MEKAN[0] == "bar":
         _SON_MEKAN[0] = "kafe"
     f(O)
-    return "dis" if f in (m_sokak, m_park, m_siper, m_havaalani, m_otobus, m_orman, m_koy, m_plaj, m_insaat, m_mezarlik, m_cati) else "ic"
+    return "dis" if f in (m_sokak, m_park, m_siper, m_havaalani, m_otobus, m_orman, m_koy, m_plaj, m_insaat, m_mezarlik, m_cati, m_yol) else "ic"
 
 
 # ----------------------------------------------------------------------------------------------- eşyalar
@@ -5544,13 +5623,13 @@ def kamera_duygu(duygu, cdt, t, mod):
 # ----------------------------------------------------------------------------------------------- CANLI DÜNYA
 # Örnek videolardaki "canlı" his: arka planda yürüyen insanlar, uçan kuşlar, tüten duman, havada uçuşan toz,
 # dalgalanan bayrak, kayan bulut; her çekimde kamera belirgin hareket eder (itme, yay, vinç, alçak açı, kaydırma).
-_CANLI = {"bez": [], "bulut": [], "sarkac": [], "perde": [], "seyirci": [], "alev": []}       # mekân kurulurken oluşan, sonra oynatılacak nesneler
+_CANLI = {"bez": [], "bulut": [], "sarkac": [], "perde": [], "seyirci": [], "alev": [], "flasor": []}       # mekân kurulurken oluşan, sonra oynatılacak nesneler
 _FIG_RENK = [(200, 70, 60), (60, 110, 190), (235, 180, 60), (90, 160, 110), (150, 90, 170), (230, 130, 160),
              (70, 70, 80), (240, 240, 235), (120, 85, 60)]
 _ASKER_RENK = [(110, 105, 70), (95, 90, 60), (125, 115, 80)]
 # mekâna göre figüranların yürüdüğü şeritler: (y, yarım uzunluk)
 _SERIT = {"sokak": [(3.3, 13), (4.4, 13)], "otobus": [(4.8, 13), (1.9, 13)], "park": [(4.6, 12), (7.8, 14)],
-          "havaalani": [(4.0, 12), (11.5, 16)], "siper": [], "orman": [(6.0, 12)], "asansor": [], "metro": [], "cezaevi": []}
+          "havaalani": [(4.0, 12), (11.5, 16)], "siper": [], "orman": [(6.0, 12)], "asansor": [], "metro": [], "cezaevi": [], "yol": []}
 
 
 def figuran(ad, konum, renk, olcek=1.0, sapka=None):
@@ -5722,8 +5801,8 @@ def hayat_kur(O, mekan, tur, tohum, kalabalik=None):
     h = {"O": O, "yuruyen": [], "kus": [], "duman": [], "toz": [], "patlama": [],
          "bez": _CANLI["bez"][:], "bulut": [(o, o.location.copy()) for o in _CANLI["bulut"]], "dis": dis,
          "sarkac": _CANLI["sarkac"][:], "perde": _CANLI["perde"][:], "seyirci": _CANLI["seyirci"][:],
-         "alev": _CANLI["alev"][:]}
-    for k_ in ("bez", "sarkac", "perde", "seyirci", "alev"):
+         "alev": _CANLI["alev"][:], "flasor": _CANLI["flasor"][:]}
+    for k_ in ("bez", "sarkac", "perde", "seyirci", "alev", "flasor"):
         _CANLI[k_].clear()
     _CANLI["bulut"].clear()
     seritler = _SERIT.get(mekan, [(2.35, 5.5)] if not dis else [(4.0, 12)])
@@ -5852,6 +5931,11 @@ def hayat_oynat(h, t):
             ob.rotation_euler = Euler((0.0, 0.12 * math.sin(t * 5.3 + f_), 0.0))
         for li, e0 in at["isik"]:
             li.energy = e0 * (0.85 + 0.12 * math.sin(t * 17) + 0.08 * math.sin(t * 29.3))
+    for fl in h.get("flasor", []):        # dörtlüler: tik-tak yanıp söner
+        yan = 1.0 if (t % 0.8) < 0.42 else 0.0
+        for ob, sc0 in fl["ob"]:
+            ob.scale = sc0 * (0.35 + 0.65 * yan)
+        fl["isik"][0].energy = fl["isik"][1] * (0.05 + 0.95 * yan)
     for pv, f_ in h.get("sarkac", []):    # tavandan sarkan lambalar hafifçe salınır
         pv.rotation_euler = Euler((0.05 * math.sin(t * 1.6 + f_), 0.07 * math.sin(t * 1.3 + f_ * 1.7), 0))
     for ob, sc0, p0, f_ in h.get("perde", []):   # kadife perde kıvrımları dalgalanır
@@ -6271,7 +6355,7 @@ def sinema_dolgu(O, mekan, tur, tohum=1):
     import random
     rnd = random.Random(tohum)
     if tur != "ic":
-        if mekan in ("orman", "koy", "plaj", "insaat", "mezarlik", "cati"):     # doğada / çatıda (kendi dizisi var) ampul dizisi olmaz
+        if mekan in ("orman", "koy", "plaj", "insaat", "mezarlik", "cati", "yol"):     # doğada / çatıda (kendi dizisi var) ampul dizisi olmaz
             return
         for i in range(3):     # dışarıda: sokak boyunca asılı ampul dizileri
             _isik_dizisi(O, -7, 7, 6 + i * 3.5, 3.6 + i * 0.3, rnd, adet=18)
