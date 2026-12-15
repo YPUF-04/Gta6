@@ -4610,7 +4610,8 @@ def _kol(pv, s, ileri, yana, dirsek=None):
 
 KAVUS_BUKUM = 0.7     # kol kavuşturmada üst kolun içe burkulması (ön kollar göğüste çaprazlansın)
 HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme",
-              "isaret_etme", "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat")
+              "isaret_etme", "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat",
+              "evet", "hayir")
 TOKAT_AN = 1.4      # tokadın yüze değdiği an (sahne başından sn); hikaye_kafa sesi ve sarsıntıyı buna göre koyar
 TEL_KOL = (1.7, 0.0, 1.6, 1.2, 1.15)   # telefonu kulağa tutan kol: ileri, yana, dirsek, dışa dönüş, uzama
 TEL_YER = (0.43, -0.2, 1.74)         # telefonun yeri (karakter kökünde): kulaktan ağza doğru, ekranı dışa dönük
@@ -4951,6 +4952,34 @@ def hareket_uygula(hareket, ks, t, dt, sure):
             kb.rotation_euler.z += yon * don
             kb.rotation_euler.y += yon * 0.16 * sar
             kb.location.x += yon * 0.1 * (1 - math.exp(-w * 30))
+    elif hareket in ("evet", "hayir"):    # başıyla onay ("evet, tamam") ya da ret ("asla / hayır"), karşısındakine bakarak
+        if hareket == "evet":
+            sec = [c for c in ks if c.get("ifade") in ("mutlu", "normal", "dusunceli", "utangac", "aglama")] or ks[:1]
+        else:
+            sec = [c for c in ks if c.get("ifade") in ("kizgin", "ofke", "ciddi", "uzgun", "sinsi")] or ks[:1]
+        c = min(sec, key=lambda x: abs(x.get("don", 0.0)))         # en çok kameraya bakan: baş hareketi seçilsin
+        v = dt - 0.35
+        if v <= 0:
+            return
+        u = _yumusak(min(1.0, v / 0.2)) * (1 - _yumusak(max(0.0, min(1.0, (v - 1.6) / 0.35))))
+        if u <= 0:
+            return
+        kafa, k = c["kafa"], c["kok"]
+        diger = [x for x in ks if x is not c]
+        yon = (1 if diger[0]["x"] > c["x"] else -1) if diger else 0
+        k.rotation_euler.z *= 1 - 0.45 * u                                         # kameraya yarı dönük: baş okunsun
+        if hareket == "evet":                                       # iki üç kez belirgin baş sallama, gövde de eşlik eder
+            sal = math.sin(v * 9.5) * u
+            kafa.rotation_euler.x += 0.05 * u + 0.32 * max(0.0, sal) - 0.08 * max(0.0, -sal)
+            k.rotation_euler.x += 0.03 * max(0.0, sal)
+        else:                                                       # başını iki yana sallar, eliyle "dur, olmaz" der
+            sal = math.sin(v * 12.0) * u
+            kafa.rotation_euler.z += 0.42 * sal
+            kafa.rotation_euler.x -= 0.05 * u                        # burnu hafif havada
+            s_el = -yon if yon else 1                                # kameraya yakın el
+            for pv, s_ in c.get("kollar", []):
+                if s_ == s_el:
+                    _kol(pv, s_, 1.4 * u, 0.2 * u + 0.1 * math.sin(v * 12.0 + 0.6) * u, 0.3 * u)
     elif hareket == "diz_cokme":            # yıkılış / yalvarma: dizlerinin üstüne çöker, öne eğilir
         hedefler = [c for c in ks if c.get("ifade") in ("aglama", "uzgun", "korku")] or ks[:1]
         for c in hedefler[:1]:

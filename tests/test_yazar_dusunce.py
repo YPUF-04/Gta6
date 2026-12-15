@@ -866,3 +866,11 @@ def test_tokat_ani():
                        "kisiler": [{"id": "ali"}], "hareket": "tokat"} for i in range(6)]}
     b = hy.bolum_duzelt(b, kar)
     assert all(s.get("hareket") != "tokat" for s in b["sahneler"])   # tek kişiyle tokat olmaz
+
+
+def test_evet_hayir_bas_hareketi():
+    from pathlib import Path
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "evet" in hy.HAREKET and "hayir" in hy.HAREKET
+    assert 'hareket in ("evet", "hayir")' in kaynak and '"evet", "hayir")' in kaynak
+    assert "evet = a clear nod" in hy.SEMA and "hayir = a firm head shake" in hy.SEMA
