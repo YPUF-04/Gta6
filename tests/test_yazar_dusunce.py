@@ -379,7 +379,7 @@ def test_insaat_mekani_ve_santiye_sesi():
     x = hikaye_kafa._ortam("insaat", hikaye_kafa.SR * 12, 6)
     assert x.dtype == np.float32 and len(x) == hikaye_kafa.SR * 12 and 0.003 < np.abs(x).max() < 0.2
     kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
-    assert '"insaat": m_insaat' in kaynak and '"santiye": "insaat"' in kaynak and "m_plaj, m_insaat)" in kaynak
+    assert '"insaat": m_insaat' in kaynak and '"santiye": "insaat"' in kaynak and "m_plaj, m_insaat" in kaynak
 
 
 def test_isim_etiketi_plani_ve_rol_temizligi():
@@ -677,3 +677,15 @@ def test_balon_ve_2d_esyalar():
     for t in ("balon", "hediye", "cicek", "yuzuk", "anahtar"):
         a = hikaye_kafa._nesne(t)
         assert a.shape == (420, 520, 4) and a[:, :, 3].max() == 255 and not (a == tel).all()
+
+
+def test_mezarlik_mekani():
+    import numpy as np
+    from pathlib import Path
+    from klipci import hikaye_kafa, hikaye_yazar
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "def m_mezarlik(O):" in kaynak and '"mezarlik": m_mezarlik' in kaynak and '"mezar": "mezarlik"' in kaynak
+    assert "m_insaat, m_mezarlik) else" in kaynak
+    assert "mezarlik" in hikaye_yazar.YERLER and "mezarlik" in hikaye_kafa.DIS_YERLER
+    x = hikaye_kafa._ortam("mezarlik", hikaye_kafa.SR * 12, 0)
+    assert x.dtype == np.float32 and 0.003 < np.abs(x).max() < 0.2

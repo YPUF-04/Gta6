@@ -2863,6 +2863,41 @@ def m_park(O):
     _lamba(O, -2.2, 1.6)
 
 
+def m_mezarlik(O):
+    """Mezarlık: soluk çimen, sıra sıra yuvarlak başlı mezar taşları ve kenar taşları, uzun koyu servi ağaçları,
+    arkada alçak taş duvar. Veda, miras, pişmanlık, yıllar sonra ziyaret sahneleri için (sis/gün batımıyla güzel)."""
+    import random
+    rnd = random.Random(41)
+    _zemin(O, (96, 132, 82), doku=0.35)
+    _dokuntu(O, (-8, 8, -2, 6), 110, 11, cimen=True)
+    kutu("patika", O + Vector((0, -1, 0.01)), (2.2, 30, 0.02), (190, 182, 165), pah=0, doku=0.3)
+    for sira, y in enumerate((2.8, 4.6, 6.6, 8.8)):
+        for i in range(7):
+            x = -7.2 + i * 2.4 + (1.2 if sira % 2 else 0) + rnd.uniform(-0.25, 0.25)
+            if abs(x) < 1.3 and sira == 0:
+                continue
+            ton = rnd.choice(((205, 205, 200), (185, 188, 190), (170, 165, 158), (215, 210, 196)))
+            yuk = rnd.uniform(0.95, 1.3)
+            don = (0, 0, rnd.uniform(-0.05, 0.05))
+            kutu("mezartasi", O + Vector((x, y, yuk / 2)), (0.76, 0.16, yuk), ton, pah=0.03, puruz=0.85, doku=0.3, don=don)
+            silindir("mezarbas", O + Vector((x, y, yuk)), 0.38, 0.16, ton, don=(math.radians(90), 0, don[2]),
+                     puruz=0.85, seg=24)
+            kutu("mezarcerceve", O + Vector((x, y - 0.8, 0.08)), (0.8, 1.5, 0.16), (175, 172, 165), pah=0.02,
+                 puruz=0.9, doku=0.3)
+            kutu("mezartopragi", O + Vector((x, y - 0.8, 0.12)), (0.62, 1.32, 0.1), (95, 120, 70), pah=0.01)
+            if rnd.random() < 0.35:
+                for j in range(3):
+                    kure("mezarcicek", O + Vector((x - 0.12 + j * 0.12, y - 0.2, 0.22)), 0.05,
+                         rnd.choice(((220, 60, 80), (245, 240, 240), (250, 190, 60))), seg=8)
+    for x, y, s in ((-4.6, 3.6, 1.0), (4.8, 3.9, 1.1), (-8.5, 7.5, 1.25), (8.2, 7.2, 1.2), (-2.4, 10.5, 1.3),
+                    (2.9, 10.8, 1.35), (0.2, 12.5, 1.4)):
+        silindir("servigovde", O + Vector((x, y, 0.4 * s)), 0.1 * s, 0.8 * s, (85, 62, 45))
+        kure("servi", O + Vector((x, y, 2.4 * s)), 0.62 * s, (34, 70, 46), olcek=(1, 1, 3.0), seg=16, puruz=0.95,
+             doku=0.3)
+    kutu("tasduvar", O + Vector((0, 11.5, 0.6)), (24, 0.5, 1.2), (150, 145, 135), pah=0.05, puruz=0.95, doku=0.4)
+    _orman(O, (-26, 26, 14, 36), 30, 31, tipler=("cam", "cam2", "cam3"))
+
+
 def m_hastane(O):
     _oda(O, (215, 235, 240), (200, 210, 215), tema={"zemin": ("dama", (228, 232, 226), (160, 196, 190), 0.5),
                                                    "lambri": ((150, 190, 195), 1.0), "pervaz": (235, 240, 240)})
@@ -4024,8 +4059,9 @@ MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar":
             "orman": m_orman, "sinema": m_sinema, "tiyatro": m_sinema, "mutfak": m_mutfak, "karakol": m_karakol,
             "ucak": m_ucak, "mahkeme": m_mahkeme, "dugun": m_dugun, "market": m_market,
             "malikane": m_malikane, "restoran": m_restoran, "koy": m_koy, "plaj": m_plaj, "insaat": m_insaat,
-            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu, "spor": m_spor, "kuafor": m_kuafor, "asansor": m_asansor, "metro": m_metro}
-BENZER = {"metro": "metro", "tren": "metro", "subway": "metro", "vagon": "metro", "marmaray": "metro",
+            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu, "spor": m_spor, "kuafor": m_kuafor, "asansor": m_asansor, "metro": m_metro, "mezarlik": m_mezarlik}
+BENZER = {"mezar": "mezarlik", "kabir": "mezarlik", "cemetery": "mezarlik", "graveyard": "mezarlik",
+          "metro": "metro", "tren": "metro", "subway": "metro", "vagon": "metro", "marmaray": "metro",
           "tramvay": "metro", "asansor": "asansor", "elevator": "asansor", "lift": "asansor", "kuafor": "kuafor", "berber": "kuafor", "guzellik": "kuafor", "salon_guzellik": "kuafor",
           "barber": "kuafor", "hair": "kuafor", "spor": "spor", "gym": "spor", "fitness": "spor", "antrenman": "spor", "idman": "spor",
           "kuyumcu": "kuyumcu", "mucevher": "kuyumcu", "jewelry": "kuyumcu", "jeweler": "kuyumcu",
@@ -4113,7 +4149,7 @@ def mekan_kur(yer, O):
     if _SON_MEKAN[0] == "bar":
         _SON_MEKAN[0] = "kafe"
     f(O)
-    return "dis" if f in (m_sokak, m_park, m_siper, m_havaalani, m_otobus, m_orman, m_koy, m_plaj, m_insaat) else "ic"
+    return "dis" if f in (m_sokak, m_park, m_siper, m_havaalani, m_otobus, m_orman, m_koy, m_plaj, m_insaat, m_mezarlik) else "ic"
 
 
 # ----------------------------------------------------------------------------------------------- eşyalar
@@ -5622,7 +5658,7 @@ def sinema_dolgu(O, mekan, tur, tohum=1):
     import random
     rnd = random.Random(tohum)
     if tur != "ic":
-        if mekan in ("orman", "koy", "plaj", "insaat"):     # doğada ampul dizisi olmaz
+        if mekan in ("orman", "koy", "plaj", "insaat", "mezarlik"):     # doğada ampul dizisi olmaz
             return
         for i in range(3):     # dışarıda: sokak boyunca asılı ampul dizileri
             _isik_dizisi(O, -7, 7, 6 + i * 3.5, 3.6 + i * 0.3, rnd, adet=18)

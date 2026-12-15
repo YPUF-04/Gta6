@@ -839,7 +839,7 @@ def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
     return y / max(1e-6, float(np.abs(y).max()))
 
 
-DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman"}
+DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik"}
 
 
 def _yagmur_sesi(n: int, tohum: int) -> np.ndarray:
@@ -960,6 +960,22 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                 tin = np.sin(2 * np.pi * 820 * t2) + 0.6 * np.sin(2 * np.pi * 1370 * t2)
                 out[s0:s0 + uz] += (tin * np.exp(-t2 * 9) * 0.012).astype(np.float32)
         return out
+    if yer == "mezarlik":                             # mezarlık: alçak, iç çeken rüzgâr + uzakta seyrek karga
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 50, 350) * 0.016 \
+            * (0.45 + 0.55 * np.sin(2 * np.pi * 0.09 * t + rnd.uniform(0, 6)) ** 2)
+        uz = int(0.28 * SR)
+        tt = np.arange(uz) / SR
+        for k in np.arange(rnd.uniform(1.5, 3.0), n / SR, rnd.uniform(5.0, 7.0)):
+            for j in range(2):                         # "gak gak": gırtlaklı, perdesi düşen iki kısa ses
+                a0 = int((k + j * 0.38) * SR)
+                if a0 + uz >= n:
+                    break
+                f = 520 * (1 - 0.25 * tt / tt[-1])
+                faz = 2 * np.pi * np.cumsum(f) / SR
+                ses = np.sign(np.sin(faz)) * 0.5 + np.sin(2 * faz) * 0.5
+                out[a0:a0 + uz] += (_bant(ses.astype(np.float32), 300, 2500) * np.sin(np.pi * tt / tt[-1]) ** 2
+                                    * 0.006).astype(np.float32)
+        return out.astype(np.float32)
     if yer == "metro":                                # metro: alçak raylı uğultu + düzenli ray tıkırtısı + ara ara fren cızırtısı
         ug = _bant(rnd.standard_normal(n).astype(np.float32), 40, 400)
         out = ug * (0.8 + 0.2 * np.sin(2 * np.pi * 0.3 * t)) * 0.02
