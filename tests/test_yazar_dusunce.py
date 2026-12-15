@@ -1035,3 +1035,10 @@ def test_ofke_damari():
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     assert 'if ifade == "kizgin" and damlalar is not None' in kaynak and '"damar"))' in kaynak
     assert 'elif tur == "damar":' in kaynak                             # zonklar, aşağı süzülmez
+
+
+def test_sasirma_unlemi():
+    from pathlib import Path
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert 'if ifade == "saskin" and damlalar is not None' in kaynak and '"unlem"))' in kaynak
+    assert 'elif tur == "unlem":' in kaynak and "g_ > 1.9" in kaynak     # belirir, biraz kalır, kaybolur

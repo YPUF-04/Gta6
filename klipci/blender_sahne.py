@@ -1392,6 +1392,19 @@ def sinema_yuz(ad, kafa, R, ifade, ten, kadin=False, damlalar=None):
                 yay(f"{ad}_damarc", [(qx * 0.04, 0, qz * 0.15), (qx * 0.06, 0, qz * 0.06), (qx * 0.15, 0, qz * 0.04)],
                     0.022, (215, 38, 42), vk)
             damlalar.append((vk, tuple(vk.location), "damar"))
+        if ifade == "saskin" and damlalar is not None and s > 0:       # şaşırınca başın üstünde "!" belirir, zıplar, kaybolur
+            uk = bos(f"{ad}_unlem", (0.1, 0.0, R + 0.14), kafa)       # tam tepede: kişi yana dönükken de görünür
+            kirmizi = (238, 52, 44)
+            silindir(f"{ad}_unlemc", Vector((0, 0, 0.38)), 0.032, 0.38, kirmizi, ebeveyn=uk, r2=0.078, seg=16, isik=0.6)
+            kure(f"{ad}_unlemu", Vector((0, 0, 0.57)), 0.078, kirmizi, ebeveyn=uk, olcek=(1, 1, 0.5), seg=16, isik=0.6)
+            kure(f"{ad}_unlema", Vector((0, 0, 0.19)), 0.032, kirmizi, ebeveyn=uk, seg=12, isik=0.6)
+            kure(f"{ad}_unlemn", Vector((0, 0, 0.05)), 0.06, kirmizi, ebeveyn=uk, seg=12, isik=0.6)
+            for ob_ in uk.children:
+                if ob_.data is not None and hasattr(ob_.data, "materials") and len(ob_.data.materials):
+                    ob_.data.materials[0] = mat((255, 200, 40), 0.5, isik=0.8)
+            uk.rotation_euler = (0, math.radians(-12), 0)
+            uk.scale = (0, 0, 0)
+            damlalar.append((uk, tuple(uk.location), "unlem"))
         if ifade == "kahkaha" and damlalar is not None and s > 0:      # gülmekten tek damla sevinç gözyaşı
             dx, dz = cx + 0.075, GZ - 0.02
             d = _damla(f"{ad}_yas", (dx, -math.sqrt(max(1e-6, R * R - dx * dx - dz * dz)) - 0.012, dz), kafa, 0.03)
@@ -5615,6 +5628,15 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
             u = ((t * 0.5 + int(tur[1]) / 3) % 1.0)
             d.location = (yer[0] + 0.14 * u + 0.03 * math.sin(u * 7), yer[1], yer[2] + 0.42 * u)
             d.scale = ((0.45 + 0.75 * u) * math.sin(math.pi * u),) * 3
+        elif tur == "unlem":              # "!": fırlayıp yerine oturur, biraz kalır, küçülüp kaybolur
+            g_ = dt - 0.55
+            if g_ <= 0 or g_ > 1.9:
+                d.scale = (0, 0, 0)
+            else:
+                ac = min(1.0, g_ / 0.22)
+                buyu = ac * (1 + 0.35 * math.sin(ac * math.pi)) * (1 - _yumusak(max(0.0, (g_ - 1.6) / 0.3)))
+                d.scale = (buyu,) * 3
+                d.location = (yer[0], yer[1], yer[2] + 0.04 * math.sin(min(1.0, g_ / 0.3) * math.pi))
         elif tur == "damar":              # öfke damarı: kalp atışı gibi çift zonklar
             v_ = (t + faz) % 0.9
             nab = max(0.0, math.sin(min(1.0, v_ / 0.14) * math.pi)) + 0.6 * max(0.0, math.sin(min(1.0, max(0.0, v_ - 0.2) / 0.14) * math.pi))
