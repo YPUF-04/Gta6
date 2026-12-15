@@ -277,6 +277,26 @@ GEMINI_DUYGU = {"normal": "in a calm, natural, conversational storytelling voice
                 "mutlu": "warmly, with a slight smile" + _DOGAL}
 GEMINI_DUYGU["spiker"] = ("like an excited sports fight announcer: energetic, punchy and loud, but clear. "
                           "Read the text EXACTLY as written, word for word")
+# Videonun bitiş çağrısı ("Sırada kim dövüşsün? Yoruma yaz!"): bağırmadan, izleyiciyle sohbet eder gibi sıcak
+GEMINI_DUYGU["kapanis"] = ("like a friendly, warm show host talking directly to the viewers with a smile: relaxed, "
+                           "clear and inviting, medium energy, not shouting. Read the text EXACTLY as written, word for word")
+# Okunacak metnin dili: Gemini'ye açıkça söylenir, yoksa Türkçe metni bazen İngilizce okuyor/çeviriyor
+SES_DIL = ["tr"]
+_TR_HARF = set("çğıöşüÇĞİÖŞÜ")
+
+
+def _dil_notu(c: str) -> str:
+    dil = SES_DIL[0]
+    if dil != "tr" and sum(ch in _TR_HARF for ch in c) >= 2:
+        dil = "tr"
+    if dil == "tr":
+        return (". The text is Turkish: speak it in Turkish with natural native Turkish pronunciation and accent. "
+                "Never translate it and never speak English; names stay as written")
+    if dil == "en":
+        return ". The text is English: speak it in natural English"
+    return ""
+
+
 GEMINI_ONBELLEK = Path("ses_onbellek")
 # Gemini anahtarı varsa ses HEP Gemini olsun: kota biterse Microsoft sesine düşmek yerine video ertelenir
 # (aynı videoda/hesapta iki farklı ses olmasın). config: "gemini_zorunlu": false -> eski davranış.
@@ -463,7 +483,7 @@ def _gemini_cumle(c: str, duygu: str, ses_ayar: dict | None) -> np.ndarray | Non
     D = _GEMINI_DURUM
     if not gemini_anahtarlari() or not gemini_acik():
         return None
-    stil, ses = GEMINI_DUYGU.get(duygu, GEMINI_DUYGU["normal"]), _gemini_ses_adi(ses_ayar)
+    stil, ses = GEMINI_DUYGU.get(duygu, GEMINI_DUYGU["normal"]) + _dil_notu(c), _gemini_ses_adi(ses_ayar)
     ob = GEMINI_ONBELLEK / (hashlib.sha1(f"{c}|{stil}|{ses}".encode()).hexdigest() + ".ses")
     try:
         if ob.exists():
@@ -645,19 +665,21 @@ def _tahmini_kelimeler(c: str, sure: float, x=None) -> list[tuple[float, float, 
     return [(float(sinir[i]), float(sinir[i + 1]) - 0.03, k.strip(".,!?…:;\"'")) for i, k in enumerate(kel)]
 
 
-def gemini_dosya(metin: str, yol: Path, duygu: str = "spiker", ses_adi: str = "Fenrir") -> bool:
+def gemini_dosya(metin: str, yol: Path, duygu: str = "spiker", ses_adi: str = "Fenrir", dil: str | None = None) -> bool:
     """Kısa bir cümleyi Gemini sesiyle WAV dosyasına yaz (arena spikeri, merge videoları). Microsoft sesine
     DÜŞMEZ: Gemini olmazsa False döner, o cümle sessiz geçer. Aynı cümle önbellekten gelir (kota harcamaz)."""
     import wave
-    eski = GEMINI_KAYNAK[0]
+    eski, eski_dil = GEMINI_KAYNAK[0], SES_DIL[0]
     GEMINI_KAYNAK[0] = "arena"
+    if dil:
+        SES_DIL[0] = dil
     try:
         x = _gemini_cumle(metin, duygu, {"gemini": ses_adi})
     except Exception as e:  # noqa: BLE001
         log.debug("Gemini kısa ses olmadı: %r", e)
         x = None
     finally:
-        GEMINI_KAYNAK[0] = eski
+        GEMINI_KAYNAK[0], SES_DIL[0] = eski, eski_dil
     if x is None or len(x) < SR // 5:
         return False
     x, _k = _sessizligi_kirp(x)
@@ -965,6 +987,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorsel
 def _bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorsel_klasor: Path | None = None) -> dict:
     import cv2
     h = hikaye_oku(hid)
+    SES_DIL[0] = dil
     if h.get("tarz") == "kafa":          # kodla çizilen "koca kafa" karakterler: her sahnede birebir aynı
         from . import hikaye_kafa
         return hikaye_kafa.bolum_video(hid, bolum, cikti, dil)

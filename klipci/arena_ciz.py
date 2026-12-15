@@ -3299,7 +3299,9 @@ async def _spiker_tts(metin: str, yol: Path, deneme: int = 4) -> bool:
     """Heyecanlı dövüş spikeri sesi: SADECE Gemini. Gemini yoksa / kota bittiyse o cümle sessiz geçer
     (config "gemini_zorunlu": false ise eski Microsoft sesi)."""
     from .hikaye import GEMINI_ZORUNLU, gemini_dosya
-    if await asyncio.to_thread(gemini_dosya, metin, yol, "spiker"):
+    # bitiş çağrısı ("Sırada kim dövüşsün? Yoruma yaz!") bağırılmaz: sıcak, samimi sunucu sesi
+    duygu = "kapanis" if metin.endswith(("Yoruma yaz!", "Comment below!")) else "spiker"
+    if await asyncio.to_thread(gemini_dosya, metin, yol, duygu, "Fenrir", DIL):
         return True
     if GEMINI_ZORUNLU[0]:
         log.info("spiker cümlesi Gemini ile okunamadı, sessiz geçildi: %s", metin[:40])
@@ -3341,7 +3343,9 @@ def _spiker_plani(olaylar, adlar, ks, bitis, kazanan_ad) -> list[tuple[float, st
         if tur == "evre" and i in (0, 1) and ks:
             ev = ks[i].get("evreler") or []
             if 0 < deger < len(ev):
-                cumle = f"{ev[deger]['ad'].title()}!" if deger == len(ev) - 1 else _L(f"{ad(i)} powers up!", f"{ad(i)} güçleniyor!")
+                # evre adları İngilizce ("GOD OF THUNDER"): Türkçe videoda okunmaz, Türkçe cümle söylenir
+                cumle = _L(f"{ev[deger]['ad'].title()}!", f"{ad(i)} son formuna geçti!") if deger == len(ev) - 1 \
+                    else _L(f"{ad(i)} powers up!", f"{ad(i)} güçleniyor!")
         elif tur == "ulti" and i in (0, 1):
             cumle = _L(f"{ad(i)} goes ultimate!", f"{ad(i)} son gücünü kullanıyor!")
         elif tur == "gok":
@@ -4077,6 +4081,10 @@ RESIM_KLASORLERI = [Path("arena_resim"), Path(__file__).resolve().parent.parent 
 def _resim_yolu(k: dict, poz: str = "") -> Path | None:
     """Karakter resmi; poz verilirse önce '<id>_<poz>.png' (saldiri / hasar / ozel), yoksa düz resim."""
     if not RESIM_KULLAN:
+        return None
+    if (k.get("gor") or {}).get("top"):
+        # toplar hep kendi çizimiyle: gözlü, ifadeli parlak top (eski üretilmiş resim varsa bile o kullanılmaz,
+        # yoksa bazı toplarda göz/ifade çıkmıyordu)
         return None
     adlar = [k["id"], k["ad"].lower(), k["ad"].lower().replace(" ", ""), k["ad"].lower().replace(" ", "_"),
              k["ad"].lower().replace("-", "")]

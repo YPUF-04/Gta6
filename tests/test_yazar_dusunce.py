@@ -939,7 +939,8 @@ def test_evlilik_teklifi():
                 "b_en": "No", "sahneler": [{"metin": f"Ali diz çöktü ve sordu {i}.", "metin_en": f"Ali knelt {i}.",
                                             "kisiler": kisiler, "hareket": "teklif"} for i in range(6)]}
     b = hy.bolum_duzelt(bolum([{"id": "ali"}, {"id": "ayse"}]), kar)
-    assert all(s.get("hareket") == "teklif" and s.get("nesne") == "yuzuk" for s in b["sahneler"])
+    teklifler = [s for s in b["sahneler"] if s.get("hareket") == "teklif"]   # üst üste aynı hareket olmaz
+    assert b["sahneler"][0].get("hareket") == "teklif" and all(s.get("nesne") == "yuzuk" for s in teklifler)
     b = hy.bolum_duzelt(bolum([{"id": "ali"}]), kar)
     assert all(s.get("hareket") != "teklif" for s in b["sahneler"])
 
@@ -1210,3 +1211,39 @@ def test_sus_hareketi():
     assert 'elif hareket == "sus":' in (kok / "blender_sahne.py").read_text(encoding="utf-8")
     assert 'if tur == "sus"' in (kok / "hikaye_kafa.py").read_text(encoding="utf-8")
     assert "sus" in hy.HAREKET and "sus = someone puts a finger" in hy.SEMA
+
+
+def test_ayni_hareket_ust_uste_olmaz():
+    b = _bolum()
+    for s in b["sahneler"]:
+        s["hareket"] = "alkis"
+    out = hy.bolum_duzelt(b, KAR)
+    h = [s.get("hareket") for s in out["sahneler"]]
+    assert all(not (x and x == y) for x, y in zip(h, h[1:]))
+    assert "every second scene" in hy.SEMA
+
+
+def test_ses_dili_ve_kapanis_sesi():
+    from pathlib import Path
+    from klipci import hikaye
+    hikaye.SES_DIL[0] = "tr"
+    assert "Turkish" in hikaye._dil_notu("Sırada kim dövüşsün? Yoruma yaz!")
+    assert "never speak English" in hikaye._dil_notu("Hadi bakalim")
+    hikaye.SES_DIL[0] = "en"
+    assert "English" in hikaye._dil_notu("Who should fight next?")
+    assert "Turkish" in hikaye._dil_notu("Gökten yıldırım düştü!")
+    hikaye.SES_DIL[0] = "tr"
+    assert "kapanis" in hikaye.GEMINI_DUYGU
+    k = (Path(__file__).resolve().parents[1] / "klipci" / "arena_ciz.py").read_text(encoding="utf-8")
+    assert 'duygu = "kapanis"' in k and "gemini_dosya, metin, yol, duygu, \"Fenrir\", DIL" in k
+    assert "son formuna geçti" in k          # İngilizce evre adı Türkçe videoda okunmaz
+
+
+def test_toplar_hep_gozlu_cizilir():
+    from klipci import arena_ciz
+    eski = arena_ciz.RESIM_KULLAN
+    arena_ciz.RESIM_KULLAN = True
+    try:
+        assert arena_ciz._resim_yolu({"id": "sword", "ad": "SWORD", "gor": {"top": True}}) is None
+    finally:
+        arena_ciz.RESIM_KULLAN = eski

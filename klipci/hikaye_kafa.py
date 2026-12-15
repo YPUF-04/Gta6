@@ -2086,6 +2086,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
     import json
     import cv2
     bolum_i = sum(map(ord, str(bolum)))
+    from . import hikaye as _hk
+    _hk.SES_DIL[0] = dil                 # Gemini'ye metnin dili açıkça söylenir (Türkçe videoda İngilizce okumasın)
     h = hikaye_oku(hid)
     b = h["bolumler"][str(bolum)]
     if h.get("tur") != "bilgi":

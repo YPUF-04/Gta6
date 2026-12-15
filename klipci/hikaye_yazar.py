@@ -72,7 +72,9 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
              a ring for a proposal, an envelope or letter for a secret, a key, a photo, a ticket, a gift, flowers, pills,
              a birthday cake with candles (pasta), a locked diary full of secrets (gunluk), a necklace in a box (kolye), a bunch of party balloons (balon),
              a cardboard box of desk things carried in both arms (koli), for being fired or moving out),
-   "hareket": "{'|'.join(HAREKET)}" (optional, rare: a hug or handshake needs exactly 2 people;
+   "hareket": "{'|'.join(HAREKET)}" (optional; give about every second scene the body movement that fits its moment
+               best, so the characters feel alive, and never repeat the same one in two scenes in a row; a hug or
+               handshake needs exactly 2 people;
                kosma = they run in; kutlama = they jump for joy; el_sallama = a wave hello or goodbye;
                omuz_silkme = a shrug, "I don't know / what can I do"; diz_cokme = someone collapses to their knees
                in grief, defeat or begging, use it at most once per story for the most painful moment;
@@ -291,6 +293,7 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
     haber_sayisi = 0
     not_sayisi = 0
     foto_sayisi = 0
+    onceki_hareket = None
     for s in sahneler[:11]:
         s["yer"] = s.get("yer") if s.get("yer") in YERLER else "ev"
         s["kamera"] = s.get("kamera") if s.get("kamera") in ("yakin", "genis", "cok_yakin") else "genis"
@@ -326,6 +329,9 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
             s.pop("hareket", None)
         if s.get("hareket") in ("tokat", "teklif") and len(kisiler) != 2:
             s.pop("hareket")
+        if s.get("hareket") and s["hareket"] == onceki_hareket:    # aynı hareket üst üste: ikincisi tekrar gibi durur
+            s.pop("hareket")
+        onceki_hareket = s.get("hareket")
         if s.get("hareket") == "telefon_konusma":
             s["nesne"] = "telefon"
         if s.get("hareket") == "teklif":
