@@ -1072,3 +1072,10 @@ def test_konfeti():
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     assert 'KONFETI_HAREKET = {"kutlama": 0.5, "alkis": 0.3}' in kaynak
     assert "def konfeti_kur(" in kaynak and 'konfeti_oynat(sh["konfeti"]' in kaynak and '"konfeti": konf,' in kaynak
+
+
+def test_uzgun_kara_bulut():
+    from pathlib import Path
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert 'if ifade == "uzgun" and damlalar is not None' in kaynak and '"karabulut"))' in kaynak
+    assert 'elif tur == "karabulut":' in kaynak and 'tur.startswith("cise")' in kaynak

@@ -1442,6 +1442,19 @@ def sinema_yuz(ad, kafa, R, ifade, ten, kadin=False, damlalar=None):
                 _yuz_sekil(f"{ad}_kalpu", _kalp(0.16 - 0.025 * ki), 0.0, (240, 80, 130), kk, 50.0, (0.0, -50.0, 0.0))
                 kk.scale = (0, 0, 0)
                 damlalar.append((kk, tuple(kk.location), f"kalp{ki}"))
+        if ifade == "uzgun" and damlalar is not None and s > 0:        # üzgün: başının üstünde minik kara bulut, çiseler
+            bk = bos(f"{ad}_karabulut", (0.05, 0.0, R + 0.42), kafa)
+            for bx_, bz_, br_ in ((-0.13, 0.0, 0.1), (0.0, 0.05, 0.13), (0.13, 0.0, 0.1), (0.05, -0.03, 0.1),
+                                  (-0.06, -0.03, 0.1)):
+                kure(f"{ad}_bulutk", Vector((bx_, 0, bz_)), br_, (96, 102, 116), ebeveyn=bk, olcek=(1, 0.8, 0.85),
+                     seg=14, puruz=0.9)
+            bk.scale = (0, 0, 0)
+            damlalar.append((bk, tuple(bk.location), "karabulut"))
+            for di in range(3):
+                dk = bos(f"{ad}_ciseb", (0.05 - 0.1 + 0.1 * di, 0.0, R + 0.32), kafa)
+                kure(f"{ad}_cise", Vector((0, 0, 0)), 0.018, (120, 170, 235), ebeveyn=dk, olcek=(0.7, 0.7, 1.4), seg=8)
+                dk.scale = (0, 0, 0)
+                damlalar.append((dk, tuple(dk.location), f"cise{di}"))
         if ifade == "kahkaha" and damlalar is not None and s > 0:      # gülmekten tek damla sevinç gözyaşı
             dx, dz = cx + 0.075, GZ - 0.02
             d = _damla(f"{ad}_yas", (dx, -math.sqrt(max(1e-6, R * R - dx * dx - dz * dz)) - 0.012, dz), kafa, 0.03)
@@ -5725,6 +5738,17 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
             d.scale = (a_,) * 3
             d.rotation_euler = (0, 0.22 * math.sin(t * 2.6 + faz), 0)
             d.location = (yer[0], yer[1], yer[2] + 0.03 * math.sin(t * 1.9 + faz))
+        elif tur == "karabulut":          # kara bulut yavaşça belirir, hafifçe yüzer
+            a_ = _yumusak(max(0.0, min(1.0, (dt - 0.7) / 0.5)))
+            d.scale = (a_,) * 3
+            d.location = (yer[0] + 0.03 * math.sin(t * 0.9 + faz), yer[1], yer[2] + 0.015 * math.sin(t * 1.4 + faz))
+        elif tur.startswith("cise"):      # buluttan başına düşen çisenti
+            if dt < 1.1:
+                d.scale = (0, 0, 0)
+            else:
+                u = ((t * 1.6 + int(tur[4]) / 3) % 1.0)
+                d.scale = (1.0 if u < 0.9 else 0.0,) * 3
+                d.location = (yer[0] + 0.03 * math.sin(t * 0.9 + faz), yer[1], yer[2] - 0.22 * u)
         elif tur == "damar":              # öfke damarı: kalp atışı gibi çift zonklar
             v_ = (t + faz) % 0.9
             nab = max(0.0, math.sin(min(1.0, v_ / 0.14) * math.pi)) + 0.6 * max(0.0, math.sin(min(1.0, max(0.0, v_ - 0.2) / 0.14) * math.pi))
