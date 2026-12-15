@@ -1079,3 +1079,13 @@ def test_uzgun_kara_bulut():
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     assert 'if ifade == "uzgun" and damlalar is not None' in kaynak and '"karabulut"))' in kaynak
     assert 'elif tur == "karabulut":' in kaynak and 'tur.startswith("cise")' in kaynak
+
+
+def test_isaret_sesleri():
+    import numpy as np
+    from klipci import hikaye_kafa
+    for t_ in ("boing", "pirilti"):
+        e = hikaye_kafa._ses_efekti(t_)
+        assert e.dtype == np.float32 and 0.03 < float(np.abs(e).max()) < 0.5
+    from pathlib import Path
+    assert '("saskin", "boing", 0.55)' in Path("klipci/hikaye_kafa.py").read_text(encoding="utf-8")

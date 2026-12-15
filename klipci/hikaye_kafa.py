@@ -1388,6 +1388,20 @@ def _ses_efekti(tur: str) -> np.ndarray:
             s0 = int(k * SR)
             out[s0:s0 + len(nota)] += nota[: len(out) - s0].astype(np.float32)
         return out
+    if tur == "boing":      # çizgi film şaşkınlığı: perdesi hızla fırlayıp titreyerek inen yaylı "boyiiing"
+        tt = np.arange(int(0.42 * SR)) / SR
+        fr = 260 + 520 * np.exp(-tt * 9) * (1 + 0.12 * np.sin(2 * np.pi * 22 * tt))
+        faz = 2 * np.pi * np.cumsum(fr) / SR
+        out = (np.sin(faz) + 0.35 * np.sin(2 * faz)) * np.minimum(1.0, tt * 200) * np.exp(-tt * 6.5) * 0.12
+        return out.astype(np.float32)
+    if tur == "pirilti":    # aşık / büyülenme: yükselen, ışıltılı dört nota
+        out = np.zeros(int(0.9 * SR), np.float32)
+        for k, fr in enumerate((1318.5, 1568.0, 1975.5, 2637.0)):
+            tt = np.arange(int(0.5 * SR)) / SR
+            nota = (np.sin(2 * np.pi * fr * tt) + 0.25 * np.sin(6 * np.pi * fr * tt)) * np.exp(-tt * 7) * 0.07
+            s0 = int(k * 0.09 * SR)
+            out[s0:s0 + len(nota)] += nota[: len(out) - s0].astype(np.float32)
+        return out
     if tur == "mesaj":      # mesaj geldi: kısa, parlak iki notalı "di-ding"
         out = np.zeros(int(0.6 * SR), np.float32)
         for k, fr in ((0.0, 1568.0), (0.11, 2093.0)):
@@ -2088,6 +2102,12 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 e = _ses_efekti("adim") * 0.8
                 e0 = int((sahne_bas[i] + max(0.5, min(sure_, 3.2) * 0.35) + 0.2) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+            ifadeler = {k.get("ifade") for k in s.get("kisiler", [])}
+            for ifd, ses_, an_ in (("saskin", "boing", 0.55), ("asik", "pirilti", 0.4)):
+                if ifd in ifadeler and efekt not in ("sok", ses_):   # "!" fırlarken boing, kalp gözlerde pırıltı
+                    e = _ses_efekti(ses_)
+                    e0 = int((sahne_bas[i] + an_) * SR)
+                    ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
             if s.get("hareket") == "bayilma":                 # bayılanın yere düşme sesi
                 e = _ses_efekti("dusme")
                 e0 = int((sahne_bas[i] + BAYILMA_AN) * SR)
