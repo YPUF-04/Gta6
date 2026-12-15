@@ -502,6 +502,7 @@ def foto_goster(img: np.ndarray, dt: float, yazi: str, anahtar, y: int = 760) ->
 
 BAYILMA_AN = 1.2   # blender_sahne.BAYILMA_AN ile aynı: bayılanın yere düştüğü an
 TOKAT_AN = 1.4     # blender_sahne.TOKAT_AN ile aynı: tokadın yüze değdiği an
+SELFIE_AN = 1.3    # blender_sahne.SELFIE_AN ile aynı: selfie flaşının patladığı an
 FIKIR_AN = 0.7     # blender_sahne.FIKIR_AN ile aynı: fikir ampulünün yandığı an
 SIMSEK_CAKMA = ((0.05, 0.13, 0.62), (0.22, 0.48, 0.48))   # gök gürültüsünde iki şimşek çakması: (baş, son, güç)
 
@@ -1423,6 +1424,16 @@ def _ses_efekti(tur: str) -> np.ndarray:
             out += np.sin(faz) + 0.45 * np.sin(2 * faz) + 0.2 * np.sin(3 * faz)
         out = _bant((out * zarf).astype(np.float32), 200, 3000) * 0.085
         return out.astype(np.float32)
+    if tur == "deklansor":  # telefon kamerası deklanşörü: iki hızlı mekanik tık + kısa hışırtı
+        out = np.zeros(int(0.35 * SR), np.float32)
+        rng = np.random.default_rng(11)
+        for k, gu in ((0.0, 1.0), (0.085, 0.7)):
+            tt = np.arange(int(0.06 * SR)) / SR
+            tik = (rng.standard_normal(len(tt)) * 0.6 + np.sin(2 * np.pi * 2300 * tt)) * np.exp(-tt * 120) * 0.11 * gu
+            s0 = int(k * SR)
+            b_ = _bant(tik.astype(np.float32), 800, 7000)
+            out[s0:s0 + len(tik)] += (b_ / (np.abs(b_).max() + 1e-9) * 0.13 * gu)[: len(out) - s0]
+        return out
     if tur == "ding":       # fikir ampulü yanınca parlak, çınlayan tek zil "ding!"
         tt = np.arange(int(0.8 * SR)) / SR
         out = np.zeros(len(tt))
@@ -2177,6 +2188,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             if s.get("hareket") == "el_sallama" and s.get("yer") == "istasyon":   # tren kalkarken düdük
                 e = _ses_efekti("duduk")
                 e0 = int((sahne_bas[i] + 0.35) * SR)
+                ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+            if s.get("hareket") == "selfie":                  # flaş patlarken telefonun deklanşör "çık-çık" sesi
+                e = _ses_efekti("deklansor")
+                e0 = int((sahne_bas[i] + SELFIE_AN - 0.04) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
             if s.get("hareket") == "fikir":                   # ampul yanarken "ding!"
                 e = _ses_efekti("ding")

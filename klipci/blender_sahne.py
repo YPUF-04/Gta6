@@ -5032,11 +5032,12 @@ def _kol(pv, s, ileri, yana, dirsek=None):
 KAVUS_BUKUM = 0.7     # kol kavuşturmada üst kolun içe burkulması (ön kollar göğüste çaprazlansın)
 HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme",
               "isaret_etme", "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat",
-              "evet", "hayir", "gitme", "teklif", "bayilma", "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans")
+              "evet", "hayir", "gitme", "teklif", "bayilma", "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie")
 ALKIS_KOL = (1.25, 0.32, 0.95)     # alkışlarken kol: ileri, yana (eller açık), dirsek; eller göğüs önünde birleşir
 KASIMA_KOL = (0.3, 2.9, 1.8, 0.0, 1.5)   # başını kaşırken kol: ileri, yana, dirsek, burkulma, uzama
 BAYILAN_IFADE = ("sok", "saskin", "korku", "aglama", "uzgun")
 BAYILMA_AN = 1.2    # bayılanın yere düştüğü an (hikaye_kafa "dusme" sesini buna göre koyar)
+SELFIE_AN = 1.3     # selfie flaşının patladığı an (sn); hikaye_kafa deklanşör sesini buna göre koyar
 FIKIR_AN = 0.7      # fikir ampulünün yandığı an (sn); hikaye_kafa "ding" sesini buna göre koyar
 TOKAT_AN = 1.4      # tokadın yüze değdiği an (sahne başından sn); hikaye_kafa sesi ve sarsıntıyı buna göre koyar
 TEL_KOL = (1.7, 0.0, 1.6, 1.2, 1.15)   # telefonu kulağa tutan kol: ileri, yana, dirsek, dışa dönüş, uzama
@@ -5227,6 +5228,28 @@ def koli_tasi(es, ks, t, dt):
     es.rotation_euler = Euler((0.0, 0.0, 0.0))
 
 
+def selfie_cek(es, ks, t, dt):
+    """selfie: telefon çekenin sağ eline bağlı; kolunu yana-yukarı kaldırır, telefon başının üstünde kendine dönük,
+    SELFIE_AN'da flaş patlar."""
+    c = next((x for x in ks if x.get("selfieci")), None)
+    if c is None:
+        return
+    u = _yumusak(max(0.0, min(1.0, (dt - 0.2) / 0.45)))
+    for pv, s_ in c.get("kollar", []):
+        if s_ == c.get("selfie_kol", 1):
+            _kol(pv, s_, 0.45 * u, 2.55 * u, 0.3 * u)
+    es.location = Vector((0.0, -0.01, -0.33))
+    es.rotation_euler = Euler((math.pi - 0.25 * u, 0.0, math.pi * u))
+    g_ = dt - SELFIE_AN
+    p_ = max(0.0, 1.0 - abs(g_) / 0.09) if -0.09 < g_ < 0.16 else 0.0
+    for ob in es.children:
+        if ob.name.startswith("selfieflas"):
+            if ob.type == "LIGHT":
+                ob.data.energy = 600 * p_
+            else:
+                ob.scale = (0.1 * p_,) * 3
+
+
 TEKLIF_YER = (0.28, -0.6, 1.24)     # yüzük kutusunun yeri (diz çöken kişinin kökünde): öne uzanan elin üstü
 
 
@@ -5412,6 +5435,26 @@ def hareket_uygula(hareket, ks, t, dt, sure):
         ile, yan, dir_ = ALKIS_KOL
         for pv, s_ in c.get("kollar", []):
             _kol(pv, s_, (ile - 0.1 + 0.13 * ov * s_) * u, -0.12 * u, (dir_ + 0.08 * ov * s_) * u)
+    elif hareket == "selfie":               # selfie: diğerleri çekene doğru sokulur, başlarını ona yaslar, poz verir
+        cek = next((c for c in ks if c.get("selfieci")), ks[0])
+        for j, c in enumerate(ks):
+            v = dt - 0.3 - 0.1 * j
+            if v <= 0:
+                continue
+            u = _yumusak(min(1.0, v / 0.4)) * (1 - _yumusak(max(0.0, min(1.0, (v - max(1.6, sure - 0.6)) / 0.4))))
+            poz = max(0.0, 1.0 - abs(dt - SELFIE_AN) / 0.35)            # flaşta herkes hafifçe zıplar, gülümser
+            k = c["kok"]
+            k.rotation_euler.z *= 1 - 0.55 * u
+            k.location.z += 0.03 * poz * c["olcek"] * u
+            if c is cek:
+                c["kafa"].rotation_euler.x -= 0.12 * u                  # telefona doğru hafif yukarı bakar
+                continue
+            yon = 1 if cek["x"] > c["x"] else -1
+            k.rotation_euler.y += 0.17 * yon * u                         # çekene doğru eğilir, kadraja girsin
+            c["kafa"].rotation_euler.y += 0.2 * yon * u
+            for pv, s_ in c.get("kollar", []):
+                if s_ == -yon:                                           # dışarıdaki el zafer işareti gibi havada
+                    _kol(pv, s_, 1.5 * u, 0.5 * u, 1.3 * u)
     elif hareket == "dans":                 # sevinç dansı: ritimle (yarım saniyede bir vuruş) sallanır, kollar sırayla havaya
         sec = [c for c in ks if c.get("ifade") in ("mutlu", "kahkaha", "gulen", "asik")] or ks
         for j, c in enumerate(sec):
@@ -7109,6 +7152,9 @@ def calistir(plan, cikti):
         es = None
         if sh.get("hareket") == "telefon_konusma":
             sh["nesne"] = "telefon"                     # telefonla konuşan kişinin elinde telefon olsun
+        if sh.get("hareket") == "selfie" and ks:
+            sh["nesne"] = "telefon"                     # selfie çeken telefonu kaldırır
+            ks[0]["selfieci"] = True
         if sh.get("hareket") == "teklif" and len(ks) >= 2:
             sh["nesne"] = "yuzuk"                       # teklif eden yüzük kutusunu uzatır
             ks[0]["teklif_eden"] = True
@@ -7116,7 +7162,29 @@ def calistir(plan, cikti):
             hedef = next((c for c in ks if c["id"] == sh.get("konusan")), ks[0])
             if sh.get("hareket") == "teklif" and len(ks) >= 2:
                 hedef = ks[0]
+            if sh.get("hareket") == "selfie":
+                hedef = ks[0]
             es = esya(sh["nesne"], hedef["kok"])
+            if sh.get("hareket") == "selfie":           # telefon çekenin sağ elinde dursun (kolla birlikte kalksın)
+                digx = [x["x"] for x in ks if x is not hedef]
+                hedef["selfie_kol"] = -1 if digx and sum(digx) / len(digx) > hedef["x"] else 1   # dış koluyla çeker
+                for pv_, s_ in hedef.get("kollar", []):
+                    if s_ == hedef["selfie_kol"] and _DIRSEK.get(pv_.name) is not None:
+                        es.parent = _DIRSEK[pv_.name]
+                        es.location = (0.0, -0.01, -0.33)
+            if sh.get("hareket") == "selfie":           # selfie flaşı: telefonun ekranında beyaz parlama + yüzlere ışık
+                kure("selfieflasp", Vector((0, 0.03, 0.12)), 0.05, (255, 255, 255), ebeveyn=es, seg=16, isik=6.0)
+                fl = bpy.data.lights.new("selfieflas", "POINT")
+                fl.energy = 0
+                fl.color = (1.0, 0.98, 0.95)
+                fl.shadow_soft_size = 0.3
+                fo = bpy.data.objects.new("selfieflas", fl)
+                bpy.context.scene.collection.objects.link(fo)
+                fo.parent = es
+                fo.location = (0, 0.25, 0.12)
+                for ob in es.children:
+                    if ob.name.startswith("selfieflasp"):
+                        ob.scale = (0, 0, 0)
         konf = []
         if sh.get("hareket") in KONFETI_HAREKET and ks:
             try:
@@ -7206,6 +7274,8 @@ def calistir(plan, cikti):
                 yatakta_pozu(c, t)
         if sh.get("hareket") == "telefon_konusma" and sh["esya"] is not None:
             telefon_kulakta(sh["esya"], ks, t, dt)
+        if sh.get("hareket") == "selfie" and sh["esya"] is not None:
+            selfie_cek(sh["esya"], ks, t, dt)
         if sh.get("hareket") == "teklif" and sh["esya"] is not None:
             teklif_yuzuk(sh["esya"], ks, t, dt)
         if sh.get("nesne") == "koli" and sh["esya"] is not None and sh.get("hareket") != "telefon_konusma":

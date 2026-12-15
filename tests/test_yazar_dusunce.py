@@ -1168,3 +1168,13 @@ def test_dans_hareketi():
     assert 'elif hareket == "dans":' in kaynak and '"el_ovusturma", "dans"' in kaynak
     assert '"dans": "dans"}' in (kok / "hikaye_kafa.py").read_text(encoding="utf-8")
     assert "dans" in hy.HAREKET and "dans = the happy ones" in hy.SEMA
+
+
+def test_selfie_hareketi():
+    from pathlib import Path
+    kok = Path(__file__).resolve().parents[1] / "klipci"
+    kaynak = (kok / "blender_sahne.py").read_text(encoding="utf-8")
+    assert 'elif hareket == "selfie":' in kaynak and "def selfie_cek(" in kaynak and '"dans", "selfie"' in kaynak
+    kafa = (kok / "hikaye_kafa.py").read_text(encoding="utf-8")
+    assert 'if tur == "deklansor"' in kafa and "SELFIE_AN = 1.3" in kafa
+    assert "selfie" in hy.HAREKET and "selfie = the first character" in hy.SEMA
