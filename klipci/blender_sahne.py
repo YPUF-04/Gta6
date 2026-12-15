@@ -921,6 +921,52 @@ if os.environ.get("DENE_TOON_GOLGE"):
     TOON_GOLGE[0] = float(os.environ["DENE_TOON_GOLGE"])
 
 
+# Sahnenin duygusuna göre karakterlere düşen ışığın rengi (örnek videolarda sinsi sahnede yeşilimsi, korkuda
+# camgöbeği-mavi, öfkede sıcak kırmızımsı): (aydınlık yan çarpanı, gölge yan çarpanı). Tüm karakter malzemeleri
+# tek bir düğüm grubunu okur; her karede bu grup güncellenir.
+KARAKTER_TON = {
+    "normal": ((1.0, 0.98, 0.95), (0.82, 0.86, 1.0)),
+    "mutlu": ((1.03, 0.99, 0.9), (0.88, 0.84, 0.96)),
+    "merak": ((0.98, 0.97, 1.0), (0.76, 0.82, 1.0)),
+    "heyecan": ((1.04, 0.95, 0.86), (0.92, 0.78, 0.82)),
+    "ofke": ((1.06, 0.9, 0.82), (0.95, 0.62, 0.62)),
+    "sok": ((1.0, 0.98, 1.0), (0.74, 0.78, 1.0)),
+    "uzgun": ((0.86, 0.92, 1.0), (0.6, 0.68, 0.9)),
+    "korku": ((0.8, 0.93, 0.95), (0.42, 0.54, 0.74)),
+    "sinsi": ((0.86, 0.98, 0.86), (0.48, 0.56, 0.72)),
+    "fisilti": ((0.9, 0.9, 1.0), (0.6, 0.62, 0.86)),
+}
+_TON_GRUP = [None]
+
+
+def _ton_grubu():
+    """Karakter ışık rengi düğüm grubu (iki çıkış: Aydin, Golge)."""
+    if _TON_GRUP[0] is not None:
+        return _TON_GRUP[0]
+    ng = bpy.data.node_groups.new("kisi_ton", "ShaderNodeTree")
+    for ad in ("Aydin", "Golge"):
+        ng.interface.new_socket(ad, in_out="OUTPUT", socket_type="NodeSocketColor")
+    cik = ng.nodes.new("NodeGroupOutput")
+    for k, ad in enumerate(("Aydin", "Golge")):
+        rgb = ng.nodes.new("ShaderNodeRGB")
+        rgb.name = ad
+        rgb.outputs[0].default_value = (*KARAKTER_TON["normal"][k], 1.0)
+        ng.links.new(rgb.outputs[0], cik.inputs[k])
+    _TON_GRUP[0] = ng
+    return ng
+
+
+def karakter_ton(onceki, simdiki, u):
+    """Karakterlerin ışık rengini iki duygu arasında yumuşakça geçir (u: 0 -> 1)."""
+    ng = _TON_GRUP[0]
+    if ng is None:
+        return
+    a, b = KARAKTER_TON.get(onceki, KARAKTER_TON["normal"]), KARAKTER_TON.get(simdiki, KARAKTER_TON["normal"])
+    u = _yumusak(max(0.0, min(1.0, u)))
+    for k, ad in enumerate(("Aydin", "Golge")):
+        ng.nodes[ad].outputs[0].default_value = (*(a[k][i] + (b[k][i] - a[k][i]) * u for i in range(3)), 1.0)
+
+
 def _toon2(renk, golge=0.6, sinir=0.42, isik=0.0):
     """İki tonlu çizgi film gölgesi: aydınlık taraf kendi rengi, gölge tarafı koyu ve hafif mavimsi (keskin sınır)."""
     if TOON_GOLGE[0] is not None:
@@ -958,7 +1004,32 @@ def _toon2(renk, golge=0.6, sinir=0.42, isik=0.0):
     nt.links.new(geo.outputs["Normal"], vt.inputs[0])
     nt.links.new(vt.outputs[0], dot.inputs[0])
     nt.links.new(dot.outputs["Value"], rmp.inputs[0])
-    nt.links.new(rmp.outputs[0], renkli[1])
+    try:      # sahne duygusunun ışık rengi: aydınlık ve gölge yana ayrı renk
+        tg = nt.nodes.new("ShaderNodeGroup")
+        tg.node_tree = _ton_grubu()
+        fac = nt.nodes.new("ShaderNodeValToRGB")
+        fac.color_ramp.interpolation = "EASE"
+        fe = fac.color_ramp.elements
+        fe[0].position, fe[0].color = sinir - 0.03, (0, 0, 0, 1)
+        fe[1].position, fe[1].color = sinir + 0.03, (1, 1, 1, 1)
+        nt.links.new(dot.outputs["Value"], fac.inputs[0])
+        tm = nt.nodes.new("ShaderNodeMix")
+        tm.data_type = "RGBA"
+        nt.links.new(fac.outputs[0], tm.inputs[0])
+        tr = [i for i in tm.inputs if i.type == "RGBA"]
+        nt.links.new(tg.outputs["Golge"], tr[0])
+        nt.links.new(tg.outputs["Aydin"], tr[1])
+        tc = nt.nodes.new("ShaderNodeMix")
+        tc.data_type = "RGBA"
+        tc.blend_type = "MULTIPLY"
+        tc.inputs[0].default_value = 1.0
+        tcr = [i for i in tc.inputs if i.type == "RGBA"]
+        nt.links.new(rmp.outputs[0], tcr[0])
+        nt.links.new([o for o in tm.outputs if o.type == "RGBA"][0], tcr[1])
+        nt.links.new([o for o in tc.outputs if o.type == "RGBA"][0], renkli[1])
+    except Exception as e:  # noqa: BLE001
+        print("TON YOK", e, flush=True)
+        nt.links.new(rmp.outputs[0], renkli[1])
     taban = [o for o in mx.outputs if o.type == "RGBA"][0]
     lum = sum(c * w for c, w in zip(renk, (0.3, 0.59, 0.11))) / 255
     guc = KENAR[0] * (1 - 0.72 * lum)       # koyu kıyafette belirgin, açık tende hafif
@@ -3957,6 +4028,7 @@ def calistir(plan, cikti):
             _TUR[0] = sh["tur"]
             onceki = sahneler[si - 1]["duygu"] if si > 0 else sh["duygu"]
             isik_ayarla(sc, onceki, sh["duygu"], (t - sh["bas"]) / 0.6)
+            karakter_ton(onceki, sh["duygu"], (t - sh["bas"]) / 0.6)
         dt = t - sh["bas"]
         ks = sh["kisiler"]
         O = sh["O"]
