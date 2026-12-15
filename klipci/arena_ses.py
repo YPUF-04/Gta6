@@ -215,6 +215,17 @@ def sfx(ad: str) -> np.ndarray:
         t = _t(1.8)
         x = sum(np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, d in ((220, 1.5), (331, 2), (447, 2.5), (662, 3)))
         return _norm(x, 0.6)
+    if ad == "vs_gel":       # VS ekranında karakterin kayarak gelişi: hızlı hava sesi
+        t = _t(0.42)
+        x = _suz(_gurultu(0.42, 61), 500, 6000) * np.sin(np.pi * np.clip(t / 0.42, 0, 1)) ** 1.5
+        x += _chirp(300, 900, 0.42) * 0.15 * np.sin(np.pi * np.clip(t / 0.42, 0, 1))
+        return _norm(x, 0.5)
+    if ad == "vs_carp":      # VS amblemi çarpar: derin gümleme + metal çınlama + kısa patlama
+        t = _t(1.6)
+        alt = np.sin(2 * np.pi * np.cumsum(30 + 90 * np.exp(-t * 14)) / SR) * np.exp(-t * 2.8)
+        metal = sum(np.sin(2 * np.pi * 523 * k * t) * np.exp(-t * (3 + k)) / k for k in (1, 2.41, 3.98, 5.7)) * 0.35
+        pat = _suz(_gurultu(1.6, 62), 200, 9000) * np.exp(-t * 9) * 0.6
+        return _norm(np.tanh((alt * 1.2 + metal + pat) * 1.3), 0.95)
     if ad == "atis_hafif":   # top / enerji atışı
         t = _t(0.18)
         return _norm(_chirp(900, 300, 0.18) * _zarf(len(t), 0.002, 18), 0.35)
@@ -267,7 +278,7 @@ _OLAY_SES = {"bicak": "kilic", "savus": "kilic", "temas": "yumruk", "isin": "laz
              "ulti": "guc", "zaman": "zaman", "ag": "ag", "ag_takil": "ag_takil", "salin": "dokunac", "dil": "hiss",
              "sicra": "whoosh", "inis": "smash", "gok": "whoosh", "karga": "karga", "isinlan": "isinlan", "kanca": "whoosh",
              "kacis": "whoosh", "araba": "araba", "duvar": "smash", "hucum": "whoosh", "alan_genis": "zaman", "tut": "dokunac", "firlat": "whoosh",
-             "yalvar": "zaman", "dua": "guc", "yunus": "whoosh", "girdap": "whoosh",
+             "yalvar": "zaman", "dua": "guc", "vs_gel": "vs_gel", "vs_carp": "vs_carp", "yunus": "whoosh", "girdap": "whoosh",
              "optik": "lazer", "dalga": "patlama", "dalga_sarj": "guc", "muhur": "isinlan", "klon_ol": "isinlan", "nefes": "whoosh", "dirilis": "guc", "donus": "isinlan", "son_oyun": "isinlan", "joker": "isinlan", "ors": "kilic", "mermi_kursun": None}
 _ATIS_SES = {"kursun": "silah", "ag": "ag", "batarang": "whoosh", "mjolnir": "whoosh", "roket": "silah", "ok": "yay",
              "enerji": "lazer", "mizrak_atis": "whoosh"}
@@ -309,7 +320,7 @@ _YURUYUS = [  # (kök yarım ton, minör mü) — dört ölçü
     [(0, 0), (9, 1), (5, 0), (7, 0)],
 ]
 _RITIM = ("rock", "dans", "trap", "kirik", "dortlu")
-_CALGI = ("kare", "testere", "pluck", "zil", "org")
+_CALGI = ("pluck", "zil", "org", "lead", "testere")
 _BAS = ("sekizlik", "ters", "oktav", "uzun")
 
 
@@ -320,32 +331,38 @@ def sarki_sec(tohum: int) -> dict:
     bpm = int(rnd.choice([84, 88, 92]) if ritim == "trap" else rnd.choice([118, 124, 128, 132, 138, 144, 150, 158]))
     yur = _YURUYUS[int(rnd.integers(len(_YURUYUS)))]
     olcek = [0, 2, 3, 5, 7, 8, 10] if yur[0][1] else [0, 2, 4, 5, 7, 9, 11]
-    # 2 ölçülük melodi motifi (16'lık adımlar; -1 = sus)
-    motif = []
-    for k in range(32):
-        if k % 2 == 1 and rnd.random() < 0.55 or rnd.random() < 0.28:
+    # 2 ölçülük melodi: ölçekte küçük adımlarla gezen, akılda kalan motif (8'lik ızgara; -1 = sus / uzat)
+    motif, d = [], int(rnd.choice([0, 2, 4]))
+    ritm = [1, 0, 1, 1, 0, 1, 1, 0] if rnd.random() < 0.5 else [1, 0, 0, 1, 0, 0, 1, 0]
+    for k in range(16):
+        if not ritm[k % 8] or (k % 8 == 7 and rnd.random() < 0.5):
             motif.append(-1)
-        else:
-            motif.append(int(rnd.choice([0, 2, 4, 4, 7, 7, 9, 11, 14])) % 14)
+            continue
+        d = int(np.clip(d + rnd.choice([-2, -1, -1, 0, 1, 1, 2, 3]), 0, 9))
+        motif.append(d)
+    motif[-2], motif[-1] = (0 if yur[0][1] else 0), -1           # cümle kökte biter
     return {"bpm": bpm, "ton": int(rnd.integers(-5, 6)), "yur": yur, "olcek": olcek, "ritim": ritim,
             "calgi": _CALGI[int(rnd.integers(len(_CALGI)))], "bas": _BAS[int(rnd.integers(len(_BAS)))],
             "arp": [int(v) for v in rnd.permutation(4)] if rnd.random() < 0.5 else [0, 1, 2, 3],
-            "motif": motif, "melodi_bas": int(rnd.choice([4, 8])), "kick_ton": float(rnd.uniform(40, 55))}
+            "motif": motif, "melodi_bas": int(rnd.choice([2, 4])), "kick_ton": float(rnd.uniform(42, 54)),
+            "pompa": bool(ritim in ("dans", "trap") or rnd.random() < 0.5)}
 
 
 def _sentez(calgi: str, f: float, sure: float) -> np.ndarray:
     tt = _t(sure)
     w = 2 * np.pi * f * tt
-    if calgi == "kare":
-        x = np.sign(np.sin(w)) * 0.35 + np.sin(w) * 0.4
-        x *= np.exp(-tt * 6)
-    elif calgi == "testere":
-        x = sum(np.sin(w * k) / k for k in range(1, 7)) * 0.45
-        x *= np.minimum(1, tt / 0.01) * np.exp(-tt * 4)
+    if calgi == "testere":       # yumuşatılmış testere (süper-testere benzeri, iki ses hafif akort farkıyla)
+        x = sum((np.sin(w * k) + np.sin(w * k * 1.006)) / k for k in range(1, 6)) * 0.26
+        x *= np.minimum(1, tt / 0.01) * np.exp(-tt * 3.5)
     elif calgi == "pluck":
-        x = (np.sin(w) + 0.5 * np.sin(2 * w) + 0.25 * np.sin(3 * w)) * 0.5 * np.exp(-tt * 11)
+        x = (np.sin(w) + 0.5 * np.sin(2 * w) + 0.22 * np.sin(3 * w)) * 0.55 * np.exp(-tt * 9)
     elif calgi == "zil":         # FM çan
-        x = np.sin(w + 2.2 * np.exp(-tt * 5) * np.sin(3.5 * w)) * 0.6 * np.exp(-tt * 5)
+        x = np.sin(w + 1.8 * np.exp(-tt * 5) * np.sin(3.5 * w)) * 0.6 * np.exp(-tt * 4.5)
+    elif calgi == "lead":        # titreşimli (vibrato) yumuşak lead
+        vib = 1 + 0.006 * np.sin(2 * np.pi * 5.5 * tt) * np.minimum(1, tt / 0.15)
+        ph = 2 * np.pi * np.cumsum(f * vib) / SR
+        x = (np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.12 * np.sin(3 * ph)) * 0.5
+        x *= np.minimum(1, tt / 0.02) * np.exp(-tt * 1.8)
     else:                        # org
         x = (np.sin(w) + 0.6 * np.sin(2 * w) + 0.3 * np.sin(4 * w)) * 0.4 * np.minimum(1, tt / 0.02) * np.exp(-tt * 2.5)
     return x.astype(np.float32)
@@ -354,128 +371,170 @@ def _sentez(calgi: str, f: float, sure: float) -> np.ndarray:
 @lru_cache(maxsize=64)
 def _kick(ton: float, uzun: float = 0.35) -> np.ndarray:
     t = _t(uzun)
-    return (np.sin(2 * np.pi * np.cumsum(ton + 110 * np.exp(-t * 30)) / SR) * np.exp(-t * 9 / (uzun / 0.35))).astype(np.float32)
+    gov = np.sin(2 * np.pi * np.cumsum(ton + 120 * np.exp(-t * 32)) / SR) * np.exp(-t * 9 / (uzun / 0.35))
+    tik = _suz(_gurultu(uzun, 41), 2000, 9000) * np.exp(-t * 300) * 0.25
+    return np.tanh((gov + tik) * 1.4).astype(np.float32)
 
 
-def muzik(sure: float, yogun: list[tuple[float, float]] | None = None, bitis: float | None = None, tohum: int = 0) -> np.ndarray:
-    """Heyecanlı dövüş müziği; her tohum ayrı şarkı (sarki_sec). yogun: [(baş, son)] aralıklarında ekstra
-    katman (ulti, ani ölüm). bitis: nakavt anı; orada müzik bir 'crash' ile kesilip zafer akoruyla biter."""
+@lru_cache(maxsize=16)
+def _sup_akor(notalar: tuple, sure: float) -> np.ndarray:
+    """Dolgun akor pad'i: her nota üç hafif akortsuz testere, yumuşak süzgeç, yavaş giriş."""
+    tt = _t(sure)
+    x = np.zeros(len(tt), np.float32)
+    for m in notalar:
+        f = _nota(m)
+        for dt in (-0.004, 0.0, 0.005):
+            ph = 2 * np.pi * f * (1 + dt) * tt
+            x += (np.sin(ph) + 0.45 * np.sin(2 * ph) + 0.2 * np.sin(3 * ph)).astype(np.float32)
+    x = _suz(x, 80, 2600) / (len(notalar) * 3)
+    return (x * np.minimum(1, tt / 0.25) * np.minimum(1, (sure - tt) / 0.2)).astype(np.float32)
+
+
+def muzik(sure: float, yogun: list[tuple[float, float]] | None = None, bitis: float | None = None, tohum: int = 0,
+          dusus: float | None = None) -> np.ndarray:
+    """Heyecanlı dövüş müziği; her tohum ayrı şarkı (sarki_sec). dusus: dövüşün başladığı an; ondan önce sadece
+    gerilim yükselen giriş (pad + arpej + yükselen hışırtı + davul atışması), dusus'ta crash ile asıl şarkı girer.
+    yogun: [(baş, son)] aralıklarında ekstra katman (ulti, ani ölüm). bitis: nakavtta zafer akoruyla biter."""
     s = sarki_sec(tohum)
     vuru = 60 / s["bpm"]
     n = int((sure + 2) * SR)
-    out = np.zeros(n, np.float32)
+    davul = np.zeros(n, np.float32)
+    basb = np.zeros(n, np.float32)
+    mel = np.zeros(n, np.float32)
     ton, yur, ritim = 57 + s["ton"], s["yur"], s["ritim"]
+    pompa = np.ones(n, np.float32)
 
-    def ekle(t0, x, kat=1.0):
+    def ekle(buf, t0, x, kat=1.0):
         i = int(t0 * SR)
         if 0 <= i < n:
             m = min(len(x), n - i)
-            out[i:i + m] += x[:m] * kat
+            buf[i:i + m] += x[:m] * kat
     son = bitis if bitis is not None else sure
-    giris = 2 * vuru * 4 * 0.5   # 4 vuruşluk giriş
-    vuruslar = int(son / vuru) + 1
+    giris = dusus if dusus is not None else 4 * vuru
+    giris = max(0.0, min(giris, son))
+    b0 = -int(math.ceil(giris / vuru))           # vuruş ızgarası, düşüş anı tam vuruşa denk gelir
     kick = _kick(s["kick_ton"], 0.6 if ritim == "trap" else 0.35)
-    for b in range(vuruslar):
-        t0 = b * vuru
+    pompa_e = (1 - 0.55 * np.exp(-_t(vuru) * 9)).astype(np.float32)
+    b = b0
+    while True:
+        t0 = giris + b * vuru
         if t0 >= son:
             break
+        bb = b - b0
         olcu_no = b // 4
         kok, minor = yur[olcu_no % 4]
         kok += ton
-        yog = any(a <= t0 < e for a, e in (yogun or []))
+        yog = any(a_ <= t0 < e_ for a_, e_ in (yogun or []))
         v = b % 4
-        if t0 >= giris:
+        asil = t0 >= giris - 1e-6
+        if asil:
+            vk = False
             if ritim == "rock":
-                if v in (0, 2):
-                    ekle(t0, kick, 0.9)
+                vk = v in (0, 2)
                 if v == 2 and olcu_no % 2:
-                    ekle(t0 + vuru / 2, kick, 0.6)
+                    ekle(davul, t0 + vuru / 2, kick, 0.6)
                 if v in (1, 3):
-                    ekle(t0, _davul("snare"), 0.6)
+                    ekle(davul, t0, _davul("snare"), 0.6)
                 hat_n = 2
             elif ritim == "dans":
-                ekle(t0, kick, 0.95)
+                vk = True
                 if v in (1, 3):
-                    ekle(t0, _davul("snare"), 0.45)
-                ekle(t0 + vuru / 2, _davul("hat"), 0.9)     # açık hat ters vuruşta
+                    ekle(davul, t0, _davul("snare"), 0.45)
+                ekle(davul, t0 + vuru / 2, _davul("hat"), 0.9)
                 hat_n = 1
             elif ritim == "trap":
-                if v == 0 or (v == 1 and olcu_no % 2) or (v == 2 and b % 8 == 2):
-                    ekle(t0 + (vuru * 0.75 if v == 1 else 0), kick, 1.0)
+                vk = v == 0 or (v == 2 and b % 8 == 2)
+                if v == 1 and olcu_no % 2:
+                    ekle(davul, t0 + vuru * 0.75, kick, 0.9)
                 if v == 2:
-                    ekle(t0, _davul("snare"), 0.7)
+                    ekle(davul, t0, _davul("snare"), 0.7)
                 hat_n = 6 if (yog or v == 3) else 4
             elif ritim == "kirik":
-                if v == 0 or (v == 2 and False):
-                    ekle(t0, kick, 0.9)
+                vk = v == 0
                 if v == 1:
-                    ekle(t0 + vuru / 2, kick, 0.75)
+                    ekle(davul, t0 + vuru / 2, kick, 0.75)
                 if v in (1, 3):
-                    ekle(t0, _davul("snare"), 0.6)
+                    ekle(davul, t0, _davul("snare"), 0.6)
                 if v == 3:
-                    ekle(t0 + vuru * 0.75, _davul("snare"), 0.2)
+                    ekle(davul, t0 + vuru * 0.75, _davul("snare"), 0.2)
                 hat_n = 4
             else:   # dortlu: tom ağırlıklı, savaş davulu
-                ekle(t0, kick, 0.85)
-                ekle(t0 + vuru / 2, _davul("tom"), 0.55 if v % 2 else 0.3)
+                vk = True
+                ekle(davul, t0 + vuru / 2, _davul("tom"), 0.55 if v % 2 else 0.3)
                 if v == 3:
-                    ekle(t0, _davul("snare"), 0.55)
+                    ekle(davul, t0, _davul("snare"), 0.55)
                 hat_n = 2
+            if vk:
+                ekle(davul, t0, kick, 0.95)
+                i0 = int(t0 * SR)
+                m_ = min(len(pompa_e), n - i0)
+                if m_ > 0 and s["pompa"]:
+                    pompa[i0:i0 + m_] = np.minimum(pompa[i0:i0 + m_], pompa_e[:m_])
             hat_n = max(hat_n, 4) if yog else hat_n
             for k in range(hat_n):
-                ekle(t0 + k * vuru / hat_n, _davul("hat"), 0.45 if k % 2 == 0 else 0.3)
+                ekle(davul, t0 + k * vuru / hat_n, _davul("hat"), 0.45 if k % 2 == 0 else 0.3)
             if yog and b % 2 == 1:
-                ekle(t0 + vuru / 2, _davul("tom"), 0.5)
+                ekle(davul, t0 + vuru / 2, _davul("tom"), 0.5)
             if b % 16 == 0:
-                ekle(t0, _davul("crash"), 0.5)
-        # bas
-        f = _nota(kok - 24)
-        stil = s["bas"] if ritim != "trap" else "uzun"
-        if stil == "uzun":
-            if v in (0, 2):
-                tt = _t(vuru * 2)
-                bas = np.sin(2 * np.pi * f * tt) * 0.8 + np.sin(4 * np.pi * f * tt) * 0.15
-                ekle(t0, (np.tanh(bas * 1.5) * np.exp(-tt * 1.2)).astype(np.float32), 0.34 if t0 >= giris else 0.15)
+                ekle(davul, t0, _davul("crash"), 0.5)
+            # bas
+            f = _nota(kok - 24)
+            stil = s["bas"] if ritim != "trap" else "uzun"
+            if stil == "uzun":
+                if v in (0, 2):
+                    tt = _t(vuru * 2)
+                    bs = np.sin(2 * np.pi * f * tt) * 0.8 + np.sin(4 * np.pi * f * tt) * 0.15
+                    ekle(basb, t0, (np.tanh(bs * 1.5) * np.exp(-tt * 1.2)).astype(np.float32), 0.34)
+            else:
+                adim = [(0, 1), (0.5, 1)] if stil == "sekizlik" else [(0.5, 1)] if stil == "ters" else [(0, 1), (0.5, 2)]
+                for k, carp in adim:
+                    tt = _t(vuru / 2)
+                    fq = f * carp
+                    bs = (np.tanh(np.sin(2 * np.pi * fq * tt) * 2.2) * 0.55 + np.sin(2 * np.pi * fq * 2 * tt) * 0.2)
+                    bs = _suz(bs.astype(np.float32), 30, 1200) * np.exp(-tt * 5)
+                    ekle(basb, t0 + k * vuru, bs, 0.3)
         else:
-            adim = [(0, 1), (0.5, 1)] if stil == "sekizlik" else [(0.5, 1)] if stil == "ters" else [(0, 1), (0.5, 2)]
-            for k, carp in adim:
-                tt = _t(vuru / 2)
-                fq = f * carp
-                bas = (np.sign(np.sin(2 * np.pi * fq * tt)) * 0.5 + np.sin(2 * np.pi * fq * 2 * tt) * 0.3).astype(np.float32)
-                bas = _suz(bas, 30, 900) * np.exp(-tt * 6)
-                ekle(t0 + k * vuru, bas, 0.28 if t0 >= giris else 0.15)
+            # giriş: son ölçüde hızlanan trampet atışması
+            kalan = (giris - t0) / vuru
+            if kalan <= 4:
+                adet = 2 if kalan > 2 else 4
+                for k in range(adet):
+                    ekle(davul, t0 + k * vuru / adet, _davul("snare"), 0.18 + 0.3 * (1 - kalan / 4))
         akor = [kok, kok + (3 if minor else 4), kok + 7, kok + 12]
-        # arpej (16'lık), çalgı şarkıya göre
+        # pad: dolgun akor (ölçü başında)
+        if v == 0 or b == b0:
+            uz = vuru * (4 - v)
+            ekle(mel, t0, _sup_akor(tuple(m - 12 for m in akor[:3]), round(uz, 3)), 0.16 if asil else 0.22)
+        # arpej (16'lık)
         for k in range(4):
             fq = _nota(akor[s["arp"][(b * 4 + k) % 4]] + (12 if yog else 0))
-            arp = _suz(_sentez(s["calgi"], fq, vuru / 4), 150, 6000)
-            ekle(t0 + k * vuru / 4, arp, 0.06 if t0 >= giris else 0.045)
-        # melodi: ilk ölçülerden sonra 2 ölçülük motif tekrar eder (akorun kökünden kaydırılır)
-        if olcu_no >= s["melodi_bas"] and (olcu_no // 4) % 2 == 0 and t0 >= giris:
-            for k in range(4):
-                d = s["motif"][((olcu_no % 2) * 16 + v * 4 + k)]
+            arp = _suz(_sentez(s["calgi"] if s["calgi"] != "lead" else "pluck", fq, vuru / 4), 150, 6000)
+            ekle(mel, t0 + k * vuru / 4, arp, 0.06 if asil else 0.03 + 0.03 * max(0.0, t0) / max(giris, 0.1))
+        # melodi: düşüşten birkaç ölçü sonra 2 ölçülük motif (8 ölçüde bir 4 ölçü çalar, 4 ölçü dinlenir)
+        if asil and (b - 0) // 4 >= s["melodi_bas"] and ((b // 4) // 4) % 2 == 0:
+            for k in range(2):
+                d = s["motif"][(olcu_no % 2) * 8 + v * 2 + k]
                 if d < 0:
                     continue
                 ol = s["olcek"]
                 m = ton + 12 + ol[d % 7] + 12 * (d // 7)
-                ekle(t0 + k * vuru / 4, _suz(_sentez(s["calgi"], _nota(m), vuru * 0.6), 200, 7000), 0.08)
-        # pad (ölçü başında akor)
-        if v == 0:
-            tt = _t(vuru * 4)
-            pad = sum(np.sin(2 * np.pi * _nota(m - 12) * tt) for m in akor[:3]) / 3
-            pad *= np.minimum(1, tt / 0.3) * np.exp(-tt * 0.4)
-            ekle(t0, pad.astype(np.float32), 0.1)
-    # giriş: yükselen gerilim
-    if giris > 0:
+                ekle(mel, t0 + k * vuru / 2, _suz(_sentez(s["calgi"], _nota(m), vuru * 1.2), 180, 7000), 0.1)
+        b += 1
+    # giriş boyunca yükselen hışırtı (riser), düşüşte crash
+    if giris > 0.2:
         tt = _t(giris)
-        ekle(0.0, (_suz(_gurultu(giris, 24 + tohum % 50), 500, 6000) * (tt / giris) ** 2 * 0.25).astype(np.float32))
+        riser = _suz(_gurultu(giris, 24 + tohum % 50), 400, 7000) * (tt / giris) ** 2.5 * 0.3
+        ekle(davul, 0.0, riser.astype(np.float32))
+        ekle(davul, giris, _davul("crash"), 0.7)
+    # melodik katmanlar: yankı + davula göre nefes alma (pompa)
+    mel = _yanki(mel, 0.35) * pompa
+    out = davul + basb * pompa ** 0.5 + mel
     if bitis is not None:   # nakavt: crash + zafer akoru (şarkının tonunda, majör)
-        ekle(bitis, _davul("crash"), 0.9)
-        ekle(bitis, kick, 1.0)
+        ekle(out, bitis, _davul("crash"), 0.9)
+        ekle(out, bitis, kick, 1.0)
         tt = _t(2.2)
-        zafer = sum(np.sin(2 * np.pi * _nota(m) * tt) for m in (ton, ton + 4, ton + 7, ton + 12)) / 4
-        zafer = (zafer * np.minimum(1, tt / 0.02) * np.exp(-tt * 1.2)).astype(np.float32)
-        ekle(bitis + 0.15, zafer, 0.35)
+        zafer = _sup_akor((ton, ton + 4, ton + 7, ton + 12), 2.2) * np.exp(-tt * 1.0) * 1.6
+        ekle(out, bitis + 0.15, zafer.astype(np.float32), 0.5)
     out = out[:int((sure + 1) * SR)]
     r = float(np.sqrt(np.mean(out ** 2))) if len(out) else 0.0
     if r > 1e-6:                       # her şarkı aynı yükseklikte (eski müzik kadar), tepeler yumuşakça kırpılır
@@ -484,7 +543,7 @@ def muzik(sure: float, yogun: list[tuple[float, float]] | None = None, bitis: fl
 
 
 def miks(olaylar, sure: float, konusmalar: list[tuple[float, np.ndarray]], tohum: int = 0,
-         sekmeler: list[float] | None = None, kutlama: float | None = None) -> np.ndarray:
+         sekmeler: list[float] | None = None, kutlama: float | None = None, dusus: float | None = None) -> np.ndarray:
     """Tüm sesleri birleştir: müzik (alçak) + efektler + seslendirme (müzik konuşmada kısılır)."""
     n = int((sure + 1) * SR)
     efekt = np.zeros(n, np.float32)
@@ -543,7 +602,7 @@ def miks(olaylar, sure: float, konusmalar: list[tuple[float, np.ndarray]], tohum
     ugultu = _suz(np.random.default_rng(tohum + 5).normal(0, 1, n).astype(np.float32), 250, 1600)
     ugultu *= (0.6 + 0.4 * np.sin(2 * np.pi * 0.13 * tt + tohum)).astype(np.float32)
     ugultu = _norm(ugultu, 0.05)
-    muz = muzik(sure, yogun, bitis, tohum)[:n]
+    muz = muzik(sure, yogun, bitis, tohum, dusus)[:n]
     if len(muz) < n:
         muz = np.pad(muz, (0, n - len(muz)))
     ses = np.zeros(n, np.float32)

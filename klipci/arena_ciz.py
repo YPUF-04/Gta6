@@ -3010,7 +3010,7 @@ def _anket_seridi(img, to, adlar, renkler, alfa=1.0) -> None:
         x0, x1 = (60, W // 2 - 70) if i == 0 else (W // 2 + 70, W - 60)
         _yuvarlak_kutu_ciz(kat, x0, hy0 + 5, x1, hy1 + 5, 39, (15, 12, 12))
         _yuvarlak_kutu_ciz(kat, x0, hy0, x1, hy1, 39, _koyu(c, 0.75))
-        _yuvarlak_kutu_ciz(kat, x0 + 5, hy0 + 5, x1 - 5, (hy0 + hy1) // 2, 34, _acik(c, 0.25), -1, 0.45)
+        _yuvarlak_kutu_ciz(kat, x0 + 18, hy0 + 6, x1 - 18, (hy0 + hy1) // 2, 16, _acik(c, 0.3), -1, 0.4)   # parlak üst şerit
         _yuvarlak_kutu_ciz(kat, x0, hy0, x1, hy1, 39, (255, 255, 255), 3 + int(2 * nab))
         ad_y = yazi(adlar[i], 44, (255, 255, 255), 6, (20, 20, 30))
         koy(kat, ad_y, (x0 + x1) / 2, (hy0 + hy1) / 2, min(1.0, (x1 - x0 - 40) / max(1, ad_y.shape[1])))
@@ -3039,8 +3039,11 @@ def _kart_ciz(img, pts, renk_dis, renk_ic, sol, alfa=0.9) -> None:
     m = np.zeros((h, w), np.uint8)
     cv2.fillPoly(m, [pts - np.array([x0, y0])], 255, LA)
     a = (m.astype(np.float32) / 255 * alfa)[..., None]
-    bol = img[y0:y1, x0:x1].astype(np.float32)
-    img[y0:y1, x0:x1] = (bol * (1 - a) + grad * a).astype(np.uint8)
+    ix0, iy0, ix1, iy1 = max(0, x0), max(0, y0), min(img.shape[1], x1), min(img.shape[0], y1)   # ekrandan taşarsa kırp
+    if ix0 < ix1 and iy0 < iy1:
+        sl = (slice(iy0 - y0, iy1 - y0), slice(ix0 - x0, ix1 - x0))
+        bol = img[iy0:iy1, ix0:ix1].astype(np.float32)
+        img[iy0:iy1, ix0:ix1] = (bol * (1 - a[sl]) + grad[sl] * a[sl]).astype(np.uint8)
     cv2.polylines(img, [pts], True, (20, 16, 14), 4, LA)
     cv2.polylines(img, [pts + np.array([0, 0])], True, _acik(renk_dis, 0.55), 2, LA)
 
@@ -3173,7 +3176,7 @@ def _olay_yazilari(olaylar, adlar, sure, ks=None):
     return out
 
 
-def _ses(olaylar, sure, konusmalar, sekmeler=None, kutlama=None) -> np.ndarray:
+def _ses(olaylar, sure, konusmalar, sekmeler=None, kutlama=None, dusus=None) -> np.ndarray:
     """Efektler + dövüş müziği + seslendirme (arena_ses). Stereo float32."""
     from . import arena_ses
     sesler = []
@@ -3187,7 +3190,7 @@ def _ses(olaylar, sure, konusmalar, sekmeler=None, kutlama=None) -> np.ndarray:
             log.debug("seslendirme eklenemedi: %r", e)
     import os
     tohum = int.from_bytes(os.urandom(4), "little") % 1_000_000   # her video farklı şarkı (sarki_sec)
-    ses = arena_ses.miks(olaylar, sure, sesler, tohum=tohum, sekmeler=sekmeler, kutlama=kutlama)
+    ses = arena_ses.miks(olaylar, sure, sesler, tohum=tohum, sekmeler=sekmeler, kutlama=kutlama, dusus=dusus)
     return np.stack([ses, ses], axis=1)
 
 
@@ -3417,39 +3420,121 @@ def _kirmizi_kenar() -> np.ndarray:
     return np.clip(1 - d, 0, 1)[..., None] ** 2
 
 
-def _giris_karesi(taban, ks, adlar, u):
-    """VS girişi: iki karakter iki yandan kayarak gelir, ortada parlayan VS, altlarında isimler."""
+VS_SURE = 1.6        # VS girişi süresi (sn)
+VS_AN = {"gel_a": 0.06, "gel_b": 0.16, "carp": 0.40}     # VS ekranındaki olayların anları (u, 0..1)
+
+
+@lru_cache(maxsize=16)
+def _vs_zemin(ca: tuple, cb: tuple) -> np.ndarray:
+    """VS ekranı zemini: çapraz ikiye bölünmüş, iki oyuncunun renginde koyu geçiş + merkezden çıkan hız çizgileri."""
     import cv2
-    img = (taban.astype(np.float32) * 0.35).astype(np.uint8)
-    giris = min(1.0, u / 0.35)
-    kolay = 1 - (1 - giris) ** 3
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    # çapraz sınır: üstte sağa, altta sola yatık
+    sinir = W / 2 + (H / 2 - y) * 0.2
+    sag = np.clip((x - sinir) / 3 + 0.5, 0, 1)[..., None]
+    d = np.hypot((x - W / 2) / W, (y - H / 2) / H)
+    isik = np.clip(1.05 - d * 1.1, 0.25, 1.0)[..., None]
+    a = np.array(_koyu(ca, 0.55), np.float32)[None, None]
+    bb = np.array(_koyu(cb, 0.55), np.float32)[None, None]
+    img = (a * (1 - sag) + bb * sag) * isik
+    # hız çizgileri
+    ac = np.arctan2(y - H / 2, x - W / 2)
+    serit = (np.sin(ac * 46) > 0.82).astype(np.float32) * np.clip(d * 2.2 - 0.25, 0, 1)
+    img = img + serit[..., None] * 38
+    img = np.clip(img, 0, 255).astype(np.uint8)
+    # sınırda parlak çizgi
+    p0, p1 = (int(W / 2 + H / 2 * 0.2), 0), (int(W / 2 - H / 2 * 0.2), H)
+    kat = img.copy()
+    cv2.line(kat, p0, p1, (255, 255, 255), 26, cv2.LINE_AA)
+    kat = cv2.GaussianBlur(kat, (0, 0), 14)
+    img = cv2.addWeighted(img, 0.55, kat, 0.45, 0)
+    cv2.line(img, p0, p1, (250, 250, 255), 7, cv2.LINE_AA)
+    return img
+
+
+def _vs_renk(renk) -> tuple:
+    """VS ekranında kullanılacak renk: çok koyu karakterler (Batman gibi) simsiyah kalmasın, mor-lacivert tona açılır."""
+    c = tuple(int(v) for v in renk)
+    if 0.3 * c[2] + 0.59 * c[1] + 0.11 * c[0] < 70:
+        c = tuple(int(0.45 * a + 0.55 * b) for a, b in zip(c, (150, 55, 85)))
+    return c
+
+
+def _giris_karesi(taban, ks, adlar, u):
+    """Dövüş oyunu tarzı VS ekranı: ekran iki oyuncunun renginde çapraz bölünür, toplar iki yandan taşarak kayar,
+    isim kartları gelir, ortaya VS amblemi gümleyerek çarpar (beyaz parlama, sarsıntı, kıvılcım), altta 'KİM KAZANIR?'."""
+    import cv2
+    ca, cb = (_vs_renk(k["renk"]) for k in ks[:2])
+    img = _vs_zemin(ca, cb).copy()
+    if u < 0.07:            # açılış: fragmandan beyaz parlamayla geçiş
+        img = cv2.addWeighted(img, u / 0.07, np.full_like(img, 255), 1 - u / 0.07, 0)
+    carp = VS_AN["carp"]
+    sars = 0
+    if carp <= u < carp + 0.12:
+        sars = int(26 * (1 - (u - carp) / 0.12) * (1 if int(u * 200) % 2 else -1))
+    yer = [(W / 2 - 200, H / 2 - 380), (W / 2 + 200, H / 2 + 340)]
     for j, (k, ad) in enumerate(zip(ks, adlar)):
         sg = -1 if j == 0 else 1
-        hx = W / 2 + sg * 250
-        x = int(hx + sg * (1 - kolay) * 700)
-        y = H // 2 - 40
+        bas = VS_AN["gel_a"] if j == 0 else VS_AN["gel_b"]
+        v = _sicra_u(min(1.0, max(0.0, (u - bas) / 0.2)))
+        if v <= 0:
+            continue
+        hx, hy = yer[j]
+        x = int(hx + sg * (1 - v) * 900) + sars
+        y = int(hy + (1 - v) * sg * 120)
+        nefes = 1 + 0.025 * math.sin(u * 14 + j * 2)
+        r = int(175 * nefes)
+        c = _vs_renk(k["renk"])
+        img = _halka(img, (x, y), r * 1.32, _acik(c, 0.4), -1, 0.22 * v)
         ciz = False
         yol = _resim_yolu(k)
         if yol is not None and _resim_yukle(str(yol)) is not None:
-            spr = _resim_boyutlu(str(yol), 620, False)
-            if sg < 0:
-                pass
-            else:
-                spr = spr[:, ::-1]
-            koy(img, spr, x, y)
+            spr = _resim_boyutlu(str(yol), 560, False)
+            koy(img, spr if sg < 0 else spr[:, ::-1], x, y)
             ciz = True
         if not ciz:
-            karakter_ciz(img, k, x, y, 170)
-        c = tuple(int(v) for v in k["renk"])
-        koy(img, yazi(ad, 70, _acik(c, 0.3), 8), x, y + 380, min(1.0, 420 / max(1, yazi(ad, 70, (255, 255, 255), 8).shape[1])))
-    if u > 0.3:
-        v = min(1.0, (u - 0.3) / 0.15)
-        img = _halka(img, (W // 2, H // 2 - 40), 90 + 260 * v, (80, 220, 255), 10 * (1 - v) + 2, 0.9 * (1 - v))
-        koy(img, yazi("VS", 170, (60, 220, 255), 12), W / 2, H / 2 - 40, 1.6 - 0.6 * v)
-        if u < 0.45:
-            img = _simsek_ciz(img, W // 2 + 30, H // 2 - 80, (u - 0.3) * 2, 77, 1.4)
-    koy(img, yazi("WHO WILL WIN?", 64, (255, 255, 255), 8), W / 2, H - 380, alfa=min(1.0, max(0.0, (u - 0.5) * 3)))
+            karakter_ciz(img, k, x, y, r)
+        # isim kartı (eğik), toptan biraz sonra
+        kv = _sicra_u(min(1.0, max(0.0, (u - bas - 0.1) / 0.18)))
+        if kv > 0:
+            ky = int(y - r - 95) if j == 0 else int(y + r + 95)     # A kartı topun üstünde, B altında
+            kx = int(hx - sg * (1 - kv) * 700) + sars
+            gen, yuk, egik = 430, 104, 34
+            pts = np.array([[kx - gen // 2 + egik, ky - yuk // 2], [kx + gen // 2 + egik, ky - yuk // 2],
+                            [kx + gen // 2 - egik, ky + yuk // 2], [kx - gen // 2 - egik, ky + yuk // 2]], np.int32)
+            _kart_ciz(img, pts, _koyu(c, 0.9), (28, 20, 18), sg < 0, 0.95)
+            ya = yazi(ad, 74, (255, 255, 255), 8, _koyu(c, 0.35))
+            koy(img, ya, kx, ky, min(1.0, (gen - 90) / max(1, ya.shape[1])))
+    # VS amblemi: büyükten küçülerek çarpar, arkasında dönen altın yıldız
+    if u >= carp:
+        w_ = (u - carp) / 0.09
+        olc = 1.0 + 2.2 * max(0.0, 1 - w_) ** 2 if w_ < 1 else 1.0 + 0.04 * math.sin((u - carp) * 30)
+        m = (int(W / 2 + sars), int(H / 2 - 20))
+        yil = _yildiz(m, int(195 * olc), int(124 * olc), 10, u * 3)
+        kat = img.copy()
+        cv2.fillPoly(kat, [yil], (40, 200, 255), cv2.LINE_AA)
+        img = cv2.addWeighted(kat, 0.9, img, 0.1, 0)
+        cv2.polylines(img, [yil], True, (20, 60, 120), 5, cv2.LINE_AA)
+        cv2.circle(img, m, int(120 * olc), (30, 22, 20), -1, cv2.LINE_AA)
+        cv2.circle(img, m, int(120 * olc), (255, 255, 255), 6, cv2.LINE_AA)
+        koy(img, yazi("VS", 156, (255, 255, 255), 11, (40, 30, 200)), m[0], m[1], olc)
+        yas = u - carp
+        if yas < 0.35 * 0.6:
+            _kivilcim(img, m, yas / 0.6, 91, (120, 235, 255), 18, 900)
+            img = _halka(img, m, 110 + 700 * yas / 0.2, (255, 255, 255), 10, max(0.0, 0.8 - yas * 4))
+        if yas < 0.07:     # beyaz parlama
+            img = cv2.addWeighted(img, 1 - 0.55 * (1 - yas / 0.07), np.full_like(img, 255), 0.55 * (1 - yas / 0.07), 0)
+    if u > 0.55:
+        al = min(1.0, (u - 0.55) * 5)
+        nab = 1 + 0.05 * math.sin(u * 22)
+        koy(img, yazi("WHO WILL WIN?", 76, (60, 230, 255), 9), W / 2, 165, nab, alfa=al)
     return img
+
+
+def _sicra_u(u):
+    """Taşarak oturan giriş (ease-out-back)."""
+    u = max(0.0, min(1.0, u)) - 1
+    return 1 + 2.4 * u ** 3 + 1.4 * u ** 2
 
 
 def _guclenen(k: dict) -> bool:
@@ -3590,11 +3675,14 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
     import cv2
     n_sim = len(kareler_ve_ctx)
     teaser = 1.0 if (ks and bitis is not None) else 0.0     # ilk saniye: maçın en çılgın anı (kaydırmasınlar!)
-    giris = (teaser + 1.2) if ks else 0.0
+    giris = (teaser + VS_SURE) if ks else 0.0
     tekrar, esle, sure_out = _zaman_esle(n_sim, olaylar, bitis, giris=giris)
     olay_v = [(esle(t), tur, d, i) for t, tur, d, i in olaylar]
     if teaser:
-        olay_v = [(0.05, "simsek", 0, -1), (0.55, "inis", 0, -1), (teaser + 0.05, "evre", 0, -1)] + olay_v
+        olay_v = [(0.05, "simsek", 0, -1), (0.55, "inis", 0, -1)] + olay_v
+    if ks:     # VS ekranı sesleri: iki karakterin kayarak gelişi + amblemin çarpması
+        olay_v = [(teaser + VS_AN["gel_a"] * VS_SURE, "vs_gel", 0, -1), (teaser + VS_AN["gel_b"] * VS_SURE, "vs_gel", 0, -1),
+                  (teaser + VS_AN["carp"] * VS_SURE - 0.02, "vs_carp", 0, -1)] + olay_v
     kutla = bool(ks) and bitis is not None and kurban is not None and kurban in (0, 1)
     if kutla:      # küçük "X WINS!" yerine büyük kutlama ekranı çiziliyor
         yazilar = [y for y in yazilar if not str(y[2]).endswith("WINS!")]
@@ -3623,7 +3711,7 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
                         gorulen.add((i_, round(ct, 4)))
                         sekmeler.append(esle(ct))
         kutlama_t = (esle(bitis) + 1.25) if kutla else None
-        (td / "ses.raw").write_bytes(_ses(olay_v, sure_out, konusmalar, sekmeler, kutlama_t).astype(np.float32).tobytes())
+        (td / "ses.raw").write_bytes(_ses(olay_v, sure_out, konusmalar, sekmeler, kutlama_t, giris if ks else None).astype(np.float32).tobytes())
         cikti.parent.mkdir(parents=True, exist_ok=True)
         ff = subprocess.Popen(
             [arac("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error",
@@ -3675,8 +3763,8 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
             for j in range(int(vs_sure * FPS)):
                 u = j / (vs_sure * FPS)
                 img = _giris_karesi(taban, ks, kareler_ve_ctx[0][1], u)
-                if u > 0.85:
-                    a = (u - 0.85) / 0.15
+                if u > 0.9:          # dövüşe geçiş: hızlı yakınlaşarak kararma yerine sahneye açılır
+                    a = (u - 0.9) / 0.1
                     img = cv2.addWeighted(img, 1 - a, taban, a, 0)
                 ff.stdin.write(img.tobytes())
                 cikis_n += 1
