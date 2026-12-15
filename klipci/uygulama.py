@@ -1472,7 +1472,7 @@ class Uygulama:
                                                              f"({hid} {anahtar}): {e!r}"[:300])
             return False
         ac_ = hikaye.aciklama(sonuc, h["dil"])
-        yt_b = f"{hikaye.baslik_yaz(sonuc['baslik'], h['dil'])} | PART {sonuc['bolum']} 📖 #shorts"
+        yt_b = hikaye.yt_baslik(sonuc, h["dil"])
         pm = {"instagram": ac_, "tiktok": ac_.replace("\n", " "), "youtube_baslik": yt_b[:100], "youtube_aciklama": ac_}
         (klasor / "aciklama.json").write_text(json.dumps(pm, ensure_ascii=False, indent=1), encoding="utf-8")
         (klasor / "aciklama.txt").write_text(ac_, encoding="utf-8")
@@ -5137,7 +5137,7 @@ class Uygulama:
                     return yapilan
                 continue
             ac_ = hikaye.aciklama(sonuc, h["dil"])
-            yt_b = (f"{hikaye.baslik_yaz(sonuc['baslik'], h['dil'])} | PART {sonuc['bolum']} 📖 #shorts")
+            yt_b = hikaye.yt_baslik(sonuc, h["dil"])
             pm = {"instagram": ac_, "tiktok": ac_.replace("\n", " "), "youtube_baslik": yt_b[:100], "youtube_aciklama": ac_}
             (klasor / "aciklama.json").write_text(json.dumps(pm, ensure_ascii=False, indent=1), encoding="utf-8")
             (klasor / "aciklama.txt").write_text(ac_, encoding="utf-8")

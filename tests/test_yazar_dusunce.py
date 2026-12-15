@@ -84,3 +84,24 @@ def test_yeni_esyalar_kalir_bilinmeyen_silinir():
     out = hy.bolum_duzelt(b, KAR)
     assert out["sahneler"][1]["nesne"] == "yuzuk" and "nesne" not in out["sahneler"][2]
     assert "zarf" in hy.SEMA and "cicek" in hy.SEMA
+
+
+def test_paylasim_ve_etiketler_temizlenir_aciklamaya_girer():
+    from klipci import hikaye
+    b = _bolum()
+    b["paylasim"] = "Zarfın içindekini görünce herkes sustu https://x.com @ali"
+    b["paylasim_en"] = "ok"
+    b["etiketler"] = ["#İntikam", "düğün", "a", "intikam", "x y z", "aile", "sır"]
+    out = hy.bolum_duzelt(b, KAR)
+    assert out["paylasim"] == "Zarfın içindekini görünce herkes sustu"
+    assert "paylasim_en" not in out
+    assert out["etiketler"] == ["intikam", "düğün", "xyz", "aile"]
+    s = {"baslik": "son yüz lira", "bolum": 2, "soru": "Ne yapmalı?", "a": "Aç", "b": "Kaç",
+         "paylasim": out["paylasim"], "etiketler": out["etiketler"]}
+    ac = hikaye.aciklama(s, "tr")
+    assert ac.startswith("Zarfın içindekini görünce herkes sustu\n\nSon Yüz Lira | PART 2")
+    assert ac.endswith("#intikam #düğün #xyz #aile")
+    assert hikaye.yt_baslik(s, "tr") == "Zarfın içindekini görünce herkes sustu | Son Yüz Lira | PART 2 #shorts"
+    eski = {k: v for k, v in s.items() if k not in ("paylasim", "etiketler")}
+    assert hikaye.aciklama(eski, "tr").startswith("Son Yüz Lira | PART 2 📖")
+    assert hikaye.yt_baslik(eski, "tr") == "Son Yüz Lira | PART 2 📖 #shorts"

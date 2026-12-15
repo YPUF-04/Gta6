@@ -44,6 +44,9 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
    "kanca": true   (on exactly ONE scene, not the first or the last: the most striking moment of the episode; its
                     first sentence is also played at the very start of the video as a hook, then the story starts over),
    "metin": "Turkish line (1-2 short sentences)", "metin_en": "English line"}} ],
+ "paylasim": "Turkish line that opens the post caption: makes people stop and watch (max 10 words, no spoiler,
+   no hashtags, no emojis)", "paylasim_en": "the same in English",
+ "etiketler": ["3-4 Turkish hashtag words about THIS episode's topic, no # sign, no spaces, e.g. intikam, dugun"],
  "soru": "Turkish question?", "a": "option A (max 6 words)", "b": "option B (max 6 words)",
  "kapanis": "Yorumlara A ya da B yaz. Çoğunluk ne derse, sıradaki bölüm öyle olacak.",
  "soru_en": "...", "a_en": "...", "b_en": "...",
@@ -194,6 +197,7 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
     if sorun:
         raise ValueError(sorun)
     _gercek_temizle(b)
+    _paylasim_temizle(b)
     d = b.get("dusunce")
     b["dusunce"] = {str(k)[:20]: str(v)[:300] for k, v in d.items()} if isinstance(d, dict) else {}
     b.setdefault("kapanis", "Yorumlara A ya da B yaz. Çoğunluk ne derse, sıradaki bölüm öyle olacak.")
@@ -236,6 +240,22 @@ def metin_sorunu(b: dict, karakterler: dict) -> str:
     if not str(b.get("soru_en", "")).strip().endswith("?"):
         b["soru_en"] = str(b.get("soru_en") or "").strip().rstrip(".!") + "?"
     return ""
+
+
+def _paylasim_temizle(b: dict) -> None:
+    """Gönderi açıklamasının ilk satırı + konu etiketleri: link, @, # ve uzunluk temizlenir."""
+    for k in ("paylasim", "paylasim_en"):
+        m = re.sub(r"\s+", " ", _LINK.sub(" ", str(b.get(k) or ""))).strip().strip('"')[:110]
+        if len(m.split()) >= 3:
+            b[k] = m
+        else:
+            b.pop(k, None)
+    et = []
+    for x in b.get("etiketler") or []:
+        x = re.sub(r"[^a-zçğıöşü0-9]", "", str(x).lower().replace("I", "ı").replace("İ", "i"))
+        if 3 <= len(x) <= 24 and x not in et:
+            et.append(x)
+    b["etiketler"] = et[:4]
 
 
 def _gercek_temizle(b: dict) -> None:

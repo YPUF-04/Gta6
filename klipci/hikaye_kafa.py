@@ -843,6 +843,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         if h.get("tur") == "bilgi":        # bilgi videosunda A/B yok
             b = {"a": "", "b": "", **b}
         b = {**b, **{k: _m(b, k, dil) for k in ("soru", "a", "b", "kapanis")}}
+        paylasim = _m(b, "paylasim", dil) if b.get("paylasim") else ""
         yol = td / "kart.mp3"
         bilgi = h.get("tur") == "bilgi"
         if bilgi:
@@ -1062,7 +1063,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         ff.stdin.close()
         ff.wait()
     return {"yol": cikti, "sure": round(sure, 1), "baslik": h["dizi"].get(dil, h["dizi"]["tr"]), "bolum": int(re.match(r"\d+", str(bolum)).group()),
-            "soru": b["soru"], "a": b["a"], "b": b["b"]}
+            "soru": b["soru"], "a": b["a"], "b": b["b"], "paylasim": paylasim,
+            "etiketler": (b.get("etiketler") or []) if dil == "tr" else []}
 
 
 if __name__ == "__main__":

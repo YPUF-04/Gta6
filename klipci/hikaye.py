@@ -1116,15 +1116,26 @@ def baslik_yaz(metin: str, dil: str = "tr") -> str:
 
 def aciklama(sonuc: dict, dil: str = "tr") -> str:
     sonuc = {**sonuc, "baslik": baslik_yaz(sonuc["baslik"], dil)}
+    ilk = f"{sonuc['paylasim']}\n\n" if sonuc.get("paylasim") else ""
     if dil == "tr":
-        return (f"{sonuc['baslik']} | PART {sonuc['bolum']} 📖\n{sonuc['soru']}\n"
+        ek = "".join(f" #{e}" for e in (sonuc.get("etiketler") or [])[:4])
+        return (f"{ilk}{sonuc['baslik']} | PART {sonuc['bolum']} 📖\n{sonuc['soru']}\n"
                 f"🅰️ {sonuc['a']}\n🅱️ {sonuc['b']}\n"
                 f"Yorumlara A ya da B yaz 👇 Çoğunluk ne derse PART {sonuc['bolum'] + 1} öyle devam edecek!\n\n"
-                "#hikaye #dizi #senkararver #keşfet #duygusal #shorts")
-    return (f"{sonuc['baslik']} | PART {sonuc['bolum']} 📖\n{sonuc['soru']}\n"
+                f"#hikaye #dizi #senkararver #keşfet #duygusal #shorts{ek}")
+    return (f"{ilk}{sonuc['baslik']} | PART {sonuc['bolum']} 📖\n{sonuc['soru']}\n"
             f"🅰️ {sonuc['a']}\n🅱️ {sonuc['b']}\n"
             f"Comment A or B 👇 The majority decides how PART {sonuc['bolum'] + 1} goes!\n\n#story #youdecide #drama #shorts")
 
+
+def yt_baslik(sonuc: dict, dil: str = "tr") -> str:
+    """YouTube başlığı: varsa merak cümlesi önde (aramada ve listede ilk o okunur), sonra dizi adı ve bölüm."""
+    ad = f"{baslik_yaz(sonuc['baslik'], dil)} | PART {sonuc['bolum']}"
+    if sonuc.get("paylasim"):
+        tam = f"{sonuc['paylasim']} | {ad} #shorts"
+        if len(tam) <= 100:
+            return tam
+    return f"{ad} 📖 #shorts"[:100]
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
