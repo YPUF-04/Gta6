@@ -2891,16 +2891,142 @@ def m_otobus(O):
     kutu("dur", (1.0, -1.35, 1.5), (0.5, 0.05, 0.5), (200, 30, 30), k, pah=0.15)
 
 
+def m_mutfak(O):
+    """Mutfak (lokanta ya da ev): fayans duvar, çelik tezgah, ocakta tencereler, asılı tavalar, buzdolabı."""
+    _oda(O, (236, 236, 230), (200, 200, 195), yuk=5.0, tema={"zemin": ("dama", (232, 230, 222), (70, 72, 82), 0.45),
+                                                            "duvar": ("dama", (244, 244, 240), (214, 226, 232), 0.28),
+                                                            "pervaz": (200, 205, 210)})
+    celik = (190, 195, 200)
+    kutu("tezgah", O + Vector((-0.5, 2.35, 0.45)), (9.0, 0.9, 0.9), (205, 210, 215), pah=0.02, metal=0.5, puruz=0.35)
+    kutu("tezgahust", O + Vector((-0.5, 2.3, 0.93)), (9.2, 1.0, 0.05), celik, pah=0.01, metal=0.7, puruz=0.25)
+    for i in range(6):
+        kutu("kapak", O + Vector((-4.3 + i * 1.5, 1.87, 0.45)), (1.3, 0.02, 0.7), (180, 186, 192), pah=0.01, metal=0.5)
+        kutu("kulp", O + Vector((-4.3 + i * 1.5, 1.85, 0.72)), (0.4, 0.03, 0.03), (90, 95, 100), pah=0, metal=0.8)
+    # ocak + davlumbaz
+    kutu("ocak", O + Vector((-1.2, 2.3, 0.97)), (1.6, 0.8, 0.04), (35, 35, 40), pah=0.01)
+    for j, (dx, dy) in enumerate([(-0.4, -0.18), (0.4, -0.18), (-0.4, 0.18), (0.4, 0.18)]):
+        silindir("goz", O + Vector((-1.2 + dx, 2.3 + dy, 1.0)), 0.15, 0.02, (60, 60, 65))
+    silindir("tencere", O + Vector((-1.6, 2.12, 1.18)), 0.26, 0.34, (200, 60, 50), puruz=0.35)
+    silindir("tencerekapak", O + Vector((-1.6, 2.12, 1.36)), 0.27, 0.03, (215, 75, 60), r2=0.12)
+    silindir("tava", O + Vector((-0.8, 2.12, 1.05)), 0.24, 0.06, (40, 40, 45), puruz=0.4)
+    kutu("tavasap", O + Vector((-0.4, 1.9, 1.06)), (0.35, 0.05, 0.03), (40, 40, 45), pah=0, don=(0, 0, 0.5))
+    kutu("davlumbaz", O + Vector((-1.2, 2.45, 3.0)), (2.0, 0.9, 0.5), celik, pah=0.06, metal=0.7, puruz=0.3)
+    kutu("baca", O + Vector((-1.2, 2.7, 3.9)), (0.6, 0.4, 1.4), celik, pah=0.02, metal=0.7, puruz=0.3)
+    # asılı tavalar
+    silindir("ray", O + Vector((2.6, 2.7, 2.5)), 0.025, 3.0, (120, 125, 130), don=(0, math.radians(90), 0), metal=0.8)
+    for i, x in enumerate((1.5, 2.2, 2.9, 3.6)):
+        r_ = 0.17 + 0.04 * (i % 2)
+        silindir("asilitava", O + Vector((x, 2.72, 2.2 - r_)), r_, 0.04, [(45, 45, 50), (200, 120, 60)][i % 2],
+                 don=(math.radians(90), 0, 0), metal=0.4, puruz=0.35)
+        silindir("tavakulp", O + Vector((x, 2.72, 2.42 - 0.04)), 0.02, 0.2, (45, 45, 50))
+    # tezgahta kesme tahtası, sebzeler
+    kutu("tahta", O + Vector((1.6, 2.2, 0.98)), (0.8, 0.5, 0.04), (190, 140, 90), pah=0.01)
+    for j, (c, x) in enumerate([((210, 40, 35), 1.4), ((210, 40, 35), 1.62), ((90, 160, 60), 1.85), ((240, 170, 40), 2.4)]):
+        kure("sebze", O + Vector((x, 2.2, 1.08)), 0.09, c, olcek=(1, 1, 0.9), seg=16)
+    silindir("kavanoz", O + Vector((3.2, 2.5, 1.08)), 0.1, 0.26, (230, 200, 120), puruz=0.2)
+    silindir("kavanoz", O + Vector((3.5, 2.5, 1.06)), 0.09, 0.22, (170, 90, 50), puruz=0.2)
+    # buzdolabı
+    kutu("buzdolabi", O + Vector((5.6, 2.3, 1.15)), (1.3, 0.9, 2.3), (232, 234, 236), pah=0.06, metal=0.3, puruz=0.3)
+    kutu("buzkapi", O + Vector((5.6, 1.84, 1.62)), (1.24, 0.02, 0.02), (150, 155, 160), pah=0)
+    for z in (0.9, 1.9):
+        kutu("buzkulp", O + Vector((5.1, 1.82, z)), (0.04, 0.05, 0.5), (120, 125, 130), pah=0.01, metal=0.8)
+    _s_raf(O, -4.6, 2.3, 1.8, __import__("random").Random(17))
+    _s_raf(O, 2.6, 3.3, 2.2, __import__("random").Random(18))
+    for x in (-5.5, 0.9, 4.0):
+        _aplik(O, x, 3.4, (255, 225, 170))
+
+
+def m_karakol(O):
+    """Karakol: masa ve bilgisayar, aranan ilanları panosu, nezarethane parmaklıkları, dosya dolapları."""
+    import random
+    r = random.Random(23)
+    _oda(O, (175, 195, 210), (160, 165, 170), yuk=5.5, tema={"zemin": ("dama", (205, 205, 200), (150, 156, 164), 0.55),
+                                                            "duvar": ("serit", (178, 198, 214), (162, 184, 202), 0.4),
+                                                            "lambri": ((80, 92, 115), 1.1), "pervaz": (200, 200, 205)})
+    _masa(O, -2.2, 1.7, 2.4, (120, 85, 55))
+    kutu("ekran", O + Vector((-2.6, 1.95, 1.15)), (0.7, 0.06, 0.45), (30, 30, 35), pah=0.02)
+    kutu("ekranic", O + Vector((-2.6, 1.91, 1.15)), (0.62, 0.01, 0.37), (70, 130, 190), pah=0, isik=1.2)
+    kutu("ekranayak", O + Vector((-2.6, 1.97, 0.86)), (0.08, 0.08, 0.15), (30, 30, 35), pah=0)
+    kutu("klavye", O + Vector((-2.6, 1.55, 0.8)), (0.5, 0.16, 0.02), (40, 40, 45), pah=0.005)
+    silindir("kupa", O + Vector((-1.7, 1.6, 0.85)), 0.05, 0.12, (240, 240, 240))
+    for k in range(4):
+        kutu("dosya", O + Vector((-1.4, 1.75, 0.8 + k * 0.03)), (0.35, 0.45, 0.025),
+             [(200, 170, 90), (80, 120, 170), (200, 80, 70)][k % 3], pah=0, don=(0, 0, r.uniform(-0.2, 0.2)))
+    _sandalye(O, -2.2, 2.4, math.pi, (35, 40, 55))
+    # aranan ilanları panosu: mantar pano, fotoğraflı kâğıtlar, kırmızı iplerle bağlı
+    kutu("pano", O + Vector((1.8, 2.87, 2.3)), (2.6, 0.04, 1.6), (180, 135, 85), pah=0.02, doku=0.3)
+    kutu("panocer", O + Vector((1.8, 2.89, 2.3)), (2.75, 0.03, 1.75), (110, 75, 45), pah=0.02)
+    noktalar = []
+    for i in range(6):
+        x = 0.9 + (i % 3) * 0.85 + r.uniform(-0.1, 0.1)
+        z = 2.65 - (i // 3) * 0.7 + r.uniform(-0.08, 0.08)
+        kutu("ilan", O + Vector((x, 2.84, z)), (0.42, 0.01, 0.52), (245, 240, 225), pah=0,
+             don=(0, math.radians(r.uniform(-6, 6)), 0))
+        kutu("ilanfoto", O + Vector((x, 2.83, z + 0.07)), (0.26, 0.01, 0.26), (70, 70, 80), pah=0)
+        kure("ilankafa", O + Vector((x, 2.825, z + 0.08)), 0.07, (225, 220, 210), olcek=(1, 0.2, 1), seg=12)
+        kure("raptiye", O + Vector((x, 2.82, z + 0.24)), 0.025, (210, 40, 40), seg=8)
+        noktalar.append(O + Vector((x, 2.815, z + 0.24)))
+    for a, b in [(0, 4), (4, 2), (1, 3), (3, 5)]:
+        yay("ip", [noktalar[a], noktalar[b]], 0.008, (210, 40, 40))
+    # nezarethane: sağda parmaklıklar
+    for i in range(11):
+        silindir("parmak", O + Vector((4.6 + i * 0.22, 2.0, 1.6)), 0.03, 3.2, (95, 100, 108), metal=0.8, puruz=0.3)
+    for z in (0.15, 1.6, 3.15):
+        kutu("parmakyatay", O + Vector((5.7, 2.0, z)), (2.5, 0.08, 0.08), (85, 90, 98), pah=0.01, metal=0.8, puruz=0.3)
+    kutu("hucreduvar", O + Vector((5.7, 2.75, 1.6)), (2.6, 0.1, 3.2), (130, 135, 140), pah=0, doku=0.2)
+    kutu("ranza", O + Vector((5.7, 2.5, 0.45)), (1.8, 0.4, 0.08), (110, 80, 55), pah=0.01)
+    # dosya dolapları, saat, amblem
+    for i in range(2):
+        kutu("dosyadolap", O + Vector((-5.8 + i * 0.6, 2.5, 0.75)), (0.55, 0.6, 1.5), (100, 110, 125), pah=0.02, metal=0.3)
+    _duvar_saati(O, -0.4, 3.6)
+    kure("amblem", O + Vector((-4.2, 2.86, 3.1)), 0.42, (40, 60, 120), olcek=(1, 0.08, 1), seg=24)
+    kure("amblemic", O + Vector((-4.2, 2.83, 3.1)), 0.3, (225, 185, 60), olcek=(1, 0.08, 1), seg=24)
+    kure("amblemorta", O + Vector((-4.2, 2.81, 3.1)), 0.16, (40, 60, 120), olcek=(1, 0.08, 1), seg=16)
+    kutu("tavanlamba", O + Vector((-1.5, 1.0, 5.3)), (2.4, 0.4, 0.06), (250, 250, 245), pah=0.01, isik=4.0)
+    kutu("tavanlamba", O + Vector((3.0, 1.0, 5.3)), (2.4, 0.4, 0.06), (250, 250, 245), pah=0.01, isik=4.0)
+
+
+def m_ucak(O):
+    """Uçak içi: oval pencereler, üstte bagaj dolapları, sıra sıra koltuklar, mavi halı."""
+    _oda(O, (232, 228, 216), (70, 80, 120), yuk=3.7, tema={"zemin": ("hali", (60, 72, 118), (82, 94, 145), 0.4),
+                                                          "duvar": ("serit", (236, 232, 220), (228, 224, 212), 0.5)})
+    for i in range(11):
+        x = -6.0 + i * 1.2
+        kure("pencerecer", O + Vector((x, 2.86, 1.85)), 0.3, (205, 205, 200), olcek=(0.75, 0.1, 1.0), seg=24)
+        kure("pencere", O + Vector((x, 2.82, 1.85)), 0.24, (150, 200, 240), olcek=(0.72, 0.1, 1.0), seg=24, isik=1.0)
+        kure("bulut", O + Vector((x + 0.05, 2.8, 1.8)), 0.08, (250, 250, 252), olcek=(1.6, 0.05, 0.7), seg=12, isik=1.0)
+    kutu("bagaj", O + Vector((0, 2.35, 3.1)), (14, 1.0, 0.7), (238, 236, 228), pah=0.08, puruz=0.4)
+    for i in range(7):
+        kutu("bagajcizgi", O + Vector((-6 + i * 2.0, 1.84, 3.1)), (0.02, 0.02, 0.6), (190, 188, 180), pah=0)
+        kutu("bagajkulp", O + Vector((-5.0 + i * 2.0, 1.83, 2.88)), (0.3, 0.03, 0.04), (160, 160, 165), pah=0, metal=0.6)
+    kutu("isikserit", O + Vector((0, 1.82, 2.73)), (14, 0.04, 0.05), (255, 236, 200), pah=0, isik=4.0)
+    mavi, beyaz = (40, 62, 125), (240, 240, 236)
+    for i in range(10):          # pencere sırasında, kameraya bakan koltuk arkalıkları
+        x = -5.4 + i * 1.2
+        if abs(x) < 0.8:
+            continue
+        kutu("koltukoturak", O + Vector((x, 2.35, 0.5)), (0.6, 0.6, 0.14), mavi, pah=0.06)
+        kutu("koltuksirt", O + Vector((x, 2.6, 1.0)), (0.6, 0.16, 0.95), mavi, pah=0.08)
+        kutu("koltukbas", O + Vector((x, 2.5, 1.38)), (0.46, 0.04, 0.2), beyaz, pah=0.03)
+        for s_ in (-1, 1):
+            kutu("kolcak", O + Vector((x + s_ * 0.32, 2.4, 0.68)), (0.06, 0.5, 0.06), (90, 95, 105), pah=0.02)
+    kutu("koridorserit", O + Vector((0, 1.2, 0.012)), (14, 0.08, 0.01), (220, 200, 120), pah=0, isik=0.6)
+    for x in (-4.8, 0.0, 4.8):
+        kutu("kemerisik", O + Vector((x, 2.2, 3.52)), (0.3, 0.02, 0.12), (40, 40, 45), pah=0.01)
+
+
 MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar": m_kafe, "okul": m_okul,
             "sinif": m_okul, "banka": m_banka, "park": m_park, "hastane": m_hastane,
             "siper": m_siper, "havaalani": m_havaalani, "ameliyathane": m_ameliyathane, "otobus": m_otobus,
-            "orman": m_orman, "sinema": m_sinema, "tiyatro": m_sinema}
+            "orman": m_orman, "sinema": m_sinema, "tiyatro": m_sinema, "mutfak": m_mutfak, "karakol": m_karakol,
+            "ucak": m_ucak}
 BENZER = {"cadde": "sokak", "dis": "sokak", "mahalle": "sokak", "pazar": "sokak", "sirket": "ofis", "patron": "ofis",
-          "toplanti": "ofis", "salon": "ev", "mutfak": "ev", "oda": "ev", "restoran": "kafe", "lokanta": "kafe",
+          "toplanti": "ofis", "salon": "ev", "oda": "ev", "kitchen": "mutfak", "restoran": "kafe", "lokanta": "kafe",
           "kahve": "kafe", "kantin": "kafe", "koridor": "okul", "universite": "okul", "bahce": "park",
           "koy": "orman", "kir": "orman", "kamp": "orman", "dag": "orman", "nehir": "orman", "kopru": "orman",
           "agac": "orman", "doktor": "hastane", "klinik": "hastane",
-          "savas": "siper", "cephe": "siper", "ucak": "havaalani", "havalimani": "havaalani", "pist": "havaalani",
+          "savas": "siper", "cephe": "siper", "kabin": "ucak", "ucak": "ucak", "polis": "karakol", "emniyet": "karakol", "nezaret": "karakol", "hucre": "karakol",
+          "havalimani": "havaalani", "pist": "havaalani",
           "ameliyat": "ameliyathane", "durak": "otobus",
           "konser": "sinema", "seyirci": "sinema", "gala": "sinema", "film": "sinema", "opera": "sinema"}
 
@@ -3521,7 +3647,8 @@ def _kus(ad, konum):
 
 
 KALABALIK = {"kafe": 7, "bar": 7, "ofis": 6, "hastane": 4, "okul": 8, "sinif": 8, "banka": 6, "havaalani": 8,
-             "sokak": 7, "park": 6, "ameliyathane": 2, "ev": 4, "otobus": 5}
+             "sokak": 7, "park": 6, "ameliyathane": 2, "ev": 4, "otobus": 5,
+             "mutfak": 2, "karakol": 3, "ucak": 3}
 _KAL_GOVDE = [(150, 50, 45), (55, 80, 130), (200, 150, 60), (60, 110, 80), (110, 70, 130), (190, 110, 130),
               (120, 95, 70), (70, 75, 85), (40, 120, 130), (170, 90, 40), (90, 60, 50), (200, 190, 170)]
 
