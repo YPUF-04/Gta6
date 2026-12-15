@@ -179,3 +179,16 @@ def test_hava_dogrulanir():
                        "hava": ["yagmur", "firtina"][i % 2]} for i in range(6)]}
     b = hikaye_yazar.bolum_duzelt(b, kar)
     assert b["sahneler"][0]["hava"] == "yagmur" and "hava" not in b["sahneler"][1]
+
+
+def test_secim_rozeti_ve_aciklama():
+    import numpy as np
+    from klipci import hikaye, hikaye_kafa
+    img = np.zeros((1920, 1080, 3), np.uint8)
+    sec = {"harf": "B", "tr": "Geri ver", "en": "Give it back"}
+    assert hikaye_kafa.secim_rozeti(img, 0.5, 1.0, sec, "tr", True) is img
+    assert hikaye_kafa.secim_rozeti(img, 2.0, 1.0, None, "tr", True) is img
+    assert hikaye_kafa.secim_rozeti(img, 2.0, 1.0, sec, "tr", True).any()
+    s = {"baslik": "X", "bolum": 2, "soru": "?", "a": "a", "b": "b", "secilen": {"harf": "B", "metin": "Geri ver"}}
+    assert "çoğunluk B dedi: Geri ver" in hikaye.aciklama(s, "tr")
+    assert "most of you chose B" in hikaye.aciklama({**s, "secilen": {"harf": "B", "metin": "Give it back"}}, "en")

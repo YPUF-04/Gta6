@@ -57,6 +57,28 @@ def istek_rozeti(img: np.ndarray, t: float, dil: str, sinema: bool) -> np.ndarra
     return cv2.addWeighted(kat, 0.92 * gor, img, 1 - 0.92 * gor, 0)
 
 
+SECIM_ROZET = {"tr": "ÇOĞUNLUK {h} DEDİ", "en": "MOST OF YOU CHOSE {h}"}
+
+
+def secim_rozeti(img: np.ndarray, t: float, bas: float, secilen: dict, dil: str, sinema: bool) -> np.ndarray:
+    """Hikaye başlarken (kancadan sonra) üstte "çoğunluk B dedi: <seçenek>": izleyici oyunun işe yaradığını görsün."""
+    if not secilen or not bas < t < bas + 2.8:
+        return img
+    import cv2
+    from .hikaye import buyuk
+    gor = min(1.0, (t - bas) / 0.2, (bas + 2.8 - t) / 0.3)
+    kat = img.copy()
+    yr = 260 if sinema else 225
+    renk = (255, 175, 30) if secilen.get("harf") == "A" else (160, 80, 220)      # BGR: kartla aynı (A mavi, B pembe)
+    cv2.rectangle(kat, (W // 2 - 380, yr - 70), (W // 2 + 380, yr + 78), (30, 25, 25), -1, cv2.LINE_AA)
+    cv2.rectangle(kat, (W // 2 - 380, yr - 70), (W // 2 + 380, yr + 78), renk, 6, cv2.LINE_AA)
+    _pil_yaz(kat, [(SECIM_ROZET.get(dil, SECIM_ROZET["en"]).format(h=secilen.get("harf", "")), (255, 225, 90))],
+             yr - 28, 46, 5, 700)
+    metin = str(secilen.get(dil) or secilen.get("en") or secilen.get("tr") or "")
+    _pil_yaz(kat, [(buyuk(metin) if dil == "tr" else metin.upper(), (255, 255, 255))], yr + 34, 44, 5, 700)
+    return cv2.addWeighted(kat, 0.93 * gor, img, 1 - 0.93 * gor, 0)
+
+
 # 2B çizimde olmayan ifadeler en yakın ifadeyle çizilir
 IFADE_2D = {"aglama": "uzgun", "utangac": "mutlu", "kahkaha": "mutlu"}
 
@@ -933,6 +955,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             kart_ses, _ = seslendir(f"{b['soru']} {KART_SORU.get(dil, KART_SORU['en'])}", ses_adi, td, "kart", "merak")
         sure = kart_bas + len(kart_ses) / SR + 0.9
         sahne_bas = [p[0] for p in parcalar] + [kart_bas]
+        secilen = b.get("secilen") if isinstance(b.get("secilen"), dict) and not bilgi else None
+        secim_bas = (sahne_bas[1] + 0.1) if (kanca_var and len(sahne_bas) > 2) else 0.35
         # ses
         n = int(sure * SR)
         ana = np.zeros(n, np.float32)
@@ -1140,8 +1164,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 _kutu(kat, 160, 70, W - 160, 150, (40, 20, 200), 0.85)
                 _pil_yaz(kat, [(ust, (255, 255, 255))], 108, 40, 4, 720)
                 img = cv2.addWeighted(kat, gor, img, 1 - gor, 0) if gor < 1 else kat
-            if istek_rozet:
+            if istek_rozet and not secilen:
                 img = istek_rozeti(img, t, dil, sinema)
+            if secilen:
+                img = secim_rozeti(img, t, secim_bas, secilen, dil, sinema)
             if 0 < si and t - sahne_bas[si] < 0.08 and not sinema:      # yeni sahne: sert kesme + kısa flaş
                 img = cv2.addWeighted(img, 0.6, np.full_like(img, 255), 0.4, 0)
             ff.stdin.write(img.tobytes())
@@ -1150,7 +1176,9 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
     return {"yol": cikti, "sure": round(sure, 1), "baslik": h["dizi"].get(dil, h["dizi"]["tr"]), "bolum": int(re.match(r"\d+", str(bolum)).group()),
             "soru": b["soru"], "a": b["a"], "b": b["b"], "paylasim": paylasim,
             "etiketler": (b.get("etiketler") or []) if dil == "tr" else [],
-            "istek": bool(h.get("izleyici_istegi"))}
+            "istek": bool(h.get("izleyici_istegi")),
+            "secilen": {"harf": b["secilen"].get("harf"), "metin": b["secilen"].get(dil) or b["secilen"].get("tr")}
+            if isinstance(b.get("secilen"), dict) else None}
 
 
 if __name__ == "__main__":

@@ -578,6 +578,9 @@ def bolum_yaz(klasor: Path, hid: str, yol: list[str], anahtar: str, istekler: li
     b = gozden_gecir(b, h["karakterler"], istem.rsplit("Output ONLY one JSON", 1)[0])
     if final:
         b["son"] = True
+    if harf in ("A", "B") and son.get(harf.lower()):      # videoda "çoğunluk B dedi" rozeti için izleyicinin seçimi
+        b["secilen"] = {"harf": harf, "tr": str(son.get(harf.lower()))[:60],
+                        "en": str(son.get(harf.lower() + "_en") or son.get(harf.lower()))[:60]}
     h = hikaye.hikaye_oku(hid)          # bu arada değişmiş olabilir
     h["bolumler"][anahtar] = b
     (klasor / f"{hid}.json").write_text(json.dumps(h, ensure_ascii=False, indent=1), encoding="utf-8")
