@@ -1150,6 +1150,21 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                 out[a0:a0 + uz] += (_bant(ses.astype(np.float32), 300, 2500) * np.sin(np.pi * tt / tt[-1]) ** 2
                                     * 0.006).astype(np.float32)
         return out.astype(np.float32)
+    if yer == "cezaevi":                              # cezaevi: boş yankılı uğultu, damlayan su, uzakta demir kapı çarpması
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 60, 500) * 0.006
+        tt = np.arange(int(0.09 * SR)) / SR
+        damla = (np.sin(2 * np.pi * (900 + 900 * np.exp(-tt * 40)) * tt) * np.exp(-tt * 45) * 0.025).astype(np.float32)
+        for k in np.arange(rnd.uniform(0.3, 1.0), n / SR, 1.7):
+            s0 = int(k * SR)
+            if s0 + len(damla) < n:
+                out[s0:s0 + len(damla)] += damla
+        tk = np.arange(int(1.2 * SR)) / SR
+        kapi = (_bant(rnd.standard_normal(len(tk)).astype(np.float32), 120, 2400) * np.exp(-tk * 4.5) * 0.02
+                + np.sin(2 * np.pi * 210 * tk) * np.exp(-tk * 3) * 0.012).astype(np.float32)
+        s0 = int(rnd.uniform(1.2, 2.4) * SR)
+        if s0 + len(kapi) < n:
+            out[s0:s0 + len(kapi)] += kapi
+        return out.astype(np.float32)
     if yer == "metro":                                # metro: alçak raylı uğultu + düzenli ray tıkırtısı + ara ara fren cızırtısı
         ug = _bant(rnd.standard_normal(n).astype(np.float32), 40, 400)
         out = ug * (0.8 + 0.2 * np.sin(2 * np.pi * 0.3 * t)) * 0.02

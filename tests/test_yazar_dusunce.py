@@ -662,7 +662,7 @@ def test_metro_vagonu_mekani():
     from klipci import hikaye_kafa, hikaye_yazar
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     assert "def m_metro(O):" in kaynak and '"metro": m_metro' in kaynak and '"subway": "metro"' in kaynak
-    assert '"metro"}' in kaynak and '"metro": []}' in kaynak
+    assert '"asansor", "metro"' in kaynak and '"metro": []' in kaynak
     assert "metro" in hikaye_yazar.YERLER
     x = hikaye_kafa._ortam("metro", hikaye_kafa.SR * 5, 0)
     assert x.dtype == np.float32 and 0.003 < np.abs(x).max() < 0.2
@@ -796,3 +796,16 @@ def test_yuz_kapama_hareketi():
     assert "yuz_kapama = someone hides their face" in hy.SEMA
     blok = kaynak.split('hareket == "yuz_kapama"')[1].split("elif hareket")[0]
     assert "pv.scale" in blok and "aglama" in blok          # kol uzar ki eller büyük kafaya yetişsin
+
+
+def test_cezaevi_hucresi():
+    import numpy as np
+    from pathlib import Path
+    from klipci import hikaye_kafa
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "def m_cezaevi(O):" in kaynak and '"cezaevi": m_cezaevi' in kaynak
+    assert '"hapishane": "cezaevi"' in kaynak and '"hucre": "cezaevi"' in kaynak and '"jail": "cezaevi"' in kaynak
+    assert '"cezaevi"}' in kaynak and '"cezaevi": []' in kaynak          # sade mekân, figüran yok
+    assert "cezaevi" in hy.YERLER
+    x = hikaye_kafa._ortam("cezaevi", hikaye_kafa.SR * 5, 0)
+    assert x.dtype == np.float32 and 0.003 < np.abs(x).max() < 0.2

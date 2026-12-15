@@ -4043,6 +4043,71 @@ def m_asansor(O):
         ob.location = O + Vector((x, y, 2.7))
 
 
+def m_cezaevi(O):
+    """Cezaevi hücresi: arkada boydan boya demir parmaklıklar ve kapı, ardında loş koridor; solda beton duvar
+    parçasında çentik çizgileri, ranza, sağda çelik klozet ve lavabo, tavanda kafesli tek ampul.
+    Hapse düşme, haksız yere suçlanma, pişmanlık ve görüş sahneleri için."""
+    beton = (150, 152, 146)
+    demir = (58, 60, 64)
+    _oda(O, (118, 112, 96), (82, 82, 80), yuk=3.2, gen=5.6, tema={"zemin": ("dama", (88, 88, 86), (76, 76, 74), 0.6),
+                                                             "duvar": ("serit", (124, 118, 100), (112, 106, 90), 0.5),
+                                                             "lambri": ((96, 84, 64), 1.1), "pervaz": (70, 66, 58)})
+    # koridor duvarında sarı ışıklı kafesli lamba ve kapı
+    kutu("koridorkapi", O + Vector((1.4, 2.88, 1.05)), (0.95, 0.04, 2.1), (90, 96, 92), pah=0.02, metal=0.4, puruz=0.5)
+    kutu("koridorkapipencere", O + Vector((1.4, 2.86, 1.6)), (0.3, 0.02, 0.22), (230, 220, 170), pah=0, isik=1.2)
+    kure("koridorlamba", O + Vector((-0.6, 2.82, 2.6)), 0.09, (255, 214, 140), olcek=(1, 0.6, 1), isik=8.0)
+    # parmaklıklar: y = 2.3 hattında boydan boya; x = 0.4..1.2 arası kapı (biraz aralık)
+    PY = 2.3
+    kutu("parmakust", O + Vector((0.6, PY, 3.05)), (4.4, 0.1, 0.1), demir, pah=0.01, metal=0.7, puruz=0.4)
+    kutu("parmakalt", O + Vector((0.6, PY, 0.04)), (4.4, 0.1, 0.08), demir, pah=0.01, metal=0.7, puruz=0.4)
+    for z in (1.05, 2.15):
+        kutu("parmakyatay", O + Vector((0.6, PY, z)), (4.4, 0.06, 0.06), demir, pah=0.005, metal=0.7, puruz=0.4)
+    x = -1.6
+    while x < 2.8:
+        silindir("parmak", O + Vector((x, PY, 1.55)), 0.022, 3.0, demir, metal=0.75, puruz=0.35)
+        x += 0.17
+    kutu("kilit", O + Vector((1.25, PY - 0.07, 1.1)), (0.14, 0.08, 0.22), (40, 42, 46), pah=0.01, metal=0.8)
+    # sol: beton duvar parçası, çentik çizgileri (gün sayılmış)
+    kutu("betonduvar", O + Vector((-2.2, PY, 1.6)), (1.2, 0.2, 3.2), beton, pah=0, puruz=0.95, doku=0.25)
+    for g in range(4):
+        for k in range(5):
+            gx = -2.6 + g * 0.22 + k * 0.035
+            if k < 4:
+                kutu("centik", O + Vector((gx, PY - 0.105, 1.75 - (g // 2) * 0.32 + (g % 2) * 0.0)), (0.008, 0.004, 0.2),
+                     (60, 58, 54), pah=0)
+        kutu("centikcapraz", O + Vector((-2.6 + g * 0.22 + 0.055, PY - 0.106, 1.75 - (g // 2) * 0.32)),
+             (0.17, 0.004, 0.008), (60, 58, 54), pah=0, don=(0, math.radians(-50), 0))
+    # ranza: solda, uzun kenarı derinliğe dönük
+    for yy in (0.4, 2.0):
+        for xx in (-2.55, -1.85):
+            silindir("ranzadirek", O + Vector((xx, yy, 1.0)), 0.025, 2.0, (70, 74, 70), metal=0.6, puruz=0.4)
+    for z, ad in ((0.45, "alt"), (1.45, "ust")):
+        kutu(f"ranza{ad}", O + Vector((-2.2, 1.2, z)), (0.72, 1.7, 0.06), (70, 74, 70), pah=0.01, metal=0.5)
+        kutu(f"yatak{ad}", O + Vector((-2.2, 1.2, z + 0.08)), (0.66, 1.62, 0.1), (150, 146, 128), pah=0.04, puruz=0.9)
+        kutu(f"battaniye{ad}", O + Vector((-2.2, 1.45, z + 0.14)), (0.68, 1.0, 0.04), (90, 96, 104), pah=0.02,
+             puruz=0.95, doku=0.2)
+    kutu("yastik", O + Vector((-2.2, 1.85, 0.6)), (0.5, 0.25, 0.08), (210, 206, 192), pah=0.04, puruz=0.9)
+    # sağ: çelik klozet ve küçük lavabo
+    celik = (170, 176, 182)
+    silindir("klozet", O + Vector((2.35, 1.6, 0.22)), 0.2, 0.44, celik, r2=0.16, metal=0.8, puruz=0.25)
+    silindir("klozetkenar", O + Vector((2.35, 1.55, 0.45)), 0.21, 0.04, celik, metal=0.8, puruz=0.25)
+    kutu("lavabo", O + Vector((2.45, 2.05, 0.85)), (0.4, 0.3, 0.12), celik, pah=0.04, metal=0.8, puruz=0.25)
+    # tavan: kafesli tek ampul, soğuk ve loş
+    kure("ampul", O + Vector((0, 0.6, 2.95)), 0.07, (255, 246, 220), isik=10.0)
+    for a in range(4):
+        silindir("ampulkafes", O + Vector((0.09 * math.cos(a * math.pi / 2), 0.6 + 0.09 * math.sin(a * math.pi / 2), 2.95)),
+                 0.006, 0.2, demir, metal=0.6)
+    for (x_, y_, e, c) in ((0.0, 0.6, 170, (1.0, 0.95, 0.85)), (0.0, -2.0, 110, (0.82, 0.9, 1.0)),
+                           (-0.6, 2.7, 70, (1.0, 0.8, 0.5))):
+        nk = bpy.data.lights.new("hucreisik", "POINT")
+        nk.energy = e
+        nk.color = c
+        nk.shadow_soft_size = 0.25 if y_ > 2 else 0.6      # koridor ışığı parmaklık gölgesi düşürsün
+        ob = bpy.data.objects.new("hucreisik", nk)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.location = O + Vector((x_, y_, 2.75))
+
+
 def m_metro(O):
     """Metro vagonu içi: arkada uzun pencereler (karanlık tünel, akan ışık çizgileri), altlarında oturma bankları,
     tavanda tutunma borusu ve sarkan halkalar, kenarlarda dikey direkler, hat haritası, tavan ışık şeritleri."""
@@ -4092,7 +4157,7 @@ MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar":
             "orman": m_orman, "sinema": m_sinema, "tiyatro": m_sinema, "mutfak": m_mutfak, "karakol": m_karakol,
             "ucak": m_ucak, "mahkeme": m_mahkeme, "dugun": m_dugun, "market": m_market,
             "malikane": m_malikane, "restoran": m_restoran, "koy": m_koy, "plaj": m_plaj, "insaat": m_insaat,
-            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu, "spor": m_spor, "kuafor": m_kuafor, "asansor": m_asansor, "metro": m_metro, "mezarlik": m_mezarlik}
+            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu, "spor": m_spor, "kuafor": m_kuafor, "asansor": m_asansor, "metro": m_metro, "mezarlik": m_mezarlik, "cezaevi": m_cezaevi}
 BENZER = {"mezar": "mezarlik", "kabir": "mezarlik", "cemetery": "mezarlik", "graveyard": "mezarlik",
           "metro": "metro", "tren": "metro", "subway": "metro", "vagon": "metro", "marmaray": "metro",
           "tramvay": "metro", "asansor": "asansor", "elevator": "asansor", "lift": "asansor", "kuafor": "kuafor", "berber": "kuafor", "guzellik": "kuafor", "salon_guzellik": "kuafor",
@@ -4110,7 +4175,7 @@ BENZER = {"mezar": "mezarlik", "kabir": "mezarlik", "cemetery": "mezarlik", "gra
           "kahve": "kafe", "kantin": "kafe", "koridor": "okul", "universite": "okul", "bahce": "park",
           "kir": "orman", "kamp": "orman", "dag": "orman", "nehir": "orman", "kopru": "orman",
           "agac": "orman", "doktor": "hastane", "klinik": "hastane",
-          "savas": "siper", "cephe": "siper", "kabin": "ucak", "ucak": "ucak", "polis": "karakol", "emniyet": "karakol", "nezaret": "karakol", "hucre": "karakol",
+          "savas": "siper", "cephe": "siper", "kabin": "ucak", "ucak": "ucak", "polis": "karakol", "emniyet": "karakol", "nezaret": "karakol", "hucre": "cezaevi", "cezaevi": "cezaevi", "hapis": "cezaevi", "hapishane": "cezaevi", "prison": "cezaevi", "jail": "cezaevi", "cell": "cezaevi", "zindan": "cezaevi",
           "adliye": "mahkeme", "durusma": "mahkeme", "hakim": "mahkeme", "court": "mahkeme",
           "wedding": "dugun", "nisan": "dugun", "dugun_salonu": "dugun",
           "bakkal": "market", "magaza": "market", "supermarket": "market", "dukkan": "market", "shop": "market",
@@ -5050,7 +5115,7 @@ _FIG_RENK = [(200, 70, 60), (60, 110, 190), (235, 180, 60), (90, 160, 110), (150
 _ASKER_RENK = [(110, 105, 70), (95, 90, 60), (125, 115, 80)]
 # mekâna göre figüranların yürüdüğü şeritler: (y, yarım uzunluk)
 _SERIT = {"sokak": [(3.3, 13), (4.4, 13)], "otobus": [(4.8, 13), (1.9, 13)], "park": [(4.6, 12), (7.8, 14)],
-          "havaalani": [(4.0, 12), (11.5, 16)], "siper": [], "orman": [(6.0, 12)], "asansor": [], "metro": []}
+          "havaalani": [(4.0, 12), (11.5, 16)], "siper": [], "orman": [(6.0, 12)], "asansor": [], "metro": [], "cezaevi": []}
 
 
 def figuran(ad, konum, renk, olcek=1.0, sapka=None):
@@ -5740,7 +5805,7 @@ def _sarkac_yap(ust, nesneler, faz=0.0):
 
 
 DOLU_MEKAN = {"malikane", "restoran", "mahkeme", "dugun", "market", "kuyumcu", "galeri", "otel", "spor", "kuafor"}
-SADE_MEKAN = {"asansor", "metro"}          # dar kabin: raf, afiş, sarkan lamba eklenmez
+SADE_MEKAN = {"asansor", "metro", "cezaevi"}          # dar kabin: raf, afiş, sarkan lamba eklenmez
 
 
 def sinema_dolgu(O, mekan, tur, tohum=1):
