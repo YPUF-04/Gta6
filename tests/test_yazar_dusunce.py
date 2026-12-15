@@ -238,3 +238,12 @@ def test_hayvan_dogrulanir_ve_sesi_var():
     for t in ("havlama", "miyav"):
         x = hikaye_kafa._ses_efekti(t)
         assert 0.4 * hikaye_kafa.SR < len(x) < 1.0 * hikaye_kafa.SR and 0.1 < abs(x).max() < 0.6
+
+
+def test_yeni_mekanlar_yazarda_ve_sesi_var():
+    import numpy as np
+    from klipci import hikaye_yazar, hikaye_kafa
+    assert "malikane" in hikaye_yazar.YERLER and "restoran" in hikaye_yazar.YERLER
+    for y in ("malikane", "restoran", "kafe"):
+        x = hikaye_kafa._ortam(y, hikaye_kafa.SR * 2, 3)
+        assert x.dtype == np.float32 and len(x) == hikaye_kafa.SR * 2 and 0.003 < abs(x).max() < 0.08

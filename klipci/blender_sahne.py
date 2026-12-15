@@ -3246,13 +3246,136 @@ def m_market(O):
         kutu("tavanlamba", O + Vector((x, 1.0, 4.45)), (2.2, 0.35, 0.05), (250, 252, 248), pah=0.01, isik=4.0)
 
 
+def m_malikane(O):
+    """Zengin evi / malikâne salonu: mermer dama zemin, altın pervazlı yüksek duvar, kristal avize, şömine,
+    kadife perdeli uzun pencereler, altın çerçeveli portreler, kırmızı halı, kaideli vazolar, kadife koltuk."""
+    import random
+    r = random.Random(51)
+    altin = (215, 175, 80)
+    _oda(O, (238, 228, 205), (235, 232, 225), yuk=7.0, tema={"zemin": ("dama", (240, 238, 232), (60, 58, 62), 1.0),
+                                                            "duvar": ("serit", (240, 230, 208), (232, 220, 196), 0.7),
+                                                            "lambri": ((205, 190, 160), 1.4), "pervaz": altin})
+    # şömine (arka orta): mermer çerçeve, koyu ağız, içinde turuncu ateş
+    kutu("somine", O + Vector((0, 2.75, 0.85)), (2.4, 0.4, 1.7), (232, 228, 220), pah=0.05, puruz=0.3)
+    kutu("sominerafi", O + Vector((0, 2.65, 1.75)), (2.7, 0.55, 0.12), (225, 220, 212), pah=0.03, puruz=0.3)
+    kutu("sominegiz", O + Vector((0, 2.54, 0.6)), (1.3, 0.05, 1.0), (30, 26, 28), pah=0.02)
+    for k in range(3):                       # kütükler
+        silindir("kutuk", O + Vector((-0.25 + k * 0.25, 2.5, 0.16)), 0.07, 0.5, (90, 55, 35),
+                 don=(0, math.radians(90), math.radians(20 * (k - 1))))
+    for k in range(7):                       # alevler: dipte turuncu, uçta sarı sivri diller
+        x = -0.36 + k * 0.12
+        h_ = 0.35 + 0.22 * math.sin(k * 2.1 + 0.5) ** 2
+        silindir("ates", O + Vector((x, 2.5, 0.22 + h_ / 2)), 0.09, h_, (255, 110 + 15 * (k % 3), 30), r2=0.0,
+                 seg=10, isik=7.0)
+        silindir("atesic", O + Vector((x, 2.46, 0.2 + h_ * 0.35)), 0.05, h_ * 0.6, (255, 220, 110), r2=0.0,
+                 seg=8, isik=9.0)
+    for x in (-0.9, 0.9):                    # şamdanlar
+        silindir("samdan", O + Vector((x, 2.6, 1.95)), 0.05, 0.3, altin, metal=0.7, puruz=0.3)
+        kure("mum", O + Vector((x, 2.6, 2.16)), 0.035, (255, 220, 140), seg=8, isik=5.0)
+    # şöminenin üstünde büyük portre
+    kutu("portrecer", O + Vector((0, 2.86, 3.3)), (1.6, 0.06, 2.0), altin, pah=0.05, metal=0.6, puruz=0.3)
+    kutu("portre", O + Vector((0, 2.83, 3.3)), (1.3, 0.02, 1.7), (70, 55, 50), pah=0)
+    kure("portrekafa", O + Vector((0, 2.81, 3.55)), 0.3, (225, 200, 175), olcek=(1, 0.15, 1.15), seg=16)
+    kutu("portregovde", O + Vector((0, 2.81, 2.85)), (0.8, 0.01, 0.7), (40, 45, 70), pah=0.1)
+    # uzun pencereler + kadife perdeler (sağ ve sol)
+    for x in (-4.6, 4.6):
+        _pencere(O, x, 3.0, 1.6, 3.6)
+        for s_ in (-1, 1):
+            kutu("perde", O + Vector((x + s_ * 1.05, 2.7, 3.1)), (0.45, 0.12, 4.6), (140, 25, 40), pah=0.08, doku=0.2)
+        kutu("perdeust", O + Vector((x, 2.68, 5.35)), (2.7, 0.15, 0.4), (125, 20, 35), pah=0.05)
+        kutu("perdekorniş", O + Vector((x, 2.6, 5.6)), (2.9, 0.08, 0.08), altin, pah=0.02, metal=0.6)
+    # yan duvar portreleri
+    for x in (-2.5, 2.5):
+        kutu("kcer", O + Vector((x, 2.86, 3.2)), (0.9, 0.05, 1.1), altin, pah=0.04, metal=0.6, puruz=0.3)
+        kutu("kresim", O + Vector((x, 2.84, 3.2)), (0.7, 0.02, 0.9), r.choice([(70, 100, 80), (90, 80, 120),
+                                                                               (120, 90, 60)]), pah=0)
+    # kristal avize (ortada, tavandan)
+    av = O + Vector((0, 0.6, 5.6))
+    silindir("avizezincir", av + Vector((0, 0, 0.8)), 0.02, 1.6, altin, metal=0.7)
+    silindir("avizegovde", av, 0.18, 0.4, altin, r2=0.06, metal=0.7, puruz=0.3)
+    for kat, (rr, z) in enumerate(((0.9, -0.15), (0.6, 0.25))):
+        for k in range(10 - kat * 3):
+            a = 2 * math.pi * k / (10 - kat * 3)
+            p = av + Vector((math.cos(a) * rr, math.sin(a) * rr, z))
+            kure("aviZemum", p + Vector((0, 0, 0.12)), 0.05, (255, 235, 180), seg=8, isik=6.0)
+            kure("kristal", p - Vector((0, 0, 0.12)), 0.045, (235, 245, 255), olcek=(1, 1, 1.8), seg=8, puruz=0.05,
+                 isik=0.8)
+    # kırmızı halı (önde) ve kaideli vazolar
+    kutu("halikenar", O + Vector((0, 0.2, 0.012)), (4.5, 3.5, 0.016), altin, pah=0)
+    kutu("hali", O + Vector((0, 0.2, 0.02)), (4.2, 3.2, 0.016), (150, 30, 40), pah=0)
+    for x in (-3.3, 3.3):
+        silindir("kaide", O + Vector((x, 2.3, 0.55)), 0.22, 1.1, (240, 238, 232), puruz=0.3)
+        silindir("vazo", O + Vector((x, 2.3, 1.35)), 0.2, 0.5, (40, 70, 140), r2=0.12, puruz=0.2)
+        for k in range(5):
+            kure("vazocicek", O + Vector((x + 0.1 * math.cos(k * 1.3), 2.3 + 0.08 * math.sin(k * 1.3), 1.7 + 0.05 * k % 2)),
+                 0.09, r.choice([(250, 250, 250), (235, 120, 140), (250, 210, 120)]), seg=10)
+    # kadife koltuk (sağ önde)
+    kutu("koltuk", O + Vector((5.4, 1.2, 0.45)), (2.2, 0.9, 0.5), (130, 25, 40), pah=0.12, doku=0.15)
+    kutu("koltuksirt", O + Vector((5.4, 1.6, 1.0)), (2.2, 0.25, 0.9), (130, 25, 40), pah=0.12, doku=0.15)
+    for s_ in (-1, 1):
+        kutu("koltukkol", O + Vector((5.4 + s_ * 1.05, 1.25, 0.8)), (0.25, 0.85, 0.5), (120, 22, 36), pah=0.1)
+    _aplik(O, -1.6, 3.0)
+    _aplik(O, 1.6, 3.0)
+
+
+def m_restoran(O):
+    """Şık restoran: koyu ahşap lambri, sıcak aplikler, beyaz örtülü masalar, mumlar, kadehler, tabaklar,
+    arka duvarda şişe rafı, sarkan lambalar, gece şehir manzaralı pencere."""
+    import random
+    r = random.Random(61)
+    ahsap = (110, 70, 45)
+    _oda(O, (120, 40, 45), (90, 60, 42), yuk=5.0, tema={"zemin": ("serit", (100, 68, 46), (88, 58, 40), 0.3),
+                                                       "duvar": ("serit", (125, 42, 48), (112, 36, 42), 0.45),
+                                                       "lambri": (ahsap, 1.3), "pervaz": (200, 160, 80)})
+    # arka duvar: şişe rafı (orta)
+    kutu("rafarka", O + Vector((0, 2.84, 2.4)), (3.2, 0.05, 2.2), (70, 45, 30), pah=0)
+    for kat in range(3):
+        z = 1.55 + kat * 0.7
+        kutu("raf", O + Vector((0, 2.7, z)), (3.2, 0.3, 0.04), (150, 110, 70), pah=0.005)
+        for k in range(13):
+            renk = r.choice([(40, 80, 50), (90, 30, 40), (180, 150, 80), (40, 40, 60)])
+            silindir("sise", O + Vector((-1.45 + k * 0.24, 2.7, z + 0.17)), 0.045, 0.3, renk, puruz=0.15, isik=0.15)
+            silindir("siseboyun", O + Vector((-1.45 + k * 0.24, 2.7, z + 0.38)), 0.018, 0.12, renk, puruz=0.15)
+    kutu("rafisik", O + Vector((0, 2.6, 3.65)), (3.2, 0.1, 0.04), (255, 210, 140), pah=0, isik=4.0)
+    # gece manzaralı pencereler (yanlarda)
+    for x in (-4.3, 4.3):
+        _pencere(O, x, 2.6, 1.8, 2.2)
+        kutu("pgece", O + Vector((x, 2.83, 2.6)), (1.8, 0.02, 2.2), (25, 35, 70), pah=0, isik=0.3)
+        for k in range(9):
+            kure("sehirisik", O + Vector((x - 0.75 + k * 0.19, 2.81, 1.7 + (k * 7 % 5) * 0.2)), 0.025,
+                 (255, 215, 140), seg=6, isik=5.0)
+    for x in (-2.2, 2.2, -6.2, 6.2):
+        _aplik(O, x, 2.7)
+    # masalar: beyaz örtü, mum, tabaklar, kadehler
+    for x, y in ((-3.3, 1.6), (3.3, 1.6), (-5.6, 0.4), (5.6, 0.4)):
+        silindir("masa", O + Vector((x, y, 0.38)), 0.7, 0.76, (250, 250, 248), r2=0.68, seg=32)
+        silindir("mum", O + Vector((x, y, 0.86)), 0.03, 0.18, (250, 245, 230))
+        kure("alev", O + Vector((x, y, 0.99)), 0.025, (255, 200, 110), olcek=(1, 1, 1.8), seg=8, isik=8.0)
+        for s_ in (-1, 1):
+            silindir("tabak", O + Vector((x + s_ * 0.38, y, 0.775)), 0.17, 0.015, (255, 255, 255), puruz=0.2)
+            silindir("kadeh", O + Vector((x + s_ * 0.3, y - 0.22, 0.88)), 0.035, 0.12, (220, 230, 240), r2=0.05,
+                     puruz=0.05)
+            silindir("kadehsap", O + Vector((x + s_ * 0.3, y - 0.22, 0.8)), 0.008, 0.08, (220, 230, 240), puruz=0.05)
+            _sandalye(O, x + s_ * 0.95, y + 0.1, s_ * math.radians(80), (90, 55, 40))
+    # sarkan lambalar
+    for x in (-3.3, 0.0, 3.3):
+        silindir("lambakablo", O + Vector((x, 1.2, 4.3)), 0.01, 1.4, (30, 30, 30))
+        silindir("lamba", O + Vector((x, 1.2, 3.5)), 0.25, 0.25, (40, 35, 30), r2=0.06, metal=0.4)
+        kure("lambaampul", O + Vector((x, 1.2, 3.38)), 0.09, (255, 215, 150), seg=10, isik=6.0)
+    _bitki(O, -6.6, 2.3, 1.3)
+    _bitki(O, 6.6, 2.3, 1.3)
+
+
 MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar": m_kafe, "okul": m_okul,
             "sinif": m_okul, "banka": m_banka, "park": m_park, "hastane": m_hastane,
             "siper": m_siper, "havaalani": m_havaalani, "ameliyathane": m_ameliyathane, "otobus": m_otobus,
             "orman": m_orman, "sinema": m_sinema, "tiyatro": m_sinema, "mutfak": m_mutfak, "karakol": m_karakol,
-            "ucak": m_ucak, "mahkeme": m_mahkeme, "dugun": m_dugun, "market": m_market}
-BENZER = {"dugun": "dugun", "nikah": "dugun", "mahkeme": "mahkeme", "market": "market", "cadde": "sokak", "dis": "sokak", "mahalle": "sokak", "pazar": "sokak", "sirket": "ofis", "patron": "ofis",
-          "toplanti": "ofis", "salon": "ev", "oda": "ev", "kitchen": "mutfak", "restoran": "kafe", "lokanta": "kafe",
+            "ucak": m_ucak, "mahkeme": m_mahkeme, "dugun": m_dugun, "market": m_market,
+            "malikane": m_malikane, "restoran": m_restoran}
+BENZER = {"malikane": "malikane", "villa": "malikane", "konak": "malikane", "saray": "malikane", "mansion": "malikane",
+          "zengin": "malikane", "yali": "malikane", "restoran": "restoran", "lokanta": "restoran",
+          "restaurant": "restoran", "dugun": "dugun", "nikah": "dugun", "mahkeme": "mahkeme", "market": "market", "cadde": "sokak", "dis": "sokak", "mahalle": "sokak", "pazar": "sokak", "sirket": "ofis", "patron": "ofis",
+          "toplanti": "ofis", "salon": "ev", "oda": "ev", "kitchen": "mutfak",
           "kahve": "kafe", "kantin": "kafe", "koridor": "okul", "universite": "okul", "bahce": "park",
           "koy": "orman", "kir": "orman", "kamp": "orman", "dag": "orman", "nehir": "orman", "kopru": "orman",
           "agac": "orman", "doktor": "hastane", "klinik": "hastane",
@@ -4163,7 +4286,8 @@ def _kus(ad, konum):
 
 KALABALIK = {"kafe": 7, "bar": 7, "ofis": 6, "hastane": 4, "okul": 8, "sinif": 8, "banka": 6, "havaalani": 8,
              "sokak": 7, "park": 6, "ameliyathane": 2, "ev": 4, "otobus": 5,
-             "mutfak": 2, "karakol": 3, "ucak": 3, "mahkeme": 5, "dugun": 8, "market": 3}
+             "mutfak": 2, "karakol": 3, "ucak": 3, "mahkeme": 5, "dugun": 8, "market": 3,
+             "malikane": 2, "restoran": 5}
 _KAL_GOVDE = [(150, 50, 45), (55, 80, 130), (200, 150, 60), (60, 110, 80), (110, 70, 130), (190, 110, 130),
               (120, 95, 70), (70, 75, 85), (40, 120, 130), (170, 90, 40), (90, 60, 50), (200, 190, 170)]
 
@@ -4659,6 +4783,9 @@ def _sarkac_yap(ust, nesneler, faz=0.0):
     return pv
 
 
+DOLU_MEKAN = {"malikane", "restoran", "mahkeme", "dugun", "market"}
+
+
 def sinema_dolgu(O, mekan, tur, tohum=1):
     """İç mekânın arka ve yan duvarlarını doldurur; sıcak pratik ışıklar ekler."""
     import random
@@ -4668,18 +4795,28 @@ def sinema_dolgu(O, mekan, tur, tohum=1):
             _isik_dizisi(O, -7, 7, 6 + i * 3.5, 3.6 + i * 0.3, rnd, adet=18)
         return
     # arka duvar (y≈2.6): iki yanda dolu raflar, arada afiş ve ampul dizisi
-    for x in (-4.6, 4.4):
-        _raf_dolu(O, x + rnd.uniform(-0.3, 0.3), 2.55, 2.2, 2.6, 0.0, rnd)
-    for x in (-2.2, 2.6):
-        _afis(O, x, 2.86, 3.3, 0.8, 1.1, rnd)
-    _isik_dizisi(O, -6.5, 6.5, 2.75, 4.4, rnd, adet=22)
+    # (kendi arka duvarı dolu olan mekânlarda atlanır: üst üste binmesin)
+    if mekan not in DOLU_MEKAN:
+        for x in (-4.6, 4.4):
+            _raf_dolu(O, x + rnd.uniform(-0.3, 0.3), 2.55, 2.2, 2.6, 0.0, rnd)
+        for x in (-2.2, 2.6):
+            _afis(O, x, 2.86, 3.3, 0.8, 1.1, rnd)
+        _isik_dizisi(O, -6.5, 6.5, 2.75, 4.4, rnd, adet=22)
     # yan duvarlar: kameranın 3/4 açıda gördüğü yerler
     for s in (-1, 1):
+        if mekan == "malikane":           # malikânede raf yerine altın çerçeveli tablolar
+            for y in (1.0, -1.6):
+                k_ = bos("yantablo", O + Vector((s * 6.85, y, 3.0)))
+                k_.rotation_euler = (0, 0, -s * math.pi / 2)
+                kutu("ytcer", (0, 0, 0), (1.2, 0.06, 1.5), (215, 175, 80), k_, pah=0.05, metal=0.6, puruz=0.3)
+                kutu("ytresim", (0, -0.03, 0), (0.95, 0.02, 1.25), rnd.choice([(70, 100, 80), (90, 80, 120),
+                                                                              (130, 95, 60)]), k_, pah=0)
+            continue
         for i, y in enumerate((1.0, -1.6)):
             _raf_dolu(O, s * 6.55, y, 2.4, 2.4 - 0.3 * i, -s * math.pi / 2, rnd)
         _afis(O, s * 6.85, -3.8, 2.4, 1.0, 1.3, rnd, -s * math.pi / 2)
     # tavandan sarkan sıcak lambalar + ışık havuzları
-    for x, y in ((-2.5, 0.8), (2.5, 0.2), (0.0, -2.5)):
+    for x, y in (() if mekan in ("malikane", "restoran") else ((-2.5, 0.8), (2.5, 0.2), (0.0, -2.5))):
         a_ = silindir("lambakablo", O + Vector((x, y, 5.4)), 0.01, 2.2, (30, 30, 30))
         b_ = silindir("lambasapka", O + Vector((x, y, 4.25)), 0.32, 0.3, (40, 50, 45), r2=0.06)
         c_ = kure("lambaampul", O + Vector((x, y, 4.08)), 0.11, (255, 210, 150), isik=12.0, seg=12)

@@ -440,9 +440,25 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                 araba = _bant(rnd.standard_normal(uz).astype(np.float32), 90, 1200)
                 out[s0:s0 + uz] += araba * np.sin(np.linspace(0, np.pi, uz)) ** 2 * 0.03
         return out
-    if yer == "bar":
+    if yer in ("bar", "kafe", "restoran", "dugun", "market"):     # kalabalık mırıltısı (markette daha az)
         mir = _bant(rnd.standard_normal(n).astype(np.float32), 250, 1100)
-        return mir * (0.6 + 0.4 * np.sin(2 * np.pi * 0.3 * t + rnd.uniform(0, 6))) * 0.03 + oda
+        guc = {"market": 0.014, "restoran": 0.022}.get(yer, 0.03)
+        out = mir * (0.6 + 0.4 * np.sin(2 * np.pi * 0.3 * t + rnd.uniform(0, 6))) * guc + oda
+        if yer == "restoran":                         # ara ara çatal-bıçak / kadeh tıngırtısı
+            for k in np.arange(rnd.uniform(0.5, 2), n / SR, rnd.uniform(1.5, 3.0)):
+                s0, uz = int(k * SR), int(0.15 * SR)
+                if s0 + uz < n:
+                    tt = np.arange(uz) / SR
+                    out[s0:s0 + uz] += np.sin(2 * np.pi * rnd.uniform(2500, 4200) * tt) * np.exp(-tt * 40) * 0.012
+        return out.astype(np.float32)
+    if yer == "malikane":                             # şömine çıtırtısı
+        out = oda.copy()
+        for k in rnd.uniform(0, n / SR, int(n / SR * 6)):
+            s0, uz = int(k * SR), int(0.01 * SR)
+            if s0 + uz < n:
+                out[s0:s0 + uz] += rnd.standard_normal(uz).astype(np.float32) * np.exp(-np.arange(uz) / uz * 5) \
+                    * rnd.uniform(0.005, 0.018)
+        return out
     out = oda.copy()
     if yer == "ev":                                   # tik tak
         tik = np.exp(-np.arange(int(0.02 * SR)) / SR * 300) * 0.05
