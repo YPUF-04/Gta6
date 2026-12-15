@@ -27,6 +27,8 @@ IFADE = ["normal", "saskin", "uzgun", "mutlu", "sinsi", "dusunceli", "ciddi", "k
 DUYGU = ["normal", "korku", "heyecan", "uzgun", "sinsi", "ofke", "merak", "sok", "fisilti", "mutlu"]
 NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "anahtar", "yuzuk", "hediye",
             "fotograf", "bilet", "ilac", "cicek", "pasta", "gunluk", "kolye", "balon", "koli"]
+YATAKLI_YER = ("yatak_odasi",)      # "yatakta": true yalnız yatağı olan mekânlarda
+YATAKTA_OLMAZ = ("gitme", "kosma", "teklif", "bayilma", "diz_cokme", "kutlama", "tokat", "sarilma", "el_sikisma")
 KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "iyilik_karsiligi", "gizli_kimlik", "hayatta_kalma", "okul", "is_yeri",
                 "komsu", "miras", "dostluk", "komedi", "macera", "hastane", "dugun"]
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme", "isaret_etme",
@@ -55,7 +57,9 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
    "kamera": "yakin|genis|cok_yakin",
    "kisiler": [{{"id": "CHARACTER_ID", "ifade": one of {IFADE}, "x": 0.3}}],
      (a person may also have "yarali": true in scenes after an accident, a fall or a fight: band-aids and a bruise
-      on the face, only from the moment they got hurt onward),
+      on the face, only from the moment they got hurt onward;
+      in yatak_odasi ONE person may have "yatakta": true: they sit up in the bed under the blanket while
+      the other stands at the bedside, for someone sick or injured, waking up, a bedside visit or a goodnight talk),
    "konusan": "CHARACTER_ID (only if a character speaks the line)", "replik": true/false,
    "duygu": one of {DUYGU},
    "damga": {{"metin": "SHORT TURKISH STAMP", "metin_en": "SHORT ENGLISH STAMP", "renk": [B,G,R]}}   (optional, every 2-3 scenes),
@@ -269,6 +273,11 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
                 k["yarali"] = True
             else:
                 k.pop("yarali", None)
+            if (k.get("yatakta") is True and s["yer"] in YATAKLI_YER and s.get("hareket") not in YATAKTA_OLMAZ
+                    and not any(d.get("yatakta") for d in kisiler[:i])):
+                k["yatakta"] = True
+            else:
+                k.pop("yatakta", None)
             if len(kisiler) == 2:
                 k["x"] = 0.3 if i == 0 else 0.72
             else:

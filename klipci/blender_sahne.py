@@ -6216,6 +6216,20 @@ def _sarkac_yap(ust, nesneler, faz=0.0):
     return pv
 
 
+# yatakta oturan kişi: (x, y, yatak üstü z) ve bacaklarını örten yorganın rengi
+YATAK_YERI = {"yatak_odasi": ((-1.5, 2.15, 0.7), (90, 120, 170))}
+YATAK_KALCA = 0.84          # karakter_sinema kalça yüksekliği: oturunca bacaklar yatay, gövde yatağa iner
+
+
+def yatakta_pozu(c, t):
+    """Yatakta doğrulmuş oturan kişi: bacaklar yorganın altında öne uzanır, sırtı hafif geride, başlığa yaslanır."""
+    for pv, s_ in c.get("bacaklar", []):
+        pv.rotation_euler = Euler((-1.42, 0, 0.04 * s_))
+    k = c["kok"]
+    k.rotation_euler.x -= 0.08
+    k.location.z = c["yer0"].z + 0.006 * math.sin(t * 1.6)             # nefes alır gibi, ama yataktan kalkmaz
+
+
 DOLU_MEKAN = {"yatak_odasi", "malikane", "restoran", "mahkeme", "dugun", "market", "kuyumcu", "galeri", "otel", "spor", "kuafor"}
 SADE_MEKAN = {"asansor", "metro", "cezaevi"}          # dar kabin: raf, afiş, sarkan lamba eklenmez
 
@@ -6449,6 +6463,8 @@ def calistir(plan, cikti):
         kisiler = sh.get("kisiler", [])
         n = len(kisiler)
         ks = []
+        yatak = YATAK_YERI.get(_SON_MEKAN[0])
+        yatan = None
         for j, k in enumerate(kisiler):
             x = (k.get("x", 0.5 if n == 1 else (0.3 if j == 0 else 0.7)) - 0.5) * 3.3
             don = 0.0 if n == 1 else (-0.32 if x < 0 else 0.32)
@@ -6460,9 +6476,18 @@ def calistir(plan, cikti):
             tarif_k = tarifler.get(k["id"], {})
             if k.get("yarali"):                         # bu sahnede yaralı: yara bandı + morluk (yalnız bu sahne)
                 tarif_k = dict(tarif_k, yarali=True)
+            yatakta = bool(k.get("yatakta")) and yatak is not None and yatan is None and SINEMA[0]
+            if yatakta:
+                x, don = yatak[0][0], 0.0
             c = karakter(f"s{i}_{k['id']}", tarif_k, k.get("ifade", "normal"),
                          (x, 0, 0), kok, olc, don)
             c.setdefault("kafa_z", KAFA_Z)
+            if yatakta:                                 # yatakta doğrulmuş oturur: kalça yatak üstünde
+                bx, by, bz = yatak[0]
+                c["kok"].location = Vector((bx, by, bz - YATAK_KALCA * olc))
+                c["kafa_z"] += (bz - YATAK_KALCA * olc) / olc
+                c["yatakta"] = True
+                yatan = c
             c["id"] = k["id"]
             c["x"] = x
             c["olcek"] = olc
@@ -6474,6 +6499,21 @@ def calistir(plan, cikti):
             c["giris"] = (onceki is None or onceki.get("yer") != sh.get("yer")
                           or all(kk.get("id") != k["id"] for kk in onceki.get("kisiler", [])))
             ks.append(c)
+        if yatan is not None:                           # ayaktakiler yatağın odaya bakan yanında durur, yatana döner
+            bx, by, bz = yatak[0]
+            taraf = 1 if bx <= 0 else -1
+            for m, c in enumerate(d for d in ks if d is not yatan):
+                nx = bx + taraf * (1.45 + 1.1 * m)
+                c["kok"].location.x, c["kok"].location.y = nx, 0.55
+                c["x"] = nx
+                c["don"] = -taraf * 0.75
+                c["kok"].rotation_euler.z = c["don"]
+                c["yer0"] = c["kok"].location.copy()
+                c["giris_yon"] = taraf
+            yatan["giris"] = False
+            yatan["yer0"] = yatan["kok"].location.copy()
+            kutu("yatakyorgan", O + Vector((bx, by - 0.68, bz + 0.06)), (1.02, 1.42, 0.24), yatak[1], pah=0.09,
+                 puruz=0.9, doku=0.15)
         for c in ks:
             diger = [d for d in ks if d is not c]
             c["karsi_x"] = diger[0]["x"] if diger else None
@@ -6560,6 +6600,9 @@ def calistir(plan, cikti):
                       anlatiyor=any(a <= t <= b + 0.3 for a, b in anl), jestler=sh["jestler"].get(c["id"], []))
         if sh.get("hareket"):
             hareket_uygula(sh["hareket"], ks, t, dt, sh["bit"] - sh["bas"])
+        for c in ks:
+            if c.get("yatakta"):
+                yatakta_pozu(c, t)
         if sh.get("hareket") == "telefon_konusma" and sh["esya"] is not None:
             telefon_kulakta(sh["esya"], ks, t, dt)
         if sh.get("hareket") == "teklif" and sh["esya"] is not None:

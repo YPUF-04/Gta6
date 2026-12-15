@@ -971,3 +971,21 @@ def test_bayilma_hareketi():
     plan = hikaye_kafa._cekim_plani(sahneler, [(0.0, None, kel)], 4.6)
     sonra = [c for c in plan if c[0] >= hikaye_kafa.BAYILMA_AN - 0.2 and c[2] != "genis"]
     assert sonra and all(c[3] != 1 for c in sonra)          # yere düşenin boş kadrajı değil, yanındaki çekilir
+
+
+def test_yatakta_oturan_kisi():
+    from pathlib import Path
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "def yatakta_pozu(c, t):" in kaynak and '"yatak_odasi": ((' in kaynak and 'kutu("yatakyorgan"' in kaynak
+    kar = {"ali": {"ad": "Ali"}, "ayse": {"ad": "Ayşe"}}
+    b = {"soru": "Ne olacak?", "a": "Git", "b": "Kal", "soru_en": "What happens?", "a_en": "Go", "b_en": "Stay",
+         "sahneler": [{"yer": "yatak_odasi" if i < 3 else "ev", "metin": f"Ali hasta yatıyordu {i}.",
+                       "metin_en": f"Ali was sick {i}.",
+                                       "kisiler": [{"id": "ali", "yatakta": True}, {"id": "ayse", "yatakta": True}],
+                                       "hareket": "gitme" if i == 1 else None} for i in range(6)]}
+    b = hy.bolum_duzelt(b, kar)
+    s0, s1, s3 = b["sahneler"][0], b["sahneler"][1], b["sahneler"][3]
+    assert s0["kisiler"][0]["yatakta"] is True and "yatakta" not in s0["kisiler"][1]     # en fazla bir kişi
+    assert not any(k.get("yatakta") for k in s1["kisiler"])                              # giderken yatakta olmaz
+    assert not any(k.get("yatakta") for k in s3["kisiler"])                              # yataksız mekânda olmaz
+    assert '"yatakta": true' in hy.SEMA
