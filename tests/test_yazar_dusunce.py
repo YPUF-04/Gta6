@@ -523,3 +523,14 @@ def test_yeni_beden_hareketleri():
     for h in ("el_sallama", "omuz_silkme", "diz_cokme"):
         assert h in hikaye_yazar.HAREKET and f'hareket == "{h}"' in kaynak
     assert '"el_sallama", "omuz_silkme", "diz_cokme")' in kaynak
+
+
+def test_sis_havasi():
+    import numpy as np
+    from pathlib import Path
+    from klipci import hikaye_kafa as k, hikaye_yazar
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert '"sis": {"gunes"' in kaynak and '_pus(sc, hv.get("pus")' in kaynak and 'mr.name = "sis_mr"' in kaynak
+    assert "sis" in hikaye_yazar.HAVA
+    x = k._sis_sesi(k.SR * 5, 1)
+    assert x.dtype == np.float32 and 0.001 < np.abs(x).max() < 0.2

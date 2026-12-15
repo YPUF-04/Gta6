@@ -5078,6 +5078,10 @@ HAVA = {
                "kisi": ((0.8, 0.84, 0.92), (0.62, 0.67, 0.82)), "gain": (0.84, 0.9, 0.98)},
     "kar": {"gunes": 0.75, "renk": (0.9, 0.95, 1.0), "dunya": 0.95,
             "kisi": ((0.96, 0.98, 1.03), (0.84, 0.9, 1.02)), "gain": (0.97, 1.0, 1.07)},
+    "sis": {"gunes": 0.35, "renk": (0.86, 0.89, 0.94), "dunya": 0.62,
+            "kisi": ((0.9, 0.92, 0.96), (0.74, 0.79, 0.86)), "gain": (0.94, 0.97, 1.0),
+            "gok": ((0.6, 0.63, 0.68, 1), (0.8, 0.82, 0.85, 1)),
+            "pus": (3.0, 18.0, 0.0, 0.85, (0.76, 0.79, 0.83, 1.0))},       # karakterlerin hemen arkasında yoğunlaşan gri sis
     "gun_batimi": {"gunes": 0.9, "renk": (1.0, 0.52, 0.26), "dunya": 0.8,
                    "kisi": ((1.06, 0.9, 0.8), (0.86, 0.66, 0.72)), "gain": (1.08, 0.95, 0.86),
                    "gok": ((0.42, 0.26, 0.58, 1), (1.0, 0.56, 0.3, 1))},     # mor-lacivert tepe, turuncu ufuk
@@ -5103,10 +5107,34 @@ def _gok_rengi(sc, renkler):
         el[k].color = hedef[k]
 
 
+_PUS_ASIL = (7.0, 55.0, 0.0, 0.5, (0.8, 0.84, 0.92, 1.0))
+_PUS_SON = [None]
+
+
+def _pus(sc, deger):
+    """Derinlik sisinin uzaklığını/yoğunluğunu ayarlar (sis havası); None: her zamanki hafif pus. Değişince yazar."""
+    deger = deger or _PUS_ASIL
+    try:
+        nt = sc.node_tree
+        mr, mx = nt.nodes.get("sis_mr"), nt.nodes.get("sis_mx")
+    except Exception:  # noqa: BLE001
+        return
+    if mr is None or mx is None:
+        return
+    anahtar = (mr.as_pointer() if hasattr(mr, "as_pointer") else id(mr), deger)
+    if _PUS_SON[0] == anahtar:
+        return
+    _PUS_SON[0] = anahtar
+    for k, v in enumerate(deger[:4]):
+        mr.inputs[k + 1].default_value = v
+    mx.inputs[2].default_value = deger[4]
+
+
 def hava_uygula(sc, hava, tur):
     """Duygu ışığı kurulduktan sonra çağrılır (her karede): geceyi karartır, yağmurda bulutlu gri, karda soğuk beyaz."""
     hv = HAVA.get(hava)
     _gok_rengi(sc, hv.get("gok") if hv is not None and tur != "ic" else None)
+    _pus(sc, hv.get("pus") if hv is not None and tur != "ic" else None)
     if hv is None or tur == "ic":
         return
     g = bpy.data.objects.get("gunes")
@@ -5235,12 +5263,14 @@ def derinlik_sisi(sc, nt, son, rl):
     try:
         z = rl.outputs.get("Depth") or rl.outputs.get("Z")
         mr = nt.nodes.new("CompositorNodeMapRange")
+        mr.name = "sis_mr"
         mr.use_clamp = True
         for k, v in enumerate((None, 7.0, 55.0, 0.0, 0.5)):
             if v is not None:
                 mr.inputs[k].default_value = v
         nt.links.new(z, mr.inputs[0])
         mx = nt.nodes.new("CompositorNodeMixRGB")
+        mx.name = "sis_mx"
         mx.blend_type = "MIX"
         mx.inputs[2].default_value = (0.8, 0.84, 0.92, 1.0)
         nt.links.new(mr.outputs[0], mx.inputs[0])
