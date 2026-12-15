@@ -1,0 +1,77 @@
+import json
+
+from klipci import hikaye_yazar as hy
+
+KAR = {"ALI": {"ad_tr": "Ali", "ad_en": "Ali", "govde": [1, 2, 3]}, "ZEY": {"ad_tr": "Zeynep", "ad_en": "Zeynep", "govde": [1, 2, 3]}}
+
+
+def _bolum(ilk="Kasadaki zarfta çocukluk fotoğrafı vardı.", ilk_en="The envelope in the safe held a childhood photo."):
+    sah = [{"yer": "banka", "kisiler": [{"id": "ALI"}], "metin": ilk, "metin_en": ilk_en}]
+    for i in range(8):
+        sah.append({"yer": "banka", "kisiler": [{"id": "ZEY"}], "metin": f"Zeynep {i}. kez düşündü, çünkü sır büyüktü.",
+                    "metin_en": f"Zeynep thought for the {i}th time, because the secret was big."})
+    return {"dusunce": {"ters_kose": "the banker is her father"}, "sahneler": sah, "soru": "Ne yapmalı", "a": "Kasayı aç",
+            "b": "Polisi ara", "gercekler": ["Ali has the key"], "ozet": "Ali found a photo."}
+
+
+def test_klise_baslangic_reddedilir():
+    b = _bolum("Bir gün Ali bankaya gitti.", "One day Ali went to the bank.")
+    try:
+        hy.bolum_duzelt(b, KAR)
+    except ValueError as e:
+        assert "klişe" in str(e)
+    else:
+        raise AssertionError("klişe geçti")
+
+
+def test_dusunce_korunur_ve_kisalir():
+    b = _bolum()
+    b["dusunce"]["kanca"] = "x" * 900
+    out = hy.bolum_duzelt(b, KAR)
+    assert out["dusunce"]["ters_kose"] == "the banker is her father"
+    assert len(out["dusunce"]["kanca"]) == 300
+    assert "THINK FIRST" in hy.SEMA and "dusunce" in hy.SEMA
+
+
+def test_seri_bilgisi_sir_ve_eski_ters_koseler():
+    h = {"merkez_soru": "Who sent the envelope?", "buyuk_sir": "The banker is her father", "toplam_bolum": 8,
+         "bolumler": {"1": {"dusunce": {"ters_kose": "the key was fake"}}, "2A": {"dusunce": "eski metin"}}}
+    s = hy.seri_bilgisi(h, ["1", "2A"], 3)
+    assert "Who sent the envelope?" in s and "ONE small new clue" in s and "the key was fake" in s
+    assert "reveal it now" in hy.seri_bilgisi(h, ["1"], 7)
+    assert hy.seri_bilgisi({"bolumler": {}}, ["1"], 2) == ""
+
+
+def test_editor_yuksek_puanda_taslak_kalir(monkeypatch):
+    b = hy.bolum_duzelt(_bolum(), KAR)
+    monkeypatch.setattr(hy, "yazdir", lambda *a, **k: '{"puan": 9}')
+    out = hy.gozden_gecir(b, KAR, "ctx")
+    assert out is b and out["puan"] == 9
+
+
+def test_editor_dusuk_puanda_duzeltir(monkeypatch):
+    b = hy.bolum_duzelt(_bolum(), KAR)
+    yeni = _bolum("Zarfı açınca Ali dondu kaldı.", "When Ali opened the envelope, he froze.")
+    yeni.pop("gercekler")
+    monkeypatch.setattr(hy, "yazdir", lambda *a, **k: json.dumps({"puan": 5, "sorunlar": ["hook weak"], "bolum": yeni}))
+    out = hy.gozden_gecir(b, KAR, "ctx")
+    assert out["sahneler"][0]["metin"].startswith("Zarfı açınca")
+    assert out["gercekler"] == ["Ali has the key"] and out["duzeltildi"] == ["hook weak"]
+
+
+def test_editor_bozuk_cevapta_taslak_kalir(monkeypatch):
+    b = hy.bolum_duzelt(_bolum(), KAR)
+    monkeypatch.setattr(hy, "yazdir", lambda *a, **k: "saçma")
+    assert hy.gozden_gecir(b, KAR, "ctx") is b
+    kotu = _bolum("Bir gün Ali gitti.", "One day Ali left.")
+    monkeypatch.setattr(hy, "yazdir", lambda *a, **k: json.dumps({"puan": 4, "bolum": kotu}))
+    assert hy.gozden_gecir(b, KAR, "ctx") is b
+    monkeypatch.setattr(hy, "yazdir", lambda *a, **k: "")
+    assert hy.gozden_gecir(b, KAR, "ctx") is b
+
+
+def test_editor_kota_darken_atlanir(monkeypatch):
+    b = hy.bolum_duzelt(_bolum(), KAR)
+    monkeypatch.setattr(hy, "_kota_rahat", lambda: False)
+    monkeypatch.setattr(hy, "yazdir", lambda *a, **k: (_ for _ in ()).throw(AssertionError("çağrılmamalı")))
+    assert hy.gozden_gecir(b, KAR, "ctx") is b

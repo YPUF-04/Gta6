@@ -26,7 +26,13 @@ DUYGU = ["normal", "korku", "heyecan", "uzgun", "sinsi", "ofke", "merak", "sok",
 _BITEN: dict[str, str] = {}      # model -> gün (bugünkü ücretsiz kotası bitti)
 
 SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
-{{"sahneler": [ {{"yer": one of {YERLER}, "kamera": "yakin|genis|cok_yakin",
+{{"dusunce": {{"kanca": "the one image/sentence that stops the scroll in 2 seconds, and why",
+   "istek": "what the main person of this episode WANTS and what they FEAR (English, short)",
+   "duygu_yolu": "the emotional path, e.g. curiosity -> hope -> shock -> dread",
+   "ters_kose": "the twist: what the viewer believes, then what is really true (it must be planted earlier)",
+   "secim": "why A and B are BOTH tempting and what each one costs",
+   "kontrol": "one sentence: does every scene follow from the one before? what could a viewer call illogical?"}},
+ "sahneler": [ {{"yer": one of {YERLER}, "kamera": "yakin|genis|cok_yakin",
    "kisiler": [{{"id": "CHARACTER_ID", "ifade": one of {IFADE}, "x": 0.3}}],
    "konusan": "CHARACTER_ID (only if a character speaks the line)", "replik": true/false,
    "duygu": one of {DUYGU},
@@ -57,7 +63,22 @@ There is NO main character: no protagonist, no host, no recurring presenter. Use
 moment appear in that scene, different characters lead different scenes, and no character appears in every scene.
 The narrator's voice (not a character) ties the story together.
 1 or 2 characters per scene (x 0.3 and 0.72 when two). Family friendly: no real people, brands, politics or gore.
-Simple everyday Turkish (natural, not translated-sounding) and natural English."""
+Simple everyday Turkish (natural, not translated-sounding) and natural English.
+THINK FIRST: fill "dusunce" BEFORE writing the scenes and then follow your own plan (it is not shown to viewers).
+CRAFT (what makes viewers watch to the end and comment):
+- Scenes are linked by "but" and "so", never by "and then": each scene changes the situation.
+- Show a small concrete detail instead of a general statement ("the envelope had her old address on it", not
+  "something was strange").
+- Every person wants something, hides something and is afraid of something; let one of them show it in this episode.
+- Plant a small clue early that only makes sense after the twist (rewatch value). A twist must be fair, not random.
+- Give the viewer something to feel: unfairness, a kind act, a secret about to come out, a clever comeback, a reunion.
+- One short spoken line ("replik") by a character in at least 2 scenes makes it feel alive; lines sound like people,
+  not like a narrator.
+- Never open with "Bir gün", "Bir zamanlar", "Once upon a time" or "One day"; start in the middle of the action.
+- No moral lecture, no explaining the feeling ("he felt sad"); the viewer must feel it from what happens.
+- Avoid overused endings: it was a dream, a sudden heart attack, a random stranger saves everyone.
+- The A/B question is a real dilemma (loyalty vs. money, truth vs. safety, revenge vs. forgiveness), never an obvious
+  good vs. bad choice; viewers should argue in the comments."""
 
 
 def _gun() -> str:
@@ -170,12 +191,15 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
     if sorun:
         raise ValueError(sorun)
     _gercek_temizle(b)
+    d = b.get("dusunce")
+    b["dusunce"] = {str(k)[:20]: str(v)[:300] for k, v in d.items()} if isinstance(d, dict) else {}
     b.setdefault("kapanis", "Yorumlara A ya da B yaz. Çoğunluk ne derse, sıradaki bölüm öyle olacak.")
     b.setdefault("kapanis_en", "Comment A or B. Whatever the majority picks, the next episode will follow.")
     return b
 
 
 _TR_HARF = re.compile(r"[çğıöşüÇĞİÖŞÜ]")
+_KLISE = re.compile(r"^\W*(bir gün|bir zamanlar|evvel zaman|once upon a time|one day)\b", re.I)
 
 
 def metin_sorunu(b: dict, karakterler: dict) -> str:
@@ -195,6 +219,10 @@ def metin_sorunu(b: dict, karakterler: dict) -> str:
         for kid in karakterler:
             if len(kid) > 3 and re.search(rf"\b{re.escape(kid)}\b", t):
                 return f"metinde karakter kodu var ({kid})"
+    if tr and _KLISE.match(tr[0]):
+        return "ilk sahne klişe başlıyor (bir gün / bir zamanlar), olayın ortasından başla"
+    if en and _KLISE.match(en[0]):
+        return "first scene opens with a cliché (one day / once upon a time); start in the middle of the action"
     a, b_ = str(b.get("a", "")).strip().lower(), str(b.get("b", "")).strip().lower()
     if not a or a == b_:
         return "A ve B aynı"
@@ -286,6 +314,10 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
         "Output ONLY one JSON object:\n"
         '{"id": "short_ascii_id", "tarz": "kafa", "dizi": {"tr": "TÜRKÇE BÜYÜK HARF AD", "en": "ENGLISH TITLE"},\n'
         ' "toplam_bolum": 6-12 (decide by how big the story is),\n'
+        ' "dusunce": "THINK FIRST (English, 3-5 sentences, not shown): why will viewers stop scrolling, who will they root '
+        'for, what will they argue about in the comments, and what makes this different from the videos you found",\n'
+        ' "merkez_soru": "the one big question the whole series keeps viewers waiting for (English)",\n'
+        ' "buyuk_sir": "the hidden truth behind the story, revealed only near the end; plant small clues for it (English)",\n'
         ' "plan": "English outline of the whole series in 5-8 sentences, including possible branches and an ending",\n'
         ' "ilham": "which popular video/trend inspired it (short)",\n'
         ' "karakterler": {"ID_UPPERCASE": {"govde": [R,G,B], "yaka": "takim|yelek|tulum|isci|kapusonlu|palto|duz|elbise|doktor|asci|polis",'
@@ -317,6 +349,10 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
             log.info("yeni dizi yazımı bozuk (%s), tekrar", e)
     else:
         raise ValueError(f"yazar düzgün dizi çıkaramadı ({sorun})")
+    baglam = (f"New series '{(h.get('dizi') or {}).get('en', '') if isinstance(h.get('dizi'), dict) else ''}'. "
+              f"Plan: {h.get('plan', '-')}\nBig question: {h.get('merkez_soru', '-')}\nThis is EPISODE 1: it must "
+              "introduce the people and the conflict fast and make viewers want episode 2.")
+    h["bolumler"]["1"] = gozden_gecir(h["bolumler"]["1"], h["karakterler"], baglam)
     taban = re.sub(r"[^a-z0-9_]", "", str(h.get("id") or "dizi").lower())[:28] or "dizi"
     hid = f"oto_{taban}_{hesap.lower()}"
     i = 2
@@ -331,6 +367,87 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
     klasor.mkdir(parents=True, exist_ok=True)
     (klasor / f"{hid}.json").write_text(json.dumps(h, ensure_ascii=False, indent=1), encoding="utf-8")
     return hid
+
+
+def seri_bilgisi(h: dict, yol: list[str], n: int) -> str:
+    """Dizinin büyük sorusu, saklı gerçeği ve önceki ters köşeler (aynı numara tekrar etmesin)."""
+    par = []
+    if h.get("merkez_soru"):
+        par.append(f"BIG QUESTION of the series: {str(h['merkez_soru'])[:300]}")
+    if h.get("buyuk_sir"):
+        toplam = int(h.get("toplam_bolum", 8))
+        ne_zaman = ("reveal it now, in a way that makes earlier clues click" if n >= toplam - 1 else
+                    "drop ONE small new clue about it, do not reveal it" if n >= 2 else "only hint at it")
+        par.append(f"HIDDEN TRUTH (secret from viewers): {str(h['buyuk_sir'])[:300]} -> {ne_zaman}.")
+    onceki = []
+    for k in yol:
+        d = (h["bolumler"].get(k) or {}).get("dusunce")
+        if isinstance(d, dict) and d.get("ters_kose"):
+            onceki.append(str(d["ters_kose"])[:200])
+    if onceki:
+        par.append("TWISTS ALREADY USED (do not repeat the same kind of twist):\n- " + "\n- ".join(onceki[-6:]))
+    return ("\n\n" + "\n\n".join(par)) if par else ""
+
+
+GOZDEN = """You are a strict story editor for viral 60-second 'YOU DECIDE' episodes. Below is a draft episode (JSON) and
+the story context. Check it against this list:
+1) Scene 1 stops the scroll (shocking or curious) and does not open with "one day" / "once upon a time".
+2) Every scene is caused by the one before ("but"/"so"), nothing illogical, nobody knows what they could not know,
+   nothing contradicts the facts or the story so far.
+3) The viewer understands in 2 scenes who wants what and what is at risk.
+4) There is a fair twist and the emotions change; concrete details, no lecturing, no explaining feelings.
+5) Characters speak at least twice in their own voice; lines are short and natural in Turkish and English.
+6) The A/B choice is a real dilemma, both tempting, each with a clear cost; A/B max 6 words.
+Score it 1-10. If the score is 8 or more, output {"puan": N}. Otherwise output {"puan": N, "sorunlar": ["..."],
+"bolum": THE FULL IMPROVED EPISODE} that keeps the same events, characters, facts, number of scenes and JSON format
+but fixes the problems. Output ONLY JSON."""
+
+
+def gozden_gecir(b: dict, karakterler: dict, baglam: str) -> dict:
+    """Editör turu: taslağı puanlat, zayıfsa düzeltilmiş halini al. Bir şey ters giderse taslak aynen kalır."""
+    if not GOZDEN_ACIK or not _kota_rahat():
+        return b
+    istem = (GOZDEN + "\n\nCONTEXT:\n" + baglam[-3500:] + "\n\nCharacters (ids): "
+             + json.dumps({k: [v.get("ad_tr"), v.get("ad_en")] for k, v in karakterler.items()}, ensure_ascii=False)
+             + "\n\nDRAFT EPISODE:\n" + json.dumps(b, ensure_ascii=False))
+    try:
+        metin = yazdir(istem, sicaklik=0.4)
+        if not metin:
+            return b
+        cevap = json_cikar(metin)
+        puan = int(cevap.get("puan") or 0)
+        b["puan"] = puan
+        yeni = cevap.get("bolum")
+        if puan >= 8 or not isinstance(yeni, dict):
+            return b
+        eski_say = len(b.get("sahneler") or [])
+        yeni = bolum_duzelt(yeni, karakterler)
+        if abs(len(yeni["sahneler"]) - eski_say) > 1:
+            return b
+        if not yeni.get("gercekler"):
+            yeni["gercekler"] = b.get("gercekler", [])
+        if not yeni.get("ozet"):
+            yeni["ozet"] = b.get("ozet", "")
+        if not yeni.get("dusunce"):
+            yeni["dusunce"] = b.get("dusunce", {})
+        yeni["puan"] = puan
+        yeni["duzeltildi"] = [str(x)[:160] for x in (cevap.get("sorunlar") or [])][:6]
+        log.info("editör bölümü düzeltti (puan %s): %s", puan, yeni["duzeltildi"])
+        return yeni
+    except (ValueError, KeyError, TypeError) as e:
+        log.info("editör turu atlandı (%s)", e)
+        return b
+
+
+GOZDEN_ACIK = True
+
+
+def _kota_rahat() -> bool:
+    """Editör turu ek bir yazdırma ister: ücretsiz kota daralınca (2+ model bugün bitti) yazmaya saklanır."""
+    from . import claude_cli
+    if claude_cli.acik():
+        return True
+    return sum(1 for g in _BITEN.values() if g == _gun()) < 2
 
 
 def bolum_no(anahtar: str) -> int:
@@ -355,6 +472,7 @@ def bolum_yaz(klasor: Path, hid: str, yol: list[str], anahtar: str, istekler: li
         f"episodes. Series plan: {h.get('plan', '-')}\nCharacters (use ONLY these ids): "
         + json.dumps(h["karakterler"], ensure_ascii=False) + "\n\nStory so far:\n" + "\n".join(gecmis)
         + ("\n\nFACTS THAT MUST STAY TRUE:\n- " + "\n- ".join(yol_gercekleri(h, yol)) if yol_gercekleri(h, yol) else "")
+        + seri_bilgisi(h, yol, n)
         + f"\n\nAt the end of episode {yol[-1]} viewers voted: {harf} = \"{secim}\". Write episode {n}, which continues "
         f"exactly from that choice and shows its consequence in the first 2 scenes (viewers must feel their vote "
         f"mattered). Scene 1 briefly reminds what happened (one short sentence) for new viewers. "
@@ -380,6 +498,7 @@ def bolum_yaz(klasor: Path, hid: str, yol: list[str], anahtar: str, istekler: li
             log.info("bölüm yazımı bozuk (%s), tekrar", e)
     else:
         raise ValueError(f"yazar düzgün bölüm çıkaramadı ({sorun})")
+    b = gozden_gecir(b, h["karakterler"], istem.rsplit("Output ONLY one JSON", 1)[0])
     if final:
         b["son"] = True
     h = hikaye.hikaye_oku(hid)          # bu arada değişmiş olabilir
