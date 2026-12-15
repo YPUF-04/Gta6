@@ -59,6 +59,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
             scene's line really has that sound),
    "hayvan": "{'|'.join(HAYVAN)}" (optional: a pet dog or cat shown in the scene, only if the story has one; if
              a series has a pet, it is always the same animal with the same name, and it may matter to the plot),
+   "gecmis": "10 YIL ÖNCE", "gecmis_en": "10 YEARS AGO"  (optional, only for a flashback scene that shows something
+             that happened in the past and matters now; short time label, max 3 words; then the story returns to now),
    "kanca": true   (on exactly ONE scene, not the first or the last: the most striking moment of the episode; its
                     first sentence is also played at the very start of the video as a hook, then the story starts over),
    "metin": "Turkish line (1-2 short sentences)", "metin_en": "English line"}} ],
@@ -219,6 +221,14 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
             s.pop("hava", None)
         if s.get("hayvan") not in HAYVAN:
             s.pop("hayvan", None)
+        g = re.sub(r"\s+", " ", str(s.get("gecmis") or "")).strip().strip('"')
+        if g and len(g) <= 22 and len(g.split()) <= 4:
+            s["gecmis"] = g
+            ge = re.sub(r"\s+", " ", str(s.get("gecmis_en") or "")).strip().strip('"')
+            s["gecmis_en"] = ge if ge and len(ge) <= 22 else "YEARS AGO"
+        else:
+            s.pop("gecmis", None)
+            s.pop("gecmis_en", None)
     b["sahneler"] = sahneler[:11]
     for alan in ("soru", "a", "b"):
         if not str(b.get(alan, "")).strip():

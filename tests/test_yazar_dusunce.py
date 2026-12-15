@@ -255,3 +255,23 @@ def test_koy_mekani_ve_doga_sesi():
     assert "koy" in hikaye_yazar.YERLER
     x = hikaye_kafa._ortam("koy", hikaye_kafa.SR * 3, 4)
     assert x.dtype == np.float32 and 0.003 < abs(x).max() < 0.06
+
+
+def test_gecmis_sahnesi_dogrulanir_ve_filtre_calisir():
+    import numpy as np
+    from klipci import hikaye_yazar, hikaye_kafa
+    kar = {"ali": {}}
+    b = {"soru": "Ne olacak?", "a": "Git", "b": "Kal", "soru_en": "What?", "a_en": "Go", "b_en": "Stay",
+         "sahneler": [{"metin": f"Ali bu sabah çok üzgündü ve kapıya baktı {i}.", "metin_en": f"Ali was very sad this morning {i}.", "kisiler": [{"id": "ali"}],
+                       "gecmis": ["10 yıl önce", "bu çok uzun bir zaman etiketi olmamalı aslında", ""][i % 3],
+                       "gecmis_en": "10 years ago"} for i in range(6)]}
+    b = hikaye_yazar.bolum_duzelt(b, kar)
+    assert b["sahneler"][0]["gecmis"] == "10 yıl önce" and b["sahneler"][0]["gecmis_en"] == "10 years ago"
+    assert "gecmis" not in b["sahneler"][1] and "gecmis" not in b["sahneler"][2]
+    img = np.full((hikaye_kafa.H, hikaye_kafa.W, 3), 120, np.uint8)
+    out = hikaye_kafa.gecmis_filtre(img, 5)
+    assert out.shape == img.shape and out.dtype == np.uint8
+    orta = out[hikaye_kafa.H // 2, hikaye_kafa.W // 2].astype(int)
+    assert orta[2] > orta[0]                      # gri kare sıcak kahveye döner
+    assert (hikaye_kafa.gecmis_yazi(out.copy(), 1.0, "10 YIL ÖNCE") != out).any()
+    assert (hikaye_kafa.gecmis_yazi(out.copy(), 3.5, "10 YIL ÖNCE") == out).all()

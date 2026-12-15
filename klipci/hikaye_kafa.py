@@ -80,6 +80,38 @@ def kanca_yazisi(img: np.ndarray, t: float, metin: str, dil: str) -> np.ndarray:
     return cv2.addWeighted(kat, gor, img, 1 - gor, 0) if gor < 1 else kat
 
 
+@lru_cache(maxsize=4)
+def _gren(i: int) -> np.ndarray:
+    """Eski film greni (birkaç hazır desen sırayla döner): int16, ±."""
+    return np.random.default_rng(100 + i).normal(0, 9, (H, W, 1)).astype(np.int16)
+
+
+def gecmis_filtre(img: np.ndarray, f: int) -> np.ndarray:
+    """Geçmiş sahnesi (flashback): sıcak sepya, solgun renk, film greni, koyu kenar, ara ara ince çizik ve titreme."""
+    g = img.astype(np.float32).mean(axis=2, keepdims=True)
+    sepya = np.concatenate([g * 0.72 + 8, g * 0.9 + 14, g * 1.04 + 24], axis=2)      # BGR: sıcak kahve tonu
+    out = img.astype(np.float32) * 0.22 + sepya * 0.78
+    out *= _vinyet() ** 1.6 * (0.97 + 0.03 * math.sin(f * 1.7))                   # kenarlar koyu, hafif ışık titremesi
+    out = out.astype(np.int16) + _gren(f % 4)
+    rnd = np.random.default_rng(f // 3)
+    for _ in range(int(rnd.integers(0, 3))):                                     # dikey film çizikleri
+        x = int(rnd.integers(40, W - 40))
+        out[:, x:x + 2] += 40
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+def gecmis_yazi(img: np.ndarray, dt: float, metin: str, y: int = 230) -> np.ndarray:
+    """Geçmiş sahnesinin başında üstte "10 YIL ÖNCE" yazısı: harf harf yazılır, 2.6 sn sonra söner."""
+    if not metin or dt > 2.9:
+        return img
+    import cv2
+    n = max(1, min(len(metin), int(len(metin) * dt / 0.6) + 1))
+    gor = min(1.0, (2.9 - dt) / 0.3, dt / 0.08 if dt < 0.08 else 1.0)
+    kat = img.copy()
+    _pil_yaz(kat, [(metin[:n], (205, 235, 255))], y, 62, 7, 900)
+    return cv2.addWeighted(kat, gor, img, 1 - gor, 0) if gor < 1 else kat
+
+
 SECIM_ROZET = {"tr": "ÇOĞUNLUK {h} DEDİ", "en": "MOST OF YOU CHOSE {h}"}
 
 
@@ -1189,13 +1221,18 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             # çekim değişince temiz kesme (silinerek/bulanık geçiş yok)
             if not sinema:
                 img = (img.astype(np.float32) * vin).astype(np.uint8)
+            gecmis_m = _m(sh, "gecmis", dil) if sh.get("gecmis") and not kart else ""
+            if gecmis_m:                                       # geçmiş sahnesi: eski film görünümü + "10 YIL ÖNCE"
+                img = gecmis_yazi(gecmis_filtre(img, f), dt, buyuk(gecmis_m) if dil == "tr" else gecmis_m.upper(),
+                                  230 if t > 2.8 else int(H * 0.36))   # açılış yazısı üstteyken altına
             if kopru and kopru[0] <= t < sahne_bas[1]:      # kanca bitti: geri sarılır, hikaye baştan başlar
                 u = (t - kopru[0]) / max(0.1, sahne_bas[1] - kopru[0])
                 kaynak = kopru[0] - u * (kopru[0] - 0.0)
                 img = _geri_sar(kareler3d.al(int(kaynak * FPS)) if kareler3d is not None else img, u, t)
             yakin = mod not in ("genis", "uzak")
             if not kart:
-                if 0.15 < t < UST_SURE:     # KANCA: ilk saniyelerde üstte merak uyandıran yazı (kaydırmasın)
+                if 0.15 < t < UST_SURE and not (paylasim and KANCA_YAZI and not bilgi):
+                    # KANCA: ilk saniyelerde üstte merak uyandıran yazı (bölümün kendi kanca cümlesi varsa o yazılır)
                     kanca = KANCA[dil if dil in KANCA else "en"][(sum(map(ord, hid)) + bolum_i) % len(KANCA["tr"])]
                     _pil_yaz(img, [(buyuk(kanca) if dil == "tr" else kanca.upper(), (255, 255, 255))], 250, 66, 10, 980)
                 damga_m = _ekran_metni(sh.get("damga"), dil)
