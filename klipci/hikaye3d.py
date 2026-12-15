@@ -369,7 +369,23 @@ def ciz(plan: dict, klasor: Path, komut: list[str] | None = None) -> bool:
     try:
         p = subprocess.Popen(tam, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                              errors="replace", creationflags=_PENCERESIZ | _DUSUK_ONCELIK)
+        son_ses = [time.time()]
+        donmus = [False]
+
+        def _bekci():      # Blender hiç yazı yazmadan takılırsa (sürücü donması vb.) bölüm sonsuza kadar beklemesin
+            while p.poll() is None:
+                time.sleep(5)
+                if time.time() - son_ses[0] > float(AYAR.get("sessiz_sinir", 2400)):
+                    donmus[0] = True
+                    try:
+                        p.kill()
+                    except Exception:  # noqa: BLE001
+                        pass
+                    return
+        import threading
+        threading.Thread(target=_bekci, daemon=True).start()
         for satir in p.stdout:
+            son_ses[0] = time.time()
             satir = satir.rstrip()
             if satir.startswith("ILERLEME"):
                 log.info("3D çizim %s", satir[9:])
@@ -380,6 +396,10 @@ def ciz(plan: dict, klasor: Path, komut: list[str] | None = None) -> bool:
                 log.warning("3D çizim çok uzun sürdü, durduruldu")
                 return False
         p.wait()
+        if donmus[0]:
+            log.warning("3D çizim %d dakikadır ilerlemiyordu, durduruldu (sonra kaldığı yerden devam eder)",
+                        int(float(AYAR.get("sessiz_sinir", 2400)) // 60))
+            return False
     except Exception as e:  # noqa: BLE001
         log.warning("Blender çalıştırılamadı: %r", e)
         return False
@@ -388,11 +408,14 @@ def ciz(plan: dict, klasor: Path, komut: list[str] | None = None) -> bool:
         log.warning("3D çizim başarısız (kod %s, eksik %d kare): %s", p.returncode, len(eksik), " | ".join(son_satirlar[-6:]))
         return False
     sure = time.time() - bas
-    log.info("3D çizim bitti: %.0f sn (%.2f sn/kare)", sure, sure / max(1, len(plan["kareler"])))
+    cizilen = max(1, len(plan["kareler"]) - hazir)          # kaldığı yerden devamda yalnız yeni çizilenler sayılır
+    log.info("3D çizim bitti: %.0f sn (%.2f sn/kare)", sure, sure / cizilen)
+    if cizilen < 30:
+        return True             # çok az kare: hız ölçümü yanıltır, eski ölçüm kalsın
     try:      # ölçülen hız: /blender durumunda ve günlük video kapasitesi hesabında kullanılır
         HIZ_DOSYA.parent.mkdir(parents=True, exist_ok=True)
-        HIZ_DOSYA.write_text(json.dumps({"sn_kare": round(sure / max(1, len(plan["kareler"])), 3), "genislik": plan["w"],
-                                         "ornek": plan.get("ornek"), "kare": len(plan["kareler"]),
+        HIZ_DOSYA.write_text(json.dumps({"sn_kare": round(sure / cizilen, 3), "genislik": plan["w"],
+                                         "ornek": plan.get("ornek"), "kare": cizilen,
                                          "zaman": int(time.time())}), encoding="utf-8")
     except Exception:  # noqa: BLE001
         pass

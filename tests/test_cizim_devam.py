@@ -49,3 +49,16 @@ def test_eski_onbellek_temizlenir(tmp_path, monkeypatch):
     hikaye3d.onbellek_temizle(tut, en_cok=2)
     kalan = {p.name for p in hikaye3d.ONBELLEK.iterdir()}
     assert "d0" in kalan and len(kalan) == 3
+
+
+def test_sessiz_takilan_blender_durdurulur(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    betik = tmp_path / "takilan.py"
+    betik.write_text("import time\ntime.sleep(60)\n", encoding="utf-8")
+    monkeypatch.setattr(hikaye3d, "BETIK", betik)
+    monkeypatch.setitem(hikaye3d.AYAR, "esyalar", False)
+    monkeypatch.setitem(hikaye3d.AYAR, "sessiz_sinir", 1)
+    import time
+    bas = time.time()
+    assert hikaye3d.ciz({"w": 8, "h": 16, "fps": 30, "kareler": [0]}, tmp_path / "k", [sys.executable]) is False
+    assert time.time() - bas < 30
