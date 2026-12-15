@@ -960,6 +960,17 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                 tin = np.sin(2 * np.pi * 820 * t2) + 0.6 * np.sin(2 * np.pi * 1370 * t2)
                 out[s0:s0 + uz] += (tin * np.exp(-t2 * 9) * 0.012).astype(np.float32)
         return out
+    if yer == "metro":                                # metro: alçak raylı uğultu + düzenli ray tıkırtısı + ara ara fren cızırtısı
+        ug = _bant(rnd.standard_normal(n).astype(np.float32), 40, 400)
+        out = ug * (0.8 + 0.2 * np.sin(2 * np.pi * 0.3 * t)) * 0.02
+        tt = np.arange(int(0.06 * SR)) / SR
+        tik = (np.sin(2 * np.pi * 180 * tt) * np.exp(-tt * 60) * 0.03).astype(np.float32)
+        for k in np.arange(rnd.uniform(0, 0.4), n / SR, 1.1):
+            for j in (0.0, 0.16):
+                s0 = int((k + j) * SR)
+                if s0 + len(tik) < n:
+                    out[s0:s0 + len(tik)] += tik
+        return out.astype(np.float32)
     if yer == "asansor":                              # asansör: alçak motor uğultusu + başta yumuşak "ding"
         hum = _bant(rnd.standard_normal(n).astype(np.float32), 70, 260)
         out = hum * 0.006 + oda * 0.5

@@ -611,7 +611,7 @@ def test_asansor_mekani_ve_yeni_konular():
     from klipci import hikaye_kafa, hikaye_yazar
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     assert "def m_asansor(O):" in kaynak and '"asansor": m_asansor' in kaynak and '"elevator": "asansor"' in kaynak
-    assert 'SADE_MEKAN = {"asansor"}' in kaynak and '"asansor": []}' in kaynak
+    assert 'SADE_MEKAN = {"asansor"' in kaynak and '"asansor": []' in kaynak
     assert "asansor" in hikaye_yazar.YERLER and "degisim" in hikaye_yazar.KONU_TURLERI
     x = hikaye_kafa._ortam("asansor", hikaye_kafa.SR * 5, 0)
     assert x.dtype == np.float32 and 0.003 < np.abs(x).max() < 0.2
@@ -654,3 +654,15 @@ def test_son_dakika_haber_bandi():
     assert k.haber_bandi(img.copy(), 2.0, "Şirket battı", "tr").max() > 0
     e = k._ses_efekti("haber")
     assert e.dtype == np.float32 and 0.05 < np.abs(e).max() < 0.35
+
+
+def test_metro_vagonu_mekani():
+    import numpy as np
+    from pathlib import Path
+    from klipci import hikaye_kafa, hikaye_yazar
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "def m_metro(O):" in kaynak and '"metro": m_metro' in kaynak and '"subway": "metro"' in kaynak
+    assert '"metro"}' in kaynak and '"metro": []}' in kaynak
+    assert "metro" in hikaye_yazar.YERLER
+    x = hikaye_kafa._ortam("metro", hikaye_kafa.SR * 5, 0)
+    assert x.dtype == np.float32 and 0.003 < np.abs(x).max() < 0.2
