@@ -4880,7 +4880,11 @@ def _gok_rengi(sc, renkler):
     el = rmp.color_ramp.elements
     if "renk" not in _GOK_ASIL:
         _GOK_ASIL["renk"] = (tuple(el[0].color), tuple(el[1].color))
-    hedef = renkler or _GOK_ASIL["renk"]
+    hedef = tuple(tuple(r) for r in (renkler or _GOK_ASIL["renk"]))
+    anahtar = (rmp.as_pointer() if hasattr(rmp, "as_pointer") else id(rmp), hedef)
+    if _GOK_ASIL.get("son") == anahtar:    # renk değişmediyse dokunma: her karede yazmak gölgelendiriciyi
+        return                             # baştan derletir, çizimi çok yavaşlatır
+    _GOK_ASIL["son"] = anahtar
     for k in range(2):
         el[k].color = hedef[k]
 

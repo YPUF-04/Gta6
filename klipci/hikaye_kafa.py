@@ -58,6 +58,47 @@ def istek_rozeti(img: np.ndarray, t: float, dil: str, sinema: bool, bas: float =
     return cv2.addWeighted(kat, 0.92 * gor, img, 1 - 0.92 * gor, 0)
 
 
+BOLUM_ROZET = {"tr": ("BÖLÜM {n}", "SON BÖLÜM"), "en": ("PART {n}", "FINAL PART")}
+BOLUM_ROZET_SURE = (0.15, 2.7)
+
+
+@lru_cache(maxsize=16)
+def _bolum_resmi(metin: str, son: bool) -> np.ndarray:
+    """Küçük yuvarlak hap: koyu zemin, renkli çerçeve; dizinin kaçıncı bölümü olduğunu söyler."""
+    from PIL import Image, ImageDraw
+    f = _ince_font(44, True)
+    bos = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    gw = int(bos.textlength(metin, font=f))
+    w, h = gw + 90, 78
+    im = Image.new("RGBA", (w + 8, h + 8), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    vurgu = (255, 80, 70) if son else (255, 205, 60)
+    d.rounded_rectangle((4, 4, w + 4, h + 4), radius=h // 2, fill=(18, 18, 24, 225), outline=vurgu + (255,), width=4)
+    d.ellipse((32, h // 2 - 3, 46, h // 2 + 11), fill=vurgu + (255,))
+    d.text((60, h // 2 + 4), metin, font=f, fill=(255, 255, 255, 255), anchor="lm")
+    return _bgra(im)
+
+
+def bolum_metni(bolum_no, son: bool, dil: str) -> str:
+    """"BÖLÜM 3" ya da final bölümünde "SON BÖLÜM"."""
+    kal = BOLUM_ROZET.get(dil, BOLUM_ROZET["en"])
+    return kal[1] if son else kal[0].format(n=int(bolum_no))
+
+
+def bolum_rozeti(img: np.ndarray, t: float, metin: str, son: bool, y: int = 196) -> np.ndarray:
+    """Açılışta üstte küçük "BÖLÜM N" hapı: diziye ortadan gelen izleyici baştan izlemek için profile gitsin."""
+    b0, b1 = BOLUM_ROZET_SURE
+    if not metin or not b0 < t < b1:
+        return img
+    u = min(1.0, (t - b0) / 0.2, (b1 - t) / 0.3)
+    kat = img.copy()
+    _yapistir(kat, _bolum_resmi(metin, son), W // 2, y - int(18 * (1 - min(1.0, (t - b0) / 0.2))))
+    if u >= 1:
+        return kat
+    import cv2
+    return cv2.addWeighted(kat, u, img, 1 - u, 0)
+
+
 KANCA_YAZI = True     # ilk saniyelerde üstte merak cümlesi (paylaşım kancası): kaydırmayı durdursun
 
 
@@ -1484,6 +1525,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         bolum_no = re.match(r"\d+", str(bolum)).group()
         ust = (h['dizi'].get(dil, h['dizi']['tr']) if bilgi
                else f"{h['dizi'].get(dil, h['dizi']['tr'])}  ·  {YAZI[dil]['bolum']} {bolum_no}")
+        bolum_yazi = bolum_metni(bolum_no, bool(b.get("son")), dil) if not bilgi else ""
         cekimler = _cekim_plani(b["sahneler"], parcalar, kart_bas)
         gruplar = _kelime_gruplari(kelimeler)
         # 3D görüntü (Blender): yoksa ya da hata verirse aşağıdaki 2D çizim kullanılır
@@ -1655,6 +1697,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 img = cv2.addWeighted(kat, gor, img, 1 - gor, 0) if gor < 1 else kat
             if not bilgi and paylasim:
                 img = kanca_yazisi(img, t, paylasim, dil)
+            if bolum_yazi and sinema and t < BOLUM_ROZET_SURE[1]:
+                img = bolum_rozeti(img, t, bolum_yazi, bool(b.get("son")))
             if istek_rozet and not secilen:
                 img = istek_rozeti(img, t, dil, sinema, rozet_bas)
             if secilen:

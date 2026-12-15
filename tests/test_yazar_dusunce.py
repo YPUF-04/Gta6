@@ -460,3 +460,21 @@ def test_son_bolum_aciklamasi_part_n_arti_bir_demez():
     ac2 = hikaye.aciklama({**s, "son": False}, "tr")
     assert "PART 9 öyle devam edecek" in ac2 and "Takip et, PART 9" in ac2
     assert "FINAL PART" in hikaye.aciklama(s, "en") and "PART 9" not in hikaye.aciklama(s, "en")
+
+
+def test_bolum_rozeti_metni_ve_cizim():
+    import numpy as np
+    from klipci import hikaye_kafa as k
+    assert k.bolum_metni("3", False, "tr") == "BÖLÜM 3"
+    assert k.bolum_metni(4, True, "tr") == "SON BÖLÜM"
+    assert k.bolum_metni(2, False, "en") == "PART 2"
+    img = np.zeros((k.H, k.W, 3), np.uint8)
+    assert k.bolum_rozeti(img, 3.5, "BÖLÜM 2", False) is img          # süre bitince dokunmaz
+    ciz = k.bolum_rozeti(img, 1.0, "BÖLÜM 2", False)
+    assert ciz[150:250, :].any() and not ciz[400:, :].any() and not img.any()
+
+
+def test_gok_rengi_degismeyince_yazmaz():
+    from pathlib import Path
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert 'if _GOK_ASIL.get("son") == anahtar' in kaynak
