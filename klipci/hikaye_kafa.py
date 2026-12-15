@@ -643,6 +643,21 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                     tt = np.arange(uz) / SR
                     out[s0:s0 + uz] += np.sin(2 * np.pi * rnd.uniform(2500, 4200) * tt) * np.exp(-tt * 40) * 0.012
         return out.astype(np.float32)
+    if yer == "plaj":                                 # dalga: yavaş kabarıp kıyıya vuran hışırtı + uzakta martı
+        dalga = _bant(rnd.standard_normal(n).astype(np.float32), 150, 2500)
+        kab = np.clip(np.sin(2 * np.pi * t / 6.5 + rnd.uniform(0, 6)), 0, 1) ** 2.2
+        out = dalga * (0.012 + 0.05 * kab) + _bant(rnd.standard_normal(n).astype(np.float32), 40, 220) * 0.02
+        for k in np.arange(rnd.uniform(1.0, 3.0), n / SR, rnd.uniform(4.0, 7.0)):
+            for j in range(2):                         # "kaa-kaa"
+                uz = int(0.22 * SR)
+                a0 = int(k * SR) + j * int(0.3 * SR)
+                if a0 + uz >= n:
+                    break
+                tt = np.arange(uz) / SR
+                f0 = rnd.uniform(1100, 1500) * (1 - 0.25 * tt / tt[-1])
+                faz = 2 * np.pi * np.cumsum(f0) / SR
+                out[a0:a0 + uz] += (np.sign(np.sin(faz)) * 0.3 + np.sin(faz)) * np.sin(np.pi * tt / tt[-1]) * 0.006
+        return out.astype(np.float32)
     if yer in ("koy", "park", "orman"):              # doğa: hafif rüzgâr + ara ara kuş cıvıltısı (köyde horoz)
         out = _bant(rnd.standard_normal(n).astype(np.float32), 60, 500) * 0.012 \
             * (0.6 + 0.4 * np.sin(2 * np.pi * 0.15 * t + rnd.uniform(0, 6)))

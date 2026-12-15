@@ -3478,13 +3478,112 @@ def m_koy(O):
     _bulutlar(O)
 
 
+def _semsiye(O, x, y, renk1, renk2, aci=0.0):
+    """Çizgili plaj şemsiyesi: direk + 8 dilimli koni."""
+    silindir("sdirek", O + Vector((x, y, 1.15)), 0.035, 2.3, (235, 235, 230), don=(0, aci, 0))
+    k = bos("semsiye", O + Vector((x + math.sin(aci) * 1.1, y, 2.25)))
+    k.rotation_euler = (0, aci, 0)
+    ob = silindir("skoni", (0, 0, 0.0), 1.15, 0.38, renk1, k, r2=0.04, seg=16, puruz=0.6)
+    for i in range(8):
+        a = i * math.pi / 4
+        kutu("sserit", (math.cos(a) * 0.55, math.sin(a) * 0.55, 0.02), (1.0, 0.3, 0.02), renk2, k,
+             don=(0, -math.radians(18), a), pah=0)
+    kure("stepe", (0, 0, 0.22), 0.06, (235, 235, 230), k, seg=10)
+    return ob
+
+
+def _sezlong(O, x, y, renk, don_z=0.0):
+    k = bos("sezlong", O + Vector((x, y, 0)))
+    k.rotation_euler = (0, 0, don_z)
+    kutu("sz_oturak", (0, 0, 0.32), (0.6, 1.3, 0.05), renk, k, pah=0.02)
+    kutu("sz_sirt", (0, 0.78, 0.55), (0.6, 0.55, 0.05), renk, k, don=(math.radians(-55), 0, 0), pah=0.02)
+    for sx in (-0.27, 0.27):
+        for sy in (-0.55, 0.45):
+            silindir("sz_ayak", (sx, sy, 0.16), 0.025, 0.32, (240, 240, 240), k)
+
+
+def _palmiye(O, x, y, olcek=1.0, egim=0.18):
+    k = bos("palmiye", O + Vector((x, y, 0)))
+    k.scale = (olcek, olcek, olcek)
+    z, dx = 0.0, 0.0
+    for i in range(9):                    # hafif eğik, boğumlu gövde
+        silindir("pgovde", (dx, 0, z + 0.25), 0.16 - i * 0.008, 0.52, (150, 112, 70) if i % 2 else (135, 98, 60), k,
+                 don=(0, egim, 0), seg=10)
+        z += 0.48
+        dx += math.sin(egim) * 0.5
+    kure("phindistan", (dx, -0.1, z - 0.1), 0.12, (95, 70, 40), k, seg=10)
+    for j in range(7):                    # sarkık yapraklar
+        a = j * 2 * math.pi / 7
+        for t_ in range(4):
+            u = (t_ + 1) / 4
+            kure("pyaprak", (dx + math.cos(a) * 1.1 * u, math.sin(a) * 1.1 * u, z + 0.15 - 0.9 * u * u),
+                 0.32 - 0.05 * t_, (60 + 10 * (j % 2), 145, 70), k, (1.5, 0.45, 0.12), seg=10,
+                 don=(0, 0.5 * u, a))
+
+
+def m_plaj(O):
+    """Yazlık plaj: kum, köpüklü kıyı, masmavi deniz, çizgili şemsiyeler, şezlonglar, havlular, palmiyeler, güneş."""
+    import random
+    r = random.Random(37)
+    _zemin(O, (236, 214, 165), doku=0.45)
+    for _ in range(60):                   # kumda küçük tümsekler ve deniz kabukları
+        x, y = r.uniform(-9, 9), r.uniform(-2, 5.5)
+        if abs(x) < 1.6 and -0.6 < y < 0.6:
+            continue
+        if r.random() < 0.7:
+            kure("kum", O + Vector((x, y, 0.0)), r.uniform(0.1, 0.3), (226, 202, 152), olcek=(1.6, 1.0, 0.18), seg=10,
+                 puruz=1.0)
+        else:
+            kure("kabuk", O + Vector((x, y, 0.02)), 0.05, r.choice([(250, 235, 225), (240, 180, 150)]),
+                 olcek=(1.0, 0.8, 0.4), seg=8)
+    # deniz: kıyıda açık turkuaz, açıkta koyu mavi; kıyıda köpük şeridi
+    kutu("deniz", O + Vector((0, 34, -0.02)), (120, 56, 0.06), (40, 120, 185), pah=0, puruz=0.15)
+    kutu("sig", O + Vector((0, 8.6, -0.01)), (120, 3.2, 0.05), (80, 190, 205), pah=0, puruz=0.15)
+    for i, yy in enumerate((7.05, 7.3, 9.6, 12.5)):
+        for k_ in range(14):
+            kure("kopuk", O + Vector((-24 + k_ * 3.6 + r.uniform(-0.8, 0.8) + i, yy + r.uniform(-0.1, 0.1), 0.02)),
+                 r.uniform(0.6, 1.1) if i < 2 else 0.5, (248, 250, 250), olcek=(2.6, 0.12, 0.04), seg=10)
+    # şemsiyeler, şezlonglar, havlular
+    renkler = [((230, 70, 60), (250, 248, 240)), ((40, 120, 200), (250, 248, 240)), ((245, 190, 50), (240, 90, 60))]
+    for (x, y), (r1, r2) in zip(((-4.6, 3.6), (4.4, 3.8), (-9.0, 5.0), (9.5, 5.2)), renkler + [renkler[0]]):
+        _semsiye(O, x, y, r1, r2, r.uniform(-0.12, 0.12))
+        _sezlong(O, x + 0.9, y - 0.3, (245, 245, 240) if r1[0] > 200 else (60, 140, 200), r.uniform(-0.3, 0.3))
+    for x, y, c1, c2 in ((-2.8, 2.6, (230, 70, 110), (250, 220, 90)), (2.6, 2.4, (70, 160, 220), (250, 250, 245))):
+        for j in range(5):
+            kutu("havlu", O + Vector((x, y - 0.7 + j * 0.3, 0.012)), (1.0, 0.3, 0.012), c1 if j % 2 else c2, pah=0,
+                 don=(0, 0, 0.15))
+    # plaj topu, kova ve kürek, kumdan kale
+    top = bos("plajtopu", O + Vector((-1.9, 1.3, 0.22)))
+    for i in range(6):
+        kure("tdilim", (0, 0, 0), 0.22, [(230, 50, 50), (250, 250, 250), (40, 110, 220), (250, 250, 250),
+                                         (250, 200, 40), (250, 250, 250)][i], top, (1.0, 0.18 + 0.0 * i, 1.0), seg=16,
+             don=(0, 0, i * math.pi / 6))
+    kure("ttop", (0, 0, 0), 0.215, (250, 250, 250), top, seg=16)
+    silindir("kova", O + Vector((3.4, 1.4, 0.16)), 0.15, 0.3, (40, 150, 220), r2=0.12)
+    for i, (dx, h) in enumerate(((0, 0.5), (0.35, 0.35), (-0.35, 0.35))):
+        silindir("kale", O + Vector((5.3 + dx, 2.0, h / 2)), 0.17, h, (220, 190, 135), r2=0.15, seg=12, puruz=1.0)
+    # palmiyeler, güneş, martılar, ufukta yelkenli
+    for x, y, sc, eg in ((-7.2, 6.6, 1.25, 0.22), (7.8, 6.8, 1.15, -0.2), (-12.5, 7.5, 1.4, 0.15)):
+        _palmiye(O, x, y, sc, eg)
+    kure("gunes", O + Vector((7.5, 60, 22)), 3.2, (255, 240, 170), seg=24, isik=3.0)
+    for x, z in ((-3.0, 7.5), (-1.8, 8.1), (4.5, 7.0)):
+        for s_ in (-1, 1):
+            kutu("marti", O + Vector((x + s_ * 0.22, 14, z + 0.06)), (0.45, 0.02, 0.05), (250, 250, 250),
+                 don=(0, s_ * math.radians(20), 0), pah=0)
+    kutu("tekne", O + Vector((-14, 40, 0.3)), (2.4, 0.8, 0.5), (250, 250, 250), pah=0.2)
+    silindir("yelkendirek", O + Vector((-14, 40, 2.0)), 0.05, 3.2, (230, 230, 230))
+    kutu("yelken", O + Vector((-13.4, 40, 2.1)), (1.1, 0.03, 2.6), (252, 252, 250), don=(0, math.radians(-8), 0), pah=0)
+    _bulutlar(O)
+
+
 MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar": m_kafe, "okul": m_okul,
             "sinif": m_okul, "banka": m_banka, "park": m_park, "hastane": m_hastane,
             "siper": m_siper, "havaalani": m_havaalani, "ameliyathane": m_ameliyathane, "otobus": m_otobus,
             "orman": m_orman, "sinema": m_sinema, "tiyatro": m_sinema, "mutfak": m_mutfak, "karakol": m_karakol,
             "ucak": m_ucak, "mahkeme": m_mahkeme, "dugun": m_dugun, "market": m_market,
-            "malikane": m_malikane, "restoran": m_restoran, "koy": m_koy}
-BENZER = {"malikane": "malikane", "villa": "malikane", "konak": "malikane", "saray": "malikane", "mansion": "malikane",
+            "malikane": m_malikane, "restoran": m_restoran, "koy": m_koy, "plaj": m_plaj}
+BENZER = {"plaj": "plaj", "sahil": "plaj", "deniz": "plaj", "beach": "plaj", "tatil": "plaj", "kumsal": "plaj",
+          "malikane": "malikane", "villa": "malikane", "konak": "malikane", "saray": "malikane", "mansion": "malikane",
           "zengin": "malikane", "yali": "malikane", "koy": "koy", "village": "koy", "ciftlik": "koy", "tarla": "koy",
           "farm": "koy", "kasaba": "koy", "restoran": "restoran", "lokanta": "restoran",
           "restaurant": "restoran", "dugun": "dugun", "nikah": "dugun", "mahkeme": "mahkeme", "market": "market", "cadde": "sokak", "dis": "sokak", "mahalle": "sokak", "pazar": "sokak", "sirket": "ofis", "patron": "ofis",
@@ -3564,7 +3663,7 @@ def mekan_kur(yer, O):
     if _SON_MEKAN[0] == "bar":
         _SON_MEKAN[0] = "kafe"
     f(O)
-    return "dis" if f in (m_sokak, m_park, m_siper, m_havaalani, m_otobus, m_orman, m_koy) else "ic"
+    return "dis" if f in (m_sokak, m_park, m_siper, m_havaalani, m_otobus, m_orman, m_koy, m_plaj) else "ic"
 
 
 # ----------------------------------------------------------------------------------------------- eşyalar
@@ -4904,7 +5003,7 @@ def sinema_dolgu(O, mekan, tur, tohum=1):
     import random
     rnd = random.Random(tohum)
     if tur != "ic":
-        if mekan in ("orman", "koy"):     # doğada ampul dizisi olmaz
+        if mekan in ("orman", "koy", "plaj"):     # doğada ampul dizisi olmaz
             return
         for i in range(3):     # dışarıda: sokak boyunca asılı ampul dizileri
             _isik_dizisi(O, -7, 7, 6 + i * 3.5, 3.6 + i * 0.3, rnd, adet=18)

@@ -358,3 +358,14 @@ def test_yazar_sakal_secenegini_biliyor():
     import inspect
     from klipci import hikaye_yazar
     assert '"sakal": "dolu|keci"' in inspect.getsource(hikaye_yazar)
+
+
+def test_plaj_mekani_ve_dalga_sesi():
+    import numpy as np
+    from pathlib import Path
+    from klipci import hikaye_kafa, hikaye_yazar
+    assert "plaj" in hikaye_yazar.YERLER
+    x = hikaye_kafa._ortam("plaj", hikaye_kafa.SR * 8, 5)
+    assert len(x) == hikaye_kafa.SR * 8 and np.isfinite(x).all() and 0.001 < np.abs(x).max() < 0.5
+    kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
+    assert '"plaj": m_plaj' in kaynak and '"sahil": "plaj"' in kaynak and "m_koy, m_plaj)" in kaynak
