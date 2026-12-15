@@ -5107,6 +5107,30 @@ def _gok_rengi(sc, renkler):
         el[k].color = hedef[k]
 
 
+# iç mekânda gece: pencereler lacivert, ışık sıcak lamba sarısı, oda loş (yazar "ev, gece" dediğinde)
+IC_GECE = {"gunes": 0.18, "renk": (1.0, 0.76, 0.52), "dunya": 0.36,
+           "kisi": ((1.0, 0.93, 0.84), (0.72, 0.68, 0.74)), "gain": (0.98, 0.88, 0.76)}
+_PENCERE_ASIL = {}
+_PENCERE_SON = [None]
+
+
+def _pencere_gece(gece):
+    """Pencere camlarını gece laciverdine çevirir / gündüze döndürür (değişmediyse dokunmaz)."""
+    if _PENCERE_SON[0] == gece:
+        return
+    _PENCERE_SON[0] = gece
+    cam_m = mat((22, 32, 66), 0.1, 0.0, 0.6) if gece else None
+    bina_m = mat((34, 40, 66), 0.6, 0.0, 0.12) if gece else None
+    for ob in bpy.data.objects:
+        if not ob.name.startswith(("pcam", "uzakbina")) or not ob.material_slots:
+            continue
+        sl = ob.material_slots[0]
+        if ob.name not in _PENCERE_ASIL:
+            _PENCERE_ASIL[ob.name] = sl.material
+        yeni = (cam_m if ob.name.startswith("pcam") else bina_m) if gece else _PENCERE_ASIL[ob.name]
+        sl.material = yeni
+
+
 _PUS_ASIL = (7.0, 55.0, 0.0, 0.5, (0.8, 0.84, 0.92, 1.0))
 _PUS_SON = [None]
 
@@ -5135,7 +5159,10 @@ def hava_uygula(sc, hava, tur):
     hv = HAVA.get(hava)
     _gok_rengi(sc, hv.get("gok") if hv is not None and tur != "ic" else None)
     _pus(sc, hv.get("pus") if hv is not None and tur != "ic" else None)
-    if hv is None or tur == "ic":
+    _pencere_gece(hava == "gece" and tur == "ic")
+    if hava == "gece" and tur == "ic":
+        hv = IC_GECE
+    if hv is None or (tur == "ic" and hv is not IC_GECE):
         return
     g = bpy.data.objects.get("gunes")
     if g is not None:

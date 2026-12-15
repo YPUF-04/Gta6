@@ -542,3 +542,12 @@ def test_aciklama_onceki_bolumler_profilde():
     assert "Önceki bölümler profilimde" in hikaye.aciklama({**temel, "bolum": 2}, "tr")
     assert "Önceki bölümler profilimde" not in hikaye.aciklama({**temel, "bolum": 1}, "tr")
     assert "Earlier parts are on my profile" in hikaye.aciklama({**temel, "bolum": 3}, "en")
+
+
+def test_ic_mekan_gecesi():
+    from pathlib import Path
+    from klipci import hikaye_yazar
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "IC_GECE = {" in kaynak and '_pencere_gece(hava == "gece" and tur == "ic")' in kaynak
+    assert "sl.material = yeni" in kaynak
+    assert "indoors only \"gece\"" in hikaye_yazar.SEMA
