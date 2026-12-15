@@ -4919,7 +4919,7 @@ def _kol(pv, s, ileri, yana, dirsek=None):
 KAVUS_BUKUM = 0.7     # kol kavuşturmada üst kolun içe burkulması (ön kollar göğüste çaprazlansın)
 HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme",
               "isaret_etme", "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat",
-              "evet", "hayir", "gitme", "teklif", "bayilma", "kafa_kasima", "alkis", "fikir")
+              "evet", "hayir", "gitme", "teklif", "bayilma", "kafa_kasima", "alkis", "fikir", "el_ovusturma")
 ALKIS_KOL = (1.25, 0.32, 0.95)     # alkışlarken kol: ileri, yana (eller açık), dirsek; eller göğüs önünde birleşir
 KASIMA_KOL = (0.3, 2.9, 1.8, 0.0, 1.5)   # başını kaşırken kol: ileri, yana, dirsek, burkulma, uzama
 BAYILAN_IFADE = ("sok", "saskin", "korku", "aglama", "uzgun")
@@ -5281,6 +5281,24 @@ def hareket_uygula(hareket, ks, t, dt, sure):
             c["kafa"].rotation_euler.x -= 0.05 * u                      # başı hafif yukarı, gülerek
             for pv, s_ in c.get("kollar", []):
                 _kol(pv, s_, ile * u, (yan * cirp - 0.12 * (1 - cirp)) * u, dir_ * u)
+    elif hareket == "el_ovusturma":         # sinsi plan: elleri göğüs önünde ovuşturur, başı öne eğik, alttan bakar
+        sec = [c for c in ks if c.get("ifade") in ("sinsi", "mutlu", "kizgin")] or ks[:1]
+        c = min(sec, key=lambda x: abs(x.get("don", 0.0)))
+        v = dt - 0.3
+        if v <= 0:
+            return
+        bit = max(1.3, sure - 0.6)
+        u = _yumusak(min(1.0, v / 0.35)) * (1 - _yumusak(max(0.0, min(1.0, (v - bit) / 0.4))))
+        if u <= 0:
+            return
+        ov = math.sin(v * 9.0)
+        k, kafa = c["kok"], c["kafa"]
+        k.rotation_euler.z *= 1 - 0.4 * u
+        kafa.rotation_euler.x += 0.1 * u                            # başı öne: kaşların altından bakar
+        k.location.z -= 0.012 * c["olcek"] * u                        # omuzlar hafif toplanır
+        ile, yan, dir_ = ALKIS_KOL
+        for pv, s_ in c.get("kollar", []):
+            _kol(pv, s_, (ile - 0.1 + 0.13 * ov * s_) * u, -0.12 * u, (dir_ + 0.08 * ov * s_) * u)
     elif hareket == "fikir":                # aklına bir fikir gelir: parmağını havaya kaldırır, başı kalkar, hafifçe zıplar
         c = _fikir_kisi(ks)
         v = dt - (FIKIR_AN - 0.3)

@@ -1103,7 +1103,7 @@ def test_fikir_ampulu():
     from klipci import hikaye_kafa as hk
     kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
     assert "fikir" in hy.HAREKET and "fikir = someone suddenly gets an idea" in hy.SEMA
-    assert '"kafa_kasima", "alkis", "fikir")' in kaynak
+    assert '"kafa_kasima", "alkis", "fikir"' in kaynak
     assert "def fikir_ampul_kur(" in kaynak and "fikir_oynat(sh[\"fikir\"], dt, t)" in kaynak
     assert "FIKIR_AN = 0.7" in kaynak and hk.FIKIR_AN == 0.7
     e = hk._ses_efekti("ding")
@@ -1114,3 +1114,10 @@ def test_ofke_buhari():
     from pathlib import Path
     kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
     assert 'f"buhar{bi}"' in kaynak and 'tur.startswith("buhar")' in kaynak
+
+
+def test_el_ovusturma():
+    from pathlib import Path
+    kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
+    assert "el_ovusturma" in hy.HAREKET and "el_ovusturma = someone slyly rubs" in hy.SEMA
+    assert 'elif hareket == "el_ovusturma":' in kaynak and '"fikir", "el_ovusturma")' in kaynak
