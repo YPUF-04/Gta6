@@ -244,7 +244,11 @@ class Bot:
                     await self.mesaj(metin)
             elif islem == "sil" and self.on_sil:
                 await self.on_sil(klip_id)
-                await self._api("deleteMessage", data={"chat_id": self.chat_id, "message_id": mid})
+                try:
+                    await self._api("deleteMessage", data={"chat_id": self.chat_id, "message_id": mid})
+                except RuntimeError as e:   # mesaj zaten silinmiş (iki kez basıldı): sorun değil
+                    if "not found" not in str(e):
+                        raise
             elif islem not in ("x", "") and self.on_buton:
                 cevap, yeni_metin, yeni_klavye = await self.on_buton(veri)
                 if islem in ("hi", "hk") and yeni_klavye:
