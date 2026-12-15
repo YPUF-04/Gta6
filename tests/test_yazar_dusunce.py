@@ -887,3 +887,14 @@ def test_orman_kamp_atesi():
     b = k._ortam("park", k.SR * 3, 1)
     assert len(a) == k.SR * 3 and np.abs(a).max() < 0.2
     assert not np.allclose(a, b)                     # ormanda ateş çıtırtısı var
+
+
+def test_koli_esyasi():
+    from pathlib import Path
+    from klipci import hikaye_kafa as k
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "koli" in hy.NESNELER and "(koli)" in hy.SEMA
+    assert 'tur == "koli"' in kaynak and "def koli_tasi(" in kaynak and '"nesne": sh.get("nesne")' in kaynak
+    im = k._nesne("koli")
+    assert im.shape[2] == 4 and im[:, :, 3].max() == 255
+    assert not (im == k._nesne("telefon")).all()

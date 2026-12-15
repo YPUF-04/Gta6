@@ -1800,6 +1800,15 @@ def _nesne(tur: str) -> np.ndarray:
         for j in range(8):
             d.line((130, 70 + j * 32, 390 - (j % 3) * 40, 70 + j * 32), fill=(120, 120, 130, 255), width=7)
         d.line((140, 360, 200, 330, 250, 370, 320, 335), fill=(30, 40, 160, 255), width=8)
+    elif tur == "koli":          # karton koli: içinden saksı bitki, kupa ve çerçeve taşar
+        d.rectangle((300, 120, 360, 250), fill=(230, 230, 235, 255), outline=(60, 60, 70, 255), width=5)
+        d.ellipse((150, 40, 260, 150), fill=(70, 160, 80, 255), outline=(30, 80, 40, 255), width=5)
+        d.rectangle((180, 140, 230, 200), fill=(200, 110, 60, 255), outline=(110, 60, 30, 255), width=5)
+        d.rounded_rectangle((380, 150, 440, 215), radius=8, fill=(230, 80, 70, 255), outline=(120, 40, 35, 255), width=5)
+        d.rectangle((60, 190, 460, 400), fill=(196, 150, 96, 255), outline=(110, 80, 45, 255), width=7)
+        d.polygon([(60, 190), (20, 150), (150, 150), (170, 190)], fill=(176, 132, 82, 255), outline=(110, 80, 45, 255))
+        d.polygon([(460, 190), (500, 150), (370, 150), (350, 190)], fill=(176, 132, 82, 255), outline=(110, 80, 45, 255))
+        d.rectangle((60, 280, 460, 300), fill=(210, 190, 140, 255))
     elif tur == "canta":
         d.rounded_rectangle((190, 60, 330, 140), radius=30, outline=(20, 20, 24, 255), width=22)
         d.rounded_rectangle((40, 120, 480, 400), radius=34, fill=(28, 28, 34, 255))

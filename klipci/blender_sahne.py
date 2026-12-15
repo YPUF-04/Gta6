@@ -4458,6 +4458,23 @@ def esya(tur, kok):
             kure("balondugum", (bx * 0.95, 0, bz - 0.19), 0.02, renk, k, seg=8)
             yay("balonip", [(bx * 0.95, 0, bz - 0.2), (bx * 0.5, 0, bz * 0.5), (0, 0, 0.05)], 0.004,
                 (240, 240, 240), k)
+    elif tur == "koli":            # karton koli (kovulma / taşınma): üstü açık, içinden bitki, kupa, çerçeve taşar
+        karton, koyu = (196, 150, 96), (160, 118, 72)
+        kutu("koliyan", (0, 0, 0.17), (0.56, 0.38, 0.34), karton, k, pah=0.012, puruz=0.9, doku=0.3)
+        kutu("kolibant", (0, -0.192, 0.17), (0.56, 0.006, 0.05), (215, 195, 150), k, pah=0)
+        kutu("koliic", (0, 0, 0.335), (0.52, 0.34, 0.01), (90, 66, 40), k, pah=0)
+        for s_ in (-1, 1):                                       # açık kapaklar
+            kutu("kolikapak", (s_ * 0.36, 0, 0.36), (0.18, 0.37, 0.01), koyu, k, pah=0.004,
+                 don=(0, s_ * math.radians(-35), 0))
+        silindir("saksi", (-0.14, 0.05, 0.38), 0.07, 0.12, (200, 110, 60), k, r2=0.055, seg=16)
+        for i in range(5):
+            a_ = i * 1.26
+            kure("yaprak", (-0.14 + math.cos(a_) * 0.05, 0.05 + math.sin(a_) * 0.04, 0.5 + (i % 2) * 0.05), 0.06,
+                 (70, 160, 80), k, olcek=(1, 0.6, 1.4), seg=10, don=(0, math.cos(a_) * 0.5, a_))
+        silindir("kupa", (0.06, -0.04, 0.38), 0.05, 0.11, (230, 80, 70), k, seg=16, puruz=0.3)
+        kutu("cerceve", (0.17, 0.06, 0.44), (0.16, 0.02, 0.2), (40, 40, 46), k, pah=0.005, don=(math.radians(-12), 0, 0))
+        kutu("cerceveic", (0.17, 0.049, 0.44), (0.12, 0.004, 0.15), (150, 190, 220), k, pah=0,
+             don=(math.radians(-12), 0, 0))
     else:
         kure("top", (0, 0, 0.1), 0.12, (230, 200, 60), k)
     k.scale = (0, 0, 0)
@@ -4833,6 +4850,18 @@ def telefon_kulakta(es, ks, t, dt):
     es.location = Vector((0.42 + (tx - 0.42) * u, -0.2 + (ty + 0.2) * u, 0.8 + (tz - 0.8) * u))
     es.rotation_euler = Euler((0.0, 0.6 * u, math.radians(40) * u))      # ekran yarı kameraya: telefon seçilsin
     c["kok"].rotation_euler.y += 0.035 * math.sin(t * 1.7) * u          # telefonla konuşurken hafif yana yatar
+
+
+def koli_tasi(es, ks, t, dt):
+    """Koliyi tutan kişi iki koluyla önünde, göğüs hizasında taşır (eşya elde değil, gövdenin önünde durur)."""
+    c = next((x for x in ks if x["kok"] == es.parent), None)
+    if c is None:
+        return
+    u = _yumusak(max(0.0, min(1.0, (dt - 0.2) / 0.35)))
+    for pv, s_ in c.get("kollar", []):
+        _kol(pv, s_, 1.05 * u, -0.12 * u, 0.55 * u)
+    es.location = Vector((0.42 * (1 - u), -0.2 - 0.32 * u, 0.8 + 0.2 * u + 0.006 * math.sin(t * 5.2) * u))
+    es.rotation_euler = Euler((0.0, 0.0, 0.0))
 
 
 def hareket_uygula(hareket, ks, t, dt, sure):
@@ -6288,7 +6317,7 @@ def calistir(plan, cikti):
                          "bas": sh["bas"], "bit": sh["bit"], "agiz": sh.get("agiz", {}),
                          "anlatim": sh.get("anlatim", {}), "jestler": sh.get("jestler", {}), "esya_t": sh.get("esya_t", 0.5),
                          "duygu": sh.get("duygu", "normal"), "hayat": hayat, "hareket": sh.get("hareket"),
-                         "hava": sh.get("hava"), "hayvan": hy})
+                         "hava": sh.get("hava"), "hayvan": hy, "nesne": sh.get("nesne")})
     if SINEMA[0]:
         isik_sinema(sc, sahneler[0]["tur"] if sahneler else "dis")
     cam_d = bpy.data.cameras.new("kamera")
@@ -6351,6 +6380,8 @@ def calistir(plan, cikti):
             hareket_uygula(sh["hareket"], ks, t, dt, sh["bit"] - sh["bas"])
         if sh.get("hareket") == "telefon_konusma" and sh["esya"] is not None:
             telefon_kulakta(sh["esya"], ks, t, dt)
+        if sh.get("nesne") == "koli" and sh["esya"] is not None and sh.get("hareket") != "telefon_konusma":
+            koli_tasi(sh["esya"], ks, t, dt)
         if sh["esya"] is not None:
             u = max(0.0, min(1.0, (dt - sh["esya_t"]) / 0.25))
             s = 0.0 if u <= 0 else (1 - (1 - u) ** 3) * (1 + 0.15 * math.sin(u * math.pi))
