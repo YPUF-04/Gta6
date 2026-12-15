@@ -989,3 +989,13 @@ def test_yatakta_oturan_kisi():
     assert not any(k.get("yatakta") for k in s1["kisiler"])                              # giderken yatakta olmaz
     assert not any(k.get("yatakta") for k in s3["kisiler"])                              # yataksız mekânda olmaz
     assert '"yatakta": true' in hy.SEMA
+
+
+def test_uyku_yuzu():
+    from pathlib import Path
+    from klipci import hikaye_kafa
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert '"uyku": (' in kaynak and 'gtip == "uyku"' in kaynak and 'elif ifade == "uyku":' in kaynak
+    assert 'tur.startswith("z")' in kaynak                            # başının üstünde süzülen Z'ler
+    assert '"uyku": "normal"}' in kaynak and hikaye_kafa.IFADE_2D["uyku"] == "normal"   # eski/2B yüzlerde normal
+    assert "uyku" in hy.IFADE and '"uyku" (fast asleep' in hy.SEMA

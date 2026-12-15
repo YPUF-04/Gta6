@@ -447,7 +447,7 @@ def cerceve(ob, kalin=0.012):
 
 
 # ----------------------------------------------------------------------------------------------- karakter
-ESKI_IFADE = {"aglama": "uzgun", "utangac": "mutlu", "kahkaha": "mutlu"}   # eski yüzlerde olmayan ifadeler
+ESKI_IFADE = {"aglama": "uzgun", "utangac": "mutlu", "kahkaha": "mutlu", "uyku": "normal"}   # eski yüzlerde olmayan ifadeler
 IFADE = {  # kaş (iç uç yükseklik, dış uç yükseklik), göz ölçeği, ağız eğriliği (+ gülüş, - surat), ağız genişliği
     "normal": ((0.0, 0.0), 1.0, 0.25, 0.10),
     "saskin": ((0.07, 0.05), 1.35, None, 0.08),
@@ -1223,6 +1223,7 @@ YUZ_S = {  # kaş iç, kaş dış, göz tipi, göz kapağı (0 açık .. 0.6 yar
     "aglama": (0.075, -0.05, "sikik", 0.0, 0.0, "hickira", 0.0, 0.07),
     "utangac": (0.035, -0.015, "badem", 0.34, -0.1, "cizgi", 0.55, 0.035),
     "kahkaha": (0.05, 0.03, "gulen", 0.0, 0.0, "kahkaha", 1.0, 0.1),
+    "uyku": (0.03, -0.02, "uyku", 0.0, 0.0, "o", 0.0, 0.016),
 }
 
 
@@ -1299,6 +1300,14 @@ def sinema_yuz(ad, kafa, R, ifade, ten, kadin=False, damlalar=None):
             _yuz_sekil(f"{ad}_gozc", _serit(c, w), 0.006, SY, g, R, o_)
             c = _egri(lambda u: (cx + s * 0.035 + u * 0.03, GZ + 0.045 + 0.008 * u), -1, 1, 8)
             _yuz_sekil(f"{ad}_kirisik", _serit(c, [0.007] * 8), 0.007, SY, g, R, o_)
+        elif gtip == "uyku":      # uyuyan: huzurla kapalı, hafif aşağı kıvrık göz + iki kısa kirpik
+            c = _egri(lambda u: (cx + u * 0.058, GZ - 0.004 - 0.016 * (1 - u * u)), -1, 1)
+            w = [0.009 + 0.008 * (1 - abs(2 * i / 15 - 1)) for i in range(16)]
+            _yuz_sekil(f"{ad}_gozc", _serit(c, w), 0.006, SY, g, R, o_)
+            for kk in (0.25, 0.65):
+                c = _egri(lambda u, kk=kk: (cx + s * kk * 0.058 + s * u * 0.012, GZ - 0.016 - 0.012 * (1 - kk * kk)
+                                            - 0.02 * (u + 1) / 2), -1, 1, 4)
+                _yuz_sekil(f"{ad}_kirpik", _serit(c, [0.005] * 4), 0.007, SY, g, R, o_)
         elif gtip == "gulen":     # mutlu kapalı göz: kalın ters U
             c = _egri(lambda u: (cx + u * 0.06, GZ - 0.01 + 0.04 * (1 - u * u)), -1, 1)
             w = [0.012 + 0.012 * (1 - abs(2 * i / 15 - 1)) for i in range(16)]
@@ -1367,6 +1376,15 @@ def sinema_yuz(ad, kafa, R, ifade, ten, kadin=False, damlalar=None):
                 dx, dz = cx + s * 0.03, GZ - 0.3
                 d = _damla(f"{ad}_yas", (dx, -math.sqrt(max(1e-6, R * R - dx * dx - dz * dz)) - 0.015, dz), kafa, 0.04)
                 damlalar.append((d, tuple(d.location), "yas"))
+        if ifade == "uyku" and damlalar is not None and s > 0:       # uyuyanın başının üstünden süzülen "Z z z"
+            for zi in range(3):
+                zk = bos(f"{ad}_z", (0.32 + 0.02 * zi, -0.12, R + 0.08), kafa)
+                boy = 0.11
+                for p0, p1 in (((-boy, 0, boy), (boy, 0, boy)), ((boy, 0, boy), (-boy, 0, -boy)),
+                               ((-boy, 0, -boy), (boy, 0, -boy))):
+                    yay(f"{ad}_zc", [p0, p1], 0.022, (70, 92, 175), zk)
+                zk.scale = (0, 0, 0)
+                damlalar.append((zk, tuple(zk.location), f"z{zi}"))
         if ifade == "kahkaha" and damlalar is not None and s > 0:      # gülmekten tek damla sevinç gözyaşı
             dx, dz = cx + 0.075, GZ - 0.02
             d = _damla(f"{ad}_yas", (dx, -math.sqrt(max(1e-6, R * R - dx * dx - dz * dz)) - 0.012, dz), kafa, 0.03)
@@ -5328,6 +5346,16 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
         egil_y += 0.05 * math.sin(t * 1.6 + faz)
         for s in (-1, 1):
             kollar[s] = [0.45 + 0.05 * math.sin(t * 5 + s * math.pi), -0.48, 1.0]   # parmaklarıyla oynar
+    elif ifade == "uyku":                     # uyuyor: başı yana düşmüş, derin ve yavaş nefes, kollar gevşek
+        nefes = math.sin(t * 1.4 + faz)
+        kzr = 0.22 + 0.03 * nefes
+        kx += 0.1
+        ky = 0.0
+        egil_x = 0.02 * nefes
+        egil_y = 0.0
+        don *= 0.2
+        for s in (-1, 1):
+            kollar[s] = [0.05, 0.06, 0.1]
     elif ifade == "kahkaha":
         sars = abs(math.sin(t * 13 + faz))
         egil_x -= 0.1 + 0.03 * sars                                             # geriye kaykılıp gülmekten sarsılır
@@ -5454,7 +5482,11 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
         ko.location = (yer[0], yer[1], yer[2] + kalk)
     # gözyaşı aşağı süzülür, ter damlası titrer
     for d, yer, tur in c.get("damlalar", []):
-        if tur == "yas":
+        if tur.startswith("z"):           # uyku: Z'ler sırayla yükselip büyür, solar
+            u = ((t * 0.5 + int(tur[1]) / 3) % 1.0)
+            d.location = (yer[0] + 0.14 * u + 0.03 * math.sin(u * 7), yer[1], yer[2] + 0.42 * u)
+            d.scale = ((0.45 + 0.75 * u) * math.sin(math.pi * u),) * 3
+        elif tur == "yas":
             u = ((t + faz) % 1.8) / 1.8
             d.location = (yer[0], yer[1] - 0.01 * u, yer[2] - 0.17 * u)
             d.scale = tuple(v * (1.0 if u < 0.85 else (1 - u) / 0.15) for v in (0.035 * 0.75, 0.035 * 0.5, 0.035))

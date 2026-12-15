@@ -23,7 +23,7 @@ YERLER = ["sokak", "ofis", "ev", "kafe", "okul", "banka", "park", "hastane", "si
           "otobus", "mutfak", "karakol", "ucak", "mahkeme", "dugun", "market",
           "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi"]
 IFADE = ["normal", "saskin", "uzgun", "mutlu", "sinsi", "dusunceli", "ciddi", "kizgin", "korku",
-         "aglama", "utangac", "kahkaha"]
+         "aglama", "utangac", "kahkaha", "uyku"]
 DUYGU = ["normal", "korku", "heyecan", "uzgun", "sinsi", "ofke", "merak", "sok", "fisilti", "mutlu"]
 NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "anahtar", "yuzuk", "hediye",
             "fotograf", "bilet", "ilac", "cicek", "pasta", "gunluk", "kolye", "balon", "koli"]
@@ -170,7 +170,8 @@ CRAFT (what makes viewers watch to the end and comment):
 - Never open with "Bir gün", "Bir zamanlar", "Once upon a time" or "One day"; start in the middle of the action.
 - No moral lecture, no explaining the feeling ("he felt sad"); the viewer must feel it from what happens.
 - Faces carry the feeling: use "aglama" (sobbing) only at the strongest sad moment, "utangac" (shy, blushing) for
-  crushes and embarrassment, "kahkaha" (laughing hard) for a big comic beat; vary faces between scenes.
+  crushes and embarrassment, "kahkaha" (laughing hard) for a big comic beat, "uyku" (fast asleep, eyes closed,
+  floating Z's) for someone sleeping, best with "yatakta": true, and that person does not speak; vary faces between scenes.
 - Avoid overused endings: it was a dream, a sudden heart attack, a random stranger saves everyone.
 - The A/B question is a real dilemma (loyalty vs. money, truth vs. safety, revenge vs. forgiveness), never an obvious
   good vs. bad choice; viewers should argue in the comments."""
