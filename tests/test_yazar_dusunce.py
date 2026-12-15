@@ -368,4 +368,15 @@ def test_plaj_mekani_ve_dalga_sesi():
     x = hikaye_kafa._ortam("plaj", hikaye_kafa.SR * 8, 5)
     assert len(x) == hikaye_kafa.SR * 8 and np.isfinite(x).all() and 0.001 < np.abs(x).max() < 0.5
     kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
-    assert '"plaj": m_plaj' in kaynak and '"sahil": "plaj"' in kaynak and "m_koy, m_plaj)" in kaynak
+    assert '"plaj": m_plaj' in kaynak and '"sahil": "plaj"' in kaynak and "m_koy, m_plaj" in kaynak
+
+
+def test_insaat_mekani_ve_santiye_sesi():
+    import numpy as np
+    from pathlib import Path
+    from klipci import hikaye_kafa, hikaye_yazar
+    assert "insaat" in hikaye_yazar.YERLER
+    x = hikaye_kafa._ortam("insaat", hikaye_kafa.SR * 12, 6)
+    assert x.dtype == np.float32 and len(x) == hikaye_kafa.SR * 12 and 0.003 < np.abs(x).max() < 0.2
+    kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
+    assert '"insaat": m_insaat' in kaynak and '"santiye": "insaat"' in kaynak and "m_plaj, m_insaat)" in kaynak

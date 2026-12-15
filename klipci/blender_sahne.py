@@ -3576,13 +3576,96 @@ def m_plaj(O):
     _bulutlar(O)
 
 
+def m_insaat(O):
+    """Şantiye: toprak zemin, arkada kolon ve döşemeleriyle yarım beton bina, iskele, kule vinç, tuğla paletleri,
+    çimento torbaları, el arabası, kum yığını, turuncu dubalar ve kırmızı-beyaz bariyer."""
+    import random
+    r = random.Random(53)
+    _zemin(O, (168, 140, 105), doku=0.5)
+    for _ in range(40):                    # toprakta taşlar
+        x, y = r.uniform(-9, 9), r.uniform(-2, 4)
+        if abs(x) < 1.6 and -0.6 < y < 0.6:
+            continue
+        kure("tas", O + Vector((x, y, 0.03)), r.uniform(0.05, 0.16), r.choice([(175, 165, 150), (160, 148, 130)]),
+             olcek=(1.3, 1.0, 0.5), seg=8, puruz=1.0)
+    # yarım bina: 3 kat, kolonlar, döşemeler, bir kısmı tuğla duvarla örülmüş
+    gri = (178, 176, 170)
+    for kat in range(3):
+        z = kat * 3.0
+        kutu("doseme", O + Vector((0, 9.5, z + 3.0)), (14.4, 5.4, 0.28), gri, pah=0.02, doku=0.35)
+        for x in (-6.8, -3.4, 0, 3.4, 6.8):
+            for y in (7.0, 12.0):
+                kutu("kolon", O + Vector((x, y, z + 1.5)), (0.45, 0.45, 3.0), gri, pah=0.02, doku=0.35)
+    for x0, x1, kat in ((-6.8, -3.4, 0), (-3.4, 0, 0), (3.4, 6.8, 0), (-6.8, -3.4, 1)):
+        for zz in range(10):
+            kutu("tugladuvar", O + Vector(((x0 + x1) / 2, 7.05, kat * 3.0 + 0.15 + zz * 0.29)),
+                 (x1 - x0 - 0.45, 0.25, 0.26), (190, 95, 65) if zz % 2 else (178, 88, 60), pah=0.01, doku=0.5)
+    for x in (-6.8, -3.4, 0, 3.4, 6.8):    # en üstte çıkan inşaat demirleri
+        for dx in (-0.12, 0.12):
+            silindir("demir", O + Vector((x + dx, 7.0, 9.55)), 0.02, 1.1, (120, 75, 55), metal=0.4)
+    # iskele (binanın önü): borular + tahtalar
+    for x in (-7.5, -5.0, -2.5, 0.0, 2.5, 5.0, 7.5):
+        silindir("iskboru", O + Vector((x, 6.2, 4.5)), 0.045, 9.0, (110, 115, 125), metal=0.6)
+    for z in (1.5, 4.5, 7.5):
+        silindir("iskyatay", O + Vector((0, 6.2, z + 0.9)), 0.035, 15.0, (110, 115, 125),
+                 don=(0, math.radians(90), 0), metal=0.6)
+        kutu("isktahta", O + Vector((0, 6.4, z)), (15.0, 0.55, 0.06), (190, 150, 90), pah=0.01, doku=0.4)
+    # kule vinç (sağ arkada)
+    sari = (245, 190, 30)
+    kutu("vinckule", O + Vector((11.5, 14.0, 9.0)), (0.9, 0.9, 18.0), sari, pah=0.02)
+    for z in range(1, 18, 2):              # kule kafes çaprazları
+        for s_ in (-1, 1):
+            kutu("vinccapraz", O + Vector((11.5, 13.53, z)), (1.25, 0.05, 0.08), (60, 60, 60),
+                 don=(0, s_ * math.radians(45), 0), pah=0)
+    kutu("vinckol", O + Vector((7.0, 14.0, 18.3)), (16.0, 0.8, 0.7), sari, pah=0.02)
+    kutu("vinckarsi", O + Vector((15.0, 14.0, 18.0)), (2.4, 1.2, 1.2), (150, 150, 155), pah=0.05)
+    kutu("vinckabin", O + Vector((11.5, 13.0, 17.4)), (1.1, 0.9, 1.0), (240, 240, 240), pah=0.05)
+    silindir("vinchalat", O + Vector((2.0, 14.0, 13.0)), 0.025, 10.0, (40, 40, 40))
+    kutu("vincyuk", O + Vector((2.0, 14.0, 7.6)), (2.2, 0.6, 0.5), (150, 90, 60), pah=0.03)
+    # tuğla paletleri, çimento torbaları, kum yığını, el arabası
+    for x, y in ((-5.2, 3.0), (-6.6, 3.2)):
+        kutu("palet", O + Vector((x, y, 0.07)), (1.2, 1.0, 0.14), (175, 140, 90), pah=0.01, doku=0.4)
+        for zz in range(4):
+            kutu("tuglayigin", O + Vector((x, y, 0.27 + zz * 0.2)), (1.05, 0.9, 0.19),
+                 (195, 98, 66) if zz % 2 else (185, 92, 62), pah=0.015, doku=0.6)
+    for i in range(6):
+        x = 4.0 + (i % 3) * 0.62
+        z = 0.14 + (i // 3) * 0.26
+        kutu("cimento", O + Vector((x, 2.6, z)), (0.58, 0.9, 0.26), (225, 222, 210), pah=0.09, doku=0.3)
+        kutu("cimentoyazi", O + Vector((x, 2.14, z + 0.02)), (0.36, 0.01, 0.1), (200, 60, 50), pah=0)
+    kure("kum", O + Vector((7.0, 4.0, -0.3)), 1.6, (205, 180, 130), olcek=(1.3, 1.0, 0.75), seg=24, puruz=1.0,
+         doku=0.5)
+    ea = bos("elarabasi", O + Vector((-3.2, 1.6, 0)))
+    ea.rotation_euler = (0, 0, math.radians(25))
+    kutu("eakasa", (0, 0, 0.55), (0.9, 0.65, 0.35), (60, 120, 70), ea, pah=0.06, metal=0.3)
+    silindir("eateker", (0.52, 0, 0.22), 0.2, 0.1, (40, 40, 40), ea, don=(math.radians(90), 0, 0))
+    for s_ in (-1, 1):
+        silindir("eakol", (-0.55, s_ * 0.27, 0.55), 0.025, 0.8, (90, 90, 95), ea, don=(0, math.radians(80), 0),
+                 metal=0.5)
+        silindir("eaayak", (-0.25, s_ * 0.25, 0.2), 0.022, 0.4, (90, 90, 95), ea, metal=0.5)
+    # dubalar, bariyer, uyarı tabelası
+    for x, y in ((-2.0, -1.2), (2.2, -1.0), (5.5, 0.8), (-6.0, 0.6)):
+        silindir("duba", O + Vector((x, y, 0.3)), 0.2, 0.6, (245, 110, 30), r2=0.04)
+        silindir("dubaserit", O + Vector((x, y, 0.33)), 0.125, 0.1, (250, 250, 250), r2=0.11)
+        kutu("dubataban", O + Vector((x, y, 0.02)), (0.45, 0.45, 0.04), (40, 40, 40), pah=0.01)
+    for i in range(10):
+        x = -9.5 + i * 2.1
+        kutu("bariyer", O + Vector((x, 5.2, 0.55)), (2.0, 0.08, 0.3), (220, 45, 40) if i % 2 else (245, 245, 240),
+             pah=0.02)
+        silindir("bariyerayak", O + Vector((x - 0.9, 5.2, 0.35)), 0.03, 0.7, (80, 80, 80))
+    kutu("tabela", O + Vector((-8.5, 5.15, 1.6)), (1.6, 0.05, 1.1), (245, 200, 40), pah=0.02)
+    kutu("tabelaserit", O + Vector((-8.5, 5.12, 1.6)), (1.3, 0.01, 0.18), (30, 30, 30), pah=0)
+    _bulutlar(O)
+
+
 MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar": m_kafe, "okul": m_okul,
             "sinif": m_okul, "banka": m_banka, "park": m_park, "hastane": m_hastane,
             "siper": m_siper, "havaalani": m_havaalani, "ameliyathane": m_ameliyathane, "otobus": m_otobus,
             "orman": m_orman, "sinema": m_sinema, "tiyatro": m_sinema, "mutfak": m_mutfak, "karakol": m_karakol,
             "ucak": m_ucak, "mahkeme": m_mahkeme, "dugun": m_dugun, "market": m_market,
-            "malikane": m_malikane, "restoran": m_restoran, "koy": m_koy, "plaj": m_plaj}
-BENZER = {"plaj": "plaj", "sahil": "plaj", "deniz": "plaj", "beach": "plaj", "tatil": "plaj", "kumsal": "plaj",
+            "malikane": m_malikane, "restoran": m_restoran, "koy": m_koy, "plaj": m_plaj, "insaat": m_insaat}
+BENZER = {"insaat": "insaat", "santiye": "insaat", "construction": "insaat",
+          "plaj": "plaj", "sahil": "plaj", "deniz": "plaj", "beach": "plaj", "tatil": "plaj", "kumsal": "plaj",
           "malikane": "malikane", "villa": "malikane", "konak": "malikane", "saray": "malikane", "mansion": "malikane",
           "zengin": "malikane", "yali": "malikane", "koy": "koy", "village": "koy", "ciftlik": "koy", "tarla": "koy",
           "farm": "koy", "kasaba": "koy", "restoran": "restoran", "lokanta": "restoran",
@@ -3663,7 +3746,7 @@ def mekan_kur(yer, O):
     if _SON_MEKAN[0] == "bar":
         _SON_MEKAN[0] = "kafe"
     f(O)
-    return "dis" if f in (m_sokak, m_park, m_siper, m_havaalani, m_otobus, m_orman, m_koy, m_plaj) else "ic"
+    return "dis" if f in (m_sokak, m_park, m_siper, m_havaalani, m_otobus, m_orman, m_koy, m_plaj, m_insaat) else "ic"
 
 
 # ----------------------------------------------------------------------------------------------- eşyalar
@@ -5003,7 +5086,7 @@ def sinema_dolgu(O, mekan, tur, tohum=1):
     import random
     rnd = random.Random(tohum)
     if tur != "ic":
-        if mekan in ("orman", "koy", "plaj"):     # doğada ampul dizisi olmaz
+        if mekan in ("orman", "koy", "plaj", "insaat"):     # doğada ampul dizisi olmaz
             return
         for i in range(3):     # dışarıda: sokak boyunca asılı ampul dizileri
             _isik_dizisi(O, -7, 7, 6 + i * 3.5, 3.6 + i * 0.3, rnd, adet=18)

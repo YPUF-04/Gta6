@@ -643,6 +643,23 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                     tt = np.arange(uz) / SR
                     out[s0:s0 + uz] += np.sin(2 * np.pi * rnd.uniform(2500, 4200) * tt) * np.exp(-tt * 40) * 0.012
         return out.astype(np.float32)
+    if yer == "insaat":                               # şantiye: uzakta uğultu + ara ara çekiç tıkırtısı, matkap vızıltısı
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 40, 400) * 0.022 + oda
+        for k in np.arange(rnd.uniform(0.5, 2.0), n / SR, rnd.uniform(2.5, 4.5)):
+            for j in range(int(rnd.integers(2, 5))):    # çekiç: kısa metalik tık serisi
+                a0 = int((k + j * 0.42) * SR)
+                uz = int(0.09 * SR)
+                if a0 + uz >= n:
+                    break
+                tt = np.arange(uz) / SR
+                out[a0:a0 + uz] += (np.sin(2 * np.pi * 2300 * tt) * 0.6 + np.sin(2 * np.pi * 3400 * tt) * 0.4) \
+                    * np.exp(-tt * 55) * 0.02
+        for k in np.arange(rnd.uniform(3.0, 6.0), n / SR, rnd.uniform(9.0, 13.0)):   # uzakta matkap
+            a0, uz = int(k * SR), int(1.3 * SR)
+            if a0 + uz < n:
+                tt = np.arange(uz) / SR
+                out[a0:a0 + uz] += np.sign(np.sin(2 * np.pi * 190 * tt)) * np.sin(np.pi * tt / tt[-1]) ** 2 * 0.006
+        return out.astype(np.float32)
     if yer == "plaj":                                 # dalga: yavaş kabarıp kıyıya vuran hışırtı + uzakta martı
         dalga = _bant(rnd.standard_normal(n).astype(np.float32), 150, 2500)
         kab = np.clip(np.sin(2 * np.pi * t / 6.5 + rnd.uniform(0, 6)), 0, 1) ** 2.2
