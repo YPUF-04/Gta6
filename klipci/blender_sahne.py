@@ -1276,7 +1276,7 @@ def _badem(cx, cz, rx, rz, kes, egim, s, pay=0.0, n=40):
     return pts
 
 
-def sinema_yuz(ad, kafa, R, ifade, ten):
+def sinema_yuz(ad, kafa, R, ifade, ten, kadin=False):
     """Örnek videolardaki gibi: kalın fırça kaşlar, kalın kapak çizgili badem göz + küçük siyah bebek, büyük ağız."""
     SY, BY, AG, DL = (16, 16, 18), (252, 252, 250), (120, 24, 38), (232, 110, 120)
     kiv, kdis, gtip, kapak, egim, atip, egri, gen = YUZ_S.get(ifade, YUZ_S["normal"])
@@ -1315,6 +1315,17 @@ def sinema_yuz(ad, kafa, R, ifade, ten):
             c = _egri(kl, -1, 1, 20)
             w = [0.022 * (0.45 + 0.55 * math.sin(math.pi * (i / 19))) for i in range(20)]
             _yuz_sekil(f"{ad}_kapak", _serit(c, w), 0.012, SY, g, R, o_)
+        if kadin:                 # kadın: göz dış köşesinde üç kalkık kirpik
+            if gtip == "gulen":
+                zb, xb = GZ + 0.03, cx + s * 0.05
+            elif gtip == "yuvarlak":
+                zb, xb = GZ + 0.07, cx + s * 0.06
+            else:
+                zb, xb = GZ + RZ * (1 - 2 * kapak) + 0.004, cx + s * (RX - 0.004)
+            for j in range(3):
+                x0 = xb - s * 0.022 * (2 - j)
+                c = _egri(lambda u, x0=x0, j=j: (x0 + s * (0.012 + 0.008 * j) * u, zb + (0.024 + 0.004 * j) * u), 0, 1, 6)
+                _yuz_sekil(f"{ad}_kirpik{j}", _serit(c, [0.011 * (1 - 0.7 * i / 5) for i in range(6)]), 0.013, SY, g, R, o_)
         gozler.append((g, 1.0))
         # kalın fırça kaş: içte kalın, dışa doğru incelir, hafif kavisli
         KZ = 0.2
@@ -1325,10 +1336,18 @@ def sinema_yuz(ad, kafa, R, ifade, ten):
             return (x, z)
         c = _egri(kc, 0, 1, 18)
         w = [0.05 * (1.0 - 0.75 * (i / 17) ** 1.4) * (0.75 + 0.25 * min(1.0, i / 3)) for i in range(18)]
+        if kadin:                 # ince, kavisli kaş
+            w = [v * 0.55 for v in w]
         k0 = kc(0.5)
         ko = (k0[0], -math.sqrt(R * R - k0[0] ** 2 - k0[1] ** 2), k0[1])
         kb = bos(f"{ad}_kas", ko, kafa)
         _yuz_sekil(f"{ad}_kas", _serit(c, w), 0.01, SY, kb, R, ko)
+        if kadin:                 # hafif pembe yanak
+            yx, yz = s * 0.215, -0.075
+            yo = (yx, -math.sqrt(R * R - yx * yx - yz * yz), yz)
+            yb = bos(f"{ad}_yanak", yo, kafa)
+            _yuz_sekil(f"{ad}_yanak", _elips(0.048, 0.03, yx, yz, 24), 0.004,
+                       tuple(int(t * 0.55 + p_ * 0.45) for t, p_ in zip(ten, (240, 120, 130))), yb, R, yo)
     # ağız
     MZ = -0.15
     mo = (0.0, -math.sqrt(R * R - MZ * MZ), MZ)
@@ -1355,7 +1374,9 @@ def sinema_yuz(ad, kafa, R, ifade, ten):
         k = bos(nm, mo, kafa)
         c = _egri(lambda u: (u * yg, MZ - eg * 0.03 * (1 - u * u) + kayik * u), -1, 1, 18)
         w = [0.016 * (0.35 + 0.65 * math.sin(math.pi * i / 17)) for i in range(18)]
-        _yuz_sekil(nm + "_c", _serit(c, w), 0.008, SY, k, R, mo)
+        if kadin:
+            w = [v * 1.3 for v in w]
+        _yuz_sekil(nm + "_c", _serit(c, w), 0.008, (150, 30, 55) if kadin else SY, k, R, mo)
         return k
 
     def o_agiz(nm, rx, rz, titrek=False):
@@ -1916,7 +1937,9 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
     def yuzf(x, z, ileri=0.0):
         r = R + ileri
         return (x, -math.sqrt(max(1e-6, r * r - x * x - z * z)), z)
-    gozler, kapali, acik, acik_olc = sinema_yuz(ad, kafa, R, ifade, ten)
+    kadin = tarif.get("sac_tip") in ("uzun", "topuz") or bool(tarif.get("esarp")) or yaka == "elbise" \
+        or tarif.get("cinsiyet") in ("kadin", "k", "female")
+    gozler, kapali, acik, acik_olc = sinema_yuz(ad, kafa, R, ifade, ten, kadin)
     gol = 1.0
     # saç / şapka / eşarp
     renkler = {"siyah": (24, 22, 24), "kahve": (70, 45, 30), "sari": (220, 180, 90), "kizil": (160, 65, 35),
