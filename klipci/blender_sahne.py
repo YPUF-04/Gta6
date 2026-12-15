@@ -7521,156 +7521,208 @@ def calistir(plan, cikti):
     bas_zaman = time.time()
     devam = bool(plan.get("devam"))
     kart_yazildi = False
-    for sayac, f in enumerate(kareler):
-        t = f / fps
-        cek = max((c for c in cekimler if c["bas"] <= t + 1e-6), key=lambda c: c["bas"], default=cekimler[0])
-        sh = sahneler[min(cek["sahne"], len(sahneler) - 1)]
-        cdt = t - cek["bas"]
-        ci = cekimler.index(cek)
-        c_sure = max(0.6, (cekimler[ci + 1]["bas"] if ci + 1 < len(cekimler) else sh["bit"]) - cek["bas"])
-        si = sahneler.index(sh)
-        if canli:
-            if sh["hayat"] is not None:
-                try:
-                    hayat_oynat(sh["hayat"], t)
-                except Exception as e:  # noqa: BLE001
-                    print("HAYAT HATASI", e, flush=True)
-            _TUR[0] = sh["tur"]
-            onceki = sahneler[si - 1]["duygu"] if si > 0 else sh["duygu"]
-            isik_ayarla(sc, onceki, sh["duygu"], (t - sh["bas"]) / 0.6)
-            karakter_ton(onceki, sh["duygu"], (t - sh["bas"]) / 0.6)
+    def _kare(sayac, f):          # f. karenin sahnesini kur (kişiler, ışık, kamera); çizmez
+            t = f / fps
+            cek = max((c for c in cekimler if c["bas"] <= t + 1e-6), key=lambda c: c["bas"], default=cekimler[0])
+            sh = sahneler[min(cek["sahne"], len(sahneler) - 1)]
+            cdt = t - cek["bas"]
+            ci = cekimler.index(cek)
+            c_sure = max(0.6, (cekimler[ci + 1]["bas"] if ci + 1 < len(cekimler) else sh["bit"]) - cek["bas"])
+            si = sahneler.index(sh)
+            if canli:
+                if sh["hayat"] is not None:
+                    try:
+                        hayat_oynat(sh["hayat"], t)
+                    except Exception as e:  # noqa: BLE001
+                        print("HAYAT HATASI", e, flush=True)
+                _TUR[0] = sh["tur"]
+                onceki = sahneler[si - 1]["duygu"] if si > 0 else sh["duygu"]
+                isik_ayarla(sc, onceki, sh["duygu"], (t - sh["bas"]) / 0.6)
+                karakter_ton(onceki, sh["duygu"], (t - sh["bas"]) / 0.6)
+                if SINEMA[0]:
+                    sahne_ton(sc, onceki, sh["duygu"], (t - sh["bas"]) / 0.6)
+                hava_uygula(sc, sh["hava"], sh["tur"])
+            if hava_p:
+                hava_oynat(hava_p, sh["hava"], sh["tur"], t)
+            dt = t - sh["bas"]
+            ks = sh["kisiler"]
+            O = sh["O"]
+            # --- karakter canlılığı + BEDEN DİLİ (kollar, zıplama, dönme, göz kırpma, ağız)
+            konusan = [c for c in ks if any(a <= t <= b for a, b in sh["agiz"].get(c["id"], []))]
+            for j, c in enumerate(ks):
+                anl = sh["anlatim"].get(c["id"], [])
+                canlandir(c, j, t, dt, c in konusan, konusan, sh["agiz"].get(c["id"], []) or anl,
+                          anlatiyor=any(a <= t <= b + 0.3 for a, b in anl), jestler=sh["jestler"].get(c["id"], []))
+            if sh.get("hareket"):
+                hareket_uygula(sh["hareket"], ks, t, dt, sh["bit"] - sh["bas"])
+            if sh.get("konfeti"):
+                konfeti_oynat(sh["konfeti"], dt, KONFETI_HAREKET.get(sh.get("hareket"), 0.5))
+            if sh.get("fikir"):
+                fikir_oynat(sh["fikir"], dt, t)
+            if sh.get("hareket") in TREN_KALKIS and sh.get("hayat") and sh["hayat"].get("tren"):
+                tren_oynat(sh["hayat"]["tren"], dt)
+            for c in ks:
+                if c.get("yatakta"):
+                    yatakta_pozu(c, t)
+            if sh.get("hareket") == "telefon_konusma" and sh["esya"] is not None:
+                telefon_kulakta(sh["esya"], ks, t, dt)
+            if sh.get("hareket") == "selfie" and sh["esya"] is not None:
+                selfie_cek(sh["esya"], ks, t, dt)
+            if sh.get("hareket") == "teklif" and sh["esya"] is not None:
+                teklif_yuzuk(sh["esya"], ks, t, dt)
+            if sh.get("nesne") == "koli" and sh["esya"] is not None and sh.get("hareket") != "telefon_konusma":
+                koli_tasi(sh["esya"], ks, t, dt)
+            if sh["esya"] is not None:
+                u = max(0.0, min(1.0, (dt - sh["esya_t"]) / 0.25))
+                s = 0.0 if u <= 0 else (1 - (1 - u) ** 3) * (1 + 0.15 * math.sin(u * math.pi))
+                sh["esya"].scale = (s, s, s)
+            # --- kamera
             if SINEMA[0]:
-                sahne_ton(sc, onceki, sh["duygu"], (t - sh["bas"]) / 0.6)
-            hava_uygula(sc, sh["hava"], sh["tur"])
-        if hava_p:
-            hava_oynat(hava_p, sh["hava"], sh["tur"], t)
-        dt = t - sh["bas"]
-        ks = sh["kisiler"]
-        O = sh["O"]
-        # --- karakter canlılığı + BEDEN DİLİ (kollar, zıplama, dönme, göz kırpma, ağız)
-        konusan = [c for c in ks if any(a <= t <= b for a, b in sh["agiz"].get(c["id"], []))]
-        for j, c in enumerate(ks):
-            anl = sh["anlatim"].get(c["id"], [])
-            canlandir(c, j, t, dt, c in konusan, konusan, sh["agiz"].get(c["id"], []) or anl,
-                      anlatiyor=any(a <= t <= b + 0.3 for a, b in anl), jestler=sh["jestler"].get(c["id"], []))
-        if sh.get("hareket"):
-            hareket_uygula(sh["hareket"], ks, t, dt, sh["bit"] - sh["bas"])
-        if sh.get("konfeti"):
-            konfeti_oynat(sh["konfeti"], dt, KONFETI_HAREKET.get(sh.get("hareket"), 0.5))
-        if sh.get("fikir"):
-            fikir_oynat(sh["fikir"], dt, t)
-        if sh.get("hareket") in TREN_KALKIS and sh.get("hayat") and sh["hayat"].get("tren"):
-            tren_oynat(sh["hayat"]["tren"], dt)
-        for c in ks:
-            if c.get("yatakta"):
-                yatakta_pozu(c, t)
-        if sh.get("hareket") == "telefon_konusma" and sh["esya"] is not None:
-            telefon_kulakta(sh["esya"], ks, t, dt)
-        if sh.get("hareket") == "selfie" and sh["esya"] is not None:
-            selfie_cek(sh["esya"], ks, t, dt)
-        if sh.get("hareket") == "teklif" and sh["esya"] is not None:
-            teklif_yuzuk(sh["esya"], ks, t, dt)
-        if sh.get("nesne") == "koli" and sh["esya"] is not None and sh.get("hareket") != "telefon_konusma":
-            koli_tasi(sh["esya"], ks, t, dt)
-        if sh["esya"] is not None:
-            u = max(0.0, min(1.0, (dt - sh["esya_t"]) / 0.25))
-            s = 0.0 if u <= 0 else (1 - (1 - u) ** 3) * (1 + 0.15 * math.sin(u * math.pi))
-            sh["esya"].scale = (s, s, s)
-        # --- kamera
-        if SINEMA[0]:
-            odak = ks[min(cek.get("odak", 0), len(ks) - 1)] if ks else None
-            if cek.get("konusan") is not None:
-                odak = next((c for c in ks if c["id"] == cek["konusan"]), odak)
-            elif ks and sh.get("hareket") in TEK_OYUNCU:     # anlatımda kamera hareketi yapanı (ampul, saat, kalp) gösterir
-                odak = TEK_OYUNCU[sh["hareket"]](ks)
-            kamera_sinema(cam, cam_d, sh, cek, ks, odak, t, cdt, c_sure)
-            kadraj_bas_payi(cam, odak, cek.get("mod", "genis"))
-            on_plan.hide_render = True
-            for o in on_plan.children:
-                o.hide_render = True
-        else:
-            mod = cek.get("mod", "genis")
-            odak = ks[min(cek.get("odak", 0), len(ks) - 1)] if ks else None
-            hareket = _yumusak(min(1.0, cdt / 4.0))           # çekim boyunca yavaş, yumuşak kayma (dolly)
-            el = Vector((math.sin(t * 0.7) * 0.015, 0, math.sin(t * 0.9 + 1) * 0.012))
-            duygu = sh.get("duygu", "normal")
-            try:
-                lens_c, ek_konum, ek_don = kamera_duygu(duygu, cdt, t, mod)
-            except Exception:  # noqa: BLE001
-                lens_c, ek_konum, ek_don = 1.0, Vector((0, 0, 0)), 0.0
-            el += ek_konum
-            if mod == "uzak":
-                cx = sum(c["x"] for c in ks) / len(ks) if ks else 0.0
-                hedef = O + Vector((cx, 0.8, 1.1))
-                cam.location = hedef + Vector((-0.8 + 0.6 * hareket, -10.5 + 1.5 * hareket, 1.3 - 0.2 * hareket)) + el
-                cam_d.lens = 17
-                cam_d.dof.aperture_fstop = 8.0
-            elif odak is None or mod == "genis":
-                cx = sum(c["x"] for c in ks) / len(ks) if ks else 0.0
-                hedef = O + Vector((cx, 0, 1.15))
-                uz = (4.7 if len(ks) > 1 else 4.0) - 0.5 * hareket
-                cam.location = hedef + Vector((0.3 + 0.25 * hareket, -uz, 0.05)) + el
-                cam_d.lens = 22
-                cam_d.dof.aperture_fstop = 4.0
+                odak = ks[min(cek.get("odak", 0), len(ks) - 1)] if ks else None
+                if cek.get("konusan") is not None:
+                    odak = next((c for c in ks if c["id"] == cek["konusan"]), odak)
+                elif ks and sh.get("hareket") in TEK_OYUNCU:     # anlatımda kamera hareketi yapanı (ampul, saat, kalp) gösterir
+                    odak = TEK_OYUNCU[sh["hareket"]](ks)
+                kamera_sinema(cam, cam_d, sh, cek, ks, odak, t, cdt, c_sure)
+                kadraj_bas_payi(cam, odak, cek.get("mod", "genis"))
+                on_plan.hide_render = True
+                for o in on_plan.children:
+                    o.hide_render = True
             else:
-                kafa_m = O + Vector((odak["x"], 0, odak["kafa_z"] * odak["olcek"]))
-                if mod == "cok_yakin":
-                    hedef = kafa_m + Vector((0, 0, 0.02))
-                    cam.location = kafa_m + Vector((0.12, -2.4 + 0.15 * hareket, -0.05)) + el
-                    cam_d.lens = 40
-                elif mod == "yakin_kayik":
-                    hedef = kafa_m + Vector((0, 0, -0.18))
-                    yan = -1 if odak["x"] >= 0 else 1
-                    cam.location = kafa_m + Vector((yan * (1.6 - 0.1 * hareket), -2.4 + 0.1 * hareket, 0.2)) + el
-                    cam_d.lens = 36
+                mod = cek.get("mod", "genis")
+                odak = ks[min(cek.get("odak", 0), len(ks) - 1)] if ks else None
+                hareket = _yumusak(min(1.0, cdt / 4.0))           # çekim boyunca yavaş, yumuşak kayma (dolly)
+                el = Vector((math.sin(t * 0.7) * 0.015, 0, math.sin(t * 0.9 + 1) * 0.012))
+                duygu = sh.get("duygu", "normal")
+                try:
+                    lens_c, ek_konum, ek_don = kamera_duygu(duygu, cdt, t, mod)
+                except Exception:  # noqa: BLE001
+                    lens_c, ek_konum, ek_don = 1.0, Vector((0, 0, 0)), 0.0
+                el += ek_konum
+                if mod == "uzak":
+                    cx = sum(c["x"] for c in ks) / len(ks) if ks else 0.0
+                    hedef = O + Vector((cx, 0.8, 1.1))
+                    cam.location = hedef + Vector((-0.8 + 0.6 * hareket, -10.5 + 1.5 * hareket, 1.3 - 0.2 * hareket)) + el
+                    cam_d.lens = 17
+                    cam_d.dof.aperture_fstop = 8.0
+                elif odak is None or mod == "genis":
+                    cx = sum(c["x"] for c in ks) / len(ks) if ks else 0.0
+                    hedef = O + Vector((cx, 0, 1.15))
+                    uz = (4.7 if len(ks) > 1 else 4.0) - 0.5 * hareket
+                    cam.location = hedef + Vector((0.3 + 0.25 * hareket, -uz, 0.05)) + el
+                    cam_d.lens = 22
+                    cam_d.dof.aperture_fstop = 4.0
                 else:
-                    hedef = kafa_m + Vector((0, 0, -0.32))
-                    cam.location = kafa_m + Vector((0.3, -3.4 + 0.25 * hareket, -0.12)) + el
-                    cam_d.lens = 36
-                cam_d.dof.aperture_fstop = 1.8
-            _bak(cam, hedef)
-            # ön plan: dış mekânda, geniş/uzak çekimlerde ve bazı yakın çekimlerde kadrajın köşesinden yaprak
-            dis = sh.get("mekan") in ("park", "orman")
-            goster = dis and mod in ("uzak", "genis")
-            on_plan.hide_render = not goster
-            for o in on_plan.children:
-                o.hide_render = not goster
-            if goster:
-                yan = 1 if (cek.get("sahne", 0) + int(cek["bas"])) % 2 else -1
-                yx, yy = 0.85 * 6.75 / cam_d.lens, 0.85 * 12 / cam_d.lens      # kadrajın yarı genişliği/yüksekliği
-                on_plan.location = Vector((yan * yx * (1.12 - 0.08 * hareket), yy * (0.62 + 0.04 * math.sin(t * 0.8)), -0.85))
-                on_plan.scale = (0.55 * yx / 0.34,) * 3
-            if mod in ("genis", "uzak") and ks:       # geniş çekimde karakterlerin etrafında çok yavaş yay çizer
-                yay_a = math.radians(7) * (hareket - 0.5) * (1 if (cek.get("sahne", 0) % 2) else -1)
-                gor = cam.location - hedef
-                cam.location = hedef + Vector((gor.x * math.cos(yay_a) - gor.y * math.sin(yay_a),
-                                               gor.x * math.sin(yay_a) + gor.y * math.cos(yay_a), gor.z))
+                    kafa_m = O + Vector((odak["x"], 0, odak["kafa_z"] * odak["olcek"]))
+                    if mod == "cok_yakin":
+                        hedef = kafa_m + Vector((0, 0, 0.02))
+                        cam.location = kafa_m + Vector((0.12, -2.4 + 0.15 * hareket, -0.05)) + el
+                        cam_d.lens = 40
+                    elif mod == "yakin_kayik":
+                        hedef = kafa_m + Vector((0, 0, -0.18))
+                        yan = -1 if odak["x"] >= 0 else 1
+                        cam.location = kafa_m + Vector((yan * (1.6 - 0.1 * hareket), -2.4 + 0.1 * hareket, 0.2)) + el
+                        cam_d.lens = 36
+                    else:
+                        hedef = kafa_m + Vector((0, 0, -0.32))
+                        cam.location = kafa_m + Vector((0.3, -3.4 + 0.25 * hareket, -0.12)) + el
+                        cam_d.lens = 36
+                    cam_d.dof.aperture_fstop = 1.8
                 _bak(cam, hedef)
-            if canli:     # çekim boyunca belirgin kamera hareketi (yay, itme, vinç, alçak açı, kayma)
-                hedef = kamera_stil(cam, hedef, mod, ci + si, cdt / c_sure, sh["tur"] == "ic")
-                _bak(cam, hedef)
-            cam_d.lens = cam_d.lens * lens_c
-            if mod == "yakin_kayik":
-                cam.rotation_euler.rotate_axis("Z", math.radians(4))
-            if ek_don:
-                cam.rotation_euler.rotate_axis("Z", ek_don)
-            cam_d.dof.focus_distance = (hedef - cam.location).length
-        if sh.get("hayvan") is not None:      # kamera yerleştikten sonra: hayvan kameraya bakar
-            try:
-                hayvan_oynat(sh["hayvan"], t, dt, sh["duygu"], cam)
-            except Exception as e:  # noqa: BLE001
-                print("HAYVAN HATASI", e, flush=True)
+                # ön plan: dış mekânda, geniş/uzak çekimlerde ve bazı yakın çekimlerde kadrajın köşesinden yaprak
+                dis = sh.get("mekan") in ("park", "orman")
+                goster = dis and mod in ("uzak", "genis")
+                on_plan.hide_render = not goster
+                for o in on_plan.children:
+                    o.hide_render = not goster
+                if goster:
+                    yan = 1 if (cek.get("sahne", 0) + int(cek["bas"])) % 2 else -1
+                    yx, yy = 0.85 * 6.75 / cam_d.lens, 0.85 * 12 / cam_d.lens      # kadrajın yarı genişliği/yüksekliği
+                    on_plan.location = Vector((yan * yx * (1.12 - 0.08 * hareket), yy * (0.62 + 0.04 * math.sin(t * 0.8)), -0.85))
+                    on_plan.scale = (0.55 * yx / 0.34,) * 3
+                if mod in ("genis", "uzak") and ks:       # geniş çekimde karakterlerin etrafında çok yavaş yay çizer
+                    yay_a = math.radians(7) * (hareket - 0.5) * (1 if (cek.get("sahne", 0) % 2) else -1)
+                    gor = cam.location - hedef
+                    cam.location = hedef + Vector((gor.x * math.cos(yay_a) - gor.y * math.sin(yay_a),
+                                                   gor.x * math.sin(yay_a) + gor.y * math.cos(yay_a), gor.z))
+                    _bak(cam, hedef)
+                if canli:     # çekim boyunca belirgin kamera hareketi (yay, itme, vinç, alçak açı, kayma)
+                    hedef = kamera_stil(cam, hedef, mod, ci + si, cdt / c_sure, sh["tur"] == "ic")
+                    _bak(cam, hedef)
+                cam_d.lens = cam_d.lens * lens_c
+                if mod == "yakin_kayik":
+                    cam.rotation_euler.rotate_axis("Z", math.radians(4))
+                if ek_don:
+                    cam.rotation_euler.rotate_axis("Z", ek_don)
+                cam_d.dof.focus_distance = (hedef - cam.location).length
+            if sh.get("hayvan") is not None:      # kamera yerleştikten sonra: hayvan kameraya bakar
+                try:
+                    hayvan_oynat(sh["hayvan"], t, dt, sh["duygu"], cam)
+                except Exception as e:  # noqa: BLE001
+                    print("HAYVAN HATASI", e, flush=True)
+
+    def _kart_yaz():
+        try:
+            import gpu
+            print("EKRAN_KARTI", gpu.platform.renderer_get(), "|", gpu.platform.vendor_get(), flush=True)
+        except Exception as e:  # noqa: BLE001
+            print("EKRAN_KARTI bilinmiyor", e, flush=True)
+
+    adim_k = kareler[1] - kareler[0] if len(kareler) > 1 else 1
+    duzenli = len(kareler) > 1 and adim_k > 0 and kareler == list(range(kareler[0], kareler[-1] + 1, adim_k))
+    if duzenli and plan.get("animasyon", True) and not os.environ.get("KLIPCI_KARE_KARE"):
+        # Tek seferde çizim: Blender sahneyi her kare için baştan hazırlamaz (aynı görüntü, daha hızlı).
+        # Her karenin kurulumu kare değişince (frame_change_pre) yapılır; hazır kareler atlanır (üstüne yazmaz).
+        idx = {f: i for i, f in enumerate(kareler)}
+        durum = {"n": 0, "kart": False}
+
+        def _kur(scene, *a):
+            f = scene.frame_current
+            if f in idx:
+                _kare(idx[f], f)
+
+        def _bitti(scene, *a):
+            durum["n"] += 1
+            if not durum["kart"]:
+                durum["kart"] = True
+                _kart_yaz()
+            f = scene.frame_current
+            if f in idx and idx[f] % 20 == 0:
+                print(f"ILERLEME {idx[f] + 1}/{len(kareler)} {time.time() - bas_zaman:.0f}s", flush=True)
+
+        sc.frame_start, sc.frame_end, sc.frame_step = kareler[0], kareler[-1], adim_k
+        sc.render.filepath = os.path.join(cikti, "#####")
+        sc.render.use_file_extension = True
+        sc.render.use_overwrite = False          # yarıda kalan çizim: hazır kareler yeniden çizilmez
+        sc.render.use_placeholder = False
+        sc.frame_current = kareler[0]
+        _kare(0, kareler[0])                     # ilk kare de doğru ışıkla başlasın
+        bpy.app.handlers.frame_change_pre.append(_kur)
+        bpy.app.handlers.render_post.append(_bitti)
+        try:
+            bpy.ops.render.render(animation=True)
+            eksik = [f for f in kareler if not os.path.exists(os.path.join(cikti, f"{f:05d}.jpg"))]
+            if not eksik:
+                print("BITTI", flush=True)
+                return
+            print(f"TEK SEFERDE CIZIM {len(eksik)} KARE EKSIK, KARE KARE DEVAM", flush=True)
+        except Exception as e:  # noqa: BLE001
+            print("TEK SEFERDE CIZIM OLMADI, KARE KARE DEVAM:", e, flush=True)
+        finally:
+            for lst, fn in ((bpy.app.handlers.frame_change_pre, _kur), (bpy.app.handlers.render_post, _bitti)):
+                if fn in lst:
+                    lst.remove(fn)
+        devam = True
+        kart_yazildi = kart_yazildi or durum["kart"]
+    for sayac, f in enumerate(kareler):
+        _kare(sayac, f)
         sc.frame_current = f
         sc.render.filepath = os.path.join(cikti, f"{f:05d}.jpg")
         if not (devam and os.path.exists(sc.render.filepath)):   # yarıda kalan çizim: hazır kare yeniden çizilmez
             bpy.ops.render.render(write_still=True)
             if not kart_yazildi:          # hangi ekran kartında çizildiği (tümleşik grafik çok yavaştır)
                 kart_yazildi = True
-                try:
-                    import gpu
-                    print("EKRAN_KARTI", gpu.platform.renderer_get(), "|", gpu.platform.vendor_get(), flush=True)
-                except Exception as e:  # noqa: BLE001
-                    print("EKRAN_KARTI bilinmiyor", e, flush=True)
+                _kart_yaz()
         if sayac % 20 == 0:
             gecen = time.time() - bas_zaman
             print(f"ILERLEME {sayac + 1}/{len(kareler)} {gecen:.0f}s", flush=True)
