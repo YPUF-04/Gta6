@@ -551,3 +551,14 @@ def test_ic_mekan_gecesi():
     assert "IC_GECE = {" in kaynak and '_pencere_gece(hava == "gece" and tur == "ic")' in kaynak
     assert "sl.material = yeni" in kaynak
     assert "indoors only \"gece\"" in hikaye_yazar.SEMA
+
+
+def test_yeni_esyalar_pasta_gunluk_kolye():
+    from pathlib import Path
+    import numpy as np
+    from klipci import hikaye_kafa, hikaye_yazar
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    for t in ("pasta", "gunluk", "kolye"):
+        assert t in hikaye_yazar.NESNELER and f'elif tur == "{t}":' in kaynak
+        a = hikaye_kafa._nesne(t)
+        assert a.shape == (420, 520, 4) and np.count_nonzero(a[:, :, 3]) > 1000

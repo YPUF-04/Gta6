@@ -3982,6 +3982,31 @@ def esya(tur, kok):
             a = i * 0.9
             kure("buketcicek", (0.04 + math.cos(a) * 0.08, math.sin(a) * 0.06, 0.3 + (i % 3) * 0.03), 0.055,
                  [(230, 60, 90), (250, 240, 240), (250, 170, 60)][i % 3], k, seg=10)
+    elif tur == "pasta":           # doğum günü pastası: iki kat, krema damlaları, yanan mumlar
+        silindir("pastaalt", (0, 0, 0.07), 0.17, 0.14, (245, 215, 225), k, puruz=0.6, seg=24)
+        silindir("pastaust", (0, 0, 0.19), 0.12, 0.1, (250, 235, 240), k, puruz=0.6, seg=24)
+        silindir("tabak", (0, 0, -0.005), 0.21, 0.012, (250, 250, 250), k, seg=24)
+        for i in range(10):
+            a = i * math.tau / 10
+            kure("krema", (math.cos(a) * 0.165, math.sin(a) * 0.165, 0.13), 0.03, (230, 90, 120), k, seg=8)
+        for i in range(3):
+            x_ = (i - 1) * 0.06
+            silindir("mum", (x_, 0, 0.29), 0.009, 0.1, [(90, 160, 240), (250, 200, 60), (120, 210, 140)][i], k, seg=8)
+            kure("alev", (x_, 0, 0.36), 0.016, (255, 190, 80), k, olcek=(1, 1, 1.7), seg=8, isik=4.0)
+    elif tur == "gunluk":          # kilitli günlük: deri kapak, altın kilit, sayfa kenarı
+        kutu("gunlukkapak", (0, 0, 0.12), (0.24, 0.05, 0.32), (120, 40, 60), k, pah=0.012, puruz=0.8)
+        kutu("gunluksayfa", (0.008, 0, 0.12), (0.225, 0.04, 0.3), (245, 238, 215), k, pah=0.002)
+        kutu("gunlukkayis", (0.115, -0.006, 0.12), (0.03, 0.055, 0.06), (225, 185, 70), k, pah=0.004, metal=0.8, puruz=0.3)
+        kure("gunlukkalp", (0, -0.027, 0.16), 0.03, (225, 185, 70), k, olcek=(1, 0.3, 1), seg=10, isik=0.4)
+    elif tur == "kolye":           # dik açık kutu: lacivert kapak, krem saten, asılı altın kolye ve kırmızı taş
+        kutu("kolyetaban", (0, -0.03, 0.04), (0.3, 0.12, 0.08), (25, 35, 80), k, pah=0.015, puruz=0.8)
+        kutu("kolyekapak", (0, 0.03, 0.22), (0.3, 0.05, 0.3), (25, 35, 80), k, pah=0.02, puruz=0.8)
+        kutu("kolyeic", (0, 0.002, 0.22), (0.26, 0.01, 0.26), (245, 238, 225), k, pah=0, puruz=0.9)
+        for i in range(13):
+            a = math.pi * (0.08 + 0.84 * i / 12)
+            kure("kolyezincir", (math.cos(a) * 0.085, -0.006, 0.3 - math.sin(a) * 0.1), 0.012, (240, 200, 80), k,
+                 seg=8, isik=1.0)
+        kure("kolyetas", (0, -0.01, 0.17), 0.03, (235, 50, 85), k, olcek=(1, 0.6, 1.25), seg=12, isik=2.2)
     else:
         kure("top", (0, 0, 0.1), 0.12, (230, 200, 60), k)
     k.scale = (0, 0, 0)

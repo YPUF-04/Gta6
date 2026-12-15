@@ -1315,7 +1315,18 @@ def _nesne(tur: str) -> np.ndarray:
             d.rounded_rectangle((40, y, 480, y + 90), radius=12, fill=(70, 160, 80, 255), outline=(25, 70, 30, 255), width=6)
             d.ellipse((215, y + 18, 305, y + 72), outline=(200, 240, 200, 255), width=6)
         d.rectangle((200, 150, 320, 390), fill=(240, 230, 200, 255), outline=(120, 100, 60, 255), width=5)
-    elif tur in ("sozlesme", "zarf", "mektup", "fotograf", "bilet"):
+    elif tur == "pasta":
+        d.rectangle((110, 230, 410, 380), fill=(245, 205, 220, 255), outline=(150, 70, 100, 255), width=6)
+        d.rectangle((160, 150, 360, 235), fill=(250, 230, 238, 255), outline=(150, 70, 100, 255), width=6)
+        for j in range(3):
+            x = 200 + j * 60
+            d.rectangle((x - 8, 80, x + 8, 150), fill=(90, 160, 240, 255))
+            d.ellipse((x - 14, 40, x + 14, 85), fill=(255, 190, 80, 255))
+    elif tur == "kolye":
+        d.rounded_rectangle((60, 90, 460, 380), radius=24, fill=(25, 35, 80, 255))
+        d.arc((150, 60, 370, 330), 20, 160, fill=(235, 200, 90, 255), width=12)
+        d.ellipse((235, 290, 285, 340), fill=(230, 60, 90, 255))
+    elif tur in ("sozlesme", "zarf", "mektup", "fotograf", "bilet", "gunluk"):
         d.rectangle((90, 20, 430, 410), fill=(250, 250, 245, 255), outline=(60, 60, 60, 255), width=6)
         for j in range(8):
             d.line((130, 70 + j * 32, 390 - (j % 3) * 40, 70 + j * 32), fill=(120, 120, 130, 255), width=7)
