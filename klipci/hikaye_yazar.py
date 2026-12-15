@@ -41,6 +41,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
    "duygu_yolu": "the emotional path, e.g. curiosity -> hope -> shock -> dread",
    "ters_kose": "the twist: what the viewer believes, then what is really true (it must be planted earlier)",
    "secim": "why A and B are BOTH tempting and what each one costs",
+   "ipucu": "the small clue you plant early that rewatchers will notice after the twist",
+   "yorum": "what exactly viewers will argue about in the comments (two sides, one sentence)",
    "kontrol": "one sentence: does every scene follow from the one before? what could a viewer call illogical?"}},
  "sahneler": [ {{"yer": one of {YERLER}, "kamera": "yakin|genis|cok_yakin",
    "kisiler": [{{"id": "CHARACTER_ID", "ifade": one of {IFADE}, "x": 0.3}}],
@@ -549,6 +551,9 @@ the story context. Check it against this list:
 4) There is a fair twist and the emotions change; concrete details, no lecturing, no explaining feelings.
 5) Characters speak at least twice in their own voice; lines are short and natural in Turkish and English.
 6) The A/B choice is a real dilemma, both tempting, each with a clear cost; A/B max 6 words.
+7) The last scene is the peak of tension and leaves an open question that only the next episode answers.
+8) Screen extras ("mesaj", "ic_ses", "gecmis", "zaman", "damga") appear only where they move the story: at most one
+   "mesaj" and two "ic_ses" per episode; a flashback is short and clearly matters now.
 Score it 1-10. If the score is 8 or more, output {"puan": N}. Otherwise output {"puan": N, "sorunlar": ["..."],
 "bolum": THE FULL IMPROVED EPISODE} that keeps the same events, characters, facts, number of scenes and JSON format
 but fixes the problems. Output ONLY JSON."""
@@ -606,6 +611,31 @@ def bolum_no(anahtar: str) -> int:
     return int(m.group()) if m else 0
 
 
+def rol_istegi(h: dict) -> str:
+    """Rolü yazılmamış karakterler (eski diziler) için yazardan kısa rol iste: ekranda isim etiketinde görünür."""
+    eksik = [k for k, v in (h.get("karakterler") or {}).items() if isinstance(v, dict) and not v.get("rol_tr")]
+    if not eksik:
+        return ""
+    return ("\n\nALSO add to the episode JSON a field \"roller\": {\"ID\": {\"rol_tr\": \"1-3 Turkish words\", "
+            "\"rol_en\": \"1-3 English words\"}} for these characters, saying who they are in the story (shown under "
+            "their name on screen, e.g. Milyoner, Sokak satıcısı): " + ", ".join(eksik))
+
+
+def rolleri_isle(h: dict, roller) -> None:
+    """Yazarın verdiği rolleri, rolü olmayan karakterlere temizleyerek yazar (var olan role dokunmaz)."""
+    if not isinstance(roller, dict):
+        return
+    kar = h.get("karakterler") or {}
+    for kid, r in roller.items():
+        k = kar.get(str(kid).upper())
+        if not isinstance(k, dict) or not isinstance(r, dict) or k.get("rol_tr"):
+            continue
+        for alan in ("rol_tr", "rol_en"):
+            v = re.sub(r"\s+", " ", str(r.get(alan) or "")).strip(" .,!-")
+            if v and len(v) <= 24 and len(v.split()) <= 3:
+                k[alan] = v
+
+
 def bolum_yaz(klasor: Path, hid: str, yol: list[str], anahtar: str, istekler: list[str] | None = None) -> None:
     """yol: izleyicinin seçtiği bölümler sırasıyla (ör. ['1', '2B']); anahtar: yazılacak bölüm (ör. '3A')."""
     h = hikaye.hikaye_oku(hid)
@@ -632,6 +662,7 @@ def bolum_yaz(klasor: Path, hid: str, yol: list[str], anahtar: str, istekler: li
             " THIS IS THE FINAL EPISODE: give a satisfying ending with a twist. The question card then asks viewers "
             "which new story they want next (A and B = two short new story ideas)." if final else
             " Keep the main mystery open; end on a cliffhanger.")
+        + rol_istegi(h)
         + (izleyici_bolumu(istekler) + "\nThese comments are about THIS series: if viewers guess a twist, surprise them "
            "differently; if they love or hate a character, give that character a bigger moment. Never break story "
            "logic or the facts above." if istekler else "") + "\n\n" + SEMA)
@@ -656,6 +687,7 @@ def bolum_yaz(klasor: Path, hid: str, yol: list[str], anahtar: str, istekler: li
         b["secilen"] = {"harf": harf, "tr": str(son.get(harf.lower()))[:60],
                         "en": str(son.get(harf.lower() + "_en") or son.get(harf.lower()))[:60]}
     h = hikaye.hikaye_oku(hid)          # bu arada değişmiş olabilir
+    rolleri_isle(h, b.pop("roller", None))
     h["bolumler"][anahtar] = b
     (klasor / f"{hid}.json").write_text(json.dumps(h, ensure_ascii=False, indent=1), encoding="utf-8")
 

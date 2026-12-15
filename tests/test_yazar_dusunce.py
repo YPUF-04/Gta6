@@ -435,3 +435,17 @@ def test_sok_zaman_gecmis_sesleri():
         x = hikaye_kafa._ses_efekti(tur)
         assert x.dtype == np.float32 and abs(len(x) / hikaye_kafa.SR - uz) < 0.01
         assert np.isfinite(x).all() and 0.02 < np.abs(x).max() < 0.8
+
+
+def test_eski_dizide_rol_istenir_ve_islenir():
+    from klipci import hikaye_yazar as hy
+    h = {"karakterler": {"ALI": {"govde": [1, 2, 3], "ad_tr": "Ali"},
+                         "AYSE": {"govde": [1, 2, 3], "ad_tr": "Ayşe", "rol_tr": "Doktor"}}}
+    istek = hy.rol_istegi(h)
+    assert "roller" in istek and "ALI" in istek and "AYSE" not in istek
+    hy.rolleri_isle(h, {"ali": {"rol_tr": "Sokak satıcısı", "rol_en": "Street vendor"},
+                        "AYSE": {"rol_tr": "Hemşire"}, "YOK": {"rol_tr": "x"}})
+    assert h["karakterler"]["ALI"]["rol_tr"] == "Sokak satıcısı" and h["karakterler"]["ALI"]["rol_en"] == "Street vendor"
+    assert h["karakterler"]["AYSE"]["rol_tr"] == "Doktor"           # var olan role dokunulmaz
+    assert hy.rol_istegi(h) == ""
+    assert '"ipucu"' in hy.SEMA and '"yorum"' in hy.SEMA and "7) The last scene" in hy.GOZDEN
