@@ -336,6 +336,49 @@ def mesaj_bildirimi(img: np.ndarray, dt: float, kimden: str, metin: str, dil: st
     return img
 
 
+HABER_BAS, HABER_SURE = 0.4, 4.2    # "SON DAKİKA" haber bandının gelişi ve ekranda kalışı (sn)
+
+
+@lru_cache(maxsize=8)
+def _haber_resmi(metin: str, etiket: str) -> np.ndarray:
+    """Haber bandı (BGRA): solda kırmızı "SON DAKİKA" etiketi, yanında beyaz bant üstünde kalın siyah manşet."""
+    from PIL import Image, ImageDraw, ImageFilter
+    fe, fm = _ince_font(42, True), _ince_font(50, True)
+    d0 = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    ew = int(d0.textlength(etiket, font=fe)) + 56
+    satirlar = _satirla(d0, metin, fm, 1000 - 60, 2)
+    gw, gh = 1000, 96 + 60 * (len(satirlar) - 1) + 40
+    kat = Image.new("RGBA", (gw + 40, gh + 110), (0, 0, 0, 0))
+    golge = Image.new("RGBA", kat.size, (0, 0, 0, 0))
+    ImageDraw.Draw(golge).rectangle((20, 80, 20 + gw, 80 + gh), fill=(0, 0, 0, 120))
+    kat.alpha_composite(golge.filter(ImageFilter.GaussianBlur(12)))
+    d = ImageDraw.Draw(kat)
+    x0, y0 = 20, 70
+    d.rectangle((x0, y0 - 62, x0 + ew, y0), fill=(214, 28, 36, 255))            # kırmızı etiket
+    d.ellipse((x0 + 16, y0 - 40, x0 + 34, y0 - 22), fill=(255, 255, 255, 255))   # "canlı" noktası
+    d.text((x0 + 44, y0 - 54), etiket, font=fe, fill=(255, 255, 255, 255))
+    d.rectangle((x0, y0, x0 + gw, y0 + gh), fill=(250, 250, 250, 248))
+    d.rectangle((x0, y0, x0 + 14, y0 + gh), fill=(214, 28, 36, 255))
+    for k, st in enumerate(satirlar):
+        d.text((x0 + 40, y0 + 22 + k * 60), st, font=fm, fill=(18, 18, 22, 255))
+    a = np.array(kat)
+    return np.ascontiguousarray(a[:, :, [2, 1, 0, 3]])
+
+
+def haber_bandi(img: np.ndarray, dt: float, metin: str, dil: str, y: int = 330) -> np.ndarray:
+    """Sahnenin başında soldan kayarak gelen "SON DAKİKA" manşeti; bir süre kalır, sağa kayıp gider."""
+    u = dt - HABER_BAS
+    if not metin or u < 0 or u > HABER_SURE:
+        return img
+    spr = _haber_resmi(metin, "SON DAKİKA" if dil == "tr" else "BREAKING NEWS")
+    gel = min(1.0, u / 0.35)
+    git = min(1.0, max(0.0, (HABER_SURE - u) / 0.35))
+    w = spr.shape[1]
+    x = W / 2 - (1 - gel) ** 2 * (W / 2 + w / 2) + (1 - git) ** 2 * (W / 2 + w / 2)
+    _yapistir(img, spr, x, y, 1.0)
+    return img
+
+
 ARAMA_BAS, ARAMA_SURE = 0.5, 3.0    # gelen arama ekranının gelişi ve ekranda kalış süresi (sn)
 
 
@@ -1022,6 +1065,15 @@ def _ses_efekti(tur: str) -> np.ndarray:
         tt = np.arange(int(0.45 * SR)) / SR
         g = _bant(np.random.default_rng(3).standard_normal(len(tt)).astype(np.float32), 700, 3500)
         return (g * np.sin(np.pi * np.clip(tt / 0.45, 0, 1)) ** 0.6 * np.exp(-tt * 3) * 0.6).astype(np.float32)
+    if tur == "haber":      # haber jeneriği: alçak vuruş + yükselen üç parlak nota
+        out = np.zeros(int(1.3 * SR), np.float32)
+        tt = np.arange(int(0.5 * SR)) / SR
+        out[: len(tt)] += (np.sin(2 * np.pi * 65 * tt) * np.exp(-tt * 7) * 0.15).astype(np.float32)
+        for k, fr in ((0.0, 784.0), (0.13, 988.0), (0.26, 1175.0)):
+            nota = (np.sin(2 * np.pi * fr * tt) + 0.35 * np.sin(4 * np.pi * fr * tt)) * np.exp(-tt * 6) * 0.09
+            s0 = int(k * SR)
+            out[s0:s0 + len(nota)] += nota[: len(out) - s0].astype(np.float32)
+        return out
     if tur == "mesaj":      # mesaj geldi: kısa, parlak iki notalı "di-ding"
         out = np.zeros(int(0.6 * SR), np.float32)
         for k, fr in ((0.0, 1568.0), (0.11, 2093.0)):
@@ -1679,6 +1731,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 e = _ses_efekti("sok")
                 e0 = int((sahne_bas[i] + 0.02) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+            if isinstance(s.get("haber"), dict):            # son dakika: haber jeneriği (yükselen üç nota + vuruş)
+                e = _ses_efekti("haber")
+                e0 = int((sahne_bas[i] + HABER_BAS) * SR)
+                ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
             if isinstance(s.get("arama"), dict):            # gelen arama: telefon zili
                 e = _ses_efekti("telefon") * 0.8
                 e0 = int((sahne_bas[i] + ARAMA_BAS + 0.1) * SR)
@@ -1808,6 +1864,9 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             if mesaj:                                          # sahneye gelen telefon mesajı (bildirim)
                 img = mesaj_bildirimi(img, dt, _m(mesaj, "kimden", dil), _m(mesaj, "metin", dil), dil,
                                       440 if t > 2.8 else 820)
+            haber = sh.get("haber") if isinstance(sh.get("haber"), dict) and not kart else None
+            if haber:                                          # "SON DAKİKA" manşeti
+                img = haber_bandi(img, dt, _m(haber, "metin", dil), dil, 330 if t > 2.8 else 760)
             arama = sh.get("arama") if isinstance(sh.get("arama"), dict) and not kart else None
             if arama:                                          # sahnenin başında gelen arama ekranı
                 img = arama_bildirimi(img, dt, _m(arama, "kimden", dil), dil, 440 if t > 2.8 else 820)

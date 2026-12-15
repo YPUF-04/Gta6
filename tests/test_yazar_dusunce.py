@@ -637,3 +637,20 @@ def test_gelen_arama_ekrani():
     assert k.arama_bildirimi(img.copy(), 1.5, "Annem", "tr").max() > 0           # ekranda
     assert k.arama_bildirimi(img.copy(), 1.5, "Mom", "en")[300:700].max() > 0
     assert '"arama": {{"kimden"' in open("klipci/hikaye_yazar.py", encoding="utf-8").read()
+
+
+def test_son_dakika_haber_bandi():
+    import numpy as np
+    from klipci import hikaye_kafa as k, hikaye_yazar
+    kar = {"ali": {}}
+    b = {"soru": "Ne olacak?", "a": "A", "b": "B", "soru_en": "What?", "a_en": "A", "b_en": "B",
+         "sahneler": [{"metin": f"Haber çıktı {i}.", "metin_en": f"News {i}.", "kisiler": [{"id": "ali"}],
+                       "haber": {"metin": f"Şirket battı {i}", "metin_en": f"Company collapsed {i}"}}
+                      for i in range(6)]}
+    out = hikaye_yazar.bolum_duzelt(b, kar)
+    assert [("haber" in s) for s in out["sahneler"]].count(True) == 1                 # bölümde en çok bir
+    img = np.zeros((k.H, k.W, 3), np.uint8)
+    assert k.haber_bandi(img.copy(), 0.2, "Şirket battı", "tr").max() == 0
+    assert k.haber_bandi(img.copy(), 2.0, "Şirket battı", "tr").max() > 0
+    e = k._ses_efekti("haber")
+    assert e.dtype == np.float32 and 0.05 < np.abs(e).max() < 0.35

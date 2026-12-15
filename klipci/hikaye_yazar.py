@@ -77,6 +77,9 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
    "arama": {{"kimden": "Annem", "kimden_en": "Mom"}}  (optional, rare, never in the same scene as "mesaj": a phone CALL
              that rings at the start of this scene, shown as an incoming-call screen with a ringtone; the dialogue then is
              the call itself or the reaction to who is calling; caller is a role or first name, max 2 words),
+   "haber": {{"metin": "Ünlü iş insanı tüm servetini kaybetti", "metin_en": "Famous tycoon loses his entire fortune"}}
+             (optional, at most ONE per episode: a "BREAKING NEWS" headline shown on screen at the start of the scene,
+             when news on TV or online reveals a twist everyone will talk about; max 8 words, written like a real headline),
    "ic_ses": "Keşke hiç sormasaydım...", "ic_ses_en": "I wish I never asked..."  (optional, rare, at most 2 per episode:
              what a character thinks but does NOT say, shown in a thought cloud; max 8 words; it should reveal a
              secret feeling, a lie, or a plan, and make the viewer know something the others don't),
@@ -213,6 +216,7 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
         raise ValueError(f"çok az sahne ({len(sahneler)})")
     ilk = next(iter(karakterler))
     ic_sayisi = 0
+    haber_sayisi = 0
     for s in sahneler[:11]:
         s["yer"] = s.get("yer") if s.get("yer") in YERLER else "ev"
         s["kamera"] = s.get("kamera") if s.get("kamera") in ("yakin", "genis", "cok_yakin") else "genis"
@@ -265,6 +269,14 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
             s.setdefault("nesne", "telefon")              # arayan telefon elinde görünür
         else:
             s.pop("arama", None)
+        hb = s.get("haber")
+        hm = re.sub(r"\s+", " ", str(hb.get("metin") or "")).strip().strip('"') if isinstance(hb, dict) else ""
+        if hm and len(hm) <= 70 and haber_sayisi < 1:
+            haber_sayisi += 1
+            he = re.sub(r"\s+", " ", str(hb.get("metin_en") or "")).strip().strip('"')
+            s["haber"] = {"metin": hm, "metin_en": he if he and len(he) <= 70 else hm}
+        else:
+            s.pop("haber", None)
         ic = re.sub(r"\s+", " ", str(s.get("ic_ses") or "")).strip().strip('"')
         if ic and len(ic) <= 70 and not s.get("mesaj") and not s.get("arama") and ic_sayisi < 2:
             s["ic_ses"] = ic
@@ -569,8 +581,8 @@ the story context. Check it against this list:
 5) Characters speak at least twice in their own voice; lines are short and natural in Turkish and English.
 6) The A/B choice is a real dilemma, both tempting, each with a clear cost; A/B max 6 words.
 7) The last scene is the peak of tension and leaves an open question that only the next episode answers.
-8) Screen extras ("mesaj", "arama", "ic_ses", "gecmis", "zaman", "damga") appear only where they move the story: at most
-   one "mesaj" or "arama" and two "ic_ses" per episode; a flashback is short and clearly matters now.
+8) Screen extras ("mesaj", "arama", "haber", "ic_ses", "gecmis", "zaman", "damga") appear only where they move the story: at most
+   one "mesaj" or "arama", one "haber" and two "ic_ses" per episode; a flashback is short and clearly matters now.
 Score it 1-10. If the score is 8 or more, output {"puan": N}. Otherwise output {"puan": N, "sorunlar": ["..."],
 "bolum": THE FULL IMPROVED EPISODE} that keeps the same events, characters, facts, number of scenes and JSON format
 but fixes the problems. Output ONLY JSON."""
