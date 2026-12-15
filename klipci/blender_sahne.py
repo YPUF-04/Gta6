@@ -913,10 +913,18 @@ IFADE_S = {  # kaş iç, kaş dış, göz tipi, göz ölçeği, ağız eğriliğ
 }
 _TOON2 = {}
 KENAR = [0.5]      # sinema karakterlerinde kenar ışığı gücü (0: kapalı)
+TOON_YON = [(-0.68, 0.42, -0.6)]   # iki ton gölgenin ışık yönü (kamera uzayı): kafanın sağında belirgin hilal gölge
+TOON_GOLGE = [0.85]  # gölge tonu çarpanı (biraz koyu: hacim)
+if os.environ.get("DENE_TOON_YON"):
+    TOON_YON[0] = tuple(float(v) for v in os.environ["DENE_TOON_YON"].split(","))
+if os.environ.get("DENE_TOON_GOLGE"):
+    TOON_GOLGE[0] = float(os.environ["DENE_TOON_GOLGE"])
 
 
 def _toon2(renk, golge=0.6, sinir=0.42, isik=0.0):
     """İki tonlu çizgi film gölgesi: aydınlık taraf kendi rengi, gölge tarafı koyu ve hafif mavimsi (keskin sınır)."""
+    if TOON_GOLGE[0] is not None:
+        golge = golge * TOON_GOLGE[0]
     anahtar = (tuple(int(x) for x in renk), golge, sinir, isik)
     if anahtar in _TOON2:
         return _TOON2[anahtar]
@@ -931,7 +939,7 @@ def _toon2(renk, golge=0.6, sinir=0.42, isik=0.0):
     vt.vector_type, vt.convert_from, vt.convert_to = "NORMAL", "WORLD", "CAMERA"
     dot = nt.nodes.new("ShaderNodeVectorMath")
     dot.operation = "DOT_PRODUCT"
-    dot.inputs[1].default_value = Vector((-0.45, 0.38, -0.81)).normalized()  # kamera uzayında +Z ileri: sol-üst-ön
+    dot.inputs[1].default_value = Vector(TOON_YON[0]).normalized()  # kamera uzayında +Z ileri: sol-üst-ön
     s2r = None
     rmp = nt.nodes.new("ShaderNodeValToRGB")
     rmp.color_ramp.interpolation = "EASE"
@@ -3765,6 +3773,8 @@ def kamera_sinema(cam, cam_d, sh, cek, ks, odak, t, cdt, c_sure):
     else:
         lens, H, aci_d, alc, f = 32, 2.6 - 0.2 * u, 26, -0.12, 0.6
     d = H * lens / 24.0
+    # açı çeşidi: aynı göz hizası çekim üst üste gelmesin (biri alttan, biri hafif üstten bakar)
+    alc += (0.0, -0.34, 0.22)[sira % 3] * H / 2.4
     # karakterin o an baktığı yön (kok dönüşü): kamera yüzün gördüğü tarafta, bakış ile tam ön arasında
     bakis = odak["kok"].rotation_euler.z if odak.get("kok") is not None else 0.0
     aci = bakis * 0.55 + math.radians(yan * (aci_d - 16) + yan * 5 * (u - 0.5))

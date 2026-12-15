@@ -447,8 +447,12 @@ def _cekim_plani(sahneler, parcalar, kart_bas):
         yeni_yer = i > 0 and sh.get("yer") != sahneler[i - 1].get("yer")
         if yeni_yer and len(sinir) >= 2:
             dongu = [("uzak", 0)] + dongu
+        # yeni sahne bir öncekiyle aynı kadrajla (aynı mod, aynı kişi) açılmasın: kesme fark edilsin
+        ofs = 0
+        while out and ofs < len(dongu) - 1 and dongu[ofs] == tuple(out[-1][2:4]):
+            ofs += 1
         for j, x in enumerate(sinir):
-            out.append((bas + x, i, *dongu[j % len(dongu)]))
+            out.append((bas + x, i, *dongu[(j + ofs) % len(dongu)]))
     return out
 
 
