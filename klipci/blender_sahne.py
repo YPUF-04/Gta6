@@ -3886,14 +3886,60 @@ def m_spor(O):
         kutu("tavanneon", O + Vector((x, 0.6, 5.25)), (1.4, 0.08, 0.04), (235, 240, 255), pah=0, isik=5.0)
 
 
+def m_kuafor(O):
+    """Kuaför / güzellik salonu: arkada ampullü aynalar, önlerinde krom ayaklı deri koltuklar, ürün rafları,
+    yanda kask fön makinesi, pembe-krem duvar, tabela."""
+    pembe = (232, 170, 185)
+    _oda(O, (246, 228, 226), (226, 214, 206), yuk=5.0, tema={"zemin": ("dama", (244, 240, 236), (60, 58, 64), 0.6),
+                                                            "duvar": ("serit", (246, 226, 226), (238, 214, 218), 0.35),
+                                                            "pervaz": (210, 175, 110)})
+    for x in (-1.9, 0.0, 1.9):
+        # ampullü ayna
+        kutu("aynacerceve", O + Vector((x, 2.87, 1.85)), (1.2, 0.04, 1.5), (240, 236, 230), pah=0.03)
+        kutu("ayna", O + Vector((x, 2.84, 1.85)), (1.0, 0.02, 1.3), (200, 212, 224), pah=0, metal=0.6, puruz=0.08)
+        for k in range(5):
+            for sx in (-0.55, 0.55):
+                kure("ampul", O + Vector((x + sx, 2.82, 1.3 + k * 0.28)), 0.045, (255, 236, 200), seg=8, isik=3.0)
+        kutu("aynarafi", O + Vector((x, 2.72, 1.0)), (1.2, 0.3, 0.05), (240, 236, 230), pah=0.01)
+        for k in range(3):
+            silindir("sise", O + Vector((x - 0.35 + k * 0.35, 2.72, 1.12)), 0.04, 0.2,
+                     [(240, 120, 150), (120, 190, 220), (250, 250, 250)][k], puruz=0.2, seg=10)
+        # koltuk: krom ayak, siyah deri oturak + sırt
+        silindir("koltukayak", O + Vector((x, 2.2, 0.08)), 0.28, 0.06, (200, 205, 210), metal=0.9, puruz=0.2)
+        silindir("koltukdirek", O + Vector((x, 2.2, 0.3)), 0.05, 0.4, (200, 205, 210), metal=0.9, puruz=0.2)
+        kutu("koltukoturak", O + Vector((x, 2.2, 0.55)), (0.62, 0.58, 0.14), (30, 28, 32), pah=0.06, puruz=0.4)
+        kutu("koltuksirt", O + Vector((x, 2.48, 0.98)), (0.58, 0.12, 0.72), (30, 28, 32), pah=0.06, puruz=0.4)
+        for sx in (-1, 1):
+            kutu("koltukkol", O + Vector((x + sx * 0.33, 2.2, 0.72)), (0.07, 0.5, 0.06), (200, 205, 210), pah=0.02,
+                 metal=0.9, puruz=0.2)
+    kutu("tabela", O + Vector((0, 2.84, 3.6)), (3.0, 0.05, 0.62), pembe, pah=0.04, puruz=0.5)
+    for i, gw in enumerate((0.22, 0.22, 0.2, 0.22, 0.24, 0.22)):
+        kutu("tabelaharf", O + Vector((-0.8 + i * 0.32, 2.8, 3.6)), (gw, 0.02, 0.34), (255, 255, 255), pah=0.03, isik=1.2)
+    # sol: kask fön makinesi + bekleme koltuğu
+    silindir("fonayak", O + Vector((-4.0, 2.0, 0.6)), 0.04, 1.2, (200, 205, 210), metal=0.9)
+    kure("fonkask", O + Vector((-4.0, 1.85, 1.35)), 0.38, (240, 150, 175), olcek=(1, 1, 0.75), seg=20, puruz=0.3)
+    kutu("bekleme", O + Vector((-5.2, 2.2, 0.4)), (1.6, 0.6, 0.4), pembe, pah=0.08, puruz=0.6)
+    kutu("beklemesirt", O + Vector((-5.2, 2.5, 0.75)), (1.6, 0.15, 0.6), pembe, pah=0.06, puruz=0.6)
+    # sağ: ürün rafı + bitki
+    kutu("urunraf", O + Vector((4.2, 2.7, 1.3)), (1.6, 0.35, 2.6), (240, 236, 230), pah=0.02)
+    for j in range(4):
+        for i in range(5):
+            silindir("urun", O + Vector((3.6 + i * 0.3, 2.55, 0.35 + j * 0.62)), 0.06, 0.24,
+                     [(240, 120, 150), (120, 190, 220), (250, 210, 120), (180, 140, 220)][(i + j) % 4], puruz=0.2, seg=10)
+    _bitki(O, 5.6, 2.2, 1.0)
+    for x in (-3.0, -1.0, 1.0, 3.0):
+        silindir("spot", O + Vector((x, 0.8, 4.92)), 0.12, 0.08, (255, 248, 236), isik=5.0)
+
+
 MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar": m_kafe, "okul": m_okul,
             "sinif": m_okul, "banka": m_banka, "park": m_park, "hastane": m_hastane,
             "siper": m_siper, "havaalani": m_havaalani, "ameliyathane": m_ameliyathane, "otobus": m_otobus,
             "orman": m_orman, "sinema": m_sinema, "tiyatro": m_sinema, "mutfak": m_mutfak, "karakol": m_karakol,
             "ucak": m_ucak, "mahkeme": m_mahkeme, "dugun": m_dugun, "market": m_market,
             "malikane": m_malikane, "restoran": m_restoran, "koy": m_koy, "plaj": m_plaj, "insaat": m_insaat,
-            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu, "spor": m_spor}
-BENZER = {"spor": "spor", "gym": "spor", "fitness": "spor", "antrenman": "spor", "idman": "spor",
+            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu, "spor": m_spor, "kuafor": m_kuafor}
+BENZER = {"kuafor": "kuafor", "berber": "kuafor", "guzellik": "kuafor", "salon_guzellik": "kuafor",
+          "barber": "kuafor", "hair": "kuafor", "spor": "spor", "gym": "spor", "fitness": "spor", "antrenman": "spor", "idman": "spor",
           "kuyumcu": "kuyumcu", "mucevher": "kuyumcu", "jewelry": "kuyumcu", "jeweler": "kuyumcu",
           "altin": "kuyumcu", "galeri": "galeri", "showroom": "galeri", "bayi": "galeri", "oto": "galeri",
           "otel": "otel", "hotel": "otel", "resepsiyon": "otel", "lobi": "otel", "pansiyon": "otel",

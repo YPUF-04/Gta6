@@ -588,7 +588,18 @@ def test_spor_salonu_mekani():
     from pathlib import Path
     from klipci import hikaye_kafa, hikaye_yazar
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
-    assert "def m_spor(O):" in kaynak and '"spor": m_spor' in kaynak and 'BENZER = {"spor": "spor", "gym": "spor"' in kaynak
+    assert "def m_spor(O):" in kaynak and '"spor": m_spor' in kaynak and '"gym": "spor"' in kaynak
     assert "spor" in hikaye_yazar.YERLER
     x = hikaye_kafa._ortam("spor", hikaye_kafa.SR * 6, 0)
+    assert x.dtype == np.float32 and 0.005 < np.abs(x).max() < 0.2
+
+
+def test_kuafor_mekani():
+    import numpy as np
+    from pathlib import Path
+    from klipci import hikaye_kafa, hikaye_yazar
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "def m_kuafor(O):" in kaynak and '"kuafor": m_kuafor' in kaynak and '"berber": "kuafor"' in kaynak
+    assert "kuafor" in hikaye_yazar.YERLER
+    x = hikaye_kafa._ortam("kuafor", hikaye_kafa.SR * 10, 0)
     assert x.dtype == np.float32 and 0.005 < np.abs(x).max() < 0.2

@@ -862,6 +862,21 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                 tin = np.sin(2 * np.pi * 820 * t2) + 0.6 * np.sin(2 * np.pi * 1370 * t2)
                 out[s0:s0 + uz] += (tin * np.exp(-t2 * 9) * 0.012).astype(np.float32)
         return out
+    if yer == "kuafor":                               # kuaför: ara ara fön uğultusu + makas şıkırtısı
+        out = oda.copy()
+        for k in np.arange(rnd.uniform(0.5, 2.0), n / SR, rnd.uniform(5.0, 8.0)):
+            s0, uz = int(k * SR), int(rnd.uniform(1.5, 2.5) * SR)
+            if s0 + uz < n:
+                fon = _bant(rnd.standard_normal(uz).astype(np.float32), 600, 3200)
+                zarf = np.minimum(1, np.minimum(np.arange(uz), uz - np.arange(uz)) / (0.25 * SR))
+                out[s0:s0 + uz] += (fon * zarf * 0.012).astype(np.float32)
+        tt = np.arange(int(0.03 * SR)) / SR
+        for k in np.arange(rnd.uniform(1.0, 3.0), n / SR, rnd.uniform(3.0, 5.0)):
+            for j in range(3):
+                s0 = int((k + j * 0.18) * SR)
+                if s0 + len(tt) < n:
+                    out[s0:s0 + len(tt)] += (np.sin(2 * np.pi * 4200 * tt) * np.exp(-tt * 180) * 0.015).astype(np.float32)
+        return out
     if yer == "malikane":                             # şömine çıtırtısı
         out = oda.copy()
         for k in rnd.uniform(0, n / SR, int(n / SR * 6)):
