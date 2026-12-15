@@ -379,6 +379,68 @@ def haber_bandi(img: np.ndarray, dt: float, metin: str, dil: str, y: int = 330) 
     return img
 
 
+NOT_BAS, NOT_SURE = 0.45, 4.0    # ekranda okunan mektup / not kâğıdının gelişi ve kalışı (sn)
+
+
+@lru_cache(maxsize=4)
+def _el_yazisi(boy: int):
+    """Mektup yazısı: Windows'ta el yazısı (Segoe Print / Ink Free), yoksa eğik tırnaklı yazı."""
+    from PIL import ImageFont
+    for ad in ("segoepr.ttf", "C:/Windows/Fonts/segoepr.ttf", "Inkfree.ttf", "C:/Windows/Fonts/Inkfree.ttf",
+               "georgiai.ttf", "C:/Windows/Fonts/georgiai.ttf",
+               "/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf"):
+        try:
+            return ImageFont.truetype(ad, boy)
+        except OSError:
+            continue
+    return _ince_font(boy)
+
+
+@lru_cache(maxsize=8)
+def _not_resmi(metin: str) -> np.ndarray:
+    """Mektup / not kâğıdı (BGRA): krem kâğıt, mavi çizgiler, kırmızı kenar çizgisi, mürekkep renginde el yazısı."""
+    from PIL import Image, ImageDraw, ImageFilter
+    fy = _el_yazisi(54)
+    d0 = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    gw, pad = 820, 70
+    satirlar = _satirla(d0, metin, fy, gw - pad - 50, 5)
+    ara = 78
+    gh = 90 + ara * len(satirlar) + 60
+    kat = Image.new("RGBA", (gw + 60, gh + 60), (0, 0, 0, 0))
+    golge = Image.new("RGBA", kat.size, (0, 0, 0, 0))
+    ImageDraw.Draw(golge).rectangle((34, 42, 30 + gw, 40 + gh), fill=(0, 0, 0, 120))
+    kat.alpha_composite(golge.filter(ImageFilter.GaussianBlur(14)))
+    d = ImageDraw.Draw(kat)
+    x0, y0 = 30, 30
+    d.rectangle((x0, y0, x0 + gw, y0 + gh), fill=(250, 244, 226, 255))
+    for k in range(len(satirlar) + 1):                                # mavi satır çizgileri
+        yy = y0 + 80 + ara * k + 8
+        d.line((x0 + 18, yy, x0 + gw - 18, yy), fill=(170, 195, 225, 255), width=3)
+    d.line((x0 + pad - 14, y0, x0 + pad - 14, y0 + gh), fill=(225, 120, 120, 255), width=4)   # kenar çizgisi
+    for k, st in enumerate(satirlar):
+        d.text((x0 + pad, y0 + 80 + ara * k - 62), st, font=fy, fill=(28, 45, 110, 255))
+    a = np.array(kat)
+    return np.ascontiguousarray(a[:, :, [2, 1, 0, 3]])
+
+
+def not_kagidi(img: np.ndarray, dt: float, metin: str, y: int = 420) -> np.ndarray:
+    """Sahnenin başında aşağıdan hafif dönerek gelen, okunan mektup / not; biraz kalır, aşağı inip gider."""
+    u = dt - NOT_BAS
+    if not metin or u < 0 or u > NOT_SURE:
+        return img
+    spr = _not_resmi(metin)
+    gel = _yumusak_k(min(1.0, u / 0.45))
+    git = _yumusak_k(min(1.0, max(0.0, (NOT_SURE - u) / 0.35)))
+    aci = -2.5 + 6.0 * (1 - gel)
+    yy = y + (1 - gel) * (H - y) + (1 - git) * (H - y)
+    _yapistir(img, spr, W / 2, yy, 1.0, aci)
+    return img
+
+
+def _yumusak_k(u: float) -> float:
+    return u * u * (3 - 2 * u)
+
+
 ARAMA_BAS, ARAMA_SURE = 0.5, 3.0    # gelen arama ekranının gelişi ve ekranda kalış süresi (sn)
 
 
@@ -1092,6 +1154,16 @@ def _ses_efekti(tur: str) -> np.ndarray:
         tt = np.arange(int(0.45 * SR)) / SR
         g = _bant(np.random.default_rng(3).standard_normal(len(tt)).astype(np.float32), 700, 3500)
         return (g * np.sin(np.pi * np.clip(tt / 0.45, 0, 1)) ** 0.6 * np.exp(-tt * 3) * 0.6).astype(np.float32)
+    if tur == "kagit":      # kâğıt açılması: iki kısa, kuru hışırtı
+        rng = np.random.default_rng(7)
+        out = np.zeros(int(0.7 * SR), np.float32)
+        for bas, uz in ((0.0, 0.16), (0.24, 0.22)):
+            m = int(uz * SR)
+            tt = np.arange(m) / SR
+            zarf = np.sin(np.pi * tt / tt[-1]) ** 1.5 * (0.6 + 0.4 * rng.random(m))
+            g = _bant(rng.standard_normal(m).astype(np.float32), 1500, 7000) * zarf * 0.14
+            out[int(bas * SR):int(bas * SR) + m] += g.astype(np.float32)
+        return out
     if tur == "haber":      # haber jeneriği: alçak vuruş + yükselen üç parlak nota
         out = np.zeros(int(1.3 * SR), np.float32)
         tt = np.arange(int(0.5 * SR)) / SR
@@ -1790,6 +1862,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 e = _ses_efekti("haber")
                 e0 = int((sahne_bas[i] + HABER_BAS) * SR)
                 ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
+            if isinstance(s.get("not"), dict):              # mektup açılırken kâğıt hışırtısı
+                e = _ses_efekti("kagit")
+                e0 = int((sahne_bas[i] + NOT_BAS) * SR)
+                ana[e0:e0 + len(e)] += e[: max(0, n - e0)]
             if isinstance(s.get("arama"), dict):            # gelen arama: telefon zili
                 e = _ses_efekti("telefon") * 0.8
                 e0 = int((sahne_bas[i] + ARAMA_BAS + 0.1) * SR)
@@ -1922,6 +1998,9 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             haber = sh.get("haber") if isinstance(sh.get("haber"), dict) and not kart else None
             if haber:                                          # "SON DAKİKA" manşeti
                 img = haber_bandi(img, dt, _m(haber, "metin", dil), dil, 330 if t > 2.8 else 760)
+            notk = sh.get("not") if isinstance(sh.get("not"), dict) and not kart else None
+            if notk:                                           # okunan mektup / not
+                img = not_kagidi(img, dt, _m(notk, "metin", dil), 430 if t > 2.8 else 820)
             arama = sh.get("arama") if isinstance(sh.get("arama"), dict) and not kart else None
             if arama:                                          # sahnenin başında gelen arama ekranı
                 img = arama_bildirimi(img, dt, _m(arama, "kimden", dil), dil, 440 if t > 2.8 else 820)

@@ -697,3 +697,24 @@ def test_isaret_etme_ve_kol_kavusturma():
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     for h in ("isaret_etme", "kol_kavusturma"):
         assert h in hikaye_yazar.HAREKET and f'hareket == "{h}"' in kaynak and f'"{h}"' in kaynak.split("HAREKETLER = (")[1][:300]
+
+
+def test_mektup_notu_ekrani():
+    import numpy as np
+    from klipci import hikaye_kafa as k, hikaye_yazar
+    spr = k._not_resmi("Seni hiç unutmadım. Bu evi sana bırakıyorum.")
+    assert spr.shape[2] == 4 and spr[:, :, 3].max() == 255
+    img = np.zeros((k.H, k.W, 3), np.uint8)
+    once = k.not_kagidi(img.copy(), 0.1, "Merhaba")
+    assert once.max() == 0
+    sonra = k.not_kagidi(img.copy(), k.NOT_BAS + 1.5, "Merhaba")
+    assert sonra.max() > 200
+    e = k._ses_efekti("kagit")
+    assert e.dtype == np.float32 and 0.01 < np.abs(e).max() < 0.5
+    b = {"soru": "Ne olacak?", "a": "A", "b": "B", "soru_en": "What?", "a_en": "A", "b_en": "B",
+         "sahneler": [{"metin": f"Mektubu açtı ve okudu {i}.", "metin_en": f"Letter {i}.", "kisiler": [{"id": "ali"}],
+                       "not": {"metin": "Bu evi sana bırakıyorum."}} for i in range(6)]}
+    sh = hikaye_yazar.bolum_duzelt(b, {"ali": {}})["sahneler"]
+    assert [("not" in s) for s in sh].count(True) == 1
+    ilk = next(s for s in sh if "not" in s)
+    assert ilk["not"]["metin_en"] == "Bu evi sana bırakıyorum." and ilk.get("nesne") == "mektup"

@@ -84,6 +84,10 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
    "haber": {{"metin": "Ünlü iş insanı tüm servetini kaybetti", "metin_en": "Famous tycoon loses his entire fortune"}}
              (optional, at most ONE per episode: a "BREAKING NEWS" headline shown on screen at the start of the scene,
              when news on TV or online reveals a twist everyone will talk about; max 8 words, written like a real headline),
+   "not": {{"metin": "Seni hiç unutmadım. Bu evi sana bırakıyorum.", "metin_en": "I never forgot you. I leave this house to you."}}
+             (optional, at most ONE per episode: a handwritten letter or note a character reads in this scene, shown on
+             screen as paper with handwriting; for a will, a goodbye note, an old love letter or a confession found
+             later; max 14 words, written in the voice of whoever wrote it),
    "ic_ses": "Keşke hiç sormasaydım...", "ic_ses_en": "I wish I never asked..."  (optional, rare, at most 2 per episode:
              what a character thinks but does NOT say, shown in a thought cloud; max 8 words; it should reveal a
              secret feeling, a lie, or a plan, and make the viewer know something the others don't),
@@ -221,6 +225,7 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
     ilk = next(iter(karakterler))
     ic_sayisi = 0
     haber_sayisi = 0
+    not_sayisi = 0
     for s in sahneler[:11]:
         s["yer"] = s.get("yer") if s.get("yer") in YERLER else "ev"
         s["kamera"] = s.get("kamera") if s.get("kamera") in ("yakin", "genis", "cok_yakin") else "genis"
@@ -281,6 +286,15 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
             s["haber"] = {"metin": hm, "metin_en": he if he and len(he) <= 70 else hm}
         else:
             s.pop("haber", None)
+        nt = s.get("not")
+        nm = re.sub(r"\s+", " ", str(nt.get("metin") or "")).strip().strip('"') if isinstance(nt, dict) else ""
+        if nm and len(nm) <= 110 and not_sayisi < 1 and not s.get("haber"):
+            not_sayisi += 1
+            ne = re.sub(r"\s+", " ", str(nt.get("metin_en") or "")).strip().strip('"')
+            s["not"] = {"metin": nm, "metin_en": ne if ne and len(ne) <= 110 else nm}
+            s.setdefault("nesne", "mektup")               # okunan mektup elde görünür
+        else:
+            s.pop("not", None)
         ic = re.sub(r"\s+", " ", str(s.get("ic_ses") or "")).strip().strip('"')
         if ic and len(ic) <= 70 and not s.get("mesaj") and not s.get("arama") and ic_sayisi < 2:
             s["ic_ses"] = ic
@@ -585,8 +599,8 @@ the story context. Check it against this list:
 5) Characters speak at least twice in their own voice; lines are short and natural in Turkish and English.
 6) The A/B choice is a real dilemma, both tempting, each with a clear cost; A/B max 6 words.
 7) The last scene is the peak of tension and leaves an open question that only the next episode answers.
-8) Screen extras ("mesaj", "arama", "haber", "ic_ses", "gecmis", "zaman", "damga") appear only where they move the story: at most
-   one "mesaj" or "arama", one "haber" and two "ic_ses" per episode; a flashback is short and clearly matters now.
+8) Screen extras ("mesaj", "arama", "haber", "not", "ic_ses", "gecmis", "zaman", "damga") appear only where they move the story: at most
+   one "mesaj" or "arama", one "haber", one "not" and two "ic_ses" per episode; a flashback is short and clearly matters now.
 Score it 1-10. If the score is 8 or more, output {"puan": N}. Otherwise output {"puan": N, "sorunlar": ["..."],
 "bolum": THE FULL IMPROVED EPISODE} that keeps the same events, characters, facts, number of scenes and JSON format
 but fixes the problems. Output ONLY JSON."""
