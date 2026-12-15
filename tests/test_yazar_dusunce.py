@@ -997,7 +997,7 @@ def test_uyku_yuzu():
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     assert '"uyku": (' in kaynak and 'gtip == "uyku"' in kaynak and 'elif ifade == "uyku":' in kaynak
     assert 'tur.startswith("z")' in kaynak                            # başının üstünde süzülen Z'ler
-    assert '"uyku": "normal"}' in kaynak and hikaye_kafa.IFADE_2D["uyku"] == "normal"   # eski/2B yüzlerde normal
+    assert '"uyku": "normal"' in kaynak and hikaye_kafa.IFADE_2D["uyku"] == "normal"   # eski/2B yüzlerde normal
     assert "uyku" in hy.IFADE and '"uyku" (fast asleep' in hy.SEMA
 
 
@@ -1055,3 +1055,13 @@ def test_korku_cizgileri():
     from pathlib import Path
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     assert 'if ifade == "korku" and s > 0:' in kaynak and '_dehset"' in kaynak
+
+
+def test_asik_yuzu():
+    from pathlib import Path
+    from klipci import hikaye_kafa
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert '"asik": (' in kaynak and 'gtip == "kalp"' in kaynak and 'elif ifade == "asik":' in kaynak
+    assert 'tur.startswith("kalp")' in kaynak and "def _kalp(" in kaynak           # kalp gözler + süzülen kalpler
+    assert hikaye_kafa.IFADE_2D["asik"] == "mutlu" and '"asik": "mutlu"}' in kaynak
+    assert "asik" in hy.IFADE and '"asik" (heart eyes' in hy.SEMA

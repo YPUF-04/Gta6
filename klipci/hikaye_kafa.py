@@ -717,7 +717,7 @@ def secim_rozeti(img: np.ndarray, t: float, bas: float, secilen: dict, dil: str,
 
 
 # 2B çizimde olmayan ifadeler en yakın ifadeyle çizilir
-IFADE_2D = {"aglama": "uzgun", "utangac": "mutlu", "kahkaha": "mutlu", "uyku": "normal"}
+IFADE_2D = {"aglama": "uzgun", "utangac": "mutlu", "kahkaha": "mutlu", "uyku": "normal", "asik": "mutlu"}
 
 
 @lru_cache(maxsize=256)

@@ -447,7 +447,7 @@ def cerceve(ob, kalin=0.012):
 
 
 # ----------------------------------------------------------------------------------------------- karakter
-ESKI_IFADE = {"aglama": "uzgun", "utangac": "mutlu", "kahkaha": "mutlu", "uyku": "normal"}   # eski yüzlerde olmayan ifadeler
+ESKI_IFADE = {"aglama": "uzgun", "utangac": "mutlu", "kahkaha": "mutlu", "uyku": "normal", "asik": "mutlu"}   # eski yüzlerde olmayan ifadeler
 IFADE = {  # kaş (iç uç yükseklik, dış uç yükseklik), göz ölçeği, ağız eğriliği (+ gülüş, - surat), ağız genişliği
     "normal": ((0.0, 0.0), 1.0, 0.25, 0.10),
     "saskin": ((0.07, 0.05), 1.35, None, 0.08),
@@ -1224,7 +1224,16 @@ YUZ_S = {  # kaş iç, kaş dış, göz tipi, göz kapağı (0 açık .. 0.6 yar
     "utangac": (0.035, -0.015, "badem", 0.34, -0.1, "cizgi", 0.55, 0.035),
     "kahkaha": (0.05, 0.03, "gulen", 0.0, 0.0, "kahkaha", 1.0, 0.1),
     "uyku": (0.03, -0.02, "uyku", 0.0, 0.0, "o", 0.0, 0.016),
+    "asik": (0.05, 0.03, "kalp", 0.0, 0.0, "acik", 0.9, 0.06),
 }
+
+
+def _kalp(boy, cx=0.0, cz=0.0, n=36):
+    """Kalp çokgeni (x, z): genişliği yaklaşık boy."""
+    k = boy / 32.0
+    return [(cx + k * 16 * math.sin(a) ** 3, cz + k * (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a)
+                                                       - math.cos(4 * a)))
+            for a in (2 * math.pi * i / n for i in range(n))]
 
 
 def _yuz_sekil(ad, noktalar, ileri, renk, ebeveyn, R, koken):
@@ -1308,6 +1317,10 @@ def sinema_yuz(ad, kafa, R, ifade, ten, kadin=False, damlalar=None):
                 c = _egri(lambda u, kk=kk: (cx + s * kk * 0.058 + s * u * 0.012, GZ - 0.016 - 0.012 * (1 - kk * kk)
                                             - 0.02 * (u + 1) / 2), -1, 1, 4)
                 _yuz_sekil(f"{ad}_kirpik", _serit(c, [0.005] * 4), 0.007, SY, g, R, o_)
+        elif gtip == "kalp":      # aşık: kocaman kırmızı kalp gözler, üstünde parlak benek
+            _yuz_sekil(f"{ad}_gozcer", _kalp(0.19, cx, GZ + 0.012), 0.003, SY, g, R, o_)
+            _yuz_sekil(f"{ad}_gozkalp", _kalp(0.165, cx, GZ + 0.012), 0.006, (232, 48, 82), g, R, o_)
+            _yuz_sekil(f"{ad}_gozpar", _elips(0.013, 0.018, cx - 0.03, GZ + 0.035), 0.009, (255, 235, 240), g, R, o_)
         elif gtip == "gulen":     # mutlu kapalı göz: kalın ters U
             c = _egri(lambda u: (cx + u * 0.06, GZ - 0.01 + 0.04 * (1 - u * u)), -1, 1)
             w = [0.012 + 0.012 * (1 - abs(2 * i / 15 - 1)) for i in range(16)]
@@ -1423,6 +1436,12 @@ def sinema_yuz(ad, kafa, R, ifade, ten, kadin=False, damlalar=None):
                 ust = 0.39 - 0.025 * abs(i - 2)
                 yay(f"{ad}_dehset", [(x, -math.sqrt(max(1e-6, R * R - x * x - z * z)) - 0.02, z)
                                      for z in (ust, (ust + 0.27) / 2, 0.27)], 0.013, (70, 100, 210), kafa)
+        if ifade == "asik" and damlalar is not None and s > 0:         # aşık: başının üstünden süzülen pembe kalpler
+            for ki in range(3):
+                kk = bos(f"{ad}_kalpb", (0.22 - 0.2 * ki, -0.1, R + 0.05), kafa)
+                _yuz_sekil(f"{ad}_kalpu", _kalp(0.16 - 0.025 * ki), 0.0, (240, 80, 130), kk, 50.0, (0.0, -50.0, 0.0))
+                kk.scale = (0, 0, 0)
+                damlalar.append((kk, tuple(kk.location), f"kalp{ki}"))
         if ifade == "kahkaha" and damlalar is not None and s > 0:      # gülmekten tek damla sevinç gözyaşı
             dx, dz = cx + 0.075, GZ - 0.02
             d = _damla(f"{ad}_yas", (dx, -math.sqrt(max(1e-6, R * R - dx * dx - dz * dz)) - 0.012, dz), kafa, 0.03)
@@ -5506,6 +5525,11 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
         egil_y += 0.05 * math.sin(t * 1.6 + faz)
         for s in (-1, 1):
             kollar[s] = [0.45 + 0.05 * math.sin(t * 5 + s * math.pi), -0.48, 1.0]   # parmaklarıyla oynar
+    elif ifade == "asik":                     # aşık: hayran hayran bakar, başı hafif yana eğik, rüyadaymış gibi salınır
+        kzr = 0.12 + 0.07 * math.sin(t * 1.3 + faz)
+        egil_y += 0.04 * math.sin(t * 1.3 + faz)
+        for s in (-1, 1):
+            kollar[s] = [0.55, -0.3, 1.2]                                        # elleri göğsünde birleşik
     elif ifade == "uyku":                     # uyuyor: başı yana düşmüş, derin ve yavaş nefes, kollar gevşek
         nefes = math.sin(t * 1.4 + faz)
         kzr = 0.22 + 0.03 * nefes
@@ -5642,7 +5666,11 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
         ko.location = (yer[0], yer[1], yer[2] + kalk)
     # gözyaşı aşağı süzülür, ter damlası titrer
     for d, yer, tur in c.get("damlalar", []):
-        if tur.startswith("z"):           # uyku: Z'ler sırayla yükselip büyür, solar
+        if tur.startswith("kalp"):        # aşık: kalpler sırayla yükselir, sallanır, büyüyüp solar
+            u = ((t * 0.45 + int(tur[4]) / 3) % 1.0)
+            d.location = (yer[0] + 0.06 * math.sin(u * 9 + faz), yer[1], yer[2] + 0.5 * u)
+            d.scale = ((0.6 + 0.6 * u) * math.sin(math.pi * u) * (1 + 0.12 * math.sin(t * 9)),) * 3
+        elif tur.startswith("z"):           # uyku: Z'ler sırayla yükselip büyür, solar
             u = ((t * 0.5 + int(tur[1]) / 3) % 1.0)
             d.location = (yer[0] + 0.14 * u + 0.03 * math.sin(u * 7), yer[1], yer[2] + 0.42 * u)
             d.scale = ((0.45 + 0.75 * u) * math.sin(math.pi * u),) * 3
