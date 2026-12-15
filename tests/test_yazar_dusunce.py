@@ -449,3 +449,14 @@ def test_eski_dizide_rol_istenir_ve_islenir():
     assert h["karakterler"]["AYSE"]["rol_tr"] == "Doktor"           # var olan role dokunulmaz
     assert hy.rol_istegi(h) == ""
     assert '"ipucu"' in hy.SEMA and '"yorum"' in hy.SEMA and "7) The last scene" in hy.GOZDEN
+
+
+def test_son_bolum_aciklamasi_part_n_arti_bir_demez():
+    from klipci import hikaye
+    s = {"baslik": "SON 100 LİRA", "bolum": 8, "soru": "Sıradaki hikaye?", "a": "Kayıp mektup", "b": "Gizli miras",
+         "paylasim": "", "son": True}
+    ac = hikaye.aciklama(s, "tr")
+    assert "SON BÖLÜM" in ac and "PART 9" not in ac and "yeni hikaye" in ac
+    ac2 = hikaye.aciklama({**s, "son": False}, "tr")
+    assert "PART 9 öyle devam edecek" in ac2 and "Takip et, PART 9" in ac2
+    assert "FINAL PART" in hikaye.aciklama(s, "en") and "PART 9" not in hikaye.aciklama(s, "en")

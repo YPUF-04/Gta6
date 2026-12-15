@@ -1673,7 +1673,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
     return {"yol": cikti, "sure": round(sure, 1), "baslik": h["dizi"].get(dil, h["dizi"]["tr"]), "bolum": int(re.match(r"\d+", str(bolum)).group()),
             "soru": b["soru"], "a": b["a"], "b": b["b"], "paylasim": paylasim,
             "etiketler": (b.get("etiketler") or []) if dil == "tr" else [],
-            "istek": bool(h.get("izleyici_istegi")),
+            "istek": bool(h.get("izleyici_istegi")), "son": bool(b.get("son")),
             "secilen": {"harf": b["secilen"].get("harf"), "metin": b["secilen"].get(dil) or b["secilen"].get("tr")}
             if isinstance(b.get("secilen"), dict) else None}
 
