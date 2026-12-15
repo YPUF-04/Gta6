@@ -7168,12 +7168,12 @@ def kadraj_bas_payi(cam, odak, mod):
         sc = bpy.context.scene
         tepe = Vector((0, 0, float(odak.get("ust", KAFA_R + 0.06))))
         toplam = 0.0
-        for _ in range(4):
+        for _ in range(6):      # sürekli (eşiksiz) düzeltme: kamera kayarken kadraj zıplamasın
             bpy.context.view_layer.update()
             v = world_to_camera_view(sc, cam, odak["kafa"].matrix_world @ tepe)
-            if v.z <= 0 or v.y <= 0.955 or not (-0.05 < v.x < 1.05) or toplam >= sinir - 1e-6:
+            if v.z <= 0 or v.y <= 0.93 or not (-0.05 < v.x < 1.05) or toplam >= sinir - 1e-6:
                 return
-            adim = min(sinir - toplam, max(math.radians(0.4), (v.y - 0.93) * 0.6))
+            adim = min(sinir - toplam, (v.y - 0.93) * 0.6)
             cam.rotation_euler.rotate_axis("X", adim)      # yerel X: kamera yukarı bakar
             toplam += adim
     except Exception as e:  # noqa: BLE001
