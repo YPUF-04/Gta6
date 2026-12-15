@@ -414,3 +414,15 @@ def test_gun_batimi_havasi_yazarda_ve_sahnede():
     assert "gun_batimi" in hikaye_yazar.HAVA
     kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
     assert '"gun_batimi": {"gunes"' in kaynak and "_gok_rengi(sc, hv.get(\"gok\")" in kaynak
+
+
+def test_hikaye_videosu_kapak_karesi_yazar(tmp_path):
+    import json
+    from klipci import hikaye_kafa
+    mp4 = tmp_path / "v" / "x.mp4"
+    mp4.parent.mkdir()
+    hikaye_kafa.kapak_karesi_yaz(mp4, 55.0)
+    assert json.loads((mp4.parent / "kapak.json").read_text(encoding="utf-8")) == {"ms": 1200}
+    (mp4.parent / "kapak.json").write_text('{"ms": 5}', encoding="utf-8")
+    hikaye_kafa.kapak_karesi_yaz(mp4, 55.0)                     # var olan seçime dokunmaz
+    assert json.loads((mp4.parent / "kapak.json").read_text(encoding="utf-8")) == {"ms": 5}

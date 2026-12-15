@@ -7,6 +7,7 @@ Kullanım:  python -m klipci.hikaye_kafa son_yuz_lira 1 [tr|en] [cikti.mp4]
 from __future__ import annotations
 
 import asyncio
+import json
 import math
 import os
 import random
@@ -189,6 +190,21 @@ def isim_etiketi(img: np.ndarray, u: float, ad: str, rol: str, renk, y: int, sag
         x = W - x
     _yapistir(img, spr, x, y)
     return img
+
+
+KAPAK_SN = 1.2     # Instagram kapağı: açılış yazısının tam göründüğü an (profil ızgarasında merak cümlesi görünür)
+
+
+def kapak_karesi_yaz(cikti, sure: float, an: float = KAPAK_SN) -> None:
+    """Videonun klasörüne kapak.json yazar: paylaşırken Instagram'a kapak karesi olarak bu an verilir.
+    Klasörde zaten kapak.json varsa (başka bir şey seçmiş) dokunmaz."""
+    try:
+        yol = Path(cikti).parent / "kapak.json"
+        if yol.exists() or sure < an + 0.5:
+            return
+        yol.write_text(json.dumps({"ms": int(round(an * 1000))}), encoding="utf-8")
+    except OSError:
+        pass
 
 
 def isim_plani(sahneler: list, sahne_bas: list, tarifler: dict, dil: str, kopru, en_cok: int = 3) -> list:
@@ -1606,6 +1622,12 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             ff.stdin.write(img.tobytes())
         ff.stdin.close()
         ff.wait()
+    try:     # kapak: açılış yazısı tam görünürken, altyazı kelimesi ekranda olmayan bir an (yarım cümle kapakta çirkin)
+        kapak_sn = next((x / 100 for x in range(80, 231, 5)
+                         if not any(g[0] - 0.03 <= x / 100 <= g[1] + 0.15 for g in gruplar)), KAPAK_SN)
+    except Exception:  # noqa: BLE001
+        kapak_sn = KAPAK_SN
+    kapak_karesi_yaz(cikti, sure, kapak_sn)
     return {"yol": cikti, "sure": round(sure, 1), "baslik": h["dizi"].get(dil, h["dizi"]["tr"]), "bolum": int(re.match(r"\d+", str(bolum)).group()),
             "soru": b["soru"], "a": b["a"], "b": b["b"], "paylasim": paylasim,
             "etiketler": (b.get("etiketler") or []) if dil == "tr" else [],
