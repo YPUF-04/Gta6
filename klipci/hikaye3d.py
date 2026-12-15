@@ -242,7 +242,7 @@ def plan_yap(h: dict, b: dict, sahne_bas: list, kart_bas: float, sure: float, ce
         anlatim = {} if konusan or not oyuncu else {oyuncu: [[kb, ke] for kb, ke, _k in kel_i]}
         sahneler.append({"yer": sh.get("yer", "sokak"), "bas": bas, "bit": bit, "kisiler": kisiler,
                          "konusan": konusan, "nesne": sh.get("nesne"), "agiz": agiz, "anlatim": anlatim,
-                         "duygu": sh.get("duygu", "normal"),
+                         "duygu": sh.get("duygu", "normal"), "hareket": sh.get("hareket"),
                          "jestler": {oyuncu: jest_ipuclari(kel_i)} if oyuncu else {}})
     cek = [{"bas": c[0], "sahne": c[1], "mod": c[2], "odak": c[3]} for c in cekimler]
     if cek:     # soru kartında son sahnenin yakını

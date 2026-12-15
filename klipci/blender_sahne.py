@@ -3536,6 +3536,74 @@ def _kol(pv, s, ileri, yana, dirsek=None):
         dv.rotation_euler = Euler((-dirsek, 0, 0))
 
 
+HAREKETLER = ("sarilma", "el_sikisma", "kosma", "kutlama")
+
+
+def hareket_uygula(hareket, ks, t, dt, sure):
+    """Yazarın sahne hareketi, canlandir'ın duruşunun üstüne: sarılma, el sıkışma, koşma, kutlama."""
+    if hareket not in HAREKETLER or not ks:
+        return
+    sure = min(sure, 3.2)          # son sahne soru kartına kadar uzar: hareket konuşma sırasında olsun
+    if hareket in ("sarilma", "el_sikisma") and len(ks) == 2:
+        bas = max(0.6, sure * 0.3)
+        u = _yumusak(max(0.0, min(1.0, (dt - bas) / 0.9)))
+        if u <= 0:
+            return
+        a, b = sorted(ks, key=lambda c: c["x"])
+        bosluk = b["x"] - a["x"]
+        hedef = (0.78 if hareket == "sarilma" else 1.15) * max(a["olcek"], b["olcek"])
+        kay = max(0.0, bosluk - hedef) / 2 * u
+        for c, yon in ((a, 1), (b, -1)):
+            k = c["kok"]
+            k.location.x += yon * kay
+            # yürüyerek yaklaşır: yaklaşırken bacaklar adım atar
+            adim = 0.45 * math.sin(dt * 10) * (u * (1 - u) * 4)
+            for pv, s_ in c.get("bacaklar", []):
+                pv.rotation_euler = Euler((-adim * s_, 0, 0))
+            if hareket == "sarilma":
+                k.rotation_euler.z = k.rotation_euler.z * (1 - u) + yon * 0.9 * u
+                k.rotation_euler.x += 0.06 * u
+                k.location.z += 0.01 * math.sin(t * 2.5) * u                      # sarılırken hafif sallanır
+                for pv, s_ in c.get("kollar", []):
+                    _kol(pv, s_, 1.25 * u, -0.25 * u, 0.15 + 1.0 * u)                # iki kol öne, sarar
+            else:
+                k.rotation_euler.z = k.rotation_euler.z * (1 - u) + yon * 0.85 * u
+                for pv, s_ in c.get("kollar", []):
+                    if s_ == yon:                                               # içteki el uzanır, sallanır
+                        _kol(pv, s_, (1.1 + 0.15 * math.sin(t * 14) * u) * u, 0.05 * u, 0.35)
+                    else:
+                        _kol(pv, s_, 0.05, 0.08, 0.15)
+    elif hareket == "kosma":
+        bit = max(0.8, sure * 0.55)
+        u = max(0.0, min(1.0, dt / bit))
+        if u >= 1:
+            return
+        f = dt * 15.0
+        for c in ks:
+            k = c["kok"]
+            yon = c.get("giris_yon", 1)
+            k.location.x += -yon * 2.6 * (1 - _yumusak(u))
+            k.location.z += 0.06 * abs(math.sin(f))
+            k.rotation_euler.x += 0.18 * (1 - u)
+            k.rotation_euler.z += yon * 0.9 * (1 - _yumusak(min(1.0, u * 1.3)))
+            for pv, s_ in c.get("bacaklar", []):
+                pv.rotation_euler = Euler((-0.85 * math.sin(f + (0 if s_ < 0 else math.pi)) * (1 - u ** 4), 0, 0))
+            for pv, s_ in c.get("kollar", []):
+                _kol(pv, s_, 0.9 * math.sin(f + (math.pi if s_ < 0 else 0)) * (1 - u ** 4), 0.12, 1.3)
+    elif hareket == "kutlama":
+        bas = min(0.5, sure * 0.2)
+        if dt < bas:
+            return
+        for j, c in enumerate(ks):
+            v = ((dt - bas) * 1.7 + j * 0.3) % 1.0
+            k = c["kok"]
+            k.location.z += 0.32 * math.sin(math.pi * v) * c["olcek"]
+            for pv, s_ in c.get("kollar", []):
+                _kol(pv, s_, 0.55, 2.3 + 0.25 * math.sin(math.pi * v), 0.25)       # kollar havada
+            for pv, s_ in c.get("bacaklar", []):
+                pv.rotation_euler = Euler((-0.35 * math.sin(math.pi * v) * s_, 0, 0))
+
+
 def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, jestler=()):
     """Bir karakterin o karedeki beden dili: ifadeye göre duruş + konuşurken jest + sahneye giriş zıplaması."""
     kafa, kok, ifade = c["kafa"], c["kok"], c.get("ifade", "normal")
@@ -4508,7 +4576,7 @@ def calistir(plan, cikti):
         sahneler.append({"O": O, "kisiler": ks, "tur": tur, "esya": es, "mekan": _SON_MEKAN[0],
                          "bas": sh["bas"], "bit": sh["bit"], "agiz": sh.get("agiz", {}),
                          "anlatim": sh.get("anlatim", {}), "jestler": sh.get("jestler", {}), "esya_t": sh.get("esya_t", 0.5),
-                         "duygu": sh.get("duygu", "normal"), "hayat": hayat})
+                         "duygu": sh.get("duygu", "normal"), "hayat": hayat, "hareket": sh.get("hareket")})
     if SINEMA[0]:
         isik_sinema(sc, sahneler[0]["tur"] if sahneler else "dis")
     cam_d = bpy.data.cameras.new("kamera")
@@ -4559,6 +4627,8 @@ def calistir(plan, cikti):
             anl = sh["anlatim"].get(c["id"], [])
             canlandir(c, j, t, dt, c in konusan, konusan, sh["agiz"].get(c["id"], []) or anl,
                       anlatiyor=any(a <= t <= b + 0.3 for a, b in anl), jestler=sh["jestler"].get(c["id"], []))
+        if sh.get("hareket"):
+            hareket_uygula(sh["hareket"], ks, t, dt, sh["bit"] - sh["bas"])
         if sh["esya"] is not None:
             u = max(0.0, min(1.0, (dt - sh["esya_t"]) / 0.25))
             s = 0.0 if u <= 0 else (1 - (1 - u) ** 3) * (1 + 0.15 * math.sin(u * math.pi))

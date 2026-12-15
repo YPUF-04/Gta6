@@ -105,3 +105,15 @@ def test_paylasim_ve_etiketler_temizlenir_aciklamaya_girer():
     eski = {k: v for k, v in s.items() if k not in ("paylasim", "etiketler")}
     assert hikaye.aciklama(eski, "tr").startswith("Son Yüz Lira | PART 2 📖")
     assert hikaye.yt_baslik(eski, "tr") == "Son Yüz Lira | PART 2 📖 #shorts"
+
+
+def test_hareket_iki_kisilik_degilse_silinir():
+    b = _bolum()
+    b["sahneler"][0]["hareket"] = "sarilma"                    # tek kişi: sarılma olmaz
+    b["sahneler"][1]["kisiler"] = [{"id": "ALI"}, {"id": "ZEY"}]
+    b["sahneler"][1]["hareket"] = "sarilma"
+    b["sahneler"][2]["hareket"] = "kutlama"
+    b["sahneler"][3]["hareket"] = "ucmak"
+    out = hy.bolum_duzelt(b, KAR)
+    assert "hareket" not in out["sahneler"][0] and "hareket" not in out["sahneler"][3]
+    assert out["sahneler"][1]["hareket"] == "sarilma" and out["sahneler"][2]["hareket"] == "kutlama"

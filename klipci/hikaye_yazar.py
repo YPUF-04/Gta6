@@ -25,6 +25,7 @@ IFADE = ["normal", "saskin", "uzgun", "mutlu", "sinsi", "dusunceli", "ciddi", "k
 DUYGU = ["normal", "korku", "heyecan", "uzgun", "sinsi", "ofke", "merak", "sok", "fisilti", "mutlu"]
 NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "anahtar", "yuzuk", "hediye",
             "fotograf", "bilet", "ilac", "cicek"]
+HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama"]
 _BITEN: dict[str, str] = {}      # model -> gün (bugünkü ücretsiz kotası bitti)
 
 SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
@@ -41,6 +42,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
    "damga": {{"metin": "SHORT TURKISH STAMP", "metin_en": "SHORT ENGLISH STAMP", "renk": [B,G,R]}}   (optional, every 2-3 scenes),
    "nesne": "{'|'.join(NESNELER)}" (optional: the object that matters in this scene, shown in a hand;
              a ring for a proposal, an envelope or letter for a secret, a key, a photo, a ticket, a gift, flowers, pills),
+   "hareket": "sarilma|el_sikisma|kosma|kutlama" (optional, rare: a hug or handshake needs exactly 2 people;
+               kosma = they run in; kutlama = they jump for joy),
    "kanca": true   (on exactly ONE scene, not the first or the last: the most striking moment of the episode; its
                     first sentence is also played at the very start of the video as a hook, then the story starts over),
    "metin": "Turkish line (1-2 short sentences)", "metin_en": "English line"}} ],
@@ -188,6 +191,8 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
             s.pop("damga")
         if s.get("nesne") not in (None, *NESNELER):
             s.pop("nesne")
+        if s.get("hareket") not in HAREKET or (s["hareket"] in ("sarilma", "el_sikisma") and len(kisiler) != 2):
+            s.pop("hareket", None)
     b["sahneler"] = sahneler[:11]
     for alan in ("soru", "a", "b"):
         if not str(b.get(alan, "")).strip():
