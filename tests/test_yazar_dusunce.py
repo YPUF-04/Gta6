@@ -773,3 +773,16 @@ def test_zil_carpma_gok_efektleri():
     # çarpma: enerjinin çoğu ilk 0.3 saniyede; gök gürültüsü 2 saniyeden uzun
     assert (carp[: int(0.3 * k.SR)] ** 2).sum() > 0.7 * (carp ** 2).sum()
     assert len(gok) > 2 * k.SR
+
+
+def test_gok_gurultusunde_simsek():
+    import numpy as np
+    from klipci import hikaye_kafa as k
+    img = np.full((k.H, k.W, 3), 70, np.uint8)
+    assert k.simsek(img, 0.0) is img and k.simsek(img, 0.8) is img
+    cak = k.simsek(img, 0.08)
+    assert cak.mean() > img.mean() + 40
+    assert cak[..., 0].mean() > cak[..., 2].mean()        # soğuk, mavimsi ışık
+    assert k.simsek(img, 0.12).mean() < cak.mean()         # çakma hızla söner
+    kaynak = open(k.__file__, encoding="utf-8").read()
+    assert 'sh.get("efekt") == "gok"' in kaynak

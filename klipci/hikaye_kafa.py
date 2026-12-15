@@ -500,6 +500,20 @@ def foto_goster(img: np.ndarray, dt: float, yazi: str, anahtar, y: int = 760) ->
     return img
 
 
+SIMSEK_CAKMA = ((0.05, 0.13, 0.62), (0.22, 0.48, 0.48))   # gök gürültüsünde iki şimşek çakması: (baş, son, güç)
+
+
+def simsek(img: np.ndarray, dt: float) -> np.ndarray:
+    """Gök gürültüsü efektiyle aynı anda ekran iki kez soğuk mavi-beyaz parlar (şimşek ışığı)."""
+    for bas, son, guc in SIMSEK_CAKMA:
+        if bas <= dt <= son:
+            u = (dt - bas) / (son - bas)
+            a = guc * (1 - u) ** 1.6 * min(1.0, u / 0.12 + 0.35)
+            parlak = img.astype(np.float32) * (1 + 1.3 * a) + np.array((255, 225, 200), np.float32) * a * 0.5
+            return np.clip(parlak, 0, 255).astype(np.uint8)
+    return img
+
+
 KONFETI_BAS, KONFETI_SURE = 0.45, 3.4    # kutlamada yukarıdan yağan konfetinin başlangıcı ve süresi (sn)
 KONFETI_RENK = ((60, 70, 235), (40, 200, 255), (90, 210, 90), (235, 150, 60), (200, 90, 230), (255, 255, 255))   # BGR
 
@@ -2117,6 +2131,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
             ic_ses = _m(sh, "ic_ses", dil) if sh.get("ic_ses") and not kart else ""
             if ic_ses:                                         # iç ses: düşünce bulutu
                 img = ic_ses_bulutu(img, dt, ic_ses, 470 if t > 2.8 else 840)
+            if sh.get("efekt") == "gok" and not kart:          # gök gürültüsüyle şimşek ışığı
+                img = simsek(img, dt)
             mesaj = sh.get("mesaj") if isinstance(sh.get("mesaj"), dict) and not kart else None
             if mesaj:                                          # sahneye gelen telefon mesajı (bildirim)
                 img = mesaj_bildirimi(img, dt, _m(mesaj, "kimden", dil), _m(mesaj, "metin", dil), dil,
