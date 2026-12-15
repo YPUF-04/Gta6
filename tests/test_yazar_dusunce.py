@@ -156,3 +156,16 @@ def test_bilinmeyen_efekt_silinir():
     b = hikaye_yazar.bolum_duzelt(b, kar)
     assert b["sahneler"][0].get("efekt") == "kapi"
     assert "efekt" not in b["sahneler"][1]
+
+
+def test_izleyici_istegi_rozeti_ve_aciklama():
+    import numpy as np
+    from klipci import hikaye, hikaye_kafa
+    img = np.zeros((1920, 1080, 3), np.uint8)
+    assert hikaye_kafa.istek_rozeti(img, 5.0, "tr", True) is img          # süresi dışında dokunmaz
+    out = hikaye_kafa.istek_rozeti(img, 1.5, "tr", True)
+    assert out.shape == img.shape and out.any()
+    s = {"baslik": "X", "bolum": 1, "soru": "?", "a": "a", "b": "b", "istek": True}
+    assert "yorumlarınızdaki bir istekten" in hikaye.aciklama(s, "tr")
+    assert "request in your comments" in hikaye.aciklama(s, "en")
+    assert "istekten" not in hikaye.aciklama({**s, "istek": False}, "tr")

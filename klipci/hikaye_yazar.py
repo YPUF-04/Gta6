@@ -387,7 +387,9 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
         ' "buyuk_sir": "the hidden truth behind the story, revealed only near the end; plant small clues for it (English)",\n'
         ' "plan": "English outline of the whole series in 5-8 sentences, including possible branches and an ending",\n'
         ' "ilham": "which popular video/trend inspired it (short)",\n'
-        ' "karakterler": {"ID_UPPERCASE": {"govde": [R,G,B], "yaka": "takim|yelek|tulum|isci|kapusonlu|palto|duz|elbise|doktor|asci|polis",'
+        + (' "izleyici_istegi": true ONLY if the series is built on an idea from the REAL VIEWER COMMENTS above, else false,\n'
+           if istekler else "")
+        + ' "karakterler": {"ID_UPPERCASE": {"govde": [R,G,B], "yaka": "takim|yelek|tulum|isci|kapusonlu|palto|duz|elbise|doktor|asci|polis",'
         ' "boyun": "kravat|papyon|fular", "kravat": [R,G,B], "gomlek": [R,G,B],'
         ' "biyik": "kalin|burma|ince", "gozluk": "normal|koseli|gunes", "sac": "siyah|kahve|sari|kizil|beyaz",'
         ' "sac_tip": "kisa|uzun|topuz|kivircik|afro", "esarp": [R,G,B],'
@@ -430,6 +432,7 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
     h["tarz"] = "kafa"
     if h.get("konu_turu") not in KONU_TURLERI:
         h.pop("konu_turu", None)
+    h["izleyici_istegi"] = bool(istekler) and h.get("izleyici_istegi") is True
     h["toplam_bolum"] = max(6, min(12, int(h.get("toplam_bolum") or 8)))
     if not isinstance(h.get("dizi"), dict):
         h["dizi"] = {"tr": str(h.get("dizi") or "YENİ HİKAYE").upper(), "en": "NEW STORY"}

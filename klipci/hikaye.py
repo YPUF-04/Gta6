@@ -1117,6 +1117,9 @@ def baslik_yaz(metin: str, dil: str = "tr") -> str:
 def aciklama(sonuc: dict, dil: str = "tr") -> str:
     sonuc = {**sonuc, "baslik": baslik_yaz(sonuc["baslik"], dil)}
     ilk = f"{sonuc['paylasim']}\n\n" if sonuc.get("paylasim") else ""
+    if sonuc.get("istek"):
+        ilk += ("Bu dizi yorumlarınızdaki bir istekten doğdu. Sıradaki fikir senden gelsin, yorumlara yaz.\n\n"
+                if dil == "tr" else "This series came from a request in your comments. Write your idea for the next one.\n\n")
     if dil == "tr":
         ek = "".join(f" #{e}" for e in (sonuc.get("etiketler") or [])[:4])
         return (f"{ilk}{sonuc['baslik']} | PART {sonuc['bolum']} 📖\n{sonuc['soru']}\n"

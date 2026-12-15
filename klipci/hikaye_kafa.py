@@ -42,6 +42,21 @@ def _kas(d, cx, cy, uz, kal, aci, ters):
     _kalin_cizgi(d, (cx - dx, cy - dy), (cx + dx, cy + dy), kal)
 
 
+ISTEK_ROZET = {"tr": "YORUMLARDAN GELEN İSTEK", "en": "REQUESTED IN THE COMMENTS"}
+def istek_rozeti(img: np.ndarray, t: float, dil: str, sinema: bool) -> np.ndarray:
+    """İlk saniyelerde üstte küçük "yorumlardan gelen istek" rozeti: izleyici fikrinin görüldüğünü bilsin, yorum yazsın."""
+    if not 0.35 < t < 2.9:
+        return img
+    import cv2
+    gor = min(1.0, (t - 0.35) / 0.2, (2.9 - t) / 0.3)
+    kat = img.copy()
+    yr = 250 if sinema else 215
+    cv2.rectangle(kat, (W // 2 - 340, yr - 44), (W // 2 + 340, yr + 44), (40, 30, 30), -1, cv2.LINE_AA)
+    cv2.rectangle(kat, (W // 2 - 340, yr - 44), (W // 2 + 340, yr + 44), (60, 200, 255), 5, cv2.LINE_AA)
+    _pil_yaz(kat, [(ISTEK_ROZET.get(dil, ISTEK_ROZET["en"]), (255, 225, 90))], yr, 52, 5, 640)
+    return cv2.addWeighted(kat, 0.92 * gor, img, 1 - 0.92 * gor, 0)
+
+
 # 2B çizimde olmayan ifadeler en yakın ifadeyle çizilir
 IFADE_2D = {"aglama": "uzgun", "utangac": "mutlu", "kahkaha": "mutlu"}
 
@@ -897,6 +912,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         paylasim = _m(b, "paylasim", dil) if b.get("paylasim") else ""
         yol = td / "kart.mp3"
         bilgi = h.get("tur") == "bilgi"
+        istek_rozet = bool(h.get("izleyici_istegi")) and not bilgi
         if bilgi:
             b = {**b, "a": "", "b": ""}
             kart_ses, _ = seslendir(b["soru"], ses_adi, td, "kart", "merak")      # kapanış ekranda yazar, okunmaz
@@ -1109,6 +1125,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
                 _kutu(kat, 160, 70, W - 160, 150, (40, 20, 200), 0.85)
                 _pil_yaz(kat, [(ust, (255, 255, 255))], 108, 40, 4, 720)
                 img = cv2.addWeighted(kat, gor, img, 1 - gor, 0) if gor < 1 else kat
+            if istek_rozet:
+                img = istek_rozeti(img, t, dil, sinema)
             if 0 < si and t - sahne_bas[si] < 0.08 and not sinema:      # yeni sahne: sert kesme + kısa flaş
                 img = cv2.addWeighted(img, 0.6, np.full_like(img, 255), 0.4, 0)
             ff.stdin.write(img.tobytes())
@@ -1116,7 +1134,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
         ff.wait()
     return {"yol": cikti, "sure": round(sure, 1), "baslik": h["dizi"].get(dil, h["dizi"]["tr"]), "bolum": int(re.match(r"\d+", str(bolum)).group()),
             "soru": b["soru"], "a": b["a"], "b": b["b"], "paylasim": paylasim,
-            "etiketler": (b.get("etiketler") or []) if dil == "tr" else []}
+            "etiketler": (b.get("etiketler") or []) if dil == "tr" else [],
+            "istek": bool(h.get("izleyici_istegi"))}
 
 
 if __name__ == "__main__":
