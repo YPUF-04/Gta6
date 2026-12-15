@@ -32,7 +32,7 @@ KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "i
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme", "isaret_etme",
            "kol_kavusturma"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis"]
-EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav"]
+EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok"]
 HAYVAN = ["kopek", "kedi"]
 _BITEN: dict[str, str] = {}      # model -> gün (bugünkü ücretsiz kotası bitti)
 
@@ -70,7 +70,9 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
            sis (thick grey fog) fits mystery, fear, someone lost or a secret about to come out),
    "efekt": "{'|'.join(EFEKT)}" (optional, rare: a sound heard at the start of the scene: kapi = knock at the door,
             telefon = phone rings, nefes = a sharp gasp, para = coin sound, adim = footsteps, alkis = applause,
-            cam = glass breaks, ofli = a crowd's "ooh", havlama = a dog barks, miyav = a cat meows; only when the
+            cam = glass breaks, ofli = a crowd's "ooh", havlama = a dog barks, miyav = a cat meows,
+            zil = the doorbell rings (an unexpected visitor), carpma = a door slams (someone storms out),
+            gok = a thunderclap (fits rain or a dark revelation); only when the
             scene's line really has that sound),
    "hayvan": "{'|'.join(HAYVAN)}" (optional: a pet dog or cat shown in the scene, only if the story has one; if
              a series has a pet, it is always the same animal with the same name, and it may matter to the plot),

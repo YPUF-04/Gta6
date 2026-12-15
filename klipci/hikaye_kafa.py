@@ -1240,6 +1240,30 @@ def _ses_efekti(tur: str) -> np.ndarray:
         k = int(0.18 * SR)
         out[k:] += tek[: len(t) - k] * 0.4
         return out.astype(np.float32)
+    if tur == "zil":        # kapı zili: "ding-dong" (iki yumuşak çan tonu, harmonikli, yavaş sönen)
+        out = np.zeros(int(1.9 * SR), np.float32)
+        for bas, f in ((0.0, 659.3), (0.45, 523.3)):
+            tt = np.arange(int(1.4 * SR)) / SR
+            ton = (np.sin(2 * np.pi * f * tt) + 0.35 * np.sin(2 * np.pi * 2 * f * tt)
+                   + 0.12 * np.sin(2 * np.pi * 3.01 * f * tt)) * np.exp(-tt * 3.2) * np.clip(tt / 0.006, 0, 1)
+            s0 = int(bas * SR)
+            out[s0:s0 + len(tt)] += (ton * 0.22)[: len(out) - s0].astype(np.float32)
+        return out
+    if tur == "carpma":     # kapı çarpması: tok, sert "GÜM" + kısa çerçeve tıkırtısı
+        rng = np.random.default_rng(5)
+        tt = np.arange(int(0.8 * SR)) / SR
+        gum = np.sin(2 * np.pi * 62 * tt * (1 - 0.25 * tt)) * np.exp(-tt * 9) * 0.55
+        gum += _bant(rng.standard_normal(len(tt)).astype(np.float32), 80, 1800) * np.exp(-tt * 25) * 0.35
+        tik = _bant(rng.standard_normal(len(tt)).astype(np.float32), 1500, 6000) * np.exp(-np.abs(tt - 0.13) * 90) * 0.12
+        return (gum + tik).astype(np.float32)
+    if tur == "gok":        # gök gürültüsü: önce sert çatırtı, sonra uzun, yuvarlanan alçak gümbürtü
+        rng = np.random.default_rng(9)
+        tt = np.arange(int(3.2 * SR)) / SR
+        catir = _bant(rng.standard_normal(len(tt)).astype(np.float32), 600, 5000) * np.exp(-tt * 14) * 0.5
+        gumbur = _bant(rng.standard_normal(len(tt)).astype(np.float32), 25, 160) \
+            * (np.clip(tt / 0.15, 0, 1) * np.exp(-tt * 1.1)) * (0.75 + 0.25 * np.sin(2 * np.pi * 2.3 * tt))
+        out = catir * 0.4 + gumbur * 0.6
+        return (out / max(1e-6, np.abs(out).max()) * 0.5).astype(np.float32)
     if tur == "kapi":       # tak tak tak
         out = np.zeros(int(0.9 * SR), np.float32)
         tt = np.arange(int(0.12 * SR)) / SR

@@ -756,3 +756,20 @@ def test_yarali_karakter():
     sh = hikaye_yazar.bolum_duzelt(b, {"ali": {}})["sahneler"]
     assert [k.get("yarali") for s in sh for k in s["kisiler"]].count(True) == 1
     assert all(k.get("yarali") in (True, None) for s in sh for k in s["kisiler"])
+
+
+def test_zil_carpma_gok_efektleri():
+    import numpy as np
+    from klipci import hikaye_kafa as k
+    for e in ("zil", "carpma", "gok"):
+        assert e in hy.EFEKT and e in hy.SEMA
+    kapi = k._ses_efekti("kapi")
+    zil, carp, gok = k._ses_efekti("zil"), k._ses_efekti("carpma"), k._ses_efekti("gok")
+    assert len({len(kapi), len(zil), len(carp), len(gok)}) == 4
+    # zil: ilk vuruşta ~659 Hz baskın ton
+    sp = np.abs(np.fft.rfft(zil[: k.SR // 3]))
+    f = np.fft.rfftfreq(k.SR // 3, 1 / k.SR)[sp.argmax()]
+    assert 600 < f < 720
+    # çarpma: enerjinin çoğu ilk 0.3 saniyede; gök gürültüsü 2 saniyeden uzun
+    assert (carp[: int(0.3 * k.SR)] ** 2).sum() > 0.7 * (carp ** 2).sum()
+    assert len(gok) > 2 * k.SR
