@@ -2307,6 +2307,52 @@ def m_orman(O):
     _orman(O, (-16, -6, -8, 4), 14, 17, bos_alan=0)      # sol yan (kamera kadrajının kenarı)
     _orman(O, (6, 16, -8, 4), 14, 19, bos_alan=0)        # sağ yan
     _bulutlar(O)
+    _kamp_atesi(O, 0.0, 1.7)
+
+
+def _kamp_atesi(O, x, y):
+    """Kamp yeri: taş halka içinde çapraz odunlar ve titreyen alevler (sıcak ışık), yanında kütük oturaklar, çadır.
+    Gece ormanda yüzler ateşin turuncu ışığıyla aydınlanır; alevler hayat_oynat ile titrer."""
+    import random
+    r = random.Random(77)
+    P = O + Vector((x, y, 0))
+    for i in range(11):                                          # taş halka
+        a_ = i / 11 * math.tau
+        kure("kamptasi", P + Vector((math.cos(a_) * 0.48, math.sin(a_) * 0.36, 0.06)), 0.11,
+             r.choice(((120, 118, 112), (98, 96, 92), (140, 136, 128))), olcek=(1, 0.8, 0.6), seg=10, puruz=0.95)
+    for a_ in (0.4, -0.5, 1.6, 2.6):                             # çapraz odunlar (kömürleşmiş uçlar)
+        silindir("odun", P + Vector((0, 0, 0.1)), 0.05, 0.7, (92, 62, 40), don=(math.radians(78), 0, a_), puruz=0.9)
+    kure("kor", P + Vector((0, 0, 0.05)), 0.26, (255, 110, 30), olcek=(1, 0.8, 0.25), seg=12, isik=6.0)
+    alevler = []
+    for i, (dx, dy, h_, rr, renk, gu) in enumerate(((0, 0, 0.62, 0.17, (255, 150, 40), 9.0),
+                                                     (0.1, 0.05, 0.42, 0.12, (255, 205, 80), 11.0),
+                                                     (-0.11, -0.03, 0.46, 0.12, (255, 120, 30), 8.0),
+                                                     (0.02, -0.02, 0.3, 0.09, (255, 240, 170), 14.0))):
+        ob = silindir("alev", P + Vector((dx, dy, 0.1 + h_ / 2)), rr, h_, renk, r2=0.005, seg=12, isik=gu)
+        alevler.append((ob, ob.scale.copy(), ob.location.copy(), i * 1.37))
+    nk = bpy.data.lights.new("atesisik", "POINT")
+    nk.energy = 380
+    nk.color = (1.0, 0.55, 0.22)
+    nk.shadow_soft_size = 0.4
+    isik_ob = bpy.data.objects.new("atesisik", nk)
+    bpy.context.scene.collection.objects.link(isik_ob)
+    isik_ob.location = P + Vector((0, -0.2, 0.55))
+    dolgu = bpy.data.lights.new("atesdolgu", "POINT")             # ateşin yüzlere vuran turuncu ışığı (önden, yumuşak)
+    dolgu.energy = 300
+    dolgu.color = (1.0, 0.6, 0.3)
+    dolgu.shadow_soft_size = 1.5
+    d_ob = bpy.data.objects.new("atesdolgu", dolgu)
+    bpy.context.scene.collection.objects.link(d_ob)
+    d_ob.location = O + Vector((x, y - 2.4, 1.7))
+    _CANLI["alev"].append({"alev": alevler, "isik": [(nk, nk.energy), (dolgu, dolgu.energy)]})
+    for kx, ky, aci in ((-2.1, 0.2, 0.35), (2.2, 0.5, -0.4)):    # kütük oturaklar
+        silindir("kutuk", O + Vector((kx, y + ky, 0.2)), 0.2, 1.3, (110, 78, 50), don=(0, math.radians(90), aci),
+                 puruz=0.95, doku=0.3)
+    c = O + Vector((3.4, y + 4.2, 0))                            # üçgen çadır
+    for s_ in (-1, 1):
+        kutu("cadir", c + Vector((s_ * 0.55, 0, 0.62)), (1.3, 1.9, 0.05), (214, 120, 48), pah=0.01,
+             don=(0, s_ * math.radians(-48), 0.25), puruz=0.8)
+    kutu("cadirkapi", c + Vector((0.05, -0.98, 0.45)), (0.5, 0.02, 0.85), (60, 40, 30), don=(0, 0, 0.25))
 
 
 def _bina(O, x, y, gen, yuk, renk, kat_y=1.4, cati=True):
@@ -5260,7 +5306,7 @@ def kamera_duygu(duygu, cdt, t, mod):
 # ----------------------------------------------------------------------------------------------- CANLI DÜNYA
 # Örnek videolardaki "canlı" his: arka planda yürüyen insanlar, uçan kuşlar, tüten duman, havada uçuşan toz,
 # dalgalanan bayrak, kayan bulut; her çekimde kamera belirgin hareket eder (itme, yay, vinç, alçak açı, kaydırma).
-_CANLI = {"bez": [], "bulut": [], "sarkac": [], "perde": [], "seyirci": []}       # mekân kurulurken oluşan, sonra oynatılacak nesneler
+_CANLI = {"bez": [], "bulut": [], "sarkac": [], "perde": [], "seyirci": [], "alev": []}       # mekân kurulurken oluşan, sonra oynatılacak nesneler
 _FIG_RENK = [(200, 70, 60), (60, 110, 190), (235, 180, 60), (90, 160, 110), (150, 90, 170), (230, 130, 160),
              (70, 70, 80), (240, 240, 235), (120, 85, 60)]
 _ASKER_RENK = [(110, 105, 70), (95, 90, 60), (125, 115, 80)]
@@ -5437,8 +5483,9 @@ def hayat_kur(O, mekan, tur, tohum, kalabalik=None):
     dis = tur == "dis"
     h = {"O": O, "yuruyen": [], "kus": [], "duman": [], "toz": [], "patlama": [],
          "bez": _CANLI["bez"][:], "bulut": [(o, o.location.copy()) for o in _CANLI["bulut"]], "dis": dis,
-         "sarkac": _CANLI["sarkac"][:], "perde": _CANLI["perde"][:], "seyirci": _CANLI["seyirci"][:]}
-    for k_ in ("bez", "sarkac", "perde", "seyirci"):
+         "sarkac": _CANLI["sarkac"][:], "perde": _CANLI["perde"][:], "seyirci": _CANLI["seyirci"][:],
+         "alev": _CANLI["alev"][:]}
+    for k_ in ("bez", "sarkac", "perde", "seyirci", "alev"):
         _CANLI[k_].clear()
     _CANLI["bulut"].clear()
     seritler = _SERIT.get(mekan, [(2.35, 5.5)] if not dis else [(4.0, 12)])
@@ -5559,6 +5606,14 @@ def hayat_oynat(h, t):
         sy["k"].location = sy["p0"] + Vector((0, 0, 0.012 * math.sin(a * 2.1) + 0.05 * abs(math.sin(t * 14)) * g))
         sy["k"].rotation_euler = Euler((0, 0.04 * math.sin(a * 1.3), sy["r0"] + 0.12 * math.sin(a * 0.7)))
         sy["kf"].rotation_euler = Euler((-0.2 * g + 0.05 * math.sin(a * 1.7), 0.08 * math.sin(a * 0.9), 0.1 * math.sin(a * 0.5)))
+    for at in h.get("alev", []):          # kamp ateşi: alevler titrer, boyları oynar, ışık kırpışır
+        for ob, sc0, p0, f_ in at["alev"]:
+            w_ = 0.5 * math.sin(t * 13 + f_) + 0.3 * math.sin(t * 23.7 + f_ * 2.1) + 0.2 * math.sin(t * 7.1 + f_)
+            ob.scale = (sc0.x * (1 - 0.12 * w_), sc0.y * (1 - 0.12 * w_), sc0.z * (1 + 0.28 * w_))
+            ob.location = p0 + Vector((0.02 * math.sin(t * 9 + f_), 0.0, 0.0))
+            ob.rotation_euler = Euler((0.0, 0.12 * math.sin(t * 5.3 + f_), 0.0))
+        for li, e0 in at["isik"]:
+            li.energy = e0 * (0.85 + 0.12 * math.sin(t * 17) + 0.08 * math.sin(t * 29.3))
     for pv, f_ in h.get("sarkac", []):    # tavandan sarkan lambalar hafifçe salınır
         pv.rotation_euler = Euler((0.05 * math.sin(t * 1.6 + f_), 0.07 * math.sin(t * 1.3 + f_ * 1.7), 0))
     for ob, sc0, p0, f_ in h.get("perde", []):   # kadife perde kıvrımları dalgalanır

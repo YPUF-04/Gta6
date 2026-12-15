@@ -874,3 +874,16 @@ def test_evet_hayir_bas_hareketi():
     assert "evet" in hy.HAREKET and "hayir" in hy.HAREKET
     assert 'hareket in ("evet", "hayir")' in kaynak and '"evet", "hayir")' in kaynak
     assert "evet = a clear nod" in hy.SEMA and "hayir = a firm head shake" in hy.SEMA
+
+
+def test_orman_kamp_atesi():
+    import numpy as np
+    from pathlib import Path
+    from klipci import hikaye_kafa as k
+    kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
+    assert "orman" in hy.YERLER and "orman = a forest camp" in hy.SEMA
+    assert "_kamp_atesi(O, 0.0, 1.7)" in kaynak and '"alev": _CANLI["alev"][:]' in kaynak
+    a = k._ortam("orman", k.SR * 3, 1)
+    b = k._ortam("park", k.SR * 3, 1)
+    assert len(a) == k.SR * 3 and np.abs(a).max() < 0.2
+    assert not np.allclose(a, b)                     # ormanda ateş çıtırtısı var

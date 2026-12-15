@@ -1122,6 +1122,15 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                 f0 = rnd.uniform(3000, 4500)
                 faz = 2 * np.pi * np.cumsum(f0 * (1 + 0.35 * tt / tt[-1])) / SR
                 out[a0:a0 + uz] += (np.sin(faz) * np.sin(np.pi * tt / tt[-1]) * 0.012).astype(np.float32)
+        if yer == "orman":                           # kamp ateşi: alçak uğultu + çıtırtılar
+            out += _bant(rnd.standard_normal(n).astype(np.float32), 80, 400) * 0.006
+            cit = np.zeros(n, np.float32)
+            for k in rnd.uniform(0, n, int(n / SR * 9)).astype(int):
+                uz = min(int(rnd.uniform(0.004, 0.02) * SR), n - k)
+                if uz > 4:
+                    cit[k:k + uz] += rnd.standard_normal(uz).astype(np.float32) * np.exp(-np.arange(uz) / (uz / 4)) \
+                        * rnd.uniform(0.3, 1.0)
+            out += _bant(cit, 900, 5000) * 0.03
         return out.astype(np.float32)
     if yer in ("otel", "galeri", "kuyumcu"):          # sakin lüks salon: yumuşak mırıltı + ara ara zil / cam tınısı
         mir = _bant(rnd.standard_normal(n).astype(np.float32), 250, 1000)
