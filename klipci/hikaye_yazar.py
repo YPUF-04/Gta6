@@ -21,7 +21,7 @@ MODELLER = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.1-flash", "gemi
             "gemini-flash-lite-latest", "gemini-2.5-flash-lite"]
 YERLER = ["sokak", "ofis", "ev", "kafe", "okul", "banka", "park", "hastane", "siper", "havaalani", "ameliyathane", "sinema",
           "otobus", "mutfak", "karakol", "ucak", "mahkeme", "dugun", "market",
-          "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi", "yol"]
+          "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi", "yol", "istasyon"]
 IFADE = ["normal", "saskin", "uzgun", "mutlu", "sinsi", "dusunceli", "ciddi", "kizgin", "korku",
          "aglama", "utangac", "kahkaha", "uyku", "asik"]
 DUYGU = ["normal", "korku", "heyecan", "uzgun", "sinsi", "ofke", "merak", "sok", "fisilti", "mutlu"]
@@ -52,7 +52,9 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
      bars, for being locked up, wrongly accused or a visit; cati = a city rooftop, best with hava gece, for late
      confessions, secret meetings and showdowns; mezarlik = a cemetery, for loss and goodbyes; metro = a subway car;
      yol = a dark roadside with a broken-down car, hood up and hazard lights blinking, for breakdowns, hitchhikers,
-     road trips and roadside fights, best with hava gece; asansor = an elevator, for being stuck together; yatak_odasi = a bedroom with a big bed and warm
+     road trips and roadside fights, best with hava gece; istasyon = a night train platform with a waiting
+     train, its lit windows, a station clock and a departure board, for goodbyes, reunions, the last train,
+     a stay-or-go decision, running away; asansor = an elevator, for being stuck together; yatak_odasi = a bedroom with a big bed and warm
      bedside lamps, for late-night talks, someone sick in bed, waking up, tucking a child in, best with hava gece; orman = a forest camp with a crackling campfire and a tent,
      for camping trips, getting lost, scary stories and honest talks by the fire, best with hava gece;
      change the place when the story moves on),

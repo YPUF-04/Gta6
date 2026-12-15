@@ -831,7 +831,7 @@ def test_cati_mekani():
     from klipci import hikaye_kafa
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     assert "def m_cati(O):" in kaynak and '"cati": m_cati' in kaynak and '"rooftop": "cati"' in kaynak
-    assert "m_mezarlik, m_cati" in kaynak and "m_yol) else" in kaynak                     # dış mekân
+    assert "m_mezarlik, m_cati" in kaynak and "m_yol" in kaynak                     # dış mekân
     assert '"pcam"' in kaynak.split("def m_cati(O):")[1].split("\\ndef ")[0]   # gece şehir camları yanar
     assert "cati" in hy.YERLER and "cati" in hikaye_kafa.DIS_YERLER
     x = hikaye_kafa._ortam("cati", hikaye_kafa.SR * 8, 0)
@@ -1007,7 +1007,7 @@ def test_yol_mekani():
     from klipci import hikaye_kafa
     kaynak = Path("klipci/blender_sahne.py").read_text(encoding="utf-8")
     assert '"yol": m_yol' in kaynak and '"otostop": "yol"' in kaynak
-    assert "m_cati, m_yol) else" in kaynak                              # dış mekan ışığı
+    assert "m_cati, m_yol" in kaynak                                    # dış mekan ışığı
     assert '_CANLI["flasor"]' in kaynak                                 # dörtlüler yanıp söner
     assert "yol" in hy.YERLER and "yol" in hikaye_kafa.DIS_YERLER
     o = hikaye_kafa._ortam("yol", hikaye_kafa.SR * 3, 6)
@@ -1121,3 +1121,15 @@ def test_el_ovusturma():
     kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
     assert "el_ovusturma" in hy.HAREKET and "el_ovusturma = someone slyly rubs" in hy.SEMA
     assert 'elif hareket == "el_ovusturma":' in kaynak and '"fikir", "el_ovusturma")' in kaynak
+
+
+def test_istasyon_mekani():
+    from pathlib import Path
+    import numpy as np
+    from klipci import hikaye_kafa
+    kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "blender_sahne.py").read_text(encoding="utf-8")
+    assert '"istasyon": m_istasyon' in kaynak and '"gar": "istasyon"' in kaynak and "m_yol, m_istasyon) else" in kaynak
+    assert "istasyon" in hy.YERLER and "istasyon = a night train platform" in hy.SEMA
+    assert "istasyon" in hikaye_kafa.DIS_YERLER
+    o = hikaye_kafa._ortam("istasyon", hikaye_kafa.SR * 3, 6)
+    assert o.dtype == np.float32 and 0.003 < float(np.abs(o).max()) < 0.2

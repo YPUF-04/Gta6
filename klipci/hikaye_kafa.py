@@ -1029,7 +1029,7 @@ def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
     return y / max(1e-6, float(np.abs(y).max()))
 
 
-DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik", "cati", "yol"}
+DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik", "cati", "yol", "istasyon"}
 
 
 def _yagmur_sesi(n: int, tohum: int) -> np.ndarray:
@@ -1174,6 +1174,25 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                 ses = np.sign(np.sin(faz)) * 0.5 + np.sin(2 * faz) * 0.5
                 out[a0:a0 + uz] += (_bant(ses.astype(np.float32), 300, 2500) * np.sin(np.pi * tt / tt[-1]) ** 2
                                     * 0.006).astype(np.float32)
+        return out.astype(np.float32)
+    if yer == "istasyon":                             # tren peronu: bekleyen trenin vızıltısı, uzak uğultu, anons gongu
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 80, 900) * 0.008
+        out += (np.sin(2 * np.pi * 100 * t) * 0.5 + np.sin(2 * np.pi * 300 * t) * 0.2).astype(np.float32) * 0.0035
+        tg = np.arange(int(0.9 * SR)) / SR
+        for k0, fr in ((0.0, 659.3), (0.32, 523.3), (0.64, 784.0)):        # di-dı-dong: anons öncesi gong
+            s0 = int((rnd.uniform(1.0, 2.0) + k0) * SR) if k0 == 0.0 else s0_ + int(k0 * SR)
+            if k0 == 0.0:
+                s0_ = s0
+            nota = ((np.sin(2 * np.pi * fr * tg) + 0.3 * np.sin(4 * np.pi * fr * tg)) * np.exp(-tg * 3.5)
+                    * 0.016).astype(np.float32)
+            if s0 + len(nota) < n:
+                out[s0:s0 + len(nota)] += nota
+        for k in np.arange(rnd.uniform(4.0, 6.0), n / SR, rnd.uniform(9, 13)):   # uzaktan geçen tren gürültüsü
+            s0, uz = int(k * SR), int(3.0 * SR)
+            if s0 + uz < n:
+                tr_ = _bant(rnd.standard_normal(uz).astype(np.float32), 60, 700)
+                ritim = 0.7 + 0.3 * (np.sin(2 * np.pi * 3.2 * np.arange(uz) / SR) > 0.6)
+                out[s0:s0 + uz] += tr_ * ritim * np.exp(-((np.linspace(-1, 1, uz)) ** 2) * 5) * 0.02
         return out.astype(np.float32)
     if yer == "yol":                                  # yol kenarı: gece cırcır böcekleri, dörtlü tıkırtısı, ara ara geçen araba
         out = _bant(rnd.standard_normal(n).astype(np.float32), 60, 500) * 0.006

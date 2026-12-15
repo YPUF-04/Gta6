@@ -4367,6 +4367,96 @@ def m_metro(O):
 
 
 
+def m_istasyon(O):
+    """Gece tren peronu: beton peron, sarı güvenlik çizgisi, arkada ışıklı pencereli bekleyen tren, raylar ve
+    traversler, tepede saçak ve direkler, asılı istasyon saati, turuncu yazılı kalkış tablosu, banklar.
+    Vedalaşma, kavuşma, son tren, gitme/kalma kararı, kaçış için."""
+    kutu("peron", O + Vector((0, -3.0, -0.25)), (44, 11.0, 0.5), (168, 164, 156), pah=0, puruz=0.9, doku=0.3)
+    kutu("peronkenar", O + Vector((0, 2.49, -0.25)), (44, 0.04, 0.5), (130, 126, 120), pah=0)
+    kutu("guvenlikcizgi", O + Vector((0, 1.95, 0.005)), (44, 0.2, 0.012), (245, 200, 40), pah=0, isik=0.3)
+    for i in range(-44, 45):                                     # kabartmalı hissedilebilir yüzey çizgileri
+        kutu("hissedilir", O + Vector((i * 0.5, 2.22, 0.006)), (0.06, 0.34, 0.012), (225, 190, 60), pah=0)
+    kutu("cakil", O + Vector((0, 14.0, -0.5)), (44, 23.0, 0.1), (92, 86, 80), pah=0, puruz=1.0, doku=0.45)
+    for i in range(-27, 28):                                     # traversler
+        kutu("travers", O + Vector((i * 0.8, 4.1, -0.42)), (0.24, 1.7, 0.07), (88, 70, 56), pah=0.01, puruz=0.9)
+    for y in (3.55, 4.65):
+        kutu("ray", O + Vector((0, y, -0.34)), (44, 0.07, 0.1), (150, 150, 156), pah=0.01, metal=0.8, puruz=0.3)
+    # bekleyen tren: beyaz gövde, kırmızı şerit, sıcak ışıklı pencereler, kapılar
+    kutu("trengovde", O + Vector((0, 4.1, 1.12)), (22, 2.7, 2.9), (228, 230, 234), pah=0.25, puruz=0.35, metal=0.2)
+    kutu("trencati", O + Vector((0, 4.1, 2.62)), (22, 2.3, 0.18), (150, 154, 160), pah=0.08, metal=0.4)
+    kutu("trenalt", O + Vector((0, 4.1, -0.18)), (21.6, 2.3, 0.3), (50, 52, 58), pah=0.04)
+    kutu("trenserit", O + Vector((0, 2.74, 0.45)), (22, 0.02, 0.2), (200, 40, 50), pah=0)
+    kutu("trenserit2", O + Vector((0, 2.74, 2.2)), (22, 0.02, 0.07), (200, 40, 50), pah=0)
+    for i in range(-5, 6):
+        x = i * 2.0
+        if abs(abs(x) - 5.0) < 0.6:
+            kutu("trenkapi", O + Vector((x, 2.735, 0.98)), (1.15, 0.03, 2.0), (185, 190, 198), pah=0.04, metal=0.3)
+            for dx in (-0.27, 0.27):
+                kutu("kapicam", O + Vector((x + dx, 2.72, 1.45)), (0.4, 0.02, 0.75), (214, 168, 112), pah=0.05,
+                     isik=0.9)
+            continue
+        kutu("trencam", O + Vector((x, 2.735, 1.45)), (1.35, 0.02, 0.8), (214, 168, 112), pah=0.08, isik=0.9)
+        kutu("trencerceve", O + Vector((x, 2.745, 1.45)), (1.45, 0.015, 0.9), (60, 62, 70), pah=0.08)
+        if (i * 7) % 3:                                          # camın ardında oturan yolcu siluetleri
+            px = x + 0.25 * ((i * 5) % 3 - 1)
+            kure("yolcu", O + Vector((px, 2.722, 1.5)), 0.15, (120, 86, 60), olcek=(1, 0.05, 1.1), seg=16, puruz=0.9)
+            kure("yolcuomuz", O + Vector((px, 2.722, 1.1)), 0.3, (120, 86, 60), olcek=(1, 0.05, 0.45), seg=16, puruz=0.9)
+    # saçak, direkler, ışık şeritleri
+    kutu("sacak", O + Vector((0, 1.9, 4.3)), (44, 3.4, 0.14), (84, 90, 100), pah=0.02, metal=0.3)
+    kutu("sacakon", O + Vector((0, 0.22, 4.18)), (44, 0.1, 0.36), (60, 66, 76), pah=0.02, metal=0.4)
+    for x in (-10.5, -4.5, 4.5, 10.5):
+        silindir("direk", O + Vector((x, 1.4, 2.15)), 0.09, 4.3, (64, 86, 108), metal=0.5, puruz=0.4)
+    for x in (-8, -2.6, 2.6, 8):
+        kutu("sacakisik", O + Vector((x, 1.6, 4.21)), (2.4, 0.22, 0.03), (255, 244, 215), pah=0, isik=5.0)
+    # asılı istasyon saati
+    kutu("saatkol", O + Vector((-1.4, 1.3, 3.75)), (0.04, 0.04, 1.1), (50, 54, 60), pah=0)
+    silindir("saatkasa", O + Vector((-1.4, 1.3, 3.0)), 0.36, 0.14, (40, 44, 50), don=(math.radians(90), 0, 0), metal=0.5)
+    silindir("saatyuz", O + Vector((-1.4, 1.22, 3.0)), 0.31, 0.02, (250, 250, 244), don=(math.radians(90), 0, 0),
+             isik=0.8)
+    for k in range(12):
+        a = k * math.pi / 6
+        kutu("saatcentik", O + Vector((-1.4 + 0.26 * math.sin(a), 1.205, 3.0 + 0.26 * math.cos(a))), (0.02, 0.01, 0.06),
+             (30, 30, 34), pah=0, don=(0, -a, 0))
+    kutu("saatakrep", O + Vector((-1.4 + 0.06, 1.2, 3.03)), (0.025, 0.01, 0.17), (20, 20, 24), pah=0, don=(0, -0.9, 0))
+    kutu("saatyelkovan", O + Vector((-1.4 - 0.02, 1.2, 3.1)), (0.018, 0.01, 0.24), (20, 20, 24), pah=0, don=(0, 0.25, 0))
+    # kalkış tablosu
+    for dx in (-0.9, 0.9):
+        kutu("tabloip", O + Vector((2.4 + dx, 1.3, 3.75)), (0.03, 0.03, 1.1), (50, 54, 60), pah=0)
+    kutu("tablo", O + Vector((2.4, 1.3, 2.95)), (2.3, 0.1, 0.75), (24, 26, 32), pah=0.03)
+    import random
+    r = random.Random(5)
+    for k in range(4):
+        z = 3.2 - k * 0.17
+        kutu("tablosaat", O + Vector((1.55, 1.24, z)), (0.38, 0.01, 0.07), (255, 176, 40), pah=0, isik=2.6)
+        kutu("tablosehir", O + Vector((2.15 + r.uniform(-0.1, 0.1), 1.24, z)), (r.uniform(0.55, 0.85), 0.01, 0.07),
+             (255, 176, 40), pah=0, isik=2.6)
+        kutu("tabloperon", O + Vector((3.3, 1.24, z)), (0.18, 0.01, 0.07), (120, 220, 120) if k == 0 else (255, 176, 40),
+             pah=0, isik=2.6)
+    # banklar
+    for x in (-6.3, 6.3):
+        kutu("bankoturak", O + Vector((x, 0.95, 0.46)), (1.9, 0.48, 0.07), (52, 104, 156), pah=0.02, puruz=0.5)
+        kutu("banksirt", O + Vector((x, 1.18, 0.78)), (1.9, 0.05, 0.42), (52, 104, 156), pah=0.02, puruz=0.5)
+        for dx in (-0.8, 0.8):
+            kutu("bankayak", O + Vector((x + dx, 1.0, 0.22)), (0.06, 0.45, 0.44), (60, 62, 68), pah=0.01, metal=0.6)
+    # arkada uzak şehir siluetleri
+    for i in range(14):
+        h_ = r.uniform(3, 9)
+        x = -26 + i * 4.0 + r.uniform(-0.8, 0.8)
+        kutu("uzakbina", O + Vector((x, 18 + r.uniform(0, 3), h_ / 2 - 0.5)), (r.uniform(2.4, 3.6), 2.0, h_), (44, 50, 64),
+             pah=0)
+        for _ in range(int(h_ * 1.5)):
+            kutu("uzakpencere", O + Vector((x + r.uniform(-1, 1), 16.95, r.uniform(0.5, h_ - 1))), (0.22, 0.02, 0.3),
+                 r.choice([(255, 220, 150), (255, 240, 210)]), pah=0, isik=4.0)
+    for x, y in ((-4.0, 1.0), (4.0, 1.0), (0.0, 0.6)):
+        nk = bpy.data.lights.new("peronisik", "POINT")
+        nk.energy = 260
+        nk.color = (1.0, 0.92, 0.78)
+        nk.shadow_soft_size = 1.0
+        ob = bpy.data.objects.new("peronisik", nk)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.location = O + Vector((x, y, 3.9))
+
+
 def m_yatak_odasi(O):
     """Yatak odası: arkada kapitone başlıklı çift kişilik yatak (yastıklar, katlanmış yorgan), iki yanında komodin ve
     sıcak ışıklı abajur, yatağın üstünde çerçeveli fotoğraflar, sağda perdeli pencere ve gardırop, yerde halı ve terlik.
@@ -4517,8 +4607,8 @@ MEKANLAR = {"sokak": m_sokak, "ofis": m_ofis, "ev": m_ev, "kafe": m_kafe, "bar":
             "orman": m_orman, "sinema": m_sinema, "tiyatro": m_sinema, "mutfak": m_mutfak, "karakol": m_karakol,
             "ucak": m_ucak, "mahkeme": m_mahkeme, "dugun": m_dugun, "market": m_market,
             "malikane": m_malikane, "restoran": m_restoran, "koy": m_koy, "plaj": m_plaj, "insaat": m_insaat,
-            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu, "spor": m_spor, "kuafor": m_kuafor, "asansor": m_asansor, "metro": m_metro, "mezarlik": m_mezarlik, "cezaevi": m_cezaevi, "cati": m_cati, "yatak_odasi": m_yatak_odasi, "yol": m_yol}
-BENZER = {"yol": "yol", "otoyol": "yol", "yol_kenari": "yol", "otoban": "yol", "highway": "yol", "road": "yol", "araba": "yol", "otostop": "yol", "yatak_odasi": "yatak_odasi", "yatakodasi": "yatak_odasi", "yatak": "yatak_odasi", "bedroom": "yatak_odasi", "cocuk_odasi": "yatak_odasi", "uyku": "yatak_odasi", "cati": "cati", "çatı": "cati", "rooftop": "cati", "teras": "cati", "roof": "cati", "mezar": "mezarlik", "kabir": "mezarlik", "cemetery": "mezarlik", "graveyard": "mezarlik",
+            "galeri": m_galeri, "otel": m_otel, "kuyumcu": m_kuyumcu, "spor": m_spor, "kuafor": m_kuafor, "asansor": m_asansor, "metro": m_metro, "mezarlik": m_mezarlik, "cezaevi": m_cezaevi, "cati": m_cati, "yatak_odasi": m_yatak_odasi, "yol": m_yol, "istasyon": m_istasyon}
+BENZER = {"istasyon": "istasyon", "gar": "istasyon", "peron": "istasyon", "tren_istasyonu": "istasyon", "station": "istasyon", "train_station": "istasyon", "yol": "yol", "otoyol": "yol", "yol_kenari": "yol", "otoban": "yol", "highway": "yol", "road": "yol", "araba": "yol", "otostop": "yol", "yatak_odasi": "yatak_odasi", "yatakodasi": "yatak_odasi", "yatak": "yatak_odasi", "bedroom": "yatak_odasi", "cocuk_odasi": "yatak_odasi", "uyku": "yatak_odasi", "cati": "cati", "çatı": "cati", "rooftop": "cati", "teras": "cati", "roof": "cati", "mezar": "mezarlik", "kabir": "mezarlik", "cemetery": "mezarlik", "graveyard": "mezarlik",
           "metro": "metro", "tren": "metro", "subway": "metro", "vagon": "metro", "marmaray": "metro",
           "tramvay": "metro", "asansor": "asansor", "elevator": "asansor", "lift": "asansor", "kuafor": "kuafor", "berber": "kuafor", "guzellik": "kuafor", "salon_guzellik": "kuafor",
           "barber": "kuafor", "hair": "kuafor", "spor": "spor", "gym": "spor", "fitness": "spor", "antrenman": "spor", "idman": "spor",
@@ -4607,7 +4697,7 @@ def mekan_kur(yer, O):
     if _SON_MEKAN[0] == "bar":
         _SON_MEKAN[0] = "kafe"
     f(O)
-    return "dis" if f in (m_sokak, m_park, m_siper, m_havaalani, m_otobus, m_orman, m_koy, m_plaj, m_insaat, m_mezarlik, m_cati, m_yol) else "ic"
+    return "dis" if f in (m_sokak, m_park, m_siper, m_havaalani, m_otobus, m_orman, m_koy, m_plaj, m_insaat, m_mezarlik, m_cati, m_yol, m_istasyon) else "ic"
 
 
 # ----------------------------------------------------------------------------------------------- eşyalar
@@ -5923,7 +6013,7 @@ _FIG_RENK = [(200, 70, 60), (60, 110, 190), (235, 180, 60), (90, 160, 110), (150
 _ASKER_RENK = [(110, 105, 70), (95, 90, 60), (125, 115, 80)]
 # mekâna göre figüranların yürüdüğü şeritler: (y, yarım uzunluk)
 _SERIT = {"sokak": [(3.3, 13), (4.4, 13)], "otobus": [(4.8, 13), (1.9, 13)], "park": [(4.6, 12), (7.8, 14)],
-          "havaalani": [(4.0, 12), (11.5, 16)], "siper": [], "orman": [(6.0, 12)], "asansor": [], "metro": [], "cezaevi": [], "yol": []}
+          "havaalani": [(4.0, 12), (11.5, 16)], "siper": [], "orman": [(6.0, 12)], "asansor": [], "metro": [], "cezaevi": [], "yol": [], "istasyon": [(1.55, 12)]}
 
 
 def figuran(ad, konum, renk, olcek=1.0, sapka=None):
@@ -6649,7 +6739,7 @@ def sinema_dolgu(O, mekan, tur, tohum=1):
     import random
     rnd = random.Random(tohum)
     if tur != "ic":
-        if mekan in ("orman", "koy", "plaj", "insaat", "mezarlik", "cati", "yol"):     # doğada / çatıda (kendi dizisi var) ampul dizisi olmaz
+        if mekan in ("orman", "koy", "plaj", "insaat", "mezarlik", "cati", "yol", "istasyon"):     # doğada / çatıda (kendi dizisi var) ampul dizisi olmaz
             return
         for i in range(3):     # dışarıda: sokak boyunca asılı ampul dizileri
             _isik_dizisi(O, -7, 7, 6 + i * 3.5, 3.6 + i * 0.3, rnd, adet=18)
