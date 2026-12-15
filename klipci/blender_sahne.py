@@ -2267,21 +2267,23 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
     for ob in cer:
         cerceve(ob, 0.022)
     ek = sapka_ust_payi(tarif.get("sapka"), R)
-    if ek > 0:       # şapkalıda başın üstündeki simgeler şapkanın arkasında kalmasın
-        for i, (d, yer, tur) in enumerate(damlalar):
-            if tur in ("unlem", "soru"):
-                # "!" ve "?" başın yanına: üste çıksa uzun şapkada yakın çekimin dışında kalıyor
-                yer = (0.5 if tur == "unlem" else -0.5, -0.32, 0.2)     # biraz önde: yan saçın arkasında kalmasın
-                d.rotation_euler = (0, math.radians(-14 if tur == "unlem" else 10), 0)
-            elif tur == "karabulut" or tur.startswith(("kalp", "cise", "z")):
-                yer = (yer[0], yer[1], yer[2] + ek)
-            else:
-                continue
-            d.location = yer
-            damlalar[i] = (d, yer, tur)
+    for i, (d, yer, tur) in enumerate(damlalar):
+        if tur in ("unlem", "soru"):
+            # "!" ve "?" başın yanında: tepede olunca yakın çekimde kadrajın üstünden taşıyor, şapkalıda şapkanın
+            # arkasında kalıyordu. Biraz önde: yan saçın arkasında da kalmasın
+            yer = (0.5 * R / 0.5 if tur == "unlem" else -0.5 * R / 0.5, -0.32 * R / 0.5, 0.2 * R / 0.5)
+            d.rotation_euler = (0, math.radians(-14 if tur == "unlem" else 10), 0)
+        elif ek > 0 and (tur == "karabulut" or tur.startswith(("kalp", "cise", "z"))):
+            yer = (yer[0], yer[1], yer[2] + ek)      # şapkalıda bulut/kalp/Z şapkanın üstüne
+        else:
+            continue
+        d.location = yer
+        damlalar[i] = (d, yer, tur)
     return {"kok": kok, "kafa": kafa, "gozler": gozler, "kapali": kapali, "acik": acik, "goz_olcek": gol,
             "kafa_z": kz, "acik_olcek": acik_olc, "kollar": kollar, "bacaklar": bacaklar, "sakin": True,
-            "damlalar": damlalar, "sapka_ek": ek}
+            "damlalar": damlalar, "sapka_ek": ek,
+            "ust": max(R + 0.06, (SAPKA_TEPE.get(tarif.get("sapka")) or 0) * R / 0.5) if isinstance(
+                tarif.get("sapka"), str) else R + 0.06}
 
 
 # ----------------------------------------------------------------------------------------------- mekânlar
@@ -7155,6 +7157,29 @@ def sinema_dolgu(O, mekan, tur, tohum=1):
 
 
 # ----------------------------------------------------------------------------------------------- SİNEMA kamerası
+def kadraj_bas_payi(cam, odak, mod):
+    """Yakın planda kafanın (ve şapkanın) tepesi kadrajın üstünden taşmasın: taşıyorsa kamerayı biraz yukarı
+    kaldırır (en çok ~8 derece; çok yakın planda ~6). Şapka kesilince aynı kişi başka biri gibi görünüyordu."""
+    if odak is None or mod in ("uzak", "genis") or odak.get("kafa") is None:
+        return
+    sinir = math.radians(6 if mod == "cok_yakin" else 8)
+    try:
+        from bpy_extras.object_utils import world_to_camera_view
+        sc = bpy.context.scene
+        tepe = Vector((0, 0, float(odak.get("ust", KAFA_R + 0.06))))
+        toplam = 0.0
+        for _ in range(4):
+            bpy.context.view_layer.update()
+            v = world_to_camera_view(sc, cam, odak["kafa"].matrix_world @ tepe)
+            if v.z <= 0 or v.y <= 0.955 or not (-0.05 < v.x < 1.05) or toplam >= sinir - 1e-6:
+                return
+            adim = min(sinir - toplam, max(math.radians(0.4), (v.y - 0.93) * 0.6))
+            cam.rotation_euler.rotate_axis("X", adim)      # yerel X: kamera yukarı bakar
+            toplam += adim
+    except Exception as e:  # noqa: BLE001
+        print("KADRAJ HATASI", e, flush=True)
+
+
 def kamera_sinema(cam, cam_d, sh, cek, ks, odak, t, cdt, c_sure):
     """Sinematik çekim: yakın planda yüz kadrajın üst üçte birinde, 3/4 açı, çok sığ alan derinliği (arka plan
     bulanık); karşıda biri varsa omuz üstü (önde bulanık kafa). Kamera çekim boyunca yavaşça içeri kayar."""
@@ -7559,6 +7584,7 @@ def calistir(plan, cikti):
             elif ks and sh.get("hareket") in TEK_OYUNCU:     # anlatımda kamera hareketi yapanı (ampul, saat, kalp) gösterir
                 odak = TEK_OYUNCU[sh["hareket"]](ks)
             kamera_sinema(cam, cam_d, sh, cek, ks, odak, t, cdt, c_sure)
+            kadraj_bas_payi(cam, odak, cek.get("mod", "genis"))
             on_plan.hide_render = True
             for o in on_plan.children:
                 o.hide_render = True
