@@ -4799,6 +4799,30 @@ class Uygulama:
         a, b = sorted(rnd.sample(ids, 2))
         return a, b, False
 
+    def _arena_meydan(self, h: dict, istekler: list, yapilan: set, rnd: random.Random) -> tuple[str, list[str]]:
+        """1'e 3 meydan okuma: kahraman (yorumlarda en çok istenen, yoksa rastgele tanınan) + 3 farklı rakip."""
+        from .arena import kadro
+        from .arena_ciz import resim_var
+        kd = kadro(h["arena"])
+        ids = list(kd)
+        if h["arena"] == "ozel":
+            resimli = [i for i in ids if resim_var(kd[i])]
+            if len(resimli) >= 8:
+                ids = resimli
+        kah = None
+        for a, b, *_ in istekler:          # izleyicinin sevdiği karakter meydan okusun
+            for x in (a, b):
+                if x in kd and (f"meydan:{x}", "") not in yapilan:
+                    kah = x
+                    break
+            if kah:
+                break
+        if not kah:
+            aday = [i for i in ids if (f"meydan:{i}", "") not in yapilan] or ids
+            kah = rnd.choice(aday)
+        rakip = rnd.sample([i for i in ids if i != kah], 3)
+        return kah, rakip
+
     def _arena_engelli_kisiler(self, hesap: str) -> set[str]:
         """İsteği bugün ya da dün videoya dönüşmüş yorumcular: bu kişilerin yeni istekleri bugün yapılmaz."""
         dun = (zaman.now().date() - timedelta(days=1)).isoformat()
@@ -4832,7 +4856,8 @@ class Uygulama:
 
     async def arena_uret(self, hesap: str = "", adet: int = 0, cift: tuple[str, str] | None = None) -> int:
         """Arena hesapları için dövüş videoları: önce yorumlarda istenen eşleşmeler ("goku vs naruto"), yoksa yeni ve
-        ilginç eşleşmeler. Meslek serisinde her 3 videodan biri 3'e 3 takım maçı."""
+        ilginç eşleşmeler. Meslek serisinde her 3 videodan biri 3'e 3 takım maçı; diğer serilerde her 4 videodan biri
+        1'e 3 meydan okuma (bir karakter arka arkaya 3 rakibe karşı)."""
         from . import arena as ar
         from . import arena_ciz as ac
         await asyncio.to_thread(self._arena_resimleri_hazirla_bir_kez)
@@ -4865,8 +4890,16 @@ class Uygulama:
                 klasor.mkdir(parents=True, exist_ok=True)
                 mp4 = klasor / f"{hid}.mp4"
                 istekli = False
+                meydan = None
                 try:
-                    if seri == "gunluk" and bolum % 3 == 0 and not cift:
+                    if (seri != "gunluk" and bolum % 4 == 2 and not cift and self.cfg.get("arena_meydan", True)):
+                        kah, rakip = self._arena_meydan(h, istekler, yapilan, rnd)
+                        sonuc = await asyncio.to_thread(ac.meydan_video, mp4, kah, rakip, rnd.randrange(10 ** 6),
+                                                        bolum, h.get("dil", "en"))
+                        meydan = sonuc
+                        a_ad, b_ad = sonuc["adlar"]
+                        cift_k = (f"meydan:{kah}", "")
+                    elif seri == "gunluk" and bolum % 3 == 0 and not cift:
                         from .arena_kadro import TAKIM_AD
                         kd = ar.kadro("gunluk")
                         takimlar = list(TAKIM_AD)
@@ -4897,7 +4930,16 @@ class Uygulama:
                                            isteyen.get("plat", "youtube"))
                         await asyncio.to_thread(yk.videoya_ekle, mp4, kart)
                 kim_ = ("@" + str(isteyen.get("kim", "")).lstrip("@").replace(" ", "")) if isteyen else ""
-                if h.get("dil") == "tr":
+                if meydan and h.get("dil") == "tr":
+                    a_b = ac.baslik_tr(a_ad)
+                    ac_ = (f"{a_b} 3 rakibe karşı üst üste ⚔️ Hepsini yenebilir mi? Sonuna kadar izle!\n"
+                           f"Sırada kim meydan okusun? Yoruma yaz 👇\n\n#{bolum} {self.ARENA_ETIKET_TR.get(seri, '')} #shorts")
+                    yt_b = f"{a_b} 3 Rakibe Karşı | Hepsini Yenebilir mi? ⚔️ #{bolum} #shorts"
+                elif meydan:
+                    ac_ = (f"Can {a_ad.title()} beat 3 fighters in a row? ⚔️ Watch till the end!\n"
+                           f"Comment who should take the challenge next 👇\n\n#{bolum} {self.ARENA_ETIKET.get(seri, '')} #shorts")
+                    yt_b = f"{a_ad.title()} vs 3 Fighters In A Row | Can It Win? ⚔️ #{bolum} #shorts"
+                elif h.get("dil") == "tr":
                     a_b, b_b = ac.baslik_tr(a_ad), ac.baslik_tr(b_ad)
                     istek_notu = ("\n🔥 Yorumlarda siz istediniz!" + (f" İsteyen: {kim_} 🙌" if kim_ else "")
                                   if istekli else "")

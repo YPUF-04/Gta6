@@ -1724,14 +1724,15 @@ def dovus(a, b, tohum, kayit=True, can_a=None, can_b=None, en_uzun=66.0, kuyruk=
     return kareler, d.olay, d.kazanan, d.bitis, [x["can"] for x in d.f]
 
 
-def yakin_tohum(a, b, tohum, deneme: int = 24, can_a=None, can_b=None, en_uzun=66.0, en_kisa=30.0) -> int:
+def yakin_tohum(a, b, tohum, deneme: int = 24, can_a=None, can_b=None, en_uzun=66.0, en_kisa=30.0,
+                kazan: int | None = None) -> int:
     """Kapışması YAKIN biten tohumu seç: kazananın kalan canı en az olan (ölümüne dövüş, son saniyeye kadar heyecan).
-    Çok kısa biten ya da süreye kalan maçlar cezalı."""
+    Çok kısa biten ya da süreye kalan maçlar cezalı. kazan verilirse o tarafın kazandığı tohumlar öne alınır."""
     en_iyi, puan_en = tohum, 1e9
     for j in range(deneme):
         t = tohum + j * 7919
         _k, _o, z, bitis, canlar = dovus(a, b, t, False, can_a, can_b, en_uzun)
-        puan = max(0.0, canlar[z])
+        puan = max(0.0, canlar[z]) + (1000 if kazan is not None and z != kazan else 0)
         if bitis < en_kisa:
             puan += 40 + (en_kisa - bitis) * 3
         if bitis > en_uzun:

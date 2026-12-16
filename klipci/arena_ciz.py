@@ -3950,13 +3950,14 @@ def takim_video(cikti: Path, takim_a: list[str], takim_b: list[str], ad_a: str, 
     DIL = dil
     _mekan_kur(tohum)
     try:
-        return _takim_video(cikti, takim_a, takim_b, ad_a, ad_b, tohum, bolum)
+        return _takim_video_kat(cikti, takim_a, takim_b, ad_a, ad_b, tohum, bolum)
     finally:
         DIL = "en"
         ar.YUVARLAK = False
 
 
-def _takim_video(cikti: Path, takim_a: list[str], takim_b: list[str], ad_a: str, ad_b: str, tohum: int, bolum: int = 1) -> dict:
+def _takim_video_kat(cikti: Path, takim_a: list[str], takim_b: list[str], ad_a: str, ad_b: str, tohum: int,
+                     bolum: int = 1) -> dict:
     """3'e 3 takım dövüşü: kazanan kalan canıyla (+15) devam eder, kaybedenin yerine takımdaki sıradaki girer."""
     kd = ar.kadro()
     eski_kat = ar.HASAR_KAT
@@ -3967,18 +3968,29 @@ def _takim_video(cikti: Path, takim_a: list[str], takim_b: list[str], ad_a: str,
         ar.HASAR_KAT = eski_kat
 
 
-def _takim_video(cikti, takim_a, takim_b, ad_a, ad_b, tohum, bolum, kd) -> dict:
+def _takim_video(cikti, takim_a, takim_b, ad_a, ad_b, tohum, bolum, kd, meydan: bool = False) -> dict:
+    """Sıralı dövüş: kazanan kalan canıyla (+15) devam eder, kaybedenin yerine takımdaki sıradaki girer.
+    meydan=True: tek karakter (takim_a) arka arkaya 3 rakibe karşı ("hepsini yenebilir mi?")."""
     sira_a, sira_b = list(takim_a), list(takim_b)
+    n_b = len(sira_b)
     can_a = can_b = None
-    tum, olay_top, yazilar, plan = [], [], [], [(0.3, f"{ad_a.title()} versus {ad_b.title()}! Three on three!")]
+    if meydan:
+        kah = baslik(kd[sira_a[0]]["ad"])
+        tum, olay_top, yazilar, plan = [], [], [], [(0.3, _L(f"Can {kah} beat {n_b} fighters in a row?",
+                                                              f"{kah} {n_b} rakibi üst üste yenebilir mi?"))]
+    else:
+        tum, olay_top, yazilar, plan = [], [], [], [(0.3, f"{ad_a.title()} versus {ad_b.title()}! Three on three!")]
     t0 = 0.0
     j = 0
     while sira_a and sira_b:
         a, b = kd[sira_a[0]], kd[sira_b[0]]
-        th = ar.yakin_tohum(a, b, tohum + j * 97, 10, can_a, can_b, en_uzun=22.0, en_kisa=10.0)
+        # meydan okumada kahraman ilk iki maçı mümkünse kıl payı alır: son maç gerçek final olur (izleyici sonuna kadar kalır)
+        th = ar.yakin_tohum(a, b, tohum + j * 97, 16 if meydan else 10, can_a, can_b, en_uzun=22.0, en_kisa=10.0,
+                            kazan=0 if (meydan and j < n_b - 1) else None)
         kareler, olaylar, kazanan, bitis, canlar = ar.dovus(a, b, th, True, can_a, can_b, en_uzun=22.0, kuyruk=2.4)
         adlar = (a["ad"], b["ad"])
-        ust = f"{ad_a} {len(sira_a)}  vs  {len(sira_b)} {ad_b}"
+        ust = (_L(f"FIGHT {j + 1}/{n_b}", f"MAÇ {j + 1}/{n_b}") if meydan
+               else f"{ad_a} {len(sira_a)}  vs  {len(sira_b)} {ad_b}")
         tum += [(k, adlar, ust) for k in kareler]
         olay_top += [(t0 + t, tur, d, i) for t, tur, d, i in olaylar]
         yazilar += [(t0 + b_, t0 + e_, m, c, y) for b_, e_, m, c, y in _olay_yazilari(olaylar, adlar, 0, (a, b))
@@ -3993,10 +4005,31 @@ def _takim_video(cikti, takim_a, takim_b, ad_a, ad_b, tohum, bolum, kd) -> dict:
             can_b, can_a = min(float(b.get("can", 100)), canlar[1] + 15), None
         t0 += len(kareler) / FPS
         j += 1
-    kazanan_takim = ad_a if sira_a else ad_b
     son = len(tum) / FPS
     tum += [tum[-1]] * int(2.8 * FPS)    # sonda biraz bekle: "sırada kim?" cümlesi kesilmesin
     sure = len(tum) / FPS
+    if meydan:
+        kah_ad = kd[takim_a[0]]["ad"]
+        yendi = n_b - len(sira_b)
+        kazanan_takim = kah_ad if sira_a else kd[sira_b[0]]["ad"]
+        kah_tr = ad_cevir(kah_ad)
+        yazilar = [(0.2, 3.2, _L(f"1 vs {n_b}|CAN {kah_ad} WIN?", f"1'E {n_b}|{kah_tr} YENEBİLİR Mİ?"),
+                    (255, 255, 255), 1640)] + yazilar
+        if sira_a:
+            yazilar.append((son - 2.2, sure + 1, _L(f"{kah_ad}|BEAT ALL {n_b}!", f"{kah_tr}|HEPSİNİ YENDİ!"),
+                            (60, 220, 255), 1600))
+            plan.append((son - 2.0, _L(f"{baslik(kah_ad)} beat all {n_b}!", f"{baslik(kah_ad)} hepsini yendi!")))
+        else:
+            yazilar.append((son - 2.2, sure + 1, _L(f"{kah_ad}|WON {yendi} OF {n_b}", f"{kah_tr}|{yendi}/{n_b} GALİBİYET"),
+                            (60, 220, 255), 1600))
+            plan.append((son - 2.0, _L(f"{baslik(kah_ad)} won {yendi} of {n_b}.",
+                                       f"{baslik(kah_ad)} {n_b} maçın {yendi} tanesini kazandı.")))
+        plan.append((son + 0.2, _L("Who should take on the challenge next? Comment below!",
+                                   "Sırada kim meydan okusun? Yoruma yaz!")))
+        _yaz_video(cikti, tum, olay_top, yazilar, sure, plan, kd[takim_a[0]].get("seri", "top"))
+        return {"yol": cikti, "kazanan": kazanan_takim, "yendi": yendi, "rakip": n_b, "sure": round(sure, 1),
+                "adlar": (kah_tr, f"{n_b} RIVALS")}
+    kazanan_takim = ad_a if sira_a else ad_b
     yazilar = [(0.2, 3.2, "3v3 BATTLE: WHO WINS?", (255, 255, 255), 1640)] + yazilar
     yazilar.append((son - 2.2, sure + 1, f"{kazanan_takim} WIN!", (60, 220, 255), 1600))
     plan.append((son - 2.0, _L(f"{kazanan_takim.title()} win!", f"{kazanan_takim.title()} kazandı!")))
@@ -4007,7 +4040,22 @@ def _takim_video(cikti, takim_a, takim_b, ad_a, ad_b, tohum, bolum, kd) -> dict:
                         f"#simulation #battle #3v3"}
 
 
-# ================================================================ katalog resmi
+def meydan_video(cikti: Path, kahraman: str, rakipler: list[str], tohum: int, bolum: int = 1, dil: str = "en") -> dict:
+    """Meydan okuma: tek karakter arka arkaya 3 rakiple dövüşür (her maç sonrası kalan canı +15)."""
+    global DIL
+    DIL = dil
+    _mekan_kur(tohum)
+    kd = ar.kadro()
+    eski_kat = ar.HASAR_KAT
+    ar.HASAR_KAT = eski_kat * 1.45   # her maç kısa olsun (video ~60-100 sn)
+    try:
+        return _takim_video(cikti, [kahraman], list(rakipler), "", "", tohum, bolum, kd, meydan=True)
+    finally:
+        ar.HASAR_KAT = eski_kat
+        DIL = "en"
+        ar.YUVARLAK = False
+
+
 def katalog_resmi(k: dict, boyut: int = 240, evre: int | None = None) -> np.ndarray:
     """Karakterin tek resmi (BGR, koyu zemin): kafası/topu + ana silahı."""
     import cv2
