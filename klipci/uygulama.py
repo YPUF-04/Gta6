@@ -4928,6 +4928,7 @@ class Uygulama:
                 mp4 = klasor / f"{hid}.mp4"
                 istekli = False
                 meydan = None
+                deney_: dict[str, str] = {}
                 try:
                     if (seri != "gunluk" and bolum % 4 == 2 and not cift and self.cfg.get("arena_meydan", True)):
                         kah, rakip = self._arena_meydan(h, istekler, yapilan, rnd)
@@ -4948,8 +4949,12 @@ class Uygulama:
                         cift_k = (ta, tb)
                     else:
                         a, b, istekli = (cift[0], cift[1], True) if cift else self._arena_eslesme(h, istekler, yapilan, rnd)
+                        # A/B: kısa (~30 sn) mı uzun (~60 sn) mu daha çok izleniyor? izlenmelerden kendisi öğrenir
+                        sure_ab = (self.performans.deney_sec("arena_sure", ["uzun", "kisa"])
+                                   if self.cfg.get("ab_test", True) else "uzun")
+                        deney_["arena_sure"] = sure_ab
                         sonuc = await asyncio.to_thread(ac.birebir_video, mp4, a, b, rnd.randrange(10 ** 6), bolum,
-                                                        h.get("dil", "en"))
+                                                        h.get("dil", "en"), sure_ab == "kisa")
                         a_ad, b_ad = sonuc["adlar"]
                         cift_k = tuple(sorted((a, b)))
                 except Exception as e:  # noqa: BLE001
@@ -4996,7 +5001,8 @@ class Uygulama:
                 (klasor / "bilgi.json").write_text(json.dumps({
                     "yayinci": "arena", "platform": "arena", "hesap": h["ad"], "dil": h.get("dil", "en"), "tur": "arena",
                     "puan": float(self.cfg.get("arena_puan", 8.8)), "surum": SURUM, "sure": float(sonuc.get("sure", 40)),
-                    "neden": f"arena #{bolum}: {a_ad} vs {b_ad}" + (" (yorum isteği)" if istekli else "")},
+                    "neden": f"arena #{bolum}: {a_ad} vs {b_ad}" + (" (yorum isteği)" if istekli else ""),
+                    **({"deney": deney_} if deney_ else {})},
                     ensure_ascii=False, indent=1), encoding="utf-8")
                 d = self._durum_oku()
                 d.setdefault("arena_bolum", {})[h["ad"]] = bolum

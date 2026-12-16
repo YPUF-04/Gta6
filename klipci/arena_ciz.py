@@ -3913,23 +3913,30 @@ def _mekan_kur(tohum: int) -> None:
     ar.YUVARLAK = arena_mekan.yuvarlak_mu(ARKA)
 
 
-def birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1, dil: str = "en") -> dict:
+def birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1, dil: str = "en",
+                  kisa: bool = False) -> dict:
+    """kisa=True: ~25-40 sn'lik daha hızlı maç (izlenme A/B testi: kısa video sonuna kadar izlenir mi?)."""
     global DIL
     DIL = dil
     _mekan_kur(tohum)
+    eski_kat = ar.HASAR_KAT
+    if kisa:
+        ar.HASAR_KAT = eski_kat * 1.35
     try:
-        return _birebir_video(cikti, a_id, b_id, tohum, bolum)
+        return _birebir_video(cikti, a_id, b_id, tohum, bolum, kisa)
     finally:
         DIL = "en"
         ar.YUVARLAK = False
+        ar.HASAR_KAT = eski_kat
 
 
-def _birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1) -> dict:
+def _birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1, kisa: bool = False) -> dict:
     kd = ar.kadro()
     a, b = kd[a_id], kd[b_id]
     seri = a["seri"]
-    tohum = ar.yakin_tohum(a, b, tohum)   # hep yakın biten kapışma
-    kareler, olaylar, kazanan, bitis, _c = ar.dovus(a, b, tohum)
+    uzun_, kisa_ = (40.0, 18.0) if kisa else (66.0, 30.0)
+    tohum = ar.yakin_tohum(a, b, tohum, en_uzun=uzun_, en_kisa=kisa_)   # hep yakın biten kapışma
+    kareler, olaylar, kazanan, bitis, _c = ar.dovus(a, b, tohum, en_uzun=uzun_)
     adlar = (a["ad"], b["ad"])
     sure = len(kareler) / FPS
     yazilar = _olay_yazilari(olaylar, adlar, sure, (a, b))

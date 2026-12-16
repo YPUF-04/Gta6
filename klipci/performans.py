@@ -182,7 +182,7 @@ class Performans:
             satir.append("🔻 Daha az paylaşacağız: " + ", ".join(f"{y} (ort. {_k(ort[y])})" for y in kotu))
         if not iyi and not kotu:
             satir.append("Henüz belirgin fark yok, karışık paylaşmaya devam.")
-        adlar = {"duzen": "Düzen", "kanca": "İlk saniye kancası", "dram": "Dramatik geçiş"}
+        adlar = {"duzen": "Düzen", "kanca": "İlk saniye kancası", "dram": "Dramatik geçiş", "arena_sure": "Top videosu süresi"}
         deney = [(a, self.deney_sonucu(a)) for a in adlar]
         deney = [(a, s) for a, s in deney if s]
         if deney:

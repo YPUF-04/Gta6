@@ -31,7 +31,7 @@ def test_arena_uret_her_4_videoda_meydan(tmp_path, monkeypatch):
         mp4.write_bytes(b"x")
         return {"yol": mp4, "kazanan": kah, "sure": 50.0, "adlar": ("KATANA", "3 RIVALS")}
 
-    def sahte_birebir(mp4, a, b, tohum, bolum, dil):
+    def sahte_birebir(mp4, a, b, tohum, bolum, dil, kisa=False):
         cagri.append(("birebir", a, b))
         mp4.write_bytes(b"x")
         return {"yol": mp4, "kazanan": a, "sure": 40.0, "adlar": (a.upper(), b.upper())}
@@ -50,6 +50,9 @@ def test_arena_uret_her_4_videoda_meydan(tmp_path, monkeypatch):
     assert turler == ["birebir", "meydan", "birebir", "birebir"]
     ac_ = next((tmp_path).rglob("*arena1_ARENA1/aciklama.txt")).read_text(encoding="utf-8")
     assert "3 fighters in a row" in ac_
+    import json
+    bil = [json.loads(p_.read_text(encoding="utf-8")) for p_ in tmp_path.rglob("*ARENA1/bilgi.json")]
+    assert sum(1 for b_ in bil if (b_.get("deney") or {}).get("arena_sure") in ("uzun", "kisa")) == 3
     ak = u._durum_oku()["arena_kar"]
     assert len(ak) == 4 and sorted(len(v) for v in ak.values()) == [2, 2, 2, 4]
 
