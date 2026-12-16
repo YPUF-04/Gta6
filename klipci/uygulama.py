@@ -6010,6 +6010,11 @@ class Uygulama:
                 if "token" in str(e).lower() or "permission" in str(e).lower():
                     break   # anahtar sorunu: tekrar denemenin anlamı yok
         log.warning("Instagram paylaşımı olmadı (%s): %r", hesap, son_hata)
+        if "2207085" in str(son_hata):
+            # en sık sebep: Instagram hesabına bağlı Facebook sayfası devre dışı / bağlantı kopmuş
+            return {"instagram": ("HATA: 2207085. Bu Instagram hesabına bağlı Facebook sayfası kapalı ya da bağlantı kopmuş "
+                                  "olabilir. Meta Business Suite > Ayarlar > Hesaplar > Instagram hesapları > bağlı "
+                                  "sayfaya bak; Sayfalar'da kapalıysa aç.")}
         return {"instagram": f"HATA: {son_hata}"[:200]}
 
     def _fb_paylas(self, h: dict, hesap: str, mp4: Path, pm: dict) -> dict:
