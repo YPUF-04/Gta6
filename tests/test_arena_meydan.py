@@ -50,3 +50,29 @@ def test_arena_uret_her_4_videoda_meydan(tmp_path, monkeypatch):
     assert turler == ["birebir", "meydan", "birebir", "birebir"]
     ac_ = next((tmp_path).rglob("*arena1_ARENA1/aciklama.txt")).read_text(encoding="utf-8")
     assert "3 fighters in a row" in ac_
+    ak = u._durum_oku()["arena_kar"]
+    assert len(ak) == 4 and sorted(len(v) for v in ak.values()) == [2, 2, 2, 4]
+
+
+def test_izlenme_getiren_karakter_one_cikar(tmp_path, monkeypatch):
+    import time
+    u = _app(tmp_path, monkeypatch)
+    simdi = time.time()
+    ak, kayit = {}, {}
+    for i in range(12):
+        hid = f"v{i}"
+        ak[hid] = ["sword", "bow"] if i < 4 else ["axe", "mine"]
+        kayit[hid] = {"hesap": "ARENA1", "sayilar": {"ig": {"izlenme": 9000 if i < 4 else 1000}}, "t": simdi - 2 * 86400}
+    d = u._durum_oku()
+    d["arena_kar"] = ak
+    u._durum_yaz(d)
+    monkeypatch.setattr(u.performans, "_oku", lambda: kayit)
+    monkeypatch.setattr(u.performans, "_toplam", lambda r, a: sum(s.get(a, 0) for s in r["sayilar"].values()))
+    p = u._arena_kar_puan("ARENA1")
+    assert p["sword"] > 1.5 > 1 > p["axe"]
+    assert u._arena_kar_puan("ARENA2") == {}
+    secilen = [u._arena_tutan("ARENA1", ["sword", "bow", "axe", "mine"], random.Random(i), 1.0) for i in range(20)]
+    assert set(secilen) <= {"sword", "bow"}
+    h = {"ad": "ARENA1", "arena": "top", "dil": "en"}
+    a, b, ist = u._arena_eslesme(h, [], set(u.ARENA_VITRIN.get("top", [])) | {tuple(sorted(x)) for x in u.ARENA_VITRIN.get("top", [])}, random.Random(2))
+    assert not ist

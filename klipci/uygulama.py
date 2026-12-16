@@ -4792,12 +4792,48 @@ class Uygulama:
             resimli = [i for i in ids if resim_var(kd[i])]
             if len(resimli) >= 8:
                 ids = resimli
+        # izlenme getiren karakter, yeni ve ilginç bir rakiple (geri kalan videolarda yeni karakterler denenir)
+        tut = self._arena_tutan(h["ad"], ids, rnd)
+        if tut:
+            for _ in range(30):
+                a, b = sorted((tut, rnd.choice([i for i in ids if i != tut])))
+                if (a, b) not in yapilan:
+                    return a, b, False
         for _ in range(60):
             a, b = sorted(rnd.sample(ids, 2))
             if (a, b) not in yapilan:
                 return a, b, False
         a, b = sorted(rnd.sample(ids, 2))
         return a, b, False
+
+    def _arena_kar_puan(self, hesap: str) -> dict[str, float]:
+        """Bu hesapta karakterlerin izlenme gücü: yer aldığı videoların ortalama izlenmesi / hesabın ortalaması.
+        Sayıları oturmuş (20 saatten eski) en az 8 video yoksa boş."""
+        ak = self._durum_oku().get("arena_kar") or {}
+        kayit = self.performans._oku()
+        vid = []
+        for hid, kar in ak.items():
+            r = kayit.get(hid) or {}
+            if r.get("hesap") != hesap or not r.get("sayilar") or time.time() - r.get("t", 0) < 20 * 3600:
+                continue
+            vid.append((kar, self.performans._toplam(r, "izlenme")))
+        if len(vid) < 8:
+            return {}
+        ort = sum(v for _, v in vid) / len(vid) or 1.0
+        top: dict[str, list[float]] = {}
+        for kar, v in vid:
+            for k in kar:
+                top.setdefault(k, []).append(v / ort)
+        # az videoda görünen karakter ortalamaya çekilir (tek şanslı video yanıltmasın)
+        return {k: (sum(x) + 1.0) / (len(x) + 1) for k, x in top.items()}
+
+    def _arena_tutan(self, hesap: str, ids: list[str], rnd: random.Random, ihtimal: float = 0.6) -> str | None:
+        """İzlenme getiren karakterlerden birini seç (ihtimal kadar; geri kalanında None: yeni karakter denensin)."""
+        puan = self._arena_kar_puan(hesap)
+        iyi = [(k, p) for k, p in puan.items() if k in ids and p > 1.05]
+        if not iyi or rnd.random() >= ihtimal:
+            return None
+        return rnd.choices([k for k, _ in iyi], weights=[p for _, p in iyi])[0]
 
     def _arena_meydan(self, h: dict, istekler: list, yapilan: set, rnd: random.Random) -> tuple[str, list[str]]:
         """1'e 3 meydan okuma: kahraman (yorumlarda en çok istenen, yoksa rastgele tanınan) + 3 farklı rakip."""
@@ -4819,7 +4855,7 @@ class Uygulama:
                 break
         if not kah:
             aday = [i for i in ids if (f"meydan:{i}", "") not in yapilan] or ids
-            kah = rnd.choice(aday)
+            kah = self._arena_tutan(h["ad"], aday, rnd, 0.7) or rnd.choice(aday)
         rakip = rnd.sample([i for i in ids if i != kah], 3)
         return kah, rakip
 
@@ -4860,6 +4896,7 @@ class Uygulama:
         1'e 3 meydan okuma (bir karakter arka arkaya 3 rakibe karşı)."""
         from . import arena as ar
         from . import arena_ciz as ac
+        from .arena_kadro import TAKIM_AD as TAKIM_AD_
         await asyncio.to_thread(self._arena_resimleri_hazirla_bir_kez)
         yapilan_toplam = 0
         # hesap adı verildiyse bağlı olmasa da yapılır (deneme videosu: Telegram'a gelir, hesap bağlanınca paylaşılır)
@@ -4965,6 +5002,12 @@ class Uygulama:
                 d.setdefault("arena_bolum", {})[h["ad"]] = bolum
                 d.setdefault("arena_yapilan", {}).setdefault(h["ad"], []).append(list(cift_k))
                 d["arena_yapilan"][h["ad"]] = d["arena_yapilan"][h["ad"]][-300:]
+                kar_ = ([kah] + list(rakip)) if meydan else ([] if cift_k[0] in TAKIM_AD_ else [x for x in cift_k if x])
+                if kar_:
+                    ak = d.setdefault("arena_kar", {})
+                    ak[hid] = kar_
+                    for k_ in list(ak)[:-600]:
+                        del ak[k_]
                 d.setdefault("arena_son", {}).setdefault(h["ad"], []).append(hid)
                 d["arena_son"][h["ad"]] = d["arena_son"][h["ad"]][-20:]
                 kim_k = ar.kisi_anahtar((isteyen or {}).get("kim", ""))
