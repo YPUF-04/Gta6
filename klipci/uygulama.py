@@ -4256,6 +4256,14 @@ class Uygulama:
                                 hid = en_[1]
                                 log.info("🏆 %s %s: beklenen kalitede klip gelmedi, en iyisi gidiyor: %s (%.1f)",
                                          it.get("saat"), hesap, hid, en_[0])
+                        if not hid and hesap not in self.ARENA_HESAP and hesap not in self.HIKAYE_HESAP \
+                                and self._gecen_dk(simdi, it) >= int(self.cfg.get("gta_yedek_dk", 45)):
+                            # klip hiç yok: bu saate hemen bir top simülasyonu üret (her saat bir kez dener)
+                            denenen = self.__dict__.setdefault("_bos_saat_denenen", set())
+                            anahtar = (hesap, it.get("saat"), simdi.date().isoformat())
+                            if anahtar not in denenen:
+                                denenen.add(anahtar)
+                                self._bos_saat_doldur(hesap)
                         if not hid and self._saat_bekle(simdi, hesap, it):
                             continue   # video yok: üretiliyor / bekleniyor, saat kaçmasın
                         if not hid:
@@ -4449,60 +4457,104 @@ class Uygulama:
     async def merge_uret(self, turler: list[str] | None = None) -> int:
         """Günün simülasyon videoları: "merge" (birleşen toplar) ve "sekme" (her sekme = +1 top).
         Her açık hesap için kendi dilinde, seslendirmeli, seri numaralı. Sıraya yüksek puanla girer."""
-        from . import merge as mg
-        from . import sarkac as sr
-        from . import sekme as sk
         elle = bool(turler)   # /merge /sekme /sarkac ile elle istendiyse kapalı olsa da yapılır
         turler = turler or list(self.cfg.get("gunluk_simulasyonlar") or ["merge", "sekme", "sarkac"])
         if not elle:
             turler = [t for t in turler if self._uretim_acik(t)]
         yapilan = 0
         for tur in turler:
-            uret, baslik = {"merge": (mg.merge_video, "MERGE"), "sekme": (sk.sekme_video, "BOUNCE"),
-                            "sarkac": (sr.sarkac_video, "PENDULUM")}.get(tur, (None, ""))
-            if not uret:
+            if tur not in self.SIMULASYONLAR:
                 continue
             d = self._durum_oku()
             bolum = int(d.get(f"{tur}_bolum", 0)) + 1
             tur_yapilan = 0
             for h in self._hesaplar():
-                hid = f"{zaman.now().strftime('%Y%m%d_%H%M%S')}_{tur}_{h['ad']}"
-                klasor = self.klasor / "bekleyen" / hid
-                klasor.mkdir(parents=True, exist_ok=True)
-                mp4 = klasor / f"{hid}.mp4"
-                try:
-                    r = await asyncio.to_thread(uret, mp4, h["dil"], bolum)
-                except Exception as e:  # noqa: BLE001
-                    log.warning("%s videosu yapılamadı: %r", tur, e)
-                    shutil.rmtree(klasor, ignore_errors=True)
-                    continue
-                kapak_baslik = {"merge": ("Boss'a kadar izle", "Wait for the boss"),
-                                "sekme": ("Kaç topa ulaşacak?", "How many balls?"),
-                                "sarkac": ("Kaç blok yapışacak?", "How many will stick?")}[tur][0 if h["dil"] == "tr" else 1]
-                ad_k = {"sekme": ("SEKME", "BOUNCE"), "sarkac": ("SARKAÇ", "PENDULUM")}.get(
-                    tur, ("MERGE", "MERGE"))[0 if h["dil"] == "tr" else 1]
-                await asyncio.to_thread(self._kapak, mp4, kapak_baslik, 40.0, 50.0, f"{ad_k} #{bolum}", h["dil"])
-                ac = r["aciklama"]
-                ad_ = {"sekme": ("SEKME", "BOUNCE"), "sarkac": ("SARKAÇ", "PENDULUM")}.get(
-                    tur, ("MERGE", "MERGE"))[0 if h["dil"] == "tr" else 1]
-                pm = {"instagram": ac, "tiktok": ac, "youtube_baslik": f"{ad_} #{bolum} 😳 #shorts",
-                      "youtube_aciklama": f"{ac} #shorts"}
-                (klasor / "aciklama.json").write_text(json.dumps(pm, ensure_ascii=False, indent=1), encoding="utf-8")
-                (klasor / "aciklama.txt").write_text(ac, encoding="utf-8")
-                (klasor / "bilgi.json").write_text(json.dumps({
-                    "yayinci": tur, "platform": tur, "hesap": h["ad"], "dil": h["dil"],
-                    "puan": float(self.cfg.get("merge_puan", 8.0)), "surum": SURUM, "sure": 40,
-                    "neden": f"günlük {ad_} #{bolum} (seslendirme: "
-                             f"{'var' if r['seslendirme'] else 'yok — internet?'})"}, ensure_ascii=False, indent=1),
-                    encoding="utf-8")
-                tur_yapilan += 1
-                await self._gonder(klasor)
+                if await self._simulasyon_yap(h, tur, bolum):
+                    tur_yapilan += 1
             if tur_yapilan:
                 d = self._durum_oku()
                 d[f"{tur}_bolum"] = bolum
                 self._durum_yaz(d)
             yapilan += tur_yapilan
         return yapilan
+
+    SIMULASYONLAR = ("merge", "sekme", "sarkac")
+
+    async def _simulasyon_yap(self, h: dict, tur: str, bolum: int, bos_saat: bool = False) -> bool:
+        """Bir hesap için tek simülasyon videosu (merge / sekme / sarkaç) yap, stoğa koy. Başarılıysa True."""
+        from . import merge as mg
+        from . import sarkac as sr
+        from . import sekme as sk
+        uret = {"merge": mg.merge_video, "sekme": sk.sekme_video, "sarkac": sr.sarkac_video}.get(tur)
+        if not uret:
+            return False
+        hid = f"{zaman.now().strftime('%Y%m%d_%H%M%S')}_{tur}_{h['ad']}"
+        klasor = self.klasor / "bekleyen" / hid
+        klasor.mkdir(parents=True, exist_ok=True)
+        mp4 = klasor / f"{hid}.mp4"
+        try:
+            r = await asyncio.to_thread(uret, mp4, h["dil"], bolum)
+        except Exception as e:  # noqa: BLE001
+            log.warning("%s videosu yapılamadı: %r", tur, e)
+            shutil.rmtree(klasor, ignore_errors=True)
+            return False
+        kapak_baslik = {"merge": ("Boss'a kadar izle", "Wait for the boss"),
+                        "sekme": ("Kaç topa ulaşacak?", "How many balls?"),
+                        "sarkac": ("Kaç blok yapışacak?", "How many will stick?")}[tur][0 if h["dil"] == "tr" else 1]
+        ad_ = {"sekme": ("SEKME", "BOUNCE"), "sarkac": ("SARKAÇ", "PENDULUM")}.get(
+            tur, ("MERGE", "MERGE"))[0 if h["dil"] == "tr" else 1]
+        await asyncio.to_thread(self._kapak, mp4, kapak_baslik, 40.0, 50.0, f"{ad_} #{bolum}", h["dil"])
+        ac = r["aciklama"]
+        pm = {"instagram": ac, "tiktok": ac, "youtube_baslik": f"{ad_} #{bolum} 😳 #shorts",
+              "youtube_aciklama": f"{ac} #shorts"}
+        (klasor / "aciklama.json").write_text(json.dumps(pm, ensure_ascii=False, indent=1), encoding="utf-8")
+        (klasor / "aciklama.txt").write_text(ac, encoding="utf-8")
+        neden = ("boş saat için " if bos_saat else "günlük ") + f"{ad_} #{bolum} (seslendirme: " \
+            f"{'var' if r['seslendirme'] else 'yok — internet?'})"
+        (klasor / "bilgi.json").write_text(json.dumps({
+            "yayinci": tur, "platform": tur, "hesap": h["ad"], "dil": h["dil"],
+            "puan": float(self.cfg.get("merge_puan", 8.0)), "surum": SURUM, "sure": 40,
+            "neden": neden}, ensure_ascii=False, indent=1), encoding="utf-8")
+        await self._gonder(klasor)
+        return True
+
+    def _bos_saat_turu(self) -> str | None:
+        """Boş saat için hangi simülasyon: açık olanlardan en uzun süredir boş saate gitmemiş olan."""
+        acik = [t for t in self.SIMULASYONLAR if self._uretim_acik(t)]
+        if not acik:
+            return None
+        son = self._durum_oku().get("bos_saat_son") or {}
+        return min(acik, key=lambda t: float(son.get(t, 0)))
+
+    def _bos_saat_doldur(self, hesap: str) -> bool:
+        """GTA hesabında saat geldi, klip yok: o hesap için hemen bir top simülasyonu (merge / sekme / sarkaç)
+        üret; hazır olunca aynı saatte paylaşılır. Her hesap günde 6 videoya tamamlansın. True = üretim başladı/sürüyor."""
+        if not self.cfg.get("bos_saat_doldur", True):
+            return False
+        gorevler = self.__dict__.setdefault("_bos_saat_gorev", {})
+        g = gorevler.get(hesap)
+        if g and not g.done():
+            return True
+        h = next((x for x in self._hesaplar() if x["ad"] == hesap), None)
+        tur = self._bos_saat_turu()
+        if not h or not tur:
+            return False
+        d = self._durum_oku()
+        d.setdefault("bos_saat_son", {})[tur] = time.time()
+        bolum = int(d.get(f"{tur}_bolum", 0)) + 1
+        d[f"{tur}_bolum"] = bolum
+        self._durum_yaz(d)
+
+        async def calis():
+            try:
+                ok = await self._simulasyon_yap(h, tur, bolum, bos_saat=True)
+                if ok:
+                    konsol.yaz(f"🧩 {hesap}: klip çıkmayan saat için {tur} videosu hazır, paylaşılacak")
+            except Exception:  # noqa: BLE001
+                log.exception("boş saat videosu (%s %s)", hesap, tur)
+        gorevler[hesap] = asyncio.create_task(calis())
+        log.info("🧩 %s: klip yok, boş saat için %s videosu üretiliyor", hesap, tur)
+        return True
 
     def _uretim_acik(self, tur: str) -> bool:
         """Simülasyon / meme / düello türü açık mı? (Telegram: /uretim kapat sarkac)"""
