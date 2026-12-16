@@ -127,6 +127,23 @@ TOPLAR = [
       "Duvardan 3 kez seken ninja yıldızları."),
     K("top", "titan", "TITAN", (90, 60, 160), [T(8, buyu=9, itme=60, bek=0.5)], "Her vuruşta BÜYÜR ve iter.",
       kovala=1.1, hiz=0.85),
+    # ---- Aralık 16: yeni toplar ----
+    K("top", "whip", "WHIP", (40, 110, 160), [B(210, 5, "olta", donme=1.9, bek=0.25)],
+      "Upuzun kırbaç: çok hızlı şaklar ama hafif vurur.", kovala=0.9),
+    K("top", "cannon", "CANNON", (70, 70, 70), [M(15, 2.6, "gulle", 800, boy=26, etki="patla")],
+      "Gülle atar: yavaş ama değdiği yer patlar.", hiz=0.85, boy=1.1),
+    K("top", "comet", "COMET", (60, 120, 255), [A(16, 150, 2.8, "meteor", hedef="tahmin", gecikme=1.0)],
+      "Gökten göktaşı indirir: kaçamazsan biter."),
+    K("top", "porcupine", "PORCUPINE", (60, 100, 140), [M(2, 1.3, "bicak", 1100, sayi=8, acilim=0.78)],
+      "Her yöne 8 diken fırlatır, ona çarpan da yanar.", pasif={"diken": 0.25}),
+    K("top", "chakram", "CHAKRAM", (40, 200, 230), [M(6, 1.3, "disk", 1150, geri=True, sekme=1, boy=18)],
+      "Çakram: duvardan seker, geri döner, iki kez keser."),
+    K("top", "bats", "BATS", (90, 40, 90), [S("klon", hasar=2, bek=1.1, en_fazla=6, boy=12, hiz=900, can=2, sekil="yarasa")],
+      "Yarasa sürüsü salar, sürü rakibi kovalar."),
+    K("top", "rocket", "ROCKET", (40, 60, 220), [M(10, 2.1, "roket", 1050, etki="patla", boy=14)],
+      "Roket fırlatır: çarptığı yerde patlar."),
+    K("top", "storm", "STORM", (200, 160, 90), [A(5, 90, 1.1, "yildirim", hedef="yakin", gecikme=0.6, adet=2)],
+      "Fırtına: rakibin çevresine iki yıldırım birden düşer."),
 ]
 for _k in TOPLAR:
     _k["gor"] = {"top": True}

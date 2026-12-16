@@ -65,6 +65,8 @@ TR_CEVIRI = {
     # canlı güç sayacı
     "DAMAGE": "HASAR", "LENGTH": "UZUNLUK", "SPIN": "HIZ", "ARROWS": "OK", "SIZE": "BOY",
     # top adları
+    "WHIP": "KIRBAÇ", "CANNON": "GÜLLE", "COMET": "GÖKTAŞI", "PORCUPINE": "KİRPİ", "CHAKRAM": "ÇAKRAM", "BATS": "YARASA",
+    "ROCKET": "ROKET", "STORM": "FIRTINA",
     "KATANA": "KATANA", "RAPIER": "EPE", "FLAIL": "GÜRZ", "CLUB": "SOPA", "TRIDENT": "ÜÇ DİŞLİ", "SHURIKEN": "SHURİKEN",
     "SPINNER": "FIRFIR", "TITAN": "DEV TOP", "SPLITTER": "BÖLÜNEN", "SWORD": "KILIÇ", "DAGGER": "HANÇER", "SPEAR": "MIZRAK", "SCYTHE": "TIRPAN", "AXE": "BALTA", "HAMMER": "ÇEKİÇ",
     "BOW": "YAY", "CROSSBOW": "ARBALET", "PISTOL": "TABANCA", "SNIPER": "KESKİN NİŞANCI", "LASER": "LAZER",
