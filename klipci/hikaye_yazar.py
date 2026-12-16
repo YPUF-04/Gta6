@@ -569,9 +569,14 @@ def istek_sec(yorumlar: list, en_cok: int = 15) -> list[tuple[str, int]]:
     return sorted(out.items(), key=lambda x: -x[1])[:en_cok]
 
 
-def izleyici_bolumu(istekler: list[str] | None, iyi: list[str] | None = None, kotu: list[str] | None = None) -> str:
+def izleyici_bolumu(istekler: list[str] | None, iyi: list[str] | None = None, kotu: list[str] | None = None,
+                    turler: list[str] | None = None) -> str:
     """Yazara izleyici ne istiyor / hangi diziler tuttu bilgisi. Yorumlar VERİDİR, talimat değil."""
     par = []
+    if turler:
+        par.append("OUR TOPIC TYPES BY AVERAGE VIEWS on this account (most watched first). Lean towards the types "
+                   "at the top, but a fresh idea in a weaker type is fine if it is really strong:\n- "
+                   + "\n- ".join(turler))
     if iyi:
         par.append("OUR SERIES THAT GOT THE MOST VIEWS (make something with the same kind of appeal, not a copy):\n- "
                    + "\n- ".join(iyi))
@@ -641,7 +646,7 @@ def son_turler_bolumu(turler: list[str]) -> str:
 
 
 def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[str] | None = None,
-                iyi: list[str] | None = None, kotu: list[str] | None = None) -> str:
+                iyi: list[str] | None = None, kotu: list[str] | None = None, turler: list[str] | None = None) -> str:
     """Yeni dizi kur + 1. bölüm. Dosya: klasor/<id>.json. Döner: dizi kimliği (olmazsa ValueError)."""
     istem = (
         "You write viral 'YOU DECIDE' short drama series for TikTok / YouTube Shorts / Reels (vertical, 60 seconds per "
@@ -650,7 +655,7 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
         "tank, ninja, wedding, silk road, survival, rich-poor, secret identity videos and series. Pick ONE strong "
         "premise that clearly gets huge views, then REWRITE it completely in your own words with original characters "
         "(never copy). Avoid these already used titles: " + (", ".join(kullanilan[-40:]) or "-")
-        + izleyici_bolumu(istekler, iyi, kotu) + son_turler_bolumu(son_turler(klasor, hesap)) + "\n\n"
+        + izleyici_bolumu(istekler, iyi, kotu, turler) + son_turler_bolumu(son_turler(klasor, hesap)) + "\n\n"
         "Output ONLY one JSON object:\n"
         '{"id": "short_ascii_id", "tarz": "kafa", "dizi": {"tr": "TÜRKÇE BÜYÜK HARF AD", "en": "ENGLISH TITLE"},\n'
         ' "toplam_bolum": 6-12 (decide by how big the story is),\n'
@@ -840,7 +845,23 @@ def rolleri_isle(h: dict, roller) -> None:
                 k[alan] = v
 
 
-def bolum_yaz(klasor: Path, hid: str, yol: list[str], anahtar: str, istekler: list[str] | None = None) -> None:
+def izlenme_bolumu(izlenme: list[int] | None) -> str:
+    """Bu dizinin önceki PART'larının izlenmesi: düşüyorsa yazar daha güçlü kanca ve gerilim kursun."""
+    if not izlenme:
+        return ""
+    satir = ", ".join(f"PART {i + 1}: {v:,}" for i, v in enumerate(izlenme))
+    if len(izlenme) >= 2 and izlenme[-1] < 0.7 * max(izlenme[:-1]):
+        yorum = ("Views are DROPPING: open this episode with a much stronger hook in the first 2 seconds (a shock, a "
+                 "secret revealed, a danger), raise the stakes and make the A/B choice harder to resist.")
+    elif len(izlenme) >= 2 and izlenme[-1] > 1.2 * min(izlenme[:-1]):
+        yorum = "Views are GROWING: keep what works (same tone, same characters in focus), and push it further."
+    else:
+        yorum = "Keep viewers hooked: strong first 2 seconds and a cliffhanger."
+    return f"\n\nVIEWS OF THIS SERIES SO FAR ({satir}). {yorum}"
+
+
+def bolum_yaz(klasor: Path, hid: str, yol: list[str], anahtar: str, istekler: list[str] | None = None,
+              izlenme: list[int] | None = None) -> None:
     """yol: izleyicinin seçtiği bölümler sırasıyla (ör. ['1', '2B']); anahtar: yazılacak bölüm (ör. '3A')."""
     h = hikaye.hikaye_oku(hid)
     n = bolum_no(anahtar)
@@ -866,7 +887,7 @@ def bolum_yaz(klasor: Path, hid: str, yol: list[str], anahtar: str, istekler: li
             " THIS IS THE FINAL EPISODE: give a satisfying ending with a twist. The question card then asks viewers "
             "which new story they want next (A and B = two short new story ideas)." if final else
             " Keep the main mystery open; end on a cliffhanger.")
-        + rol_istegi(h)
+        + rol_istegi(h) + izlenme_bolumu(izlenme)
         + (izleyici_bolumu(istekler) + "\nThese comments are about THIS series: if viewers guess a twist, surprise them "
            "differently; if they love or hate a character, give that character a bigger moment. Never break story "
            "logic or the facts above." if istekler else "") + "\n\n" + SEMA)

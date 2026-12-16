@@ -1150,30 +1150,60 @@ class Uygulama:
         lst = sorted(lst, key=lambda x: -int(x.get("begeni") or 0))
         return [str(x.get("m")) for x in lst[:25]]
 
-    def _hikaye_dizi_basarisi(self, hesap: str) -> tuple[list[str], list[str]]:
-        """Bu hesabın dizileri, PART'larının ortalama izlenmesine göre: (en iyi 3 dizi adı, en kötü 3 dizi adı)."""
-        from . import hikaye
+    def _hikaye_dizi_izlenmeleri(self, hesap: str, en_az_saat: float = 20) -> dict[str, list[tuple[float, int]]]:
+        """{dizi: [(paylaşım anı, izlenme), ...]} bu hesapta; sayıları oturmamış (en_az_saat'ten yeni) PART'lar hariç."""
         d = self._durum_oku()
         kd = d.get("hikaye_klip_dizi") or {}
         kayit = self.performans._oku()
-        top: dict[str, list[int]] = {}
+        top: dict[str, list[tuple[float, int]]] = {}
         for klip, hid in kd.items():
             r = kayit.get(klip) or {}
-            if r.get("hesap") not in (None, hesap) or not r.get("sayilar") or time.time() - r.get("t", 0) < 86400:
+            if r.get("hesap") not in (None, hesap) or not r.get("sayilar") or time.time() - r.get("t", 0) < en_az_saat * 3600:
                 continue
-            top.setdefault(hid, []).append(self.performans._toplam(r, "izlenme"))
+            top.setdefault(hid, []).append((float(r.get("t", 0)), int(self.performans._toplam(r, "izlenme"))))
+        for v in top.values():
+            v.sort()
+        return top
+
+    def _hikaye_dizi_basarisi(self, hesap: str) -> tuple[list[str], list[str]]:
+        """Bu hesabın dizileri, PART'larının ortalama izlenmesine göre: (en iyi 3 dizi, en kötü 3 dizi);
+        her satırda dizinin adı, konusu, konu türü ve PART başına ortalama izlenme (yazar neyin tuttuğunu görsün)."""
+        from . import hikaye
         ort = []
-        for hid, v in top.items():
+        for hid, v in self._hikaye_dizi_izlenmeleri(hesap).items():
             try:
-                ad_ = hikaye.hikaye_oku(hid)
-                ad_ = f"{ad_['dizi'].get('en', hid)} ({str(ad_.get('plan', ''))[:160]})"
+                h_ = hikaye.hikaye_oku(hid)
             except (OSError, ValueError, KeyError):
                 continue
-            ort.append((sum(v) / len(v), ad_))
-        if len(ort) < 4:
+            tur_ = f", topic type: {h_['konu_turu']}" if h_.get("konu_turu") else ""
+            ort_ = sum(x for _, x in v) / len(v)
+            ort.append((ort_, f"{h_['dizi'].get('en', hid)} ({str(h_.get('plan', ''))[:160]}{tur_}) "
+                              f"— {ort_:,.0f} views per part over {len(v)} parts"))
+        if len(ort) < 3:
             return [], []
         ort.sort()
-        return [a for _, a in ort[-3:][::-1]], [a for _, a in ort[:3]]
+        k = 3 if len(ort) >= 6 else max(1, len(ort) // 2)
+        return [a for _, a in ort[-k:][::-1]], [a for _, a in ort[:k]]
+
+    def _hikaye_tur_basarisi(self, hesap: str) -> list[str]:
+        """Konu türlerine göre ortalama izlenme (aile, intikam, gizem...): en az 2 türde veri varsa, çoktan aza."""
+        from . import hikaye
+        tur: dict[str, list[float]] = {}
+        for hid, v in self._hikaye_dizi_izlenmeleri(hesap).items():
+            try:
+                t = hikaye.hikaye_oku(hid).get("konu_turu")
+            except (OSError, ValueError, KeyError):
+                continue
+            if t:
+                tur.setdefault(t, []).append(sum(x for _, x in v) / len(v))
+        if len(tur) < 2:
+            return []
+        sira = sorted(tur.items(), key=lambda x: -sum(x[1]) / len(x[1]))
+        return [f"{t}: {sum(v) / len(v):,.0f} views per part ({len(v)} series)" for t, v in sira]
+
+    def _hikaye_part_izlenme(self, hesap: str, hid: str) -> list[int]:
+        """Bu dizinin paylaşılmış PART'larının izlenmesi, sırayla (sayıları oturmuş olanlar)."""
+        return [x for _, x in (self._hikaye_dizi_izlenmeleri(hesap).get(hid) or [])]
 
     def _hikaye_onde(self, hesap: str, klip: str) -> str:
         """Üretim için: şu an önde olan şık ('A'/'B', eşitse ''). Yorumlar en çok 2 saatte bir okunur."""
@@ -1550,8 +1580,10 @@ class Uygulama:
                     konsol.yaz(f"✍️ {hesap}: yeni hikaye dizisi yazılıyor...")
                     iyi_, kotu_ = self._hikaye_dizi_basarisi(hesap)
                     ist_ = self._hikaye_istekleri(hesap)
+                    tur_ = self._hikaye_tur_basarisi(hesap)
                     ek_ = [ist_, iyi_, kotu_] if (ist_ or iyi_ or kotu_) else []
-                    hid = await asyncio.to_thread(hy.dizi_baslat, oto, hesap, basliklar, *ek_)
+                    hid = await asyncio.to_thread(hy.dizi_baslat, oto, hesap, basliklar, *ek_,
+                                                  **({"turler": tur_} if tur_ else {}))
             except Exception as e:  # noqa: BLE001
                 log.exception("yeni hikaye dizisi kurulamadı")
                 await self._hikaye_uyar("dizi", f"📖 {hesap}: yeni hikaye dizisi yazılamadı: {e}"[:300])
@@ -1619,7 +1651,9 @@ class Uygulama:
                 konsol.yaz(f"✍️ {hesap}: {hid} PART {anahtar} yazılıyor...")
                 try:
                     ist_ = self._hikaye_istekleri(hesap, hid)
-                    await asyncio.to_thread(hy.bolum_yaz, oto, hid, yol, anahtar, *([ist_] if ist_ else []))
+                    izl_ = self._hikaye_part_izlenme(hesap, hid)
+                    await asyncio.to_thread(hy.bolum_yaz, oto, hid, yol, anahtar, *([ist_] if ist_ else []),
+                                            **({"izlenme": izl_} if izl_ else {}))
                 except Exception as e:  # noqa: BLE001
                     log.exception("hikaye bölümü yazılamadı")
                     await self._hikaye_uyar(f"yaz_{hid}", f"📖 {hesap}: {hid} PART {anahtar} yazılamadı: {e}"[:300])
