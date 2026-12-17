@@ -6581,7 +6581,7 @@ def _kus(ad, konum):
 KALABALIK = {"kafe": 7, "bar": 7, "ofis": 6, "hastane": 4, "okul": 8, "sinif": 8, "banka": 6, "havaalani": 8,
              "sokak": 7, "park": 6, "ameliyathane": 2, "ev": 4, "otobus": 5,
              "mutfak": 2, "karakol": 3, "ucak": 3, "mahkeme": 5, "dugun": 8, "market": 3,
-             "malikane": 2, "restoran": 5, "koy": 3, "insaat": 4, "cezaevi": 3, "spor": 4}
+             "malikane": 2, "restoran": 5, "koy": 3, "insaat": 4, "cezaevi": 3, "spor": 4, "istasyon": 6}
 _KAL_GOVDE = [(150, 50, 45), (55, 80, 130), (200, 150, 60), (60, 110, 80), (110, 70, 130), (190, 110, 130),
               (120, 95, 70), (70, 75, 85), (40, 120, 130), (170, 90, 40), (90, 60, 50), (200, 190, 170)]
 
@@ -6687,6 +6687,12 @@ def kalabalik_kur(O, mekan, tur, tohum, adet=None):
         don = math.atan2(-x, y + 2.0) * 0.8 + rnd.uniform(-0.25, 0.25)    # yüzü sahnenin önüne/olaya dönük
         k = karakter_sinema(ad, tarif, rnd.choice(ifadeler), O + Vector((x, y, 0)), None,
                             rnd.uniform(0.9, 1.04) * boy, don)
+        if mekan in ("havaalani", "istasyon") and rnd.random() < 0.6:   # yolcuların yanında valiz
+            try:
+                v = esya("valiz", k["kok"])
+                v.scale = (1, 1, 1)
+            except Exception as e:  # noqa: BLE001
+                print("VALIZ HATASI", e, flush=True)
         k.update(don=don, faz=rnd.uniform(0, 6.28), hiz=rnd.uniform(0.7, 1.3), kirp=rnd.uniform(0, 4),
                  yer0=k["kok"].location.copy(), yon=1 if x < 0 else -1)
         out.append(k)
