@@ -815,8 +815,12 @@ class Uygulama:
                 sayac[k.dil] = sayac.get(k.dil, 0) + 1
             else:
                 sonra.append((k, izl))
-        # Türkçe yayın kotası dolmadıysa küçük Türkçe yayınları da al (izleyici sınırı olmadan)
+        # Türkçe yayın kotası dolmadıysa küçük Türkçe yayınları da al; ama çok küçük yayın (chat'i 3-5 kişi) olmaz:
+        # orada "komik an" sinyali güvenilmez, klipler zayıf çıkıyordu
+        kucuk_sinir = int(self.cfg.get("kucuk_yayin_en_az_izleyici", 60))
         for k, izl in bulunan:
+            if izl < kucuk_sinir:
+                continue
             if k.dil in kota and sayac.get(k.dil, 0) < kota[k.dil] and (k, izl) not in once:
                 once.append((k, izl))
                 sayac[k.dil] = sayac.get(k.dil, 0) + 1
@@ -1020,15 +1024,15 @@ class Uygulama:
         - yayıncının bu hesaptaki izlenme geçmişi, senin 😍 / ✅ / 👍 bastıkların,
         - çeşitlilik: aynı yayıncı art arda / gün içinde tekrar tekrar gitmesin (takipçi sıkılmasın),
         - tazelik: yeni anlar eskilerden önce, yayıncının konuştuğu (kancalı) klipler biraz önde.
-        En az 'oto_en_dusuk_puan' (varsayılan 7) olmalı. O saat için yoksa saat boş geçmesin diye
-        'oto_yedek_puan' (varsayılan 6) ve üstü en iyi klip gider."""
+        En az 'oto_en_dusuk_puan' (varsayılan 7.5) olmalı. O saat için yoksa saat boş geçmesin diye
+        'oto_yedek_puan' (varsayılan 6.5) ve üstü en iyi klip gider."""
         if hesap in self.HIKAYE_HESAP and self._hikaye_havuz_acik():
             hid = self._hikaye_sec(hesap)
             if hid:
                 return (hid, "hikaye havuzu: dizinin sıradaki bölümü (oylamayla seçilen dal)") if neden_dondur else hid
-        adaylar = self._aday_listesi(hesap, float(self.cfg.get("oto_en_dusuk_puan", 7)))
+        adaylar = self._aday_listesi(hesap, float(self.cfg.get("oto_en_dusuk_puan", 7.5)))
         if not adaylar:
-            adaylar = self._aday_listesi(hesap, float(self.cfg.get("oto_yedek_puan", 6)))
+            adaylar = self._aday_listesi(hesap, float(self.cfg.get("oto_yedek_puan", 6.5)))
         if not adaylar:
             return ("", "") if neden_dondur else ""
         en = max(adaylar)
@@ -1063,7 +1067,7 @@ class Uygulama:
             if not b.get("surum") or float(b.get("sure", 99)) < 18:
                 gecersiz.append(k.name)
                 continue
-            if p < en_az:
+            if p < en_az and not (self.ogrenci.kayitlar.get(k.name) or {}).get("bayildi"):   # 😍 bastığın hep aday
                 continue
             tur_ = str(b.get("tur") or b.get("yayinci") or "")
             if tur_ in URETIM_TURLERI and not self._uretim_acik(tur_):   # /uretim ile kapattığın tür paylaşılmaz
@@ -2726,9 +2730,8 @@ class Uygulama:
         if yz is not None and yz <= 3:
             return f"yapay zekâ 'boş an' dedi ({yz}/10)"
         esik = self._hedef_puan()
-        # 3 saattir hiç klip geçmediyse biraz gevşet (stok tamamen boş kalmasın), ama 6'nın altına inme
-        if time.time() - self._son_gecen > 3 * 3600:
-            esik = max(6.0, esik - 1)
+        # eskiden 3 saat klip geçmeyince eşik 1 puan gevşiyordu: zayıf klipler de giriyordu ("dandik video").
+        # Artık gevşemez; saatler arena/hikaye yedekleri ve yüksek puanlı stokla dolar.
         if skor < esik:
             return f"puan {skor:.1f} < {esik:.1f}"
         self._son_gecen = time.time()

@@ -158,7 +158,7 @@ class Performans:
         return max(0.8, min(1.5, ort / tw))
 
     def yayinci_carpani(self, yayinci: str) -> float:
-        """Bu yayıncının klipleri ortalamadan ne kadar çok izleniyor? (0.8 - 1.3; veri azsa 1)"""
+        """Bu yayıncının klipleri ortalamadan ne kadar çok izleniyor? (0.8 - 1.3, hep çok az izlenen 0.6; veri azsa 1)"""
         d = [r for r in self._oku().values() if r.get("sayilar")]
         if len(d) < 6:
             return 1.0
@@ -166,7 +166,10 @@ class Performans:
         bu = [self._toplam(r, "izlenme") for r in d if r.get("yayinci") == yayinci]
         if len(bu) < 2 or genel <= 0:
             return 1.0
-        return max(0.8, min(1.3, (sum(bu) / len(bu)) / genel))
+        oran = (sum(bu) / len(bu)) / genel
+        if len(bu) >= 3 and oran < 0.35:     # hep çok az izlenen yayıncı (ör. ort. 15 izlenme): klipleri neredeyse hiç gitmesin
+            return 0.6
+        return max(0.8, min(1.3, oran))
 
     def rapor(self, gun_sayisi: int = 7) -> str:
         d = [(hid, r) for hid, r in self._oku().items()

@@ -237,3 +237,16 @@ def test_arena_yedekli_uretir(tmp_path, monkeypatch):
     assert u._arena_eksik() == ["ARENA4"]          # bugünkü saatler dolu ama 3 yedek yok: üretmeye devam
     monkeypatch.setattr(u, "_hazir_sayisi", lambda ad: 3)
     assert u._arena_eksik() == []
+
+
+def test_hep_az_izlenen_yayinci_cok_geride(tmp_path):
+    import time
+    from klipci.performans import Performans
+    p = Performans(tmp_path / "ist.json")
+    d = {}
+    for i in range(9):
+        y = "zayif" if i < 3 else "iyi"
+        d[f"h{i}"] = {"hesap": "TR", "yayinci": y, "t": time.time() - 86400,
+                      "sayilar": {"instagram": {"izlenme": 15 if y == "zayif" else 900}}}
+    p._yaz(d)
+    assert p.yayinci_carpani("zayif") == 0.6 and p.yayinci_carpani("iyi") == 1.3
