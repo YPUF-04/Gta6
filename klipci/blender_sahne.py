@@ -2032,7 +2032,8 @@ def kostum_sec(ad, tarif):
     kadin = t.get("cinsiyet") == "kadin" or (t.get("cinsiyet") != "erkek" and (
         t.get("sac_tip") in ("uzun", "topuz", "atkuyrugu") or bool(t.get("esarp"))))
     if t.get("cinsiyet") == "kadin" and not t.get("sac_tip") and not t.get("esarp"):
-        t["sac_tip"] = r.choice(["uzun", "uzun", "topuz"])      # kadın olduğu bir bakışta anlaşılsın
+        t["sac_tip"] = ("topuz" if t.get("yas") == "yasli"           # nine: beyaz topuz
+                        else r.choice(["uzun", "uzun", "topuz", "atkuyrugu"]))   # kadın olduğu bir bakışta anlaşılsın
     yas = t.get("yas")
     if yas == "cocuk":            # çocuk: şapkasız, bıyıksız, kravatsız; kapüşonlu ya da düz giysi
         t.setdefault("sapka", None)
