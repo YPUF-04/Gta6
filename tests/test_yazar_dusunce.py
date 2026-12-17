@@ -613,6 +613,7 @@ def test_asansor_mekani_ve_yeni_konular():
     assert "def m_asansor(O):" in kaynak and '"asansor": m_asansor' in kaynak and '"elevator": "asansor"' in kaynak
     assert 'SADE_MEKAN = {"asansor"' in kaynak and '"asansor": []' in kaynak
     assert "asansor" in hikaye_yazar.YERLER and "degisim" in hikaye_yazar.KONU_TURLERI
+    assert {"kayinvalide", "kayip_evlat", "ihanet", "piyango", "ikizler"} <= set(hikaye_yazar.KONU_TURLERI)
     x = hikaye_kafa._ortam("asansor", hikaye_kafa.SR * 5, 0)
     assert x.dtype == np.float32 and 0.003 < np.abs(x).max() < 0.2
 

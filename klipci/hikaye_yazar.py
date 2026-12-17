@@ -30,7 +30,8 @@ NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "
 YATAKLI_YER = ("yatak_odasi",)      # "yatakta": true yalnız yatağı olan mekânlarda
 YATAKTA_OLMAZ = ("gitme", "kosma", "teklif", "bayilma", "diz_cokme", "kutlama", "tokat", "sarilma", "el_sikisma")
 KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "iyilik_karsiligi", "gizli_kimlik", "hayatta_kalma", "okul", "is_yeri",
-                "komsu", "miras", "dostluk", "komedi", "macera", "hastane", "dugun"]
+                "komsu", "miras", "dostluk", "komedi", "macera", "hastane", "dugun",
+                "kayinvalide", "kayip_evlat", "ihanet", "piyango", "ikizler"]   # izlenen dram kalıpları
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme", "isaret_etme",
            "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat", "evet", "hayir", "gitme", "teklif", "bayilma",
            "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi", "sus"]
