@@ -42,3 +42,9 @@ def test_bebek_nesnesi_var():
     assert "bebek" in hikaye_yazar.NESNELER
     a = hikaye_kafa._nesne("bebek")
     assert a.shape[2] == 4 and a[:, :, 3].max() == 255
+
+
+def test_hamile_yalniz_kadinda():
+    kar = _karakter_duzelt({"a": {"cinsiyet": "kadin", "hamile": True}, "b": {"cinsiyet": "erkek", "hamile": True},
+                            "c": {"cinsiyet": "kadin", "hamile": "evet"}})
+    assert kar["A"]["hamile"] is True and "hamile" not in kar["B"] and "hamile" not in kar["C"]

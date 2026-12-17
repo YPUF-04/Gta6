@@ -2129,6 +2129,9 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
     g = _nesne(f"{ad}_govde", _govde_me(), (0, 0, 0.7), kok, None, GOVDE_OLC)
     _boya(g, gm)
     cer.append(g)
+    if tarif.get("hamile") and tarif.get("cinsiyet") == "kadin":   # hamile: elbisenin altında yuvarlak karın
+        km_ = _toon2(tuple(govde_kumas), 0.58)
+        cer.append(kure(f"{ad}_karin", (0, -0.13, 1.0), 0.26, tuple(govde_kumas), kok, (0.95, 0.9, 1.0), malz=km_))
     if not (tarif.get("esarp") and yaka in ("takim", "duz", "palto")):
         kostum_govde(ad, tarif, govde_kumas, kok)
     if yaka == "kapusonlu" and not tarif.get("esarp"):   # kapüşonlu: boyunda kıvrık kapüşon, beyaz ipler, kanguru cep
