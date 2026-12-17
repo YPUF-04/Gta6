@@ -4848,6 +4848,16 @@ def esya(tur, kok):
             kure("balondugum", (bx * 0.95, 0, bz - 0.19), 0.02, renk, k, seg=8)
             yay("balonip", [(bx * 0.95, 0, bz - 0.2), (bx * 0.5, 0, bz * 0.5), (0, 0, 0.05)], 0.004,
                 (240, 240, 240), k)
+    elif tur == "bebek":           # kundaktaki bebek: yumuşak battaniye, dışarıda yalnız uykulu yüzü ve minik bere
+        battaniye = (175, 205, 238)
+        kure("kundak", (0, 0, 0.12), 0.16, battaniye, k, olcek=(1.55, 0.85, 0.82), puruz=0.95, seg=24)
+        kure("kundakkat", (0.05, -0.02, 0.15), 0.12, (240, 240, 245), k, olcek=(1.2, 0.7, 0.55), puruz=0.95, seg=18)
+        kure("bebekyuz", (-0.2, -0.05, 0.2), 0.1, (246, 214, 190), k, seg=24, puruz=0.6)
+        kure("bebekbere", (-0.24, -0.02, 0.24), 0.085, battaniye, k, olcek=(1.0, 1.0, 0.8), puruz=0.95, seg=18)
+        for s_ in (-1, 1):
+            yay("bebekgoz", [(-0.2 + s_ * 0.035 - 0.015, -0.145, 0.205), (-0.2 + s_ * 0.035, -0.152, 0.198),
+                             (-0.2 + s_ * 0.035 + 0.015, -0.145, 0.205)], 0.004, (60, 40, 35), k)
+            kure("bebekyanak", (-0.2 + s_ * 0.055, -0.135, 0.175), 0.018, (240, 160, 160), k, seg=8)
     elif tur == "koli":            # karton koli (kovulma / taşınma): üstü açık, içinden bitki, kupa, çerçeve taşar
         karton, koyu = (196, 150, 96), (160, 118, 72)
         kutu("koliyan", (0, 0, 0.17), (0.56, 0.38, 0.34), karton, k, pah=0.012, puruz=0.9, doku=0.3)
@@ -5259,6 +5269,19 @@ def koli_tasi(es, ks, t, dt):
         _kol(pv, s_, 1.05 * u, -0.12 * u, 0.55 * u)
     es.location = Vector((0.42 * (1 - u), -0.2 - 0.32 * u, 0.8 + 0.2 * u + 0.006 * math.sin(t * 5.2) * u))
     es.rotation_euler = Euler((0.0, 0.0, 0.0))
+
+
+def bebek_tasi(es, ks, t, dt):
+    """Bebeği tutan kişi iki koluyla göğsünde beşik gibi tutar ve hafifçe sallar."""
+    c = next((x for x in ks if x["kok"] == es.parent), None)
+    if c is None:
+        return
+    u = _yumusak(max(0.0, min(1.0, (dt - 0.2) / 0.35)))
+    for pv, s_ in c.get("kollar", []):
+        _kol(pv, s_, 0.8 * u, -0.22 * u, 0.95 * u)
+    sal = math.sin(t * 2.4) * u
+    es.location = Vector((0.42 * (1 - u), -0.2 - 0.22 * u, 0.8 + 0.3 * u))
+    es.rotation_euler = Euler((0.0, 0.08 * sal, 0.05 * sal))
 
 
 def selfie_cek(es, ks, t, dt):
@@ -7572,6 +7595,8 @@ def calistir(plan, cikti):
                 teklif_yuzuk(sh["esya"], ks, t, dt)
             if sh.get("nesne") == "koli" and sh["esya"] is not None and sh.get("hareket") != "telefon_konusma":
                 koli_tasi(sh["esya"], ks, t, dt)
+            if sh.get("nesne") == "bebek" and sh["esya"] is not None and sh.get("hareket") != "telefon_konusma":
+                bebek_tasi(sh["esya"], ks, t, dt)
             if sh["esya"] is not None:
                 u = max(0.0, min(1.0, (dt - sh["esya_t"]) / 0.25))
                 s = 0.0 if u <= 0 else (1 - (1 - u) ** 3) * (1 + 0.15 * math.sin(u * math.pi))

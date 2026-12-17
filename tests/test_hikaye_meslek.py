@@ -35,3 +35,10 @@ def test_ikiz_gorunus_kopyalanir():
     assert kar["VELI"]["govde"] == [10, 20, 30] and kar["VELI"]["sac"] == "kizil" and kar["VELI"]["biyik"] == "kalin"
     assert kar["VELI"]["ad_tr"] == "Veli" and kar["VELI"]["gozluk"] == "normal" and kar["VELI"]["ikiz"] == "ALI"
     assert "ikiz" not in kar["CAN"] and "_kendi" not in kar["VELI"]
+
+
+def test_bebek_nesnesi_var():
+    from klipci import hikaye_yazar, hikaye_kafa
+    assert "bebek" in hikaye_yazar.NESNELER
+    a = hikaye_kafa._nesne("bebek")
+    assert a.shape[2] == 4 and a[:, :, 3].max() == 255
