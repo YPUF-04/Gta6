@@ -254,6 +254,32 @@ class Uygulama:
 
     META = ("instagram", "facebook", "threads")
 
+    TH_DINLEN_ESIK = 6       # art arda bu kadar Threads videosu 'işleyemedi' derse Threads dinlendirilir
+
+    def _threads_dinleniyor(self) -> float:
+        """Threads art arda hep 'UNKNOWN' diyorsa bir süre hiç denenmez: her deneme videoyu geçici adrese yükleyip
+        yayın kaydı için gereken interneti yiyor. Kalan saniye (0 = dinlenmiyor)."""
+        return max(0.0, float(self._durum_oku().get("th_dinlen", 0)) - time.time())
+
+    def _threads_sonuc(self, basarili: bool, metin: str = "") -> None:
+        d = self._durum_oku()
+        if basarili:
+            if d.get("th_hata") or d.get("th_kat"):
+                d["th_hata"], d["th_kat"] = 0, 0
+                self._durum_yaz(d)
+            return
+        if "işleyemedi" not in metin:
+            return
+        d["th_hata"] = int(d.get("th_hata", 0)) + 1
+        if d["th_hata"] >= self.TH_DINLEN_ESIK:
+            kat = min(2, int(d.get("th_kat", 0)))
+            d["th_dinlen"] = time.time() + 6 * 3600 * (2 ** kat)     # 6, 12, sonra hep 24 saat
+            d["th_kat"] = kat + 1
+            d["th_hata"] = self.TH_DINLEN_ESIK - 1                    # dinlenme bitince 1 hata daha = yine dinlen
+            log.warning("Threads art arda %d video işleyemedi: %d saat denenmeyecek", self.TH_DINLEN_ESIK,
+                        6 * 2 ** kat)
+        self._durum_yaz(d)
+
     def _meta_dinleniyor(self) -> bool:
         """Meta '(#4) istek sınırı doldu' dediyse 1 saat istatistik / yorum okuma yok (paylaşımlar öncelikli)."""
         return time.time() < float(self._durum_oku().get("meta_yavas", 0))
@@ -5666,6 +5692,8 @@ class Uygulama:
                    >= int(self.cfg.get("youtube_gunluk", 6)) for h in {k["hesap"] for k in kuyruk}}
         basarili, kalan, islenen = [], [], 0
         for k in kuyruk:
+            if k["plat"] == "threads" and self._threads_dinleniyor() > 0:
+                continue   # Threads dinleniyor: bu video için Threads'ten vazgeç (yüklemeler interneti yemesin)
             if islenen >= 8 or (k["plat"] in ("instagram", "facebook", "threads") and meta_engelli) or (
                     k["plat"] == "youtube" and yt_dolu.get(k["hesap"])):
                 kalan.append(k)
@@ -5687,6 +5715,11 @@ class Uygulama:
             v = str(sonuc.get(k["plat"], "HATA: bağlı değil"))
             if v.startswith("HATA"):
                 k["deneme"] += 1
+                if k["plat"] == "instagram" and "2207085" in v:
+                    # Instagram bu videoyu işlemiyor: aynısını her yarım saatte bir yüklemek boşa (ve
+                    # çok tekrar hesabı riskli gösterebilir); video Facebook/YouTube'da zaten var
+                    log.info("Instagram %s videosunu yine işlemedi (2207085): bu video için vazgeçildi", k["hid"])
+                    continue
                 kalan.append(k)
                 if "api access blocked" in v.lower():
                     d2 = self._durum_oku()
@@ -5931,6 +5964,10 @@ class Uygulama:
         from . import paylas
         if not h.get("threads_token"):
             return {}
+        kalan_ = self._threads_dinleniyor()
+        if kalan_ > 0:
+            return {"threads": f"SINIR: Threads art arda videoları işleyemedi, ~{int(kalan_ // 3600) + 1} saat "
+                               "denenmiyor (internet kayıtlara kalsın)"}
 
         def uyumlu_adres() -> str:
             return paylas.gecici_adres(guvenli_kopya(mp4))
@@ -5945,9 +5982,11 @@ class Uygulama:
             th = paylas.Threads(h["threads_token"], self.kok / "threads" / f"{hesap}.json", bekle=3)
             link = th.video(adresler, pm.get("instagram", ""))
             log.info("🧵 Threads'e paylaşıldı (%s): %s", hesap, link)
+            self._threads_sonuc(True)
             return {"threads": link or "paylaşıldı", "_threads_id": th.son_id}
         except Exception as e:  # noqa: BLE001
             log.warning("Threads paylaşımı olmadı (%s): %r", hesap, e)
+            self._threads_sonuc(False, str(e))
             return {"threads": f"HATA: {e}"[:200]}
 
     def _story_paylas(self, h: dict, hesap: str, mp4: Path, sonuc: dict) -> dict:
@@ -6017,10 +6056,11 @@ class Uygulama:
                     break   # anahtar sorunu: tekrar denemenin anlamı yok
         log.warning("Instagram paylaşımı olmadı (%s): %r", hesap, son_hata)
         if "2207085" in str(son_hata):
-            # en sık sebep: Instagram hesabına bağlı Facebook sayfası devre dışı / bağlantı kopmuş
-            return {"instagram": ("HATA: 2207085. Bu Instagram hesabına bağlı Facebook sayfası kapalı ya da bağlantı kopmuş "
-                                  "olabilir. Meta Business Suite > Ayarlar > Hesaplar > Instagram hesapları > bağlı "
-                                  "sayfaya bak; Sayfalar'da kapalıysa aç.")}
+            # Instagram yüklenen videoyu işlemedi. Aynı hesap bazen geçip bazen kalıyor, Facebook'a aynı video gidiyor:
+            # sayfa bağlantısı değil, Instagram tarafı. Hesabın kısıtlanıp kısıtlanmadığına bakmak en faydalısı.
+            return {"instagram": ("HATA: 2207085: Instagram bu videoyu işlemedi (Facebook/YouTube'a gitti). Sık oluyorsa "
+                                  "telefonda Instagram > Ayarlar > Hesap durumu'na bak: kısıtlama ya da 'önerilmiyor' "
+                                  "uyarısı var mı.")}
         return {"instagram": f"HATA: {son_hata}"[:200]}
 
     def _fb_paylas(self, h: dict, hesap: str, mp4: Path, pm: dict) -> dict:
