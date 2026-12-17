@@ -3142,13 +3142,33 @@ def m_mezarlik(O):
 def m_hastane(O):
     _oda(O, (215, 235, 240), (200, 210, 215), tema={"zemin": ("dama", (228, 232, 226), (160, 196, 190), 0.5),
                                                    "lambri": ((150, 190, 195), 1.0), "pervaz": (235, 240, 240)})
-    kutu("yatak", O + Vector((2.5, 1.8, 0.55)), (1.2, 2.2, 0.3), (245, 245, 245), pah=0.1)
-    kutu("yatakbas", O + Vector((2.5, 2.85, 0.9)), (1.3, 0.08, 1.0), (150, 170, 180), pah=0.03)
-    kutu("monitor", O + Vector((-1.5, 2.6, 1.6)), (0.8, 0.1, 0.6), (30, 30, 35), pah=0.03)
-    yay("nabiz", [O + Vector((-1.85 + i * 0.06, 2.54, 1.6 + (0.18 if i % 5 == 2 else -0.1 if i % 5 == 3 else 0))) for i in range(12)],
-        0.012, (90, 240, 120))
+    BX = 1.5                               # hasta yatağı (YATAK_YERI["hastane"] ile aynı yer): "yatakta" hasta burada oturur
+    metal = (190, 196, 202)
+    kutu("yatak", O + Vector((BX, 1.8, 0.55)), (1.2, 2.2, 0.3), (245, 245, 245), pah=0.1)
+    kutu("yatakbas", O + Vector((BX, 2.85, 0.9)), (1.3, 0.08, 1.0), (150, 170, 180), pah=0.03)
+    kure("hyastik", O + Vector((BX, 2.55, 0.8)), 0.34, (250, 250, 248), olcek=(1.0, 0.45, 0.35), seg=16, puruz=0.9)
+    for s_ in (-1, 1):                     # yan korkuluklar ve tekerlekli ayaklar
+        kutu("korkuluk", O + Vector((BX + s_ * 0.62, 2.1, 0.88)), (0.03, 0.9, 0.03), metal, pah=0, metal=0.6, puruz=0.3)
+        for yy in (1.75, 2.45):
+            silindir("korkulukayak", O + Vector((BX + s_ * 0.62, yy, 0.78)), 0.015, 0.2, metal, metal=0.6)
+        for yy in (0.85, 2.75):
+            silindir("yatakayak", O + Vector((BX + s_ * 0.52, yy, 0.22)), 0.03, 0.44, metal, metal=0.6)
+            kure("teker", O + Vector((BX + s_ * 0.52, yy, 0.06)), 0.06, (40, 40, 44), seg=10)
+    # serum askısı: yatağın başında, asılı serum torbası ve hortum
+    SX = BX - 1.0
+    silindir("serumdirek", O + Vector((SX, 2.45, 1.0)), 0.02, 2.0, metal, metal=0.6)
+    silindir("serumayak", O + Vector((SX, 2.45, 0.03)), 0.25, 0.04, metal, metal=0.6, seg=5)
+    kutu("serumcengel", O + Vector((SX, 2.45, 2.0)), (0.3, 0.02, 0.02), metal, pah=0, metal=0.6)
+    kure("serum", O + Vector((SX + 0.12, 2.45, 1.78)), 0.11, (215, 235, 245), olcek=(0.8, 0.45, 1.25), seg=14,
+         puruz=0.15, isik=0.3)
+    yay("serumhortum", [O + Vector((SX + 0.12, 2.43, 1.62)), O + Vector((SX + 0.2, 2.4, 1.2)),
+                        O + Vector((BX - 0.45, 2.3, 0.95))], 0.008, (230, 240, 245))
+    kutu("monitor", O + Vector((BX + 1.05, 2.6, 1.6)), (0.7, 0.1, 0.55), (30, 30, 35), pah=0.03)
+    silindir("monitordirek", O + Vector((BX + 1.05, 2.62, 0.66)), 0.025, 1.32, metal, metal=0.6)
+    yay("nabiz", [O + Vector((BX + 0.75 + i * 0.05, 2.54, 1.6 + (0.16 if i % 5 == 2 else -0.09 if i % 5 == 3 else 0)))
+                  for i in range(12)], 0.012, (90, 240, 120))
     _pencere(O, -4.5, 2.2, 1.8, 2.0)
-    kutu("perde", O + Vector((0.6, 1.5, 1.6)), (0.05, 2, 3.2), (170, 210, 220), pah=0)
+    kutu("perde", O + Vector((-2.6, 1.5, 1.6)), (0.05, 2, 3.2), (170, 210, 220), pah=0)
     _susle(O, "hastane", 13)
 
 
@@ -7122,7 +7142,7 @@ def _sarkac_yap(ust, nesneler, faz=0.0):
 
 
 # yatakta oturan kişi: (x, y, yatak üstü z) ve bacaklarını örten yorganın rengi
-YATAK_YERI = {"yatak_odasi": ((-1.5, 2.15, 0.7), (90, 120, 170))}
+YATAK_YERI = {"yatak_odasi": ((-1.5, 2.15, 0.7), (90, 120, 170)), "hastane": ((1.5, 2.2, 0.7), (160, 200, 222))}
 YATAK_KALCA = 0.84          # karakter_sinema kalça yüksekliği: oturunca bacaklar yatay, gövde yatağa iner
 
 
