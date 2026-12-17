@@ -226,3 +226,14 @@ def test_hikaye_cizim_payi_izlenmeye_gore(tmp_path, monkeypatch):
     u.performans._yaz(d)
     a = u._hikaye_agirlik(["HIKAYE_TR", "HIKAYE_EN"])
     assert a["HIKAYE_TR"] == 1.0 and a["HIKAYE_EN"] == 0.25      # 100/550 ama en az 0.25
+
+
+def test_arena_yedekli_uretir(tmp_path, monkeypatch):
+    from test_komut import _app
+    u = _app(tmp_path, monkeypatch)
+    monkeypatch.setattr(u, "_hesaplar", lambda **k: [{"ad": "ARENA4", "arena": "top"}])
+    monkeypatch.setattr(u, "_kalan_saat", lambda ad: 0)
+    monkeypatch.setattr(u, "_hazir_sayisi", lambda ad: 2)
+    assert u._arena_eksik() == ["ARENA4"]          # bugünkü saatler dolu ama 3 yedek yok: üretmeye devam
+    monkeypatch.setattr(u, "_hazir_sayisi", lambda ad: 3)
+    assert u._arena_eksik() == []

@@ -4470,7 +4470,7 @@ class Uygulama:
                         log.exception("düello hatası")
                 if (self._uretim_acik("arena")
                         and not (getattr(self, "_arena_gorev", None) and not self._arena_gorev.done())):
-                    # eksik tamamlama: her arena hesabında (bugün kalan paylaşım + 1 yedek) kadar hazır video olsun.
+                    # eksik tamamlama: her arena hesabında (bugün kalan paylaşım + 3 yedek) kadar hazır video olsun.
                     # Program yeniden başlasa da kaldığı yerden devam eder (eskiden günde bir kez yapıp yarıda kalıyordu)
                     eksik = self._arena_eksik()
                     if eksik:
@@ -4939,12 +4939,17 @@ class Uygulama:
                     if k.is_dir() and list(k.glob("*.mp4")) and not self.plan.planli_mi(k.name)])
 
     def _arena_eksik(self) -> list[str]:
-        """Hazır videosu bugün kalan paylaşımlarına (+1 yedek) yetmeyen arena hesapları (en eksik önce)."""
+        """Hazır videosu bugün kalan paylaşımlarına (+ yedek) yetmeyen arena hesapları (en eksik önce).
+        Yedek (varsayılan 3): program boş durmasın, bilgisayar kapalı kalsa bile saatler boş geçmesin."""
         out = []
+        try:
+            yedek = max(1, min(6, int(self.cfg.get("arena_yedek", 3))))
+        except (TypeError, ValueError):
+            yedek = 3
         for h in self._hesaplar(arena=True):
             if not h.get("arena") or h["arena"] == "hikaye":
                 continue
-            fark = self._kalan_saat(h["ad"]) + 1 - self._hazir_sayisi(h["ad"])
+            fark = self._kalan_saat(h["ad"]) + yedek - self._hazir_sayisi(h["ad"])
             if fark > 0:
                 out.append((fark, h["ad"]))
         return [ad for _, ad in sorted(out, reverse=True)]
