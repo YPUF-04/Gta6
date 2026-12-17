@@ -591,6 +591,49 @@ def izleyici_bolumu(istekler: list[str] | None, iyi: list[str] | None = None, ko
     return ("\n\n" + "\n\n".join(par)) if par else ""
 
 
+# Viral dram meslekleri: yazar sadece "meslek" verirse Blender'da zaten çizilen parçalarla giydir.
+# setdefault ile uygulanır, yazarın açıkça verdiği alanlar her zaman kazanır.
+MESLEK_KIYAFET = {
+    "itfaiye": {"yaka": "isci", "tulum_renk": [200, 45, 35], "govde": [200, 45, 35], "gomlek": [55, 55, 60],
+                "sapka": "baret", "sapka_renk": [215, 40, 30]},
+    "asker": {"yaka": "duz", "govde": [85, 95, 60], "gomlek": [70, 80, 50], "sapka": "kask", "sapka_renk": [80, 90, 55]},
+    "hemsire": {"yaka": "doktor", "govde": [120, 190, 200], "cinsiyet": "kadin", "sac_tip": "topuz"},
+    "garson": {"yaka": "yelek", "govde": [35, 35, 40], "gomlek": [240, 240, 240], "boyun": "papyon", "kravat": [20, 20, 20]},
+    "gelin": {"yaka": "elbise", "govde": [245, 245, 245], "gomlek": [250, 250, 250], "cinsiyet": "kadin",
+              "sac_tip": "topuz", "sapka": "yok"},
+    "damat": {"yaka": "takim", "govde": [25, 25, 30], "gomlek": [245, 245, 245], "boyun": "papyon", "kravat": [15, 15, 15]},
+    "kurye": {"yaka": "kapusonlu", "govde": [240, 120, 30], "sapka": "kask", "sapka_renk": [240, 120, 30]},
+    "hakim": {"yaka": "palto", "govde": [20, 20, 25], "gozluk": "normal"},
+    "ogretmen": {"yaka": "yelek", "govde": [110, 80, 60], "gozluk": "normal"},
+    "zengin": {"yaka": "takim", "govde": [30, 30, 45], "boyun": "papyon", "kravat": [140, 20, 30], "gomlek": [245, 245, 245]},
+    "doktor": {"yaka": "doktor", "govde": [245, 245, 245]},
+    "asci": {"yaka": "asci", "sapka": "asci", "govde": [245, 245, 245]},
+    "polis": {"yaka": "polis", "sapka": "polis", "govde": [30, 45, 90]},
+    "pilot": {"yaka": "takim", "sapka": "pilot", "govde": [25, 35, 70]},
+    "insaatci": {"yaka": "isci", "sapka": "baret", "sapka_renk": [240, 200, 40]},
+}
+_MESLEK_ES = {"firefighter": "itfaiye", "itfaiyeci": "itfaiye", "soldier": "asker", "nurse": "hemsire", "waiter": "garson",
+              "waitress": "garson", "bride": "gelin", "groom": "damat", "courier": "kurye", "delivery": "kurye",
+              "judge": "hakim", "teacher": "ogretmen", "rich": "zengin", "millionaire": "zengin", "milyoner": "zengin",
+              "doctor": "doktor", "chef": "asci", "cook": "asci", "police": "polis", "builder": "insaatci",
+              "worker": "insaatci", "isci": "insaatci"}
+
+
+def _meslek_giydir(k: dict) -> None:
+    m = str(k.get("meslek") or "").strip().replace("İ", "i").replace("I", "ı").lower()
+    m = m.translate(str.maketrans("çğıöşü", "cgiosu")).replace("\u0307", "")
+    m = _MESLEK_ES.get(m, m)
+    kiy = MESLEK_KIYAFET.get(m)
+    if not kiy:
+        k.pop("meslek", None)
+        return
+    k["meslek"] = m
+    for alan, deger in kiy.items():
+        if alan == "cinsiyet" and k.get("cinsiyet"):
+            continue
+        k.setdefault(alan, list(deger) if isinstance(deger, list) else deger)
+
+
 def _karakter_duzelt(kar: dict) -> dict:
     out = {}
     for ad, k in list((kar or {}).items())[:6]:
@@ -604,6 +647,7 @@ def _karakter_duzelt(kar: dict) -> dict:
             k["cinsiyet"] = cins
         else:
             k.pop("cinsiyet", None)
+        _meslek_giydir(k)
         g = k.get("govde")
         k["govde"] = [int(x) for x in g][:3] if isinstance(g, list) and len(g) >= 3 else [70, 90, 140]
         for alan in ("rol_tr", "rol_en"):          # isim etiketindeki kısa rol: en çok 3 kelime, 24 harf
@@ -688,7 +732,7 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
         ' "biyik": "kalin|burma|ince", "sakal": "dolu|keci", "gozluk": "normal|koseli|gunes", "sac": "siyah|kahve|sari|kizil|beyaz",'
         ' "sac_tip": "kisa|uzun|topuz|kivircik|afro", "esarp": [R,G,B],'
         ' "sapka": "kasket|melon|silindir|hasir|fotr|bere|baret|kep|kask|pilot|polis|asci|yok", "sapka_renk": [R,G,B], "onluk": [R,G,B],'
-        ' "cinsiyet": "erkek|kadin", "yas": "cocuk|genc|yasli", "ad_tr": "Turkish first name", "ad_en": "English first name",'
+        ' "meslek": "only if they have a clear job: itfaiye|asker|hemsire|garson|gelin|damat|kurye|hakim|ogretmen|zengin|doktor|asci|polis|pilot|insaatci (dresses them automatically)", "cinsiyet": "erkek|kadin", "yas": "cocuk|genc|yasli", "ad_tr": "Turkish first name", "ad_en": "English first name",'
         ' "rol_tr": "who they are in 1-3 Turkish words, shown on screen under the name the first time we meet them,'
         ' e.g. Milyoner, Sokak satıcısı, Kerem\'in annesi", "rol_en": "the same in English",'
         ' "ses": {"perde": "-15Hz..+10Hz", "hiz": "-10%..+8%"}}  (3-6 characters, an ensemble with NO main character; all fields optional except govde and names;'
