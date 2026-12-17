@@ -24,3 +24,14 @@ def test_rolden_meslek_tahmini():
     assert kar["A"]["meslek"] == "hemsire" and kar["A"]["yaka"] == "doktor"
     assert "meslek" not in kar["B"] and "meslek" not in kar["C"]
     assert kar["D"]["yaka"] == "palto" and "meslek" not in kar["D"]
+
+
+def test_ikiz_gorunus_kopyalanir():
+    kar = _karakter_duzelt({
+        "ali": {"govde": [10, 20, 30], "sac": "kizil", "biyik": "kalin", "ad_tr": "Ali"},
+        "veli": {"ikiz": "Ali", "ad_tr": "Veli", "gozluk": "normal"},
+        "can": {"ikiz": "yok"},
+    })
+    assert kar["VELI"]["govde"] == [10, 20, 30] and kar["VELI"]["sac"] == "kizil" and kar["VELI"]["biyik"] == "kalin"
+    assert kar["VELI"]["ad_tr"] == "Veli" and kar["VELI"]["gozluk"] == "normal" and kar["VELI"]["ikiz"] == "ALI"
+    assert "ikiz" not in kar["CAN"] and "_kendi" not in kar["VELI"]

@@ -670,6 +670,8 @@ def _karakter_duzelt(kar: dict) -> dict:
             k["cinsiyet"] = cins
         else:
             k.pop("cinsiyet", None)
+        if k.get("ikiz"):
+            k["_kendi"] = [a for a in ("yaka", "boyun", "gozluk", "sapka", "esarp", "onluk") if k.get(a)]
         _meslek_giydir(k)
         g = k.get("govde")
         k["govde"] = [int(x) for x in g][:3] if isinstance(g, list) and len(g) >= 3 else [70, 90, 140]
@@ -682,7 +684,28 @@ def _karakter_duzelt(kar: dict) -> dict:
         out[ad] = k
     if not out:
         raise ValueError("karakter yok")
+    _ikiz_esle(out)
     return out
+
+
+_IKIZ_KISISEL = {"ad_tr", "ad_en", "rol_tr", "rol_en", "ses", "ikiz", "meslek"}
+
+
+def _ikiz_esle(out: dict) -> None:
+    """"ikiz": "DIGER_ID" verilen karakter ötekinin yüzünü ve kıyafetini alır; ikizler hikayesinde
+    izleyici ikisini karıştırsın diye. Kendi verdiği kıyafet alanları (yazar ayırt etsin diye koyduysa) kalır."""
+    for ad, k in out.items():
+        hedef = re.sub(r"[^A-Z0-9_]", "", str(k.get("ikiz") or "").upper().replace("İ", "I"))
+        if not hedef or hedef == ad or hedef not in out:
+            k.pop("ikiz", None)
+            continue
+        k["ikiz"] = hedef
+        for alan, deger in out[hedef].items():
+            if alan not in _IKIZ_KISISEL and alan not in k.get("_kendi", ()):
+                k[alan] = deger if not isinstance(deger, (list, dict)) else json.loads(json.dumps(deger))
+        k.pop("_kendi", None)
+    for k in out.values():
+        k.pop("_kendi", None)
 
 
 def son_turler(klasor: Path, hesap: str, en_cok: int = 5) -> list[str]:
@@ -755,7 +778,7 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
         ' "biyik": "kalin|burma|ince", "sakal": "dolu|keci", "gozluk": "normal|koseli|gunes", "sac": "siyah|kahve|sari|kizil|beyaz",'
         ' "sac_tip": "kisa|uzun|topuz|kivircik|afro", "esarp": [R,G,B],'
         ' "sapka": "kasket|melon|silindir|hasir|fotr|bere|baret|kep|kask|pilot|polis|asci|yok", "sapka_renk": [R,G,B], "onluk": [R,G,B],'
-        ' "meslek": "only if they have a clear job: itfaiye|asker|hemsire|garson|gelin|damat|kurye|hakim|ogretmen|zengin|doktor|asci|polis|pilot|insaatci (dresses them automatically)", "cinsiyet": "erkek|kadin", "yas": "cocuk|genc|yasli", "ad_tr": "Turkish first name", "ad_en": "English first name",'
+        ' "meslek": "only if they have a clear job: itfaiye|asker|hemsire|garson|gelin|damat|kurye|hakim|ogretmen|zengin|doktor|asci|polis|pilot|insaatci (dresses them automatically)", "ikiz": "ID of their identical twin, only in twin stories (copies their look)", "cinsiyet": "erkek|kadin", "yas": "cocuk|genc|yasli", "ad_tr": "Turkish first name", "ad_en": "English first name",'
         ' "rol_tr": "who they are in 1-3 Turkish words, shown on screen under the name the first time we meet them,'
         ' e.g. Milyoner, Sokak satıcısı, Kerem\'in annesi", "rol_en": "the same in English",'
         ' "ses": {"perde": "-15Hz..+10Hz", "hiz": "-10%..+8%"}}  (3-6 characters, an ensemble with NO main character; all fields optional except govde and names;'
