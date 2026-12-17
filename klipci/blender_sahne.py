@@ -2264,6 +2264,15 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
         spr = tuple(tarif.get("sapka_renk", SAPKA_RENK.get(sp_tip, [60, 60, 70])))
         _, sc = kostum_sapka(ad, sp_tip, spr, kafa, R, 0.05 * math.sin(len(ad)))
         cer.extend(sc)
+    if tarif.get("duvak"):          # gelin duvağı: başın arkasından omuzlara inen tül + önde minik taç
+        tul = (250, 250, 252)
+        tm_ = _toon2(tul, 0.75)
+        cer.append(kure(f"{ad}_duvak", (0, 0.3, -0.15), 1.0, tul, kafa, (0.5, 0.22, 0.78), malz=tm_))
+        cer.append(kure(f"{ad}_duvakust", (0, 0.12, 0.38), 1.0, tul, kafa, (0.36, 0.3, 0.14), malz=tm_))
+        for i in range(5):
+            a_ = (i - 2) * 0.32
+            kure(f"{ad}_tac", (math.sin(a_) * 0.33, -math.cos(a_) * 0.33 + 0.12, 0.43), 0.035, (240, 225, 170), kafa,
+                 seg=10, isik=0.6)
     if tarif.get("biyik"):
         bt = tarif["biyik"] if isinstance(tarif["biyik"], str) else "kalin"
         kostum_biyik(ad, kafa, R, bt, sr if sum(sr) < 600 else (150, 150, 150))
