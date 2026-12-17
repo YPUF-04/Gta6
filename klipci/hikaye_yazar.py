@@ -619,7 +619,29 @@ _MESLEK_ES = {"firefighter": "itfaiye", "itfaiyeci": "itfaiye", "soldier": "aske
               "worker": "insaatci", "isci": "insaatci"}
 
 
+_ROL_MESLEK = {"itfaiyeci": "itfaiye", "itfaiye": "itfaiye", "firefighter": "itfaiye", "asker": "asker", "soldier": "asker",
+               "hemşire": "hemsire", "hemsire": "hemsire", "nurse": "hemsire", "garson": "garson", "waiter": "garson",
+               "waitress": "garson", "kurye": "kurye", "courier": "kurye", "hakim": "hakim", "hâkim": "hakim", "judge": "hakim",
+               "öğretmen": "ogretmen", "ogretmen": "ogretmen", "teacher": "ogretmen", "milyoner": "zengin",
+               "millionaire": "zengin", "doktor": "doktor", "doctor": "doktor", "aşçı": "asci", "chef": "asci",
+               "polis": "polis", "police": "polis", "pilot": "pilot", "inşaatçı": "insaatci", "builder": "insaatci"}
+
+
+def _rolden_meslek(k: dict) -> str:
+    """Yazar meslek ya da yaka vermediyse ekrandaki rolden ("Hemşire", "Garson") tahmin eder.
+    Gelin/damat yok: Türkçede kayınvalidenin gelini de demek, her bölüm gelinlikle gezmesin."""
+    if k.get("meslek") or k.get("yaka"):
+        return ""
+    for alan in ("rol_tr", "rol_en"):
+        for kel in re.findall(r"\w+", str(k.get(alan) or "").replace("İ", "i").lower()):
+            if kel in _ROL_MESLEK:
+                return _ROL_MESLEK[kel]
+    return ""
+
+
 def _meslek_giydir(k: dict) -> None:
+    if not k.get("meslek") and (tahmin := _rolden_meslek(k)):
+        k["meslek"] = tahmin
     m = str(k.get("meslek") or "").strip().replace("İ", "i").replace("I", "ı").lower()
     m = m.translate(str.maketrans("çğıöşü", "cgiosu")).replace("\u0307", "")
     m = _MESLEK_ES.get(m, m)
