@@ -2047,7 +2047,7 @@ def kostum_sec(ad, tarif):
             t["gozluk"] = "normal"
         if "biyik" not in t and not kadin and r.random() < 0.6:
             t["biyik"] = r.choice(["kalin", "burma"])
-    if t.get("yaka") == "duz" and not t.get("onluk") and not t.get("esarp") and r.random() < 0.8:
+    if t.get("yaka") == "duz" and yas != "cocuk" and not t.get("onluk") and not t.get("esarp") and r.random() < 0.8:
         t["yaka"] = r.choice(["takim", "yelek", "yelek", "tulum"])     # düz gömlek yerine dönem kıyafeti
     if kadin and t.get("yaka") in (None, "duz", "takim") and not t.get("esarp") and r.random() < 0.45:
         t["yaka"] = "elbise"
