@@ -6584,6 +6584,9 @@ def _kal_kiyafet(mekan, rnd, tarif, kadin):
                          sapka="yok")
         else:
             tarif.update(yaka="duz", govde=[70, 80, 95], gomlek=[70, 80, 95], sapka="kep", sapka_renk=[40, 45, 55])
+    elif mekan in ("kafe", "market") and rnd.random() < 0.3:     # barista / kasiyer: önlüklü çalışan
+        tarif.update(yaka="duz", govde=[35, 35, 40], gomlek=[35, 35, 40], onluk=[120, 80, 50] if mekan == "kafe"
+                     else [60, 130, 70], sapka="kasket" if mekan == "kafe" else "yok", sapka_renk=[35, 35, 40])
     elif mekan == "spor":
         r = rnd.choice([[220, 50, 60], [40, 110, 200], [30, 30, 34], [250, 190, 40], [60, 170, 110]])
         tarif.update(yaka=rnd.choice(["duz", "duz", "kapusonlu"]), govde=r, gomlek=r, sapka="yok")
