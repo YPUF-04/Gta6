@@ -71,3 +71,10 @@ def test_mahkum_turuncu_tulum():
     kar = _karakter_duzelt({"a": {"rol_tr": "Mahkûm Kemal"}, "b": {"meslek": "prisoner"}})
     assert kar["A"]["meslek"] == "mahkum" and kar["A"]["yaka"] == "tulum"
     assert kar["B"]["tulum_renk"] == [230, 110, 35]
+
+
+def test_valiz_nesnesi():
+    from klipci import hikaye_yazar, hikaye_kafa
+    assert "valiz" in hikaye_yazar.NESNELER
+    a = hikaye_kafa._nesne("valiz")
+    assert a[:, :, 3].max() == 255 and a[-10:, :, 3].max() == 255   # tekerlekler resmin içinde

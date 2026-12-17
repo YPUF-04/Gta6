@@ -4891,6 +4891,17 @@ def esya(tur, kok):
         kure("semsiye", (-0.32, 0, 1.92), 0.78, sr, k, olcek=(1.0, 1.0, 0.42), puruz=0.5, seg=10)
         kure("semsiyeic", (-0.32, 0, 1.88), 0.76, tuple(int(c * 0.6) for c in sr), k, olcek=(1.0, 1.0, 0.36), seg=10)
         kure("semsiyetepe", (-0.32, 0, 2.27), 0.035, (40, 40, 44), k, seg=8)
+    elif tur == "valiz":           # tekerlekli valiz: elde teleskop sap, gövde yere kadar iner, altta iki teker
+        vr = (40, 95, 110)
+        kutu("valiz", (0, 0.06, -0.47), (0.42, 0.24, 0.6), vr, k, pah=0.05, puruz=0.45)
+        for x_ in (-0.12, 0.12):                                  # ön yüzde dikey kabartma çizgiler
+            kutu("valizcizgi", (x_, -0.065, -0.47), (0.03, 0.01, 0.54), tuple(int(c * 0.75) for c in vr), k, pah=0.005)
+        kutu("valizfermuar", (0, 0.06, -0.165), (0.43, 0.25, 0.012), (30, 30, 34), k, pah=0)
+        for x_ in (-0.09, 0.09):
+            silindir("valizsap", (x_, 0.14, -0.08), 0.012, 0.17, (170, 175, 180), k, metal=0.6, seg=8)
+            kure("valizteker", (x_ * 1.8, 0.14, -0.78), 0.035, (25, 25, 28), k, seg=10)
+        kutu("valiztutamak", (0, 0.14, 0.01), (0.24, 0.04, 0.035), (30, 30, 34), k, pah=0.012)
+        kutu("valizetiket", (0.22, 0.06, -0.3), (0.01, 0.08, 0.1), (240, 200, 60), k, pah=0.004)
     elif tur == "bebek":           # kundaktaki bebek: yumuşak battaniye, dışarıda yalnız uykulu yüzü ve minik bere
         battaniye = (175, 205, 238)
         kure("kundak", (0, 0, 0.12), 0.16, battaniye, k, olcek=(1.55, 0.85, 0.82), puruz=0.95, seg=24)

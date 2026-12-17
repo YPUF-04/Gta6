@@ -1958,6 +1958,16 @@ def _nesne(tur: str) -> np.ndarray:
             d.line((260, 50, x, 185), fill=(100, 20, 30, 255), width=5)
         d.line((260, 185, 260, 380), fill=(40, 40, 44, 255), width=12)
         d.arc((200, 340, 262, 410), 0, 180, fill=(60, 40, 30, 255), width=12)
+    elif tur == "valiz":         # tekerlekli valiz: teleskop sap, petrol mavisi gövde, iki teker
+        d.rectangle((230, 22, 248, 110), fill=(170, 175, 180, 255))
+        d.rectangle((302, 22, 320, 110), fill=(170, 175, 180, 255))
+        d.rounded_rectangle((215, 8, 335, 36), radius=10, fill=(30, 30, 34, 255))
+        d.rounded_rectangle((140, 100, 410, 380), radius=32, fill=(40, 95, 110, 255), outline=(20, 50, 60, 255), width=7)
+        for x in (215, 335):
+            d.rectangle((x - 8, 128, x + 8, 352), fill=(30, 72, 84, 255))
+        d.rectangle((392, 190, 420, 236), fill=(240, 200, 60, 255))
+        for x in (185, 365):
+            d.ellipse((x - 20, 374, x + 20, 414), fill=(25, 25, 28, 255))
     elif tur == "bebek":         # kundaktaki bebek: mavi battaniye, uykulu yüz, minik bere
         d.ellipse((60, 150, 470, 380), fill=(175, 205, 238, 255), outline=(90, 110, 140, 255), width=7)
         d.ellipse((200, 200, 440, 330), fill=(240, 240, 245, 255))
