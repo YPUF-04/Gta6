@@ -1812,11 +1812,12 @@ class Uygulama:
     ARENA_ISIM = {"ARENA1": "Toplar EN", "ARENA2": "Heroes EN", "ARENA3": "Meslekler EN", "ARENA4": "Toplar TR",
                   "ARENA5": "Kahramanlar TR"}
 
-    def _gunluk_kontrol(self) -> str:
-        """/kontrol: bugün her hesap her platformda kaç paylaşım yaptı (hedef 6/6), eksikse neden."""
-        bugun = zaman.now().date()
+    def _gunluk_kontrol(self, dun: bool = False) -> str:
+        """/kontrol: bugün her hesap her platformda kaç paylaşım yaptı (hedef 6/6), eksikse neden.
+        /kontrol dun: dünün tamamı (gece yarısından hemen sonra bugünün planı daha boştur)."""
+        bugun = zaman.now().date() - timedelta(days=1 if dun else 0)
         plan = self.plan.gun_plani(bugun)
-        su_an = zaman.now().strftime("%H:%M")
+        su_an = "23:59" if dun else zaman.now().strftime("%H:%M")
         PL = (("instagram", "📸"), ("facebook", "📘"), ("threads", "🧵"), ("youtube", "▶️"))
         satir = [f"✅ GÜNLÜK KONTROL ({bugun.strftime('%d.%m')}, saat {su_an}) — hedef her hesapta 6/6\n"]
         yt_ortak = []
@@ -1859,6 +1860,12 @@ class Uygulama:
                           "her hesaba ayrı ücretsiz proje gerekir (youtube klasörüne client_secret_HESAP.json)."]
         if time.time() < float(self._durum_oku().get("meta_engel", 0)):
             satir += ["", "⛔ Meta (Instagram/Facebook/Threads) şu an geçici engelli; engel kalkınca kaçanlar tekrar denenir."]
+        son = getattr(self, "_planci_son", 0.0)
+        if not dun and son and time.time() - son > 5 * 60:
+            satir += ["", f"⚠️ Paylaşım döngüsü {int((time.time() - son) // 60)} dakikadır dönmüyor; şu işte takılı: "
+                          f"{getattr(self, '_planci_is', '?')}. Bu sürede saati gelen videolar gecikir ya da atlanır."]
+        elif not dun and not plan:
+            satir += ["", "ℹ️ Bugünün planı henüz kurulmadı (gece yarısından hemen sonra olabilir; 1-2 dk sonra tekrar bak)."]
         tekrar = self._durum_oku().get("tekrar") or []
         if tekrar:
             satir += ["", f"♻️ {len(tekrar)} paylaşım tekrar denenecek (20 dakikada bir)."]
@@ -3674,7 +3681,8 @@ class Uygulama:
             g.add_done_callback(self._arka.discard)
             return "⚔️ Arena videosu hazırlanıyor (1-3 dk)... Bitince buraya gelecek."
         if komut in ("/kontrol", "/66", "/altialti"):
-            return self._gunluk_kontrol()
+            dun = arg.strip().lower() in ("dun", "dün", "-1", "onceki", "önceki")
+            return self._gunluk_kontrol(dun)
         if komut in ("/haftalik_rapor", "/hafta", "/haftalikrapor"):
             await asyncio.to_thread(self.performans.guncelle, self._istatistik_cek)
             return self._haftalik_rapor()
@@ -4344,6 +4352,7 @@ class Uygulama:
         while True:
             try:
                 simdi = zaman.now()
+                self._planci_son, self._planci_is = time.time(), "plan"   # /kontrol: döngü takıldı mı görünsün
                 hesaplar = [h["ad"] for h in self._hesaplar(arena=True)]
                 adet = self._gunluk()
                 self.plan.plan_yap(simdi.date(), hesaplar, adet, simdi, self._aralik(), self._tam_otomatik(),
@@ -4383,6 +4392,7 @@ class Uygulama:
                     # ÖNCE işaretle: arada bir hata olsa bile aynı saat ikinci kez paylaşılmasın
                     self.plan.isaretle(it["hid"], "gonderildi", simdi.date().isoformat())
                     try:
+                        self._planci_is = f"{hesap} {it.get('saat')} paylaşımı"
                         await self._paylasim_hatirlat(hesap, it)
                     except Exception:  # noqa: BLE001
                         log.exception("paylaşım sırasında hata (%s %s) — bu saat tekrar denenmeyecek", hesap, it["saat"])
@@ -4423,6 +4433,7 @@ class Uygulama:
                     d = self._durum_oku()
                     d["son_tiktok_gun"] = simdi.date().isoformat()
                     self._durum_yaz(d)
+                    self._planci_is = "günün TikTok videosu"
                     await self.gunun_tiktok_videosu()
                 if time.time() - getattr(self, "_son_konsol", 0) > 10 * 60:
                     self._son_konsol = time.time()
@@ -4437,6 +4448,7 @@ class Uygulama:
                             await asyncio.to_thread(self._havuz_buda, h["ad"])
                 if time.time() - self._son_tekrar > 20 * 60:
                     self._son_tekrar = time.time()
+                    self._planci_is = "kaçan paylaşımları tekrar deneme"
                     await self._tekrar_dene()
                 if self.cfg.get("yorum_bildir", True) and time.time() - getattr(self, "_son_yorum", 0) > 3 * 3600:
                     self._son_yorum = time.time()
@@ -4460,6 +4472,7 @@ class Uygulama:
                     d = self._durum_oku()
                     d["son_merge"] = simdi.date().isoformat()
                     self._durum_yaz(d)
+                    self._planci_is = "günün simülasyon videoları"
                     n = await self.merge_uret()
                     log.info("🫧 günün simülasyon videoları hazır: %d", n)
                 if (self.cfg.get("gunluk_duello", True) and self._uretim_acik("duello") and simdi.hour >= int(self.cfg.get("duello_saati", 17))
