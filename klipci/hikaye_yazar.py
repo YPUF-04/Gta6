@@ -645,6 +645,20 @@ def son_turler_bolumu(turler: list[str]) -> str:
             "or it is among our most viewed series.")
 
 
+def kitle_bolumu(hesap: str) -> str:
+    """Dizinin kimin için yazıldığı: TR hesabı Türk izleyici, EN hesabı ABD/İngilizce izleyici (aynı hikaye iki
+    kitleye birden yazılınca ikisine de yabancı kalıyordu)."""
+    if hesap.upper().endswith("_EN"):
+        return ("\n\nAUDIENCE: this series is for an ENGLISH-speaking audience, mostly in the USA. Pick a premise, places, "
+                "jobs, money (dollars), school, family and everyday situations that feel natural and familiar to them, "
+                "the kind of drama that trends on US TikTok / Shorts. Do not set it in Turkey or use Turkish customs.")
+    if hesap.upper().endswith("_TR"):
+        return ("\n\nAUDIENCE: this series is for a TURKISH audience in Turkey. Pick a premise, places, jobs, money "
+                "(lira), neighbourhood, family and everyday situations that Turkish viewers instantly recognise and "
+                "argue about in the comments (komşu, düğün, miras, kayınvalide, esnaf, okul...).")
+    return ""
+
+
 def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[str] | None = None,
                 iyi: list[str] | None = None, kotu: list[str] | None = None, turler: list[str] | None = None) -> str:
     """Yeni dizi kur + 1. bölüm. Dosya: klasor/<id>.json. Döner: dizi kimliği (olmazsa ValueError)."""
@@ -655,6 +669,7 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
         "tank, ninja, wedding, silk road, survival, rich-poor, secret identity videos and series. Pick ONE strong "
         "premise that clearly gets huge views, then REWRITE it completely in your own words with original characters "
         "(never copy). Avoid these already used titles: " + (", ".join(kullanilan[-40:]) or "-")
+        + kitle_bolumu(hesap)
         + izleyici_bolumu(istekler, iyi, kotu, turler) + son_turler_bolumu(son_turler(klasor, hesap)) + "\n\n"
         "Output ONLY one JSON object:\n"
         '{"id": "short_ascii_id", "tarz": "kafa", "dizi": {"tr": "TÜRKÇE BÜYÜK HARF AD", "en": "ENGLISH TITLE"},\n'
