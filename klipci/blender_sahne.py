@@ -2144,6 +2144,18 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
                                (s_ * 0.16, -0.27, 1.2)], 0.025, tuple(int(c * 0.7) for c in cr), kok)
     if not (tarif.get("esarp") and yaka in ("takim", "duz", "palto")):
         kostum_govde(ad, tarif, govde_kumas, kok)
+    if tarif.get("atki") and not tarif.get("esarp"):     # kışın boyuna dolanan atkı, önden bir ucu sarkar
+        at = tuple(tarif["atki"])
+        if sum(abs(p_ - q_) for p_, q_ in zip(at, govde_kumas)) < 180:      # ceketle aynı renkte kaybolmasın
+            at = max([(160, 35, 45), (40, 70, 140), (230, 180, 40), (245, 245, 240)],
+                     key=lambda c_: sum(abs(p_ - q_) for p_, q_ in zip(c_, govde_kumas)))
+        am = _toon2(at, 0.62)
+        cer.append(kure(f"{ad}_atki", (0, 0.0, 1.67), 0.28, at, kok, (1.0, 0.92, 0.4), malz=am, puruz=0.95))
+        u = kutu(f"{ad}_atkiuc", (0.1, -0.215, 1.36), (0.12, 0.04, 0.42), at, kok, (math.radians(-6), 0, 0.05), 0.02)
+        cer.append(u)
+        for i_ in range(3):                       # uçta çizgili desen
+            kutu(f"{ad}_atkicizgi", (0.1, -0.238, 1.26 - i_ * 0.06), (0.125, 0.008, 0.02),
+                 tuple(255 - c // 3 for c in at), kok, (math.radians(-6), 0, 0.05), 0.0)
     if yaka == "kapusonlu" and not tarif.get("esarp"):   # kapüşonlu: boyunda kıvrık kapüşon, beyaz ipler, kanguru cep
         koyu = tuple(int(c * 0.78) for c in govde)
         km_ = _toon2(koyu, 0.58)
@@ -7523,6 +7535,10 @@ def calistir(plan, cikti):
             if tarifler.get(k["id"], {}).get("yas") == "cocuk":     # çocuk: yetişkinin yaklaşık 3/4 boyu
                 olc *= 0.74
             tarif_k = tarifler.get(k["id"], {})
+            if sh.get("hava") == "kar" and tur != "ic" and SINEMA[0] and not tarif_k.get("atki"):
+                import zlib as _z                       # karda dışarıda herkes atkılı (kişiye özgü renk)
+                tarif_k = dict(tarif_k, atki=[(160, 35, 45), (40, 70, 140), (230, 180, 40), (50, 120, 80),
+                                              (120, 50, 120)][_z.crc32(k["id"].encode()) % 5])
             if k.get("yarali"):                         # bu sahnede yaralı: yara bandı + morluk (yalnız bu sahne)
                 tarif_k = dict(tarif_k, yarali=True)
             yatakta = bool(k.get("yatakta")) and yatak is not None and yatan is None and SINEMA[0]
