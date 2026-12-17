@@ -7410,6 +7410,8 @@ def calistir(plan, cikti):
             yatakta = bool(k.get("yatakta")) and yatak is not None and yatan is None and SINEMA[0]
             if yatakta:
                 x, don = yatak[0][0], 0.0
+                if tarif_k.get("baston"):               # yatakta baston battaniyeden dışarı çıkmasın
+                    tarif_k = dict(tarif_k, baston=False)
             c = karakter(f"s{i}_{k['id']}", tarif_k, k.get("ifade", "normal"),
                          (x, 0, 0), kok, olc, don)
             c.setdefault("kafa_z", KAFA_Z)
