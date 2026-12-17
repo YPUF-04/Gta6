@@ -65,3 +65,9 @@ def test_hirsiz_ciftci_postaci():
     assert kar["A"]["meslek"] == "hirsiz" and kar["A"]["yaka"] == "kapusonlu"
     assert kar["B"]["meslek"] == "ciftci" and kar["B"]["yaka"] == "tulum" and kar["B"]["sapka"] == "hasir"
     assert kar["C"]["meslek"] == "postaci" and kar["C"]["sapka"] == "kep"
+
+
+def test_mahkum_turuncu_tulum():
+    kar = _karakter_duzelt({"a": {"rol_tr": "Mahkûm Kemal"}, "b": {"meslek": "prisoner"}})
+    assert kar["A"]["meslek"] == "mahkum" and kar["A"]["yaka"] == "tulum"
+    assert kar["B"]["tulum_renk"] == [230, 110, 35]

@@ -6552,7 +6552,7 @@ def _kus(ad, konum):
 KALABALIK = {"kafe": 7, "bar": 7, "ofis": 6, "hastane": 4, "okul": 8, "sinif": 8, "banka": 6, "havaalani": 8,
              "sokak": 7, "park": 6, "ameliyathane": 2, "ev": 4, "otobus": 5,
              "mutfak": 2, "karakol": 3, "ucak": 3, "mahkeme": 5, "dugun": 8, "market": 3,
-             "malikane": 2, "restoran": 5, "koy": 3, "insaat": 4}
+             "malikane": 2, "restoran": 5, "koy": 3, "insaat": 4, "cezaevi": 3}
 _KAL_GOVDE = [(150, 50, 45), (55, 80, 130), (200, 150, 60), (60, 110, 80), (110, 70, 130), (190, 110, 130),
               (120, 95, 70), (70, 75, 85), (40, 120, 130), (170, 90, 40), (90, 60, 50), (200, 190, 170)]
 
@@ -6580,6 +6580,12 @@ def _kal_kiyafet(mekan, rnd, tarif, kadin):
     elif mekan == "insaat":
         tarif.update(yaka="isci", govde=rnd.choice([[230, 130, 40], [220, 200, 60], [60, 90, 150]]),
                      gomlek=[60, 60, 66], sapka="baret", sapka_renk=rnd.choice([[240, 200, 40], [245, 245, 245]]))
+    elif mekan == "cezaevi":
+        if rnd.random() < 0.75:
+            tarif.update(yaka="tulum", tulum_renk=[230, 110, 35], govde=[230, 110, 35], gomlek=[230, 110, 35],
+                         sapka="yok")
+        else:
+            tarif.update(yaka="duz", govde=[70, 80, 95], gomlek=[70, 80, 95], sapka="kep", sapka_renk=[40, 45, 55])
     elif mekan == "dugun":
         if kadin:
             tarif.update(yaka="elbise", sapka="yok")
