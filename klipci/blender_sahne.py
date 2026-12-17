@@ -7539,6 +7539,8 @@ def calistir(plan, cikti):
                 import zlib as _z                       # karda dışarıda herkes atkılı (kişiye özgü renk)
                 tarif_k = dict(tarif_k, atki=[(160, 35, 45), (40, 70, 140), (230, 180, 40), (50, 120, 80),
                                               (120, 50, 120)][_z.crc32(k["id"].encode()) % 5])
+                if "sapka" not in tarif_k and not tarif_k.get("esarp") and tarif_k.get("sac_tip") != "afro":
+                    tarif_k = dict(tarif_k, sapka="bere", sapka_renk=list(tarif_k["atki"]))   # atkıyla takım bere
             if k.get("yarali"):                         # bu sahnede yaralı: yara bandı + morluk (yalnız bu sahne)
                 tarif_k = dict(tarif_k, yarali=True)
             yatakta = bool(k.get("yatakta")) and yatak is not None and yatan is None and SINEMA[0]
