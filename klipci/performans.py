@@ -139,6 +139,24 @@ class Performans:
             grup.setdefault(time.localtime(r.get("t", 0)).tm_hour, []).append(g)
         return {h: (sum(v) / len(v), len(v)) for h, v in grup.items()}
 
+    def hesap_ortalamasi(self, hesap: str, gun: float = 7, en_az: int = 5) -> float | None:
+        """Hesabın son günlerdeki video başı ortalama izlenmesi (veri azsa None)."""
+        v = [self._toplam(r, "izlenme") for r in self._oku().values()
+             if r.get("hesap") == hesap and r.get("sayilar") and time.time() - r.get("t", 0) <= gun * 86400]
+        return sum(v) / len(v) if len(v) >= en_az else None
+
+    def kamera_carpani(self) -> float:
+        """Yayıncı kamerası olan düzenler (yarim/pip/yuz) kamerasız düzene (tweet) göre kaç kat izleniyor?
+        (0.8 - 1.5; iki tarafta da en az 5 video yoksa 1)"""
+        s = self.deney_sonucu("duzen")
+        kam = [(s[k][0], s[k][1]) for k in ("yarim", "pip", "yuz") if k in s]
+        n_kam = sum(n for _, n in kam)
+        tw, n_tw = s.get("tweet", (0.0, 0))
+        if n_kam < 5 or n_tw < 5 or tw <= 0:
+            return 1.0
+        ort = sum(g * n for g, n in kam) / n_kam
+        return max(0.8, min(1.5, ort / tw))
+
     def yayinci_carpani(self, yayinci: str) -> float:
         """Bu yayıncının klipleri ortalamadan ne kadar çok izleniyor? (0.8 - 1.3; veri azsa 1)"""
         d = [r for r in self._oku().values() if r.get("sayilar")]

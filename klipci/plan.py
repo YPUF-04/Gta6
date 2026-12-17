@@ -82,6 +82,7 @@ class Planlayici:
         self.klasor = klasor
         self.yol = klasor / "plan.json"
         self.carpan = None   # yayıncı -> çarpan (istatistiklere göre)
+        self.kamera = None   # () -> kameralı kliplerin çarpanı (A/B düzen sonucuna göre)
 
     # ---------- dosya ----------
     def _oku(self) -> dict:
@@ -101,14 +102,18 @@ class Planlayici:
         """Hesabın planlanmamış, paylaşılmamış klipleri (puana göre)."""
         planli = {it["hid"] for gun in self._oku().values() for lst in gun.values() for it in lst}
         out = []
+        kamera_kat = self.kamera() if self.kamera else 1.0
         for k in (self.klasor / "hazir" / hesap).glob("*"):
             if k.is_dir() and k.name not in planli and list(k.glob("*.mp4")):
                 try:
-                    p = float(json.loads((k / "bilgi.json").read_text(encoding="utf-8")).get("puan", 0))
-                except (OSError, ValueError):
-                    p = 0.0
+                    bilgi = json.loads((k / "bilgi.json").read_text(encoding="utf-8"))
+                    p = float(bilgi.get("puan", 0))
+                except (OSError, ValueError, AttributeError):
+                    bilgi, p = {}, 0.0
                 if self.carpan:   # çok izlenen yayıncıların klipleri öne
                     p *= self.carpan(yayinci_adi(k.name))
+                if kamera_kat != 1.0 and isinstance(bilgi, dict) and bilgi.get("facecam"):
+                    p *= kamera_kat   # kameralı düzenler daha çok izleniyorsa kameralı klipler öne
                 out.append((k, p))
         out.sort(key=lambda x: -x[1])
         return out

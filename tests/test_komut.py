@@ -467,7 +467,7 @@ def test_sabit_saatler_ve_platformlar(tmp_path, monkeypatch):
     yt = sum("youtube" in pl for _, pl in sabit["EN"])
     assert ig == 6 and yt == 6
     g = u.plan.plan_yap(date(2026, 11, 23), ["TR", "EN"], 10, datetime(2026, 11, 23, 0, 0), 5, True, sabit)
-    assert [i["saat"] for i in g["TR"]][:3] == ["11:00", "13:30", "16:00"]
+    assert [i["saat"] for i in g["TR"]][:3] == ["10:00", "14:00", "16:00"]
     assert g["TR"][2]["platformlar"] == ["instagram", "facebook", "threads", "youtube"]
     assert "02:00" in [i["saat"] for i in g["EN"]]
     # bu saatte sadece Facebook: Instagram'a gitmemeli

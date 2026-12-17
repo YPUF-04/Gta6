@@ -151,6 +151,7 @@ class Uygulama:
         self.ogrenci = puan.Ogrenci(self.klasor / "puan_gecmisi.jsonl")
         self.plan = planmod.Planlayici(self.klasor)
         self.plan.carpan = self.performans.yayinci_carpani
+        self.plan.kamera = self.performans.kamera_carpani
         try:
             self.yazar.trend = (self.klasor / "trend.txt").read_text(encoding="utf-8")
         except OSError:
@@ -841,7 +842,7 @@ class Uygulama:
         # HER HESAPTA GÜNDE 6 PAYLAŞIM (Türkiye saati). Her video o hesabın BÜTÜN platformlarına gider: Instagram +
         # Facebook + Threads + YouTube (aynı video). YouTube'un ücretsiz kotası Google projesi başına günde ~6 yükleme:
         # her hesabın kendi projesi olsun (client_secret_TR.json, client_secret_EN.json ...).
-        "TR": [(s_, "ig fb th yt") for s_ in ("11:00", "13:30", "16:00", "18:30", "20:30", "22:30")],
+        "TR": [(s_, "ig fb th yt") for s_ in ("10:00", "14:00", "16:00", "18:30", "20:30", "22:30")],
         # EN: ABD izleyicisi (ABD doğu = Türkiye -8 saat): 15:00=07:00, 18:00=10:00, 20:00=12:00, 23:00=15:00,
         # 02:00=18:00, 04:30=20:30
         "EN": [(s_, "ig fb th yt") for s_ in ("15:00", "18:00", "20:00", "23:00", "02:00", "04:30")],
@@ -1045,6 +1046,7 @@ class Uygulama:
         giden = [planmod.yayinci_adi(it["hid"]) for it in bugun]
         yerler = [(k, True) for k in (self.klasor / "hazir" / hesap).glob("*")]
         yerler += [(k, False) for k in self._bekleyen(hesap)]
+        kamera_kat = self.performans.kamera_carpani()   # kameralı düzenler kamerasızdan çok izleniyorsa
         for k, onayli in yerler:
             if not k.is_dir() or not list(k.glob("*.mp4")) or self.plan.planli_mi(k.name):
                 continue
@@ -1087,6 +1089,9 @@ class Uygulama:
             p *= c
             if abs(c - 1) >= 0.05:
                 notlar.append(f"{yay} bu hesapta x{c:.2f}")
+            if b.get("facecam") and kamera_kat != 1.0:
+                p *= kamera_kat
+                notlar.append(f"yayıncı kamerası x{kamera_kat:.2f}")
             fav = (self._durum_oku().get("favori") or {}).get(yay, 0)
             p *= min(1.2, 1 + 0.05 * fav)                     # 😍 bastığın yayıncılar öne
             tp = self.trend.yayinci_puani(yay, str(b.get("yayinci") or ""))
@@ -1543,6 +1548,15 @@ class Uygulama:
         konsol.yaz(f"✅ {h['ad']}: hikaye videosu hazır — {sonuc['baslik']} bölüm {anahtar} ({sonuc.get('sure', 0):.0f} sn)")
         return True
 
+    def _hikaye_agirlik(self, hesaplar: list[str]) -> dict[str, float]:
+        """Hikaye hesaplarının izlenmeye göre çizim payı: en çok izlenen 1.0, öteki oranı kadar (en az 0.25).
+        Veri azsa hepsi 1.0 (eşit)."""
+        ort = {h: self.performans.hesap_ortalamasi(h) for h in hesaplar}
+        if len(hesaplar) < 2 or any(v is None for v in ort.values()):
+            return {h: 1.0 for h in hesaplar}
+        en = max(max(ort.values()), 1.0)
+        return {h: max(0.25, v / en) for h, v in ort.items()}
+
     async def _hikaye_havuz_adim(self) -> bool:
         """Bir iş yapar (yeni dizi kur / bölüm yaz / video çiz). Yapacak iş yoksa False.
         Sıra: 1) yarının PART 1'leri için yeni dizi, 2) PART 1 videoları ve oylamada ÖNDE olan dal,
@@ -1551,7 +1565,9 @@ class Uygulama:
         oto = self._hikaye_oto_klasor()
         n_gun, m_dizi = self._hikaye_n(), self._hikaye_max()
         hik = [h for h in self._hesaplar(arena=True) if h.get("arena") == "hikaye"]
-        hik.sort(key=lambda h: len(self._hikaye_videolari(h["ad"])))     # videosu az olan hesap önce (TR/EN dengeli)
+        agirlik = self._hikaye_agirlik([h["ad"] for h in hik])
+        # videosu az olan hesap önce; çok izlenen hesap (ör. HIKAYE_TR) çizimde öne geçer
+        hik.sort(key=lambda h: len(self._hikaye_videolari(h["ad"])) / agirlik.get(h["ad"], 1.0))
         bugun = zaman.now().date().isoformat()
         # --- bitmiş / bozuk dizileri temizle, gerekirse yeni dizi kur ---
         for h in hik:
@@ -1656,7 +1672,8 @@ class Uygulama:
                     onde = ""
                 ilk = onde or "A"
                 gorevler.append((1, len(yol), sira_, h, hid, yol, f"{n}{ilk}"))
-                gorevler.append((2, len(yol), sira_, h, hid, yol, f"{n}{'B' if ilk == 'A' else 'A'}"))
+                if agirlik.get(hesap, 1.0) >= 0.5:   # az izlenen hesapta yedek dal çizilmez: Blender vakti iyi gidene
+                    gorevler.append((2, len(yol), sira_, h, hid, yol, f"{n}{'B' if ilk == 'A' else 'A'}"))
         gorevler.sort(key=lambda g: g[:3])
         hazir = {h["ad"]: {(b.get("dizi"), b.get("bolum")) for _, b in self._hikaye_videolari(h["ad"])} for h in hik}
         denenen = set()

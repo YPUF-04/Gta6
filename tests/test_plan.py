@@ -186,3 +186,43 @@ def test_ab_testi_kazanani_secer(tmp_path):
     secimler = [p.deney_sec("duzen", ["yarim", "pip"], rnd=rnd) for _ in range(200)]
     assert 0.65 < secimler.count("yarim") / 200 < 0.85        # çoğunlukla kazanan, biraz keşif
     assert "A/B testleri" in p.rapor(30)
+
+
+def test_kamerali_klipler_one_alinir(tmp_path):
+    import time
+    from klipci.performans import Performans
+    p = Performans(tmp_path / "ist.json")
+    assert p.kamera_carpani() == 1.0          # veri yok: etkisiz
+    d = {}
+    for i in range(12):
+        duzen = "yarim" if i % 2 else "tweet"
+        izl = 1000 if duzen == "yarim" else 400
+        d[f"20261120_10{i:02d}00_x_TR"] = {"hesap": "TR", "yayinci": "x", "t": time.time() - 3 * 86400,
+                                           "sayilar": {"youtube": {"izlenme": izl}}, "deney": {"duzen": duzen},
+                                           "kimlik": {"youtube": str(i)}}
+    p._yaz(d)
+    assert p.kamera_carpani() == 1.5          # 2.5 kat ama üst sınır 1.5
+    for ad, puan, kam in [("20261119_100000_a_TR", 8, False), ("20261119_110000_b_TR", 6, True)]:
+        _klip(tmp_path, "TR", ad, puan)
+        b = tmp_path / "hazir" / "TR" / ad / "bilgi.json"
+        v = json.loads(b.read_text()); v["facecam"] = kam; b.write_text(json.dumps(v))
+    pl = Planlayici(tmp_path)
+    assert pl.stok("TR")[0][0].name.startswith("20261119_100000")   # kamera çarpanı yokken puan kazanır
+    pl.kamera = p.kamera_carpani
+    s = pl.stok("TR")
+    assert s[0][0].name.startswith("20261119_110000") and s[0][1] == 9.0
+
+
+def test_hikaye_cizim_payi_izlenmeye_gore(tmp_path, monkeypatch):
+    import time
+    from test_komut import _app
+    u = _app(tmp_path, monkeypatch)
+    assert u._hikaye_agirlik(["HIKAYE_TR", "HIKAYE_EN"]) == {"HIKAYE_TR": 1.0, "HIKAYE_EN": 1.0}   # veri yok: eşit
+    d = {}
+    for i in range(10):
+        hes = "HIKAYE_TR" if i % 2 else "HIKAYE_EN"
+        d[f"h{i}"] = {"hesap": hes, "yayinci": "hikaye", "t": time.time() - 86400,
+                      "sayilar": {"instagram": {"izlenme": 550 if hes == "HIKAYE_TR" else 100}}}
+    u.performans._yaz(d)
+    a = u._hikaye_agirlik(["HIKAYE_TR", "HIKAYE_EN"])
+    assert a["HIKAYE_TR"] == 1.0 and a["HIKAYE_EN"] == 0.25      # 100/550 ama en az 0.25
