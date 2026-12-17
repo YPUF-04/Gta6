@@ -6557,6 +6557,34 @@ _KAL_GOVDE = [(150, 50, 45), (55, 80, 130), (200, 150, 60), (60, 110, 80), (110,
               (120, 95, 70), (70, 75, 85), (40, 120, 130), (170, 90, 40), (90, 60, 50), (200, 190, 170)]
 
 
+def _kal_kiyafet(mekan, rnd, tarif, kadin):
+    """Kalabalık mekâna uygun giyinsin: okulda üniformalı öğrenci, hastanede doktor/hemşire, karakolda polis...
+    Dönen sayı boy çarpanıdır (öğrenciler daha kısa)."""
+    if mekan in ("okul", "sinif"):
+        tarif.update(yaka="takim", govde=[40, 55, 95], gomlek=[245, 245, 245], boyun="kravat",
+                     boyun_renk=[170, 35, 45], sapka="yok")
+        if kadin:
+            tarif["sac_tip"] = rnd.choice(["uzun", "topuz"])
+        return 0.8
+    if mekan in ("hastane", "ameliyathane"):
+        if rnd.random() < 0.6:
+            tarif.update(yaka="doktor", govde=[245, 245, 248] if rnd.random() < 0.5 else [150, 200, 225],
+                         sapka="yok")
+    elif mekan == "karakol" and rnd.random() < 0.6:
+        tarif.update(yaka="duz", govde=[35, 50, 95], gomlek=[35, 50, 95], sapka="kep", sapka_renk=[25, 35, 70])
+    elif mekan == "mahkeme" and rnd.random() < 0.5:
+        tarif.update(yaka="palto", govde=[25, 25, 30], sapka="yok")
+    elif mekan == "restoran" and rnd.random() < 0.35:
+        tarif.update(yaka="yelek", govde=[30, 30, 34], gomlek=[245, 245, 245], boyun="papyon",
+                     boyun_renk=[20, 20, 22], sapka="yok")
+    elif mekan == "dugun":
+        if kadin:
+            tarif.update(yaka="elbise", sapka="yok")
+        else:
+            tarif.update(yaka="takim", boyun=rnd.choice(["kravat", "papyon"]), sapka="yok")
+    return 1.0
+
+
 def _engeller(O, yaricap=6.5):
     """Sahnedeki eşyaların yerdeki 2B kutuları (kalabalık bunların içine konmasın)."""
     bpy.context.view_layer.update()
@@ -6609,8 +6637,10 @@ def kalabalik_kur(O, mekan, tur, tohum, adet=None):
             tarif["sac_tip"] = rnd.choice(["uzun", "topuz", "kivircik"])
             if rnd.random() < 0.2:
                 tarif["esarp"] = list(rnd.choice(_KAL_GOVDE))
+        boy = _kal_kiyafet(mekan, rnd, tarif, kadin)
         don = math.atan2(-x, y + 2.0) * 0.8 + rnd.uniform(-0.25, 0.25)    # yüzü sahnenin önüne/olaya dönük
-        k = karakter_sinema(ad, tarif, rnd.choice(ifadeler), O + Vector((x, y, 0)), None, rnd.uniform(0.9, 1.04), don)
+        k = karakter_sinema(ad, tarif, rnd.choice(ifadeler), O + Vector((x, y, 0)), None,
+                            rnd.uniform(0.9, 1.04) * boy, don)
         k.update(don=don, faz=rnd.uniform(0, 6.28), hiz=rnd.uniform(0.7, 1.3), kirp=rnd.uniform(0, 4),
                  yer0=k["kok"].location.copy(), yon=1 if x < 0 else -1)
         out.append(k)
