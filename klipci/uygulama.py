@@ -2150,54 +2150,75 @@ class Uygulama:
         while True:
             await asyncio.sleep(120)
             try:
-                simdi = time.time()
-                olgun = [iz for iz in self.izleyiciler.values()
-                         if simdi - getattr(iz.kayit, "_baslama", simdi) > 150]
-                if len(olgun) < 3:
-                    continue
-                saglikli = 0
-                kayipli = 0
-                for iz in olgun:
-                    d = await asyncio.to_thread(iz.kayit.durum)
-                    # son 10 dk'da klip keserken kare kaybı görüldüyse o kayıt "akıyor" sayılmaz
-                    zk, oran_k = getattr(iz.kayit, "son_kayip", (0.0, 1.0))
-                    if simdi - zk < 600 and oran_k < 0.85:
-                        kayipli += 1
-                        continue
-                    if d["son_parca_sn"] is not None and d["son_parca_sn"] < 30 and d["parca"] >= 5:
-                        saglikli += 1
-                oran = saglikli / len(olgun)
-                eski = self._sinir()
-                if oran < 0.7:
-                    self.etkin_sinir = max(3, min(eski, len(self.izleyiciler)) - 2)
-                elif kayipli and self._sinir() > 3:   # kare kaybı var: büyütme, küçült (kayıplı sayısı kadar)
-                    self.etkin_sinir = max(3, min(eski, len(self.izleyiciler)) - max(2, kayipli * 2))
-                if kayipli or oran < 0.7:
-                    self._kayip_son = simdi
-                elif (oran >= 0.9 and self.etkin_sinir and self.etkin_sinir < self._ust_sinir()
-                      and simdi - getattr(self, "_kayip_son", 0) > 1800):   # son kayıptan 30 dk sonra yavaşça artır
-                    self.etkin_sinir += 2
-                if kayipli and eski <= 3 and not getattr(self, "_dusuk_kalite", False):
-                    self._dusuk_kalite = True     # yeni başlayan kayıtlar daha düşük çözünürlükte
-                    konsol.yaz("⚙️ 3 yayında bile kare kaybı var: yeni kayıtlar daha düşük kalitede (480p) "
-                               "alınacak — internet hızı yetmiyor olabilir")
-                if self._sinir() != eski or kayipli:
-                    d_ = self._durum_oku()
-                    d_["ogrenilen_sinir"] = {"n": self.etkin_sinir or self._sinir(), "t": simdi, "v": 178,
-                                             "dusuk": bool(getattr(self, "_dusuk_kalite", False))}
-                    self._durum_yaz(d_)
-                if self._sinir() != eski:
-                    log.info("kayıtların %%%d'i akıyor → aynı anda izlenen yayın: %d → %d", int(oran * 100),
-                             eski, self._sinir())
-                    if self._sinir() < eski:
-                        try:
-                            await self._bildir(f"⚙️ Bilgisayar {eski} yayını aynı anda kaldıramıyor (kayıtların "
-                                                 f"%{int(oran * 100)}'i akıyor). İzlenen yayın {self._sinir()}'e "
-                                                 f"düşürüldü; düzelince kendisi artırır.")
-                        except Exception:  # noqa: BLE001
-                            pass
+                await self._saglik_tur()
             except Exception:  # noqa: BLE001
                 log.exception("sağlık ayarı hatası")
+
+    async def _saglik_tur(self, simdi: float | None = None) -> None:
+        simdi = time.time() if simdi is None else simdi
+        olgun = [iz for iz in self.izleyiciler.values()
+                 if simdi - getattr(iz.kayit, "_baslama", simdi) > 150]
+        if len(olgun) < 3:
+            return
+        saglikli = 0
+        kayipli = 0
+        for iz in olgun:
+            d = await asyncio.to_thread(iz.kayit.durum)
+            # son 10 dk'da klip keserken kare kaybı görüldüyse o kayıt "akıyor" sayılmaz
+            zk, oran_k = getattr(iz.kayit, "son_kayip", (0.0, 1.0))
+            if simdi - zk < 600 and oran_k < 0.85:
+                kayipli += 1
+                continue
+            if d["son_parca_sn"] is not None and d["son_parca_sn"] < 30 and d["parca"] >= 5:
+                saglikli += 1
+        oran = saglikli / len(olgun)
+        eski = self._sinir()
+        kalite_degisti = False
+        if oran < 0.7:
+            self.etkin_sinir = max(3, min(eski, len(self.izleyiciler)) - 2)
+        elif kayipli and self._sinir() > 3:   # kare kaybı var: büyütme, küçült (kayıplı sayısı kadar)
+            self.etkin_sinir = max(3, min(eski, len(self.izleyiciler)) - max(2, kayipli * 2))
+        if kayipli or oran < 0.7:
+            self._kayip_son = simdi
+        elif oran >= 0.9 and simdi - getattr(self, "_kayip_son", 0) > 1800:   # son kayıptan 30 dk sonra
+            # yüksek kaliteye dönüp hemen yine kayıp olduysa bir dahakine daha uzun bekle (1, 2, 4 saat)
+            bekle_ = 1800 * (2 ** min(3, getattr(self, "_kalite_geri_n", 0)))
+            if getattr(self, "_dusuk_kalite", False) and simdi - getattr(self, "_kayip_son", 0) <= bekle_:
+                pass
+            elif getattr(self, "_dusuk_kalite", False):
+                # ÖNCE kaliteyi geri aç, sonra yayın ekle: TR/EN klipleri en çok izlenen videolar, 480p klip
+                # izlenmeyi düşürür. Daha az yayını yüksek kalitede izlemek, çok yayını bulanık izlemekten iyi.
+                self._dusuk_kalite = False
+                kalite_degisti = True
+                self._kalite_geri_t = simdi
+                self._kayip_son = simdi       # kalite dönünce 30 dk daha bekle, sonra yayın ekle
+                konsol.yaz("⚙️ Kayıtlar yarım saattir akıcı: yeni kayıtlar yine yüksek kalitede alınacak")
+            elif self.etkin_sinir and self.etkin_sinir < self._ust_sinir():
+                self.etkin_sinir += 2
+        if kayipli and eski <= 3 and not getattr(self, "_dusuk_kalite", False):
+            if simdi - getattr(self, "_kalite_geri_t", -1e12) < 7200:
+                self._kalite_geri_n = getattr(self, "_kalite_geri_n", 0) + 1
+            else:
+                self._kalite_geri_n = 0
+            self._dusuk_kalite = True     # yeni başlayan kayıtlar daha düşük çözünürlükte
+            kalite_degisti = True
+            konsol.yaz("⚙️ 3 yayında bile kare kaybı var: yeni kayıtlar daha düşük kalitede (480p) "
+                       "alınacak — internet hızı yetmiyor olabilir")
+        if self._sinir() != eski or kayipli or kalite_degisti:
+            d_ = self._durum_oku()
+            d_["ogrenilen_sinir"] = {"n": self.etkin_sinir or self._sinir(), "t": simdi, "v": 178,
+                                     "dusuk": bool(getattr(self, "_dusuk_kalite", False))}
+            self._durum_yaz(d_)
+        if self._sinir() != eski:
+            log.info("kayıtların %%%d'i akıyor → aynı anda izlenen yayın: %d → %d", int(oran * 100),
+                     eski, self._sinir())
+            if self._sinir() < eski:
+                try:
+                    await self._bildir(f"⚙️ Bilgisayar {eski} yayını aynı anda kaldıramıyor (kayıtların "
+                                       f"%{int(oran * 100)}'i akıyor). İzlenen yayın {self._sinir()}'e "
+                                       f"düşürüldü; düzelince kendisi artırır.")
+                except Exception:  # noqa: BLE001
+                    pass
 
     async def yonetici(self) -> None:
         while True:
