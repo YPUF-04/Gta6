@@ -968,29 +968,31 @@ def soru_karti(img: np.ndarray, t: float, kart_bas: float, b: dict, dil: str) ->
 
 
 # ---------------- bölüm videosu ----------------
-def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorsel_klasor: Path | None = None) -> dict:
+def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorsel_klasor: Path | None = None,
+                kanca: bool = True) -> dict:
     """Bölüm videosu. Gemini sesi bölümün ortasında biterse (kota) bölüm tek ses olsun diye Microsoft sesiyle baştan yapılır."""
     D = _GEMINI_DURUM
     D.update(kullanildi=False, dustu=False)
-    sonuc = _bolum_video(hid, bolum, cikti, dil, gorsel_klasor)
+    sonuc = _bolum_video(hid, bolum, cikti, dil, gorsel_klasor, kanca)
     if D["kullanildi"] and D["dustu"] and not GEMINI_ZORUNLU[0]:
         log.info("Gemini sesi bölümün ortasında bitti: bölüm tek sesle (Microsoft) yeniden yapılıyor")
         eski = D["kapali"]
         D["kapali"] = time.time() + 3600 if not eski else eski
         try:
-            sonuc = _bolum_video(hid, bolum, cikti, dil, gorsel_klasor)
+            sonuc = _bolum_video(hid, bolum, cikti, dil, gorsel_klasor, kanca)
         finally:
             D.update(kullanildi=False, dustu=False)
     return sonuc
 
 
-def _bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorsel_klasor: Path | None = None) -> dict:
+def _bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorsel_klasor: Path | None = None,
+                 kanca: bool = True) -> dict:
     import cv2
     h = hikaye_oku(hid)
     SES_DIL[0] = dil
     if h.get("tarz") == "kafa":          # kodla çizilen "koca kafa" karakterler: her sahnede birebir aynı
         from . import hikaye_kafa
-        return hikaye_kafa.bolum_video(hid, bolum, cikti, dil)
+        return hikaye_kafa.bolum_video(hid, bolum, cikti, dil, kanca=kanca)
     b = h["bolumler"][str(bolum)]
     gk = (gorsel_klasor or GORSEL_KLASOR) / hid
     tohum0 = sum(map(ord, hid)) * 1000 + sum(map(ord, str(bolum))) * 37

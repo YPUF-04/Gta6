@@ -2143,7 +2143,7 @@ def karakter_sesi(h: dict, kim: str) -> dict:
     return ayar
 
 
-def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dict:
+def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca: bool = True) -> dict:
     import json
     import cv2
     bolum_i = sum(map(ord, str(bolum)))
@@ -2152,8 +2152,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr") -> dic
     h = hikaye_oku(hid)
     b = h["bolumler"][str(bolum)]
     if h.get("tur") != "bilgi":
-        # KANCA: en çarpıcı an başa, sonra hikaye baştan anlatılır
-        sahneler_ = kancali(b["sahneler"])
+        # KANCA: en çarpıcı an başa, sonra hikaye baştan anlatılır (A/B: kancasız da denenir)
+        sahneler_ = kancali(b["sahneler"]) if kanca else list(b["sahneler"])
         # anlatıcı okurken de sahnede biri ağzı ve bedeniyle anlatsın (iki kişilik sahnede ağızlar duruyordu)
         b = {**b, "sahneler": [s if s.get("konusan") or not s.get("kisiler") else {**s, "konusan": oyuncu_sec(h, s, dil)}
                                for s in sahneler_]}

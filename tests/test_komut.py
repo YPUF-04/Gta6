@@ -707,7 +707,7 @@ def test_hikaye_hesabi_sira_ve_saat(tmp_path, monkeypatch):
     assert len(u._sabit_saatler()["HIKAYE_TR"]) == 6          # 6 dizi aynı anda: günde 6 bölüm
     yapilan = []
 
-    def sahte(hid, bolum, cikti, dil):
+    def sahte(hid, bolum, cikti, dil, *_a, **_k):
         yapilan.append((hid, bolum, dil))
         cikti.write_bytes(b"0")
         return {"yol": cikti, "sure": 60.0, "baslik": "SON 100 LİRA", "bolum": int(str(bolum)[0]), "soru": "?", "a": "x", "b": "y"}
@@ -1026,7 +1026,7 @@ def test_hikaye_havuzu_iki_dal_oylama(tmp_path, monkeypatch):
     d = u._durum_oku(); d["ig_token"] = {"HIKAYE_TR": "T"}; d["hikaye_n"] = 1; d["hikaye_max"] = 1; u._durum_yaz(d)
     monkeypatch.setattr(hikaye, "hikayeler", lambda: ["son_yuz_lira"])
 
-    def video(hid, bolum, cikti, dil="tr", gorsel_klasor=None):
+    def video(hid, bolum, cikti, dil="tr", gorsel_klasor=None, kanca=True):
         cikti.write_bytes(b"v")
         return {"yol": cikti, "sure": 60, "baslik": "SON 100", "bolum": hy.bolum_no(bolum), "soru": "?", "a": "x", "b": "y"}
     monkeypatch.setattr(hikaye, "bolum_video", video)
@@ -1044,6 +1044,7 @@ def test_hikaye_havuzu_iki_dal_oylama(tmp_path, monkeypatch):
     hid = "son_yuz_lira_hikaye_tr"
     assert hid in u._durum_oku()["hikaye_havuz"]["HIKAYE_TR"]["aktif"]
     assert adim() and len(u._hikaye_videolari("HIKAYE_TR")) == 1   # bölüm 1 çizildi
+    assert u._hikaye_videolari("HIKAYE_TR")[0][1]["deney"]["hikaye_kanca"] in ("0", "1")   # kanca A/B kaydı
     assert not adim()                                          # 1. bölüm yayınlanmadan dal yazılmaz
     ilk = u._en_iyi_aday("HIKAYE_TR")
     assert u._hikaye_videolari("HIKAYE_TR")[0][0].name == ilk

@@ -1504,10 +1504,14 @@ class Uygulama:
                    + (f" (kalite: {kal_})" if kal_ else ""))
         hikaye.GEMINI_ZORUNLU[0] = bool(self.cfg.get("gemini_zorunlu", True))
         hikaye.GEMINI_KISA_SINIR[0] = int(self.cfg.get("arena_gemini_gunluk", 25))
+        # A/B: videonun başında en çarpıcı anı gösteren kanca izlenmeyi artırıyor mu? (izlenmelerden öğrenir)
+        kanca_ab = (self.performans.deney_sec("hikaye_kanca", ["1", "0"], en_az=6)
+                    if self.cfg.get("ab_test", True) else "1")
         self._cizim_var = getattr(self, "_cizim_var", 0) + 1
         try:
             try:
-                sonuc = await asyncio.to_thread(hikaye.bolum_video, hid, anahtar, klasor / f"{hid_k}.mp4", h["dil"])
+                sonuc = await asyncio.to_thread(hikaye.bolum_video, hid, anahtar, klasor / f"{hid_k}.mp4", h["dil"],
+                                                None, kanca_ab == "1")
             finally:
                 self._cizim_var = max(0, self._cizim_var - 1)
         except hikaye.GeminiSesYok as e:
@@ -1543,7 +1547,8 @@ class Uygulama:
             "yayinci": "hikaye", "platform": "hikaye", "hesap": h["ad"], "dil": h["dil"], "tur": "hikaye",
             "dizi": hid, "bolum": anahtar, "havuz": True, "baslik": sonuc["baslik"],
             "puan": float(self.cfg.get("hikaye_puan", 8.9)), "surum": SURUM, "sure": float(sonuc.get("sure", 60)),
-            "neden": f"hikaye {hid} bölüm {anahtar}"}, ensure_ascii=False, indent=1), encoding="utf-8")
+            "neden": f"hikaye {hid} bölüm {anahtar}", "deney": {"hikaye_kanca": kanca_ab}},
+            ensure_ascii=False, indent=1), encoding="utf-8")
         (klasor / ".gonderildi").write_text("havuz")      # her dalı Telegram'a yollama (günde onlarca olur)
         konsol.yaz(f"✅ {h['ad']}: hikaye videosu hazır — {sonuc['baslik']} bölüm {anahtar} ({sonuc.get('sure', 0):.0f} sn)")
         return True
