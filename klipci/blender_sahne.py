@@ -2820,9 +2820,7 @@ def _susle(O, tema, tohum):
         kutu("dolap", O + Vector((-2.4, 2.65, 0.55)), (1.6, 0.45, 1.1), (235, 238, 240), pah=0.03)
         for i in range(3):
             kutu("cekmece", O + Vector((-2.4, 2.42, 0.25 + i * 0.32)), (1.4, 0.02, 0.24), (200, 215, 225), pah=0.01)
-        silindir("serum", O + Vector((3.6, 1.6, 0.9)), 0.02, 1.8, (180, 185, 190), metal=0.6)
-        kure("serumtorba", O + Vector((3.6, 1.6, 1.75)), 0.12, (210, 235, 245), olcek=(1, 0.5, 1.4), puruz=0.2)
-        kutu("raybasi", O + Vector((0.6, 1.5, 3.25)), (0.05, 2.2, 0.04), (180, 185, 190), pah=0)
+        kutu("raybasi", O + Vector((-2.6, 1.5, 3.25)), (0.05, 2.2, 0.04), (180, 185, 190), pah=0)  # perdenin rayı
         _s_afis(O, -4.5, 2.4, 0.7, 0.9, r)
         _duvar_saati(O, 0.0, 3.3)
         _s_raf(O, -2.4, 2.0, 1.4, r)
