@@ -26,7 +26,7 @@ IFADE = ["normal", "saskin", "uzgun", "mutlu", "sinsi", "dusunceli", "ciddi", "k
          "aglama", "utangac", "kahkaha", "uyku", "asik"]
 DUYGU = ["normal", "korku", "heyecan", "uzgun", "sinsi", "ofke", "merak", "sok", "fisilti", "mutlu"]
 NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "anahtar", "yuzuk", "hediye",
-            "fotograf", "bilet", "ilac", "cicek", "pasta", "gunluk", "kolye", "balon", "koli", "bebek"]
+            "fotograf", "bilet", "ilac", "cicek", "pasta", "gunluk", "kolye", "balon", "koli", "bebek", "semsiye"]
 YATAKLI_YER = ("yatak_odasi", "hastane")      # "yatakta": true yalnız yatağı olan mekânlarda
 YATAKTA_OLMAZ = ("gitme", "kosma", "teklif", "bayilma", "diz_cokme", "kutlama", "tokat", "sarilma", "el_sikisma")
 KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "iyilik_karsiligi", "gizli_kimlik", "hayatta_kalma", "okul", "is_yeri",
@@ -74,7 +74,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
              a ring for a proposal, an envelope or letter for a secret, a key, a photo, a ticket, a gift, flowers, pills,
              a birthday cake with candles (pasta), a locked diary full of secrets (gunluk), a necklace in a box (kolye), a bunch of party balloons (balon),
              a cardboard box of desk things carried in both arms (koli), for being fired or moving out,
-             a sleeping baby in a blanket cradled in both arms (bebek), for a newborn, a baby left at the door or a lost child),
+             a sleeping baby in a blanket cradled in both arms (bebek), for a newborn, a baby left at the door or a lost child,
+             an open umbrella over the head (semsiye), best with hava yagmur, for waiting in the rain or sharing an umbrella),
    "hareket": "{'|'.join(HAREKET)}" (optional; give about every second scene the body movement that fits its moment
                best, so the characters feel alive, and never repeat the same one in two scenes in a row; a hug or
                handshake needs exactly 2 people;

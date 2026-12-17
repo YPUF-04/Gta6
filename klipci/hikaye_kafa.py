@@ -1952,6 +1952,12 @@ def _nesne(tur: str) -> np.ndarray:
         for j in range(8):
             d.line((130, 70 + j * 32, 390 - (j % 3) * 40, 70 + j * 32), fill=(120, 120, 130, 255), width=7)
         d.line((140, 360, 200, 330, 250, 370, 320, 335), fill=(30, 40, 160, 255), width=8)
+    elif tur == "semsiye":       # açık şemsiye: koyu kırmızı kubbe, siyah sap, J kulp
+        d.pieslice((40, 40, 480, 330), 180, 360, fill=(150, 30, 45, 255), outline=(70, 15, 20, 255), width=7)
+        for x in (150, 260, 370):
+            d.line((260, 50, x, 185), fill=(100, 20, 30, 255), width=5)
+        d.line((260, 185, 260, 380), fill=(40, 40, 44, 255), width=12)
+        d.arc((200, 340, 262, 410), 0, 180, fill=(60, 40, 30, 255), width=12)
     elif tur == "bebek":         # kundaktaki bebek: mavi battaniye, uykulu yüz, minik bere
         d.ellipse((60, 150, 470, 380), fill=(175, 205, 238, 255), outline=(90, 110, 140, 255), width=7)
         d.ellipse((200, 200, 440, 330), fill=(240, 240, 245, 255))

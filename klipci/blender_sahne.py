@@ -4886,6 +4886,13 @@ def esya(tur, kok):
             kure("balondugum", (bx * 0.95, 0, bz - 0.19), 0.02, renk, k, seg=8)
             yay("balonip", [(bx * 0.95, 0, bz - 0.2), (bx * 0.5, 0, bz * 0.5), (0, 0, 0.05)], 0.004,
                 (240, 240, 240), k)
+    elif tur == "semsiye":         # açık şemsiye: elden başın üstüne uzanan sap, kubbe, uçlarda kaburga ucu
+        sr = (150, 30, 45)
+        yay("semsiyesap", [(0, 0, -0.05), (-0.12, 0, 0.9), (-0.3, 0, 1.9)], 0.018, (40, 40, 44), k)
+        yay("semsiyekulp", [(0, 0, -0.05), (0.02, 0, -0.14), (0.09, 0, -0.13)], 0.022, (60, 40, 30), k)
+        kure("semsiye", (-0.32, 0, 1.92), 0.78, sr, k, olcek=(1.0, 1.0, 0.42), puruz=0.5, seg=10)
+        kure("semsiyeic", (-0.32, 0, 1.88), 0.76, tuple(int(c * 0.6) for c in sr), k, olcek=(1.0, 1.0, 0.36), seg=10)
+        kure("semsiyetepe", (-0.32, 0, 2.27), 0.035, (40, 40, 44), k, seg=8)
     elif tur == "bebek":           # kundaktaki bebek: yumuşak battaniye, dışarıda yalnız uykulu yüzü ve minik bere
         battaniye = (175, 205, 238)
         kure("kundak", (0, 0, 0.12), 0.16, battaniye, k, olcek=(1.55, 0.85, 0.82), puruz=0.95, seg=24)

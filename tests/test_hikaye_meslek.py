@@ -39,7 +39,8 @@ def test_ikiz_gorunus_kopyalanir():
 
 def test_bebek_nesnesi_var():
     from klipci import hikaye_yazar, hikaye_kafa
-    assert "bebek" in hikaye_yazar.NESNELER
+    assert "bebek" in hikaye_yazar.NESNELER and "semsiye" in hikaye_yazar.NESNELER
+    assert hikaye_kafa._nesne("semsiye")[:, :, 3].max() == 255
     a = hikaye_kafa._nesne("bebek")
     assert a.shape[2] == 4 and a[:, :, 3].max() == 255
 
