@@ -78,3 +78,8 @@ def test_valiz_nesnesi():
     assert "valiz" in hikaye_yazar.NESNELER
     a = hikaye_kafa._nesne("valiz")
     assert a[:, :, 3].max() == 255 and a[-10:, :, 3].max() == 255   # tekerlekler resmin içinde
+
+
+def test_sirt_cantasi_yalniz_true():
+    kar = _karakter_duzelt({"a": {"sirt_cantasi": True, "yas": "cocuk"}, "b": {"sirt_cantasi": "evet"}})
+    assert kar["A"]["sirt_cantasi"] is True and "sirt_cantasi" not in kar["B"]

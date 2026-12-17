@@ -687,6 +687,8 @@ def _karakter_duzelt(kar: dict) -> dict:
             k.pop("cinsiyet", None)
         if k.get("baston") is not True:
             k.pop("baston", None)
+        if k.get("sirt_cantasi") is not True:
+            k.pop("sirt_cantasi", None)
         if k.get("hamile") is not True or k.get("cinsiyet") != "kadin":   # yalnız kadın karakterde, açıkça true
             k.pop("hamile", None)
         if k.get("ikiz"):
@@ -797,7 +799,7 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
         ' "biyik": "kalin|burma|ince", "sakal": "dolu|keci", "gozluk": "normal|koseli|gunes", "sac": "siyah|kahve|sari|kizil|beyaz",'
         ' "sac_tip": "kisa|uzun|topuz|atkuyrugu|kivircik|afro|kel (kel = bald on top, for grandfathers and old bosses)", "esarp": [R,G,B],'
         ' "sapka": "kasket|melon|silindir|hasir|fotr|bere|baret|kep|kask|pilot|polis|asci|yok", "sapka_renk": [R,G,B], "onluk": [R,G,B],'
-        ' "meslek": "only if they have a clear job: itfaiye|asker|hemsire|garson|gelin|damat|kurye|hakim|ogretmen|zengin|doktor|asci|polis|pilot|insaatci|hirsiz|ciftci|postaci|mahkum (dresses them automatically)", "baston": true (an old person with a walking cane), "hamile": true (only a pregnant woman, when the story needs it; shows a baby bump), "ikiz": "ID of their identical twin, only in twin stories (copies their look)", "cinsiyet": "erkek|kadin", "yas": "cocuk|genc|yasli", "ad_tr": "Turkish first name", "ad_en": "English first name",'
+        ' "meslek": "only if they have a clear job: itfaiye|asker|hemsire|garson|gelin|damat|kurye|hakim|ogretmen|zengin|doktor|asci|polis|pilot|insaatci|hirsiz|ciftci|postaci|mahkum (dresses them automatically)", "baston": true (an old person with a walking cane), "sirt_cantasi": true (a school backpack, for pupils and students), "hamile": true (only a pregnant woman, when the story needs it; shows a baby bump), "ikiz": "ID of their identical twin, only in twin stories (copies their look)", "cinsiyet": "erkek|kadin", "yas": "cocuk|genc|yasli", "ad_tr": "Turkish first name", "ad_en": "English first name",'
         ' "rol_tr": "who they are in 1-3 Turkish words, shown on screen under the name the first time we meet them,'
         ' e.g. Milyoner, Sokak satıcısı, Kerem\'in annesi", "rol_en": "the same in English",'
         ' "ses": {"perde": "-15Hz..+10Hz", "hiz": "-10%..+8%"}}  (3-6 characters, an ensemble with NO main character; all fields optional except govde and names;'

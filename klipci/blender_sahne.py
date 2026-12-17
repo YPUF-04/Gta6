@@ -2134,6 +2134,13 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
     if tarif.get("hamile") and tarif.get("cinsiyet") == "kadin":   # hamile: elbisenin altında yuvarlak karın
         km_ = _toon2(tuple(govde_kumas), 0.58)
         cer.append(kure(f"{ad}_karin", (0, -0.13, 1.0), 0.26, tuple(govde_kumas), kok, (0.95, 0.9, 1.0), malz=km_))
+    if tarif.get("sirt_cantasi"):          # öğrenci sırt çantası: sırtta yuvarlak köşeli çanta, omuzda iki askı
+        cr = tuple(tarif["sirt_cantasi"]) if isinstance(tarif["sirt_cantasi"], list) else (200, 60, 55)
+        cer.append(kutu(f"{ad}_canta", (0, 0.27, 1.22), (0.44, 0.2, 0.52), cr, kok, pah=0.08, puruz=0.7))
+        kutu(f"{ad}_cantacep", (0, 0.38, 1.1), (0.3, 0.05, 0.22), tuple(int(c * 0.8) for c in cr), kok, pah=0.04)
+        for s_ in (-1, 1):
+            yay(f"{ad}_aski", [(s_ * 0.16, 0.2, 1.45), (s_ * 0.17, 0.02, 1.58), (s_ * 0.17, -0.22, 1.45),
+                               (s_ * 0.16, -0.27, 1.2)], 0.025, tuple(int(c * 0.7) for c in cr), kok)
     if not (tarif.get("esarp") and yaka in ("takim", "duz", "palto")):
         kostum_govde(ad, tarif, govde_kumas, kok)
     if yaka == "kapusonlu" and not tarif.get("esarp"):   # kapüşonlu: boyunda kıvrık kapüşon, beyaz ipler, kanguru cep
@@ -6585,7 +6592,9 @@ def _kal_kiyafet(mekan, rnd, tarif, kadin):
         tarif.update(yaka="takim", govde=[40, 55, 95], gomlek=[245, 245, 245], boyun="kravat",
                      boyun_renk=[170, 35, 45], sapka="yok")
         if kadin:
-            tarif["sac_tip"] = rnd.choice(["uzun", "topuz"])
+            tarif["sac_tip"] = rnd.choice(["uzun", "topuz", "atkuyrugu"])
+        if rnd.random() < 0.6:
+            tarif["sirt_cantasi"] = list(rnd.choice([[200, 60, 55], [50, 110, 190], [240, 180, 40], [60, 150, 90]]))
         return 0.8
     if mekan in ("hastane", "ameliyathane"):
         if rnd.random() < 0.6:
