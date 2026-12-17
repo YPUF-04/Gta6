@@ -2120,7 +2120,7 @@ def kadin_mi(t: dict) -> bool:
     c = str(t.get("cinsiyet") or "").lower()
     if c in ("erkek", "e", "male", "m"):
         return False
-    return c in ("kadin", "kadın", "k", "female", "f") or t.get("sac_tip") in ("uzun", "topuz") \
+    return c in ("kadin", "kadın", "k", "female", "f") or t.get("sac_tip") in ("uzun", "topuz", "atkuyrugu") \
         or bool(t.get("esarp")) or t.get("yaka") == "elbise"
 
 

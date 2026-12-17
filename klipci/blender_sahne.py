@@ -2030,7 +2030,7 @@ def kostum_sec(ad, tarif):
     t = dict(tarif)
     r = random.Random(zlib.crc32(kimlik(ad).encode("utf-8")))
     kadin = t.get("cinsiyet") == "kadin" or (t.get("cinsiyet") != "erkek" and (
-        t.get("sac_tip") in ("uzun", "topuz") or bool(t.get("esarp"))))
+        t.get("sac_tip") in ("uzun", "topuz", "atkuyrugu") or bool(t.get("esarp"))))
     if t.get("cinsiyet") == "kadin" and not t.get("sac_tip") and not t.get("esarp"):
         t["sac_tip"] = r.choice(["uzun", "uzun", "topuz"])      # kadın olduğu bir bakışta anlaşılsın
     yas = t.get("yas")
@@ -2065,6 +2065,8 @@ def kostum_sec(ad, tarif):
             t["boyun"] = r.choice(["fular", "papyon", "kravat", None])
         if t.get("boyun"):
             t["boyun_renk"] = r.choice([[160, 30, 40], [30, 50, 110], [200, 150, 40], [40, 100, 60], [120, 40, 110]])
+    if t.get("sac_tip") == "kel" and "sapka" not in t:     # kel kafa görünsün diye kendiliğinden şapka takılmaz
+        t["sapka"] = None
     if "sapka" not in t and not t.get("esarp"):
         secenek = ["kasket", "melon", "silindir", "hasir", "fotr", "bere", None, None]
         if kadin:
@@ -2204,7 +2206,7 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
     def yuzf(x, z, ileri=0.0):
         r = R + ileri
         return (x, -math.sqrt(max(1e-6, r * r - x * x - z * z)), z)
-    kadin = (tarif.get("sac_tip") in ("uzun", "topuz") or bool(tarif.get("esarp")) or yaka == "elbise"
+    kadin = (tarif.get("sac_tip") in ("uzun", "topuz", "atkuyrugu") or bool(tarif.get("esarp")) or yaka == "elbise"
              or tarif.get("cinsiyet") in ("kadin", "k", "female")) and tarif.get("cinsiyet") != "erkek"
     damlalar = []
     gozler, kapali, acik, acik_olc = sinema_yuz(ad, kafa, R, ifade, ten, kadin, damlalar)
@@ -2233,6 +2235,12 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
         for s in (-1, 1):       # şapka altında: yanlarda ve ensede saç tutamı
             cer.append(kure(f"{ad}_sac", (s * 0.4, 0.1, 0.12), 0.15, sr, kafa, (0.6, 1.1, 0.9), malz=_toon2(sr, 0.6)))
         cer.append(kure(f"{ad}_ense", (0, 0.36, 0.1), 0.2, sr, kafa, (1.6, 0.6, 0.8), malz=_toon2(sr, 0.6)))
+    elif sac != "yok" and tarif.get("sac_tip") == "kel":     # tepesi kel: yalnız kulak üstünde ve ensede saç halkası
+        kr = (135, 135, 142) if sum(sr) > 600 else sr           # beyaz saç beyaz kafada kaybolmasın: koyu gümüş
+        sm_ = _toon2(kr, 0.6)
+        for s_ in (-1, 1):                      # kulakların üstünde kabarık tutam (yandan ve önden görünür)
+            cer.append(kure(f"{ad}_kelyan", (s_ * 0.49, 0.0, -0.02), 0.2, kr, kafa, (0.6, 1.25, 1.0), malz=sm_))
+        cer.append(kure(f"{ad}_kelense", (0, 0.42, -0.04), 0.24, kr, kafa, (1.75, 0.55, 0.85), malz=sm_))
     elif sac != "yok":
         tip = tarif.get("sac_tip", "yan" if sac in ("siyah", "kahve") else "dagik")
         sapkali = tarif.get("sapka") not in (None, "yok")
@@ -2241,9 +2249,13 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
             cer.append(kure(f"{ad}_uzunsac", (0, 0.2, -0.22), R, sr, kafa, (1.02, 0.62, 1.2), malz=sm_))
             for s_ in (-1, 1):
                 cer.append(kure(f"{ad}_percem", (s_ * 0.43, -0.06, -0.2), 0.16, sr, kafa, (0.48, 0.8, 1.9), malz=sm_))
+        elif tip == "atkuyrugu":    # at kuyruğu: ensede lastik, arkadan sarkan kalın tutam
+            cer.append(kure(f"{ad}_lastik", (0, 0.47, 0.12), 0.07, (200, 60, 90), kafa, malz=_toon2((200, 60, 90), 0.5)))
+            cer.append(kure(f"{ad}_kuyruk", (0, 0.58, -0.12), 0.16, sr, kafa, (0.8, 0.75, 1.8), malz=sm_))
+            cer.append(kure(f"{ad}_kuyrukuc", (0, 0.6, -0.38), 0.1, sr, kafa, (0.8, 0.8, 1.3), malz=sm_))
         elif tip == "topuz" and not sapkali:      # tepede/ensede topuz
             cer.append(kure(f"{ad}_topuz", (0, 0.16, 0.53), 0.17, sr, kafa, (1.0, 0.95, 0.9), malz=sm_))
-        tip = {"uzun": "yan", "topuz": "kisa"}.get(tip, tip)
+        tip = {"uzun": "yan", "topuz": "kisa", "atkuyrugu": "kisa"}.get(tip, tip)
         tip = tip if tip in ("yan", "kisa", "dagik") else "yan"
         if tarif.get("sapka") not in (None, "yok") and tip == "dagik":   # şapka altında diken saç taşmasın
             tip = "kisa"
