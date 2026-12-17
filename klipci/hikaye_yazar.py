@@ -616,12 +616,17 @@ MESLEK_KIYAFET = {
     "polis": {"yaka": "polis", "sapka": "polis", "govde": [30, 45, 90]},
     "pilot": {"yaka": "takim", "sapka": "pilot", "govde": [25, 35, 70]},
     "insaatci": {"yaka": "isci", "sapka": "baret", "sapka_renk": [240, 200, 40]},
+    "hirsiz": {"yaka": "kapusonlu", "govde": [32, 32, 38], "sapka": "bere", "sapka_renk": [25, 25, 28], "gozluk": "gunes"},
+    "ciftci": {"yaka": "tulum", "tulum_renk": [60, 90, 150], "gomlek": [200, 70, 60], "govde": [200, 70, 60],
+               "sapka": "hasir"},
+    "postaci": {"yaka": "duz", "govde": [60, 90, 150], "gomlek": [60, 90, 150], "sapka": "kep", "sapka_renk": [40, 60, 120]},
 }
 _MESLEK_ES = {"firefighter": "itfaiye", "itfaiyeci": "itfaiye", "soldier": "asker", "nurse": "hemsire", "waiter": "garson",
               "waitress": "garson", "bride": "gelin", "groom": "damat", "courier": "kurye", "delivery": "kurye",
               "judge": "hakim", "teacher": "ogretmen", "rich": "zengin", "millionaire": "zengin", "milyoner": "zengin",
               "doctor": "doktor", "chef": "asci", "cook": "asci", "police": "polis", "builder": "insaatci",
-              "worker": "insaatci", "isci": "insaatci"}
+              "worker": "insaatci", "isci": "insaatci", "thief": "hirsiz", "burglar": "hirsiz", "farmer": "ciftci",
+              "çiftçi": "ciftci", "postman": "postaci", "mailman": "postaci"}
 
 
 _ROL_MESLEK = {"itfaiyeci": "itfaiye", "itfaiye": "itfaiye", "firefighter": "itfaiye", "asker": "asker", "soldier": "asker",
@@ -629,7 +634,9 @@ _ROL_MESLEK = {"itfaiyeci": "itfaiye", "itfaiye": "itfaiye", "firefighter": "itf
                "waitress": "garson", "kurye": "kurye", "courier": "kurye", "hakim": "hakim", "hâkim": "hakim", "judge": "hakim",
                "öğretmen": "ogretmen", "ogretmen": "ogretmen", "teacher": "ogretmen", "milyoner": "zengin",
                "millionaire": "zengin", "doktor": "doktor", "doctor": "doktor", "aşçı": "asci", "chef": "asci",
-               "polis": "polis", "police": "polis", "pilot": "pilot", "inşaatçı": "insaatci", "builder": "insaatci"}
+               "polis": "polis", "police": "polis", "pilot": "pilot", "inşaatçı": "insaatci", "builder": "insaatci",
+               "hırsız": "hirsiz", "hirsiz": "hirsiz", "thief": "hirsiz", "çiftçi": "ciftci", "ciftci": "ciftci",
+               "farmer": "ciftci", "postacı": "postaci", "postaci": "postaci", "postman": "postaci"}
 
 
 def _rolden_meslek(k: dict) -> str:
@@ -786,7 +793,7 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
         ' "biyik": "kalin|burma|ince", "sakal": "dolu|keci", "gozluk": "normal|koseli|gunes", "sac": "siyah|kahve|sari|kizil|beyaz",'
         ' "sac_tip": "kisa|uzun|topuz|kivircik|afro", "esarp": [R,G,B],'
         ' "sapka": "kasket|melon|silindir|hasir|fotr|bere|baret|kep|kask|pilot|polis|asci|yok", "sapka_renk": [R,G,B], "onluk": [R,G,B],'
-        ' "meslek": "only if they have a clear job: itfaiye|asker|hemsire|garson|gelin|damat|kurye|hakim|ogretmen|zengin|doktor|asci|polis|pilot|insaatci (dresses them automatically)", "baston": true (an old person with a walking cane), "hamile": true (only a pregnant woman, when the story needs it; shows a baby bump), "ikiz": "ID of their identical twin, only in twin stories (copies their look)", "cinsiyet": "erkek|kadin", "yas": "cocuk|genc|yasli", "ad_tr": "Turkish first name", "ad_en": "English first name",'
+        ' "meslek": "only if they have a clear job: itfaiye|asker|hemsire|garson|gelin|damat|kurye|hakim|ogretmen|zengin|doktor|asci|polis|pilot|insaatci|hirsiz|ciftci|postaci (dresses them automatically)", "baston": true (an old person with a walking cane), "hamile": true (only a pregnant woman, when the story needs it; shows a baby bump), "ikiz": "ID of their identical twin, only in twin stories (copies their look)", "cinsiyet": "erkek|kadin", "yas": "cocuk|genc|yasli", "ad_tr": "Turkish first name", "ad_en": "English first name",'
         ' "rol_tr": "who they are in 1-3 Turkish words, shown on screen under the name the first time we meet them,'
         ' e.g. Milyoner, Sokak satıcısı, Kerem\'in annesi", "rol_en": "the same in English",'
         ' "ses": {"perde": "-15Hz..+10Hz", "hiz": "-10%..+8%"}}  (3-6 characters, an ensemble with NO main character; all fields optional except govde and names;'

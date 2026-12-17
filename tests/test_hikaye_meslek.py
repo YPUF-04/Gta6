@@ -54,3 +54,14 @@ def test_hamile_yalniz_kadinda():
 def test_baston_yalniz_true():
     kar = _karakter_duzelt({"a": {"yas": "yasli", "baston": True}, "b": {"baston": "var"}})
     assert kar["A"]["baston"] is True and "baston" not in kar["B"]
+
+
+def test_hirsiz_ciftci_postaci():
+    kar = _karakter_duzelt({
+        "a": {"rol_tr": "Hırsız"},
+        "b": {"meslek": "farmer"},
+        "c": {"rol_en": "the postman"},
+    })
+    assert kar["A"]["meslek"] == "hirsiz" and kar["A"]["yaka"] == "kapusonlu"
+    assert kar["B"]["meslek"] == "ciftci" and kar["B"]["yaka"] == "tulum" and kar["B"]["sapka"] == "hasir"
+    assert kar["C"]["meslek"] == "postaci" and kar["C"]["sapka"] == "kep"
