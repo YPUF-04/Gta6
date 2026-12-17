@@ -48,3 +48,8 @@ def test_hamile_yalniz_kadinda():
     kar = _karakter_duzelt({"a": {"cinsiyet": "kadin", "hamile": True}, "b": {"cinsiyet": "erkek", "hamile": True},
                             "c": {"cinsiyet": "kadin", "hamile": "evet"}})
     assert kar["A"]["hamile"] is True and "hamile" not in kar["B"] and "hamile" not in kar["C"]
+
+
+def test_baston_yalniz_true():
+    kar = _karakter_duzelt({"a": {"yas": "yasli", "baston": True}, "b": {"baston": "var"}})
+    assert kar["A"]["baston"] is True and "baston" not in kar["B"]

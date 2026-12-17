@@ -2184,6 +2184,12 @@ def karakter_sinema(ad, tarif, ifade, konum, ebeveyn_sahne, olcek=1.0, don_z=0.0
         m_.material_slots[0].material = mans_m
         el = kure(f"{ad}_el", (0, 0, -0.305), 0.062, ten, dv, (1.0, 0.9, 1.05), malz=_toon2(ten, 0.65))
         cer.append(el)
+        if s == 1 and tarif.get("baston"):      # yaşlı bastonu: sağ elde, ucu yere değer; el kalkınca o da kalkar
+            ag = (92, 62, 40)
+            cer.append(silindir(f"{ad}_baston", (0, -0.03, -0.76), 0.018, 0.9, ag, dv, puruz=0.5, seg=12))
+            yay(f"{ad}_bastonsap", [(0, -0.03, -0.31), (0, -0.04, -0.24), (0, -0.11, -0.23), (0, -0.15, -0.28)],
+                0.02, ag, dv)
+            silindir(f"{ad}_bastonuc", (0, -0.03, -1.21), 0.022, 0.03, (30, 30, 30), dv, seg=10)
     # kafa
     kz = 2.0
     R = 0.5
