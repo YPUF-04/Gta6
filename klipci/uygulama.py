@@ -6029,8 +6029,9 @@ class Uygulama:
         if h.get("threads_token"):
             sonuc.update(self._th_paylas(h, hesap, mp4, pm, sonuc.get("_ig_adres", ""), sonuc.get("_fb_id", "")))
         # "Hikayen" (Story): paylaşılan video Instagram ve Facebook hikayesine de konur (24 saat görünür)
-        if self.cfg.get("story_paylas", False) and not self._meta_dinleniyor():
-            # varsayılan KAPALI: her videoyu bir de story olarak yüklemek Meta'nın istek sınırını dolduruyordu
+        if (self.cfg.get("story_paylas", False) or self._gunun_storysi_mi(hesap)) and not self._meta_dinleniyor():
+            # her videoyu story yapmak Meta'nın istek sınırını dolduruyordu: varsayılan hesap başına günde 1 story,
+            # akşamın ilk videosu (takipçiler en çok o saatte bakıyor; yeni Reels ilk saatte izlenince keşfete itilir)
             sonuc.update(self._story_paylas(h, hesap, mp4, sonuc))
         sonuc.pop("_ig_adres", None)
         if sonuc.get("_fb_id"):
@@ -6083,6 +6084,25 @@ class Uygulama:
             log.warning("Threads paylaşımı olmadı (%s): %r", hesap, e)
             self._threads_sonuc(False, str(e))
             return {"threads": f"HATA: {e}"[:200]}
+
+    def _gunun_storysi_mi(self, hesap: str) -> bool:
+        """Hesap başına günde en çok 'story_gunluk' (varsayılan 1) video story'ye de konur, saat 'story_saati'
+        (varsayılan 16:00) ve sonrasındaki ilk videoda. Sayaç durum dosyasında: program yeniden başlasa da 1 kalır."""
+        n = int(self.cfg.get("story_gunluk", 1))
+        simdi = zaman.now()
+        if n <= 0 or simdi.strftime("%H:%M") < str(self.cfg.get("story_saati", "16:00")):
+            return False
+        d = self._durum_oku()
+        gun = simdi.date().isoformat()
+        say = d.get("story_sayac") or {}
+        if say.get("gun") != gun:
+            say = {"gun": gun}
+        if int(say.get(hesap, 0)) >= n:
+            return False
+        say[hesap] = int(say.get(hesap, 0)) + 1
+        d["story_sayac"] = say
+        self._durum_yaz(d)
+        return True
 
     def _story_paylas(self, h: dict, hesap: str, mp4: Path, sonuc: dict) -> dict:
         """Reels'i başarıyla paylaşılan platformlarda videoyu 'Hikayen'e de koy. Olmazsa sadece not düşer."""
