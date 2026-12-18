@@ -1515,12 +1515,15 @@ class Uygulama:
         kanca_ab = (self.performans.deney_sec("hikaye_kanca", ["1", "0"], en_az=6)
                     if self.cfg.get("ab_test", True) else "1")
         self._cizim_var = getattr(self, "_cizim_var", 0) + 1
+        bas_ = time.time()
+        self._cizim_su_an = {"hesap": h["ad"], "bolum": anahtar, "bas": bas_}    # /kontrol: ne çiziliyor, kaç dk'dır
         try:
             try:
                 sonuc = await asyncio.to_thread(hikaye.bolum_video, hid, anahtar, klasor / f"{hid_k}.mp4", h["dil"],
                                                 None, kanca_ab == "1")
             finally:
                 self._cizim_var = max(0, self._cizim_var - 1)
+                self._cizim_su_an = None
         except hikaye.GeminiSesYok as e:
             shutil.rmtree(klasor, ignore_errors=True)
             self._gemini_bekle = time.time() + 3600          # 1 saat sonra tekrar dene (kota gece sıfırlanır)
@@ -1557,6 +1560,9 @@ class Uygulama:
             "neden": f"hikaye {hid} bölüm {anahtar}", "deney": {"hikaye_kanca": kanca_ab}},
             ensure_ascii=False, indent=1), encoding="utf-8")
         (klasor / ".gonderildi").write_text("havuz")      # her dalı Telegram'a yollama (günde onlarca olur)
+        d_ = self._durum_oku()          # çizim süreleri: günde kaç hikaye videosu çıkabileceği buradan görünür
+        d_["hikaye_sureler"] = (d_.get("hikaye_sureler") or [])[-9:] + [round((time.time() - bas_) / 60, 1)]
+        self._durum_yaz(d_)
         konsol.yaz(f"✅ {h['ad']}: hikaye videosu hazır — {sonuc['baslik']} bölüm {anahtar} ({sonuc.get('sure', 0):.0f} sn)")
         return True
 
@@ -1869,6 +1875,22 @@ class Uygulama:
                           "her hesaba ayrı ücretsiz proje gerekir (youtube klasörüne client_secret_HESAP.json)."]
         if time.time() < float(self._durum_oku().get("meta_engel", 0)):
             satir += ["", "⛔ Meta (Instagram/Facebook/Threads) şu an geçici engelli; engel kalkınca kaçanlar tekrar denenir."]
+        if any(h.get("arena") == "hikaye" for h in self._hesaplar(arena=True)):
+            sur = self._durum_oku().get("hikaye_sureler") or []
+            cz = getattr(self, "_cizim_su_an", None)
+            hs = ["", "🎬 Hikaye çizimi:"]
+            if cz:
+                hs.append(f"   şu an {cz['hesap']} PART {cz['bolum']} çiziliyor ({int((time.time() - cz['bas']) // 60)} dk'dır)")
+            elif not dun:
+                hs.append("   şu an çizim yok" + (" (güncelleme bekliyor)" if getattr(self, "_guncelleme_bekliyor", False)
+                                                  else ""))
+            if sur:
+                ort = sum(sur) / len(sur)
+                hs.append(f"   son {len(sur)} video ortalama {ort:.0f} dk sürdü (günde en çok ~{int(24 * 60 // max(ort, 1))} "
+                          f"hikaye videosu; 2 hesap x 6 için {12} lazım)")
+            else:
+                hs.append("   henüz süre kaydı yok (bu sürümden sonra biten ilk videoda görünür)")
+            satir += hs
         son = getattr(self, "_planci_son", 0.0)
         if not dun and son and time.time() - son > 5 * 60:
             satir += ["", f"⚠️ Paylaşım döngüsü {int((time.time() - son) // 60)} dakikadır dönmüyor; şu işte takılı: "
