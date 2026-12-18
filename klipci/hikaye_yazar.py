@@ -174,13 +174,14 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
  "kapanis_en": "Comment A or B. Whatever the majority picks, the next episode will follow.",
  "ozet": "2-3 sentence English summary of what happened in THIS episode (for the writer, not shown)",
  "gercekler": ["short English facts that must stay true from now on: names, amounts, secrets, who knows what"]}}
-RULES: 9-10 scenes (~52 seconds of narration, then a 3-4 second question card; total ~56 s). The narrator only asks
+RULES: 6-7 scenes (~34 seconds of narration, then a 3-4 second question card; total ~38 s; never longer). The narrator only asks
 "soru" at the end; A and B are shown on screen, not read aloud, so keep them short (max 6 words).
 STORY LOGIC (most important): every scene is caused by the previous one; no random coincidences, no characters
 suddenly knowing things they could not know, no forgotten objects or money. Never contradict the story so far.
 One clear goal and one clear danger per episode; the viewer must understand who wants what in the first 2 scenes.
 Refer to characters ONLY by their names ("ad_tr" in Turkish lines, "ad_en" in English lines), never by their ids.
-Each "metin" is max 2 short sentences (max 22 words), spoken narration, no stage directions, no emojis.
+Each "metin" is max 2 short sentences (max 16 words), spoken narration, no stage directions, no emojis.
+Short and tight: every sentence moves the story; cut warm-ups, recaps and explanations.
 The question asks what a specific character should do NOW; A and B are concrete, different actions (not
 "yes/no", not "maybe"), both believable, each with a clear risk.
 Scene 1 = the most shocking / curious moment (nobody may scroll away in the first 3 seconds).

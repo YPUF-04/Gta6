@@ -161,12 +161,12 @@ def hazir_mi(bildir=None) -> list[str] | None:
 
 
 def hiz_metni() -> str:
-    """Ölçülen çizim hızı: 1 dakikalık bölüm (30 kare/sn) kaç dakika sürer, günde kaç bölüm çıkar."""
+    """Ölçülen çizim hızı: ~40 saniyelik bölüm (30 kare/sn) kaç dakika sürer, günde kaç bölüm çıkar."""
     h = cizim_hizi()
     if not h.get("sn_kare"):
         return "Çizim hızı: henüz ölçülmedi (ilk 3D videodan sonra burada yazar)\n"
-    dk = h["sn_kare"] * 1800 / 60
-    return (f"Ölçülen hız: {h['sn_kare']:.2f} sn/kare ({h.get('genislik')} piksel) → 1 dakikalık bölüm ≈ {dk:.0f} dk, "
+    dk = h["sn_kare"] * 40 * 30 / 60
+    return (f"Ölçülen hız: {h['sn_kare']:.2f} sn/kare ({h.get('genislik')} piksel) → 40 saniyelik bölüm ≈ {dk:.0f} dk, "
             f"günde ≈ {int(24 * 60 / max(1, dk))} bölüm\n"
             + (f"Ekran kartı: {h['kart']}" + (" ⚠️ tümleşik grafik, çok yavaş" if tumlesik_mi(h["kart"]) else "") + "\n"
                if h.get("kart") else ""))
