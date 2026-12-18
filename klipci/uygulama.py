@@ -1474,6 +1474,9 @@ class Uygulama:
 
     async def _hikaye_uyar(self, anahtar: str, metin: str) -> None:
         d = self._durum_oku()
+        # /kontrol için: hikaye videosunun çıkmamasının son nedeni (Telegram uyarısı günde bir kez gitse de)
+        d["hikaye_son_sorun"] = {"saat": zaman.now().strftime("%d.%m %H:%M"), "metin": metin.split("\n")[0][:160]}
+        self._durum_yaz(d)
         k = f"{zaman.now().date().isoformat()}|{anahtar}"
         if d.get("hikaye_havuz_uyari") == k:
             return
@@ -1845,6 +1848,12 @@ class Uygulama:
                 satir.append(f"   ⏭ atlanan saat (video yoktu): {', '.join(bos)}")
             if bekleyen:
                 satir.append(f"   ⏳ video bekleniyor: {', '.join(bekleyen)}")
+            if ad in self.HIKAYE_HESAP and (bos or bekleyen):
+                ss = self._durum_oku().get("hikaye_son_sorun") or {}
+                if ss:
+                    satir.append(f"   🔍 son hikaye sorunu ({ss.get('saat', '?')}): {ss.get('metin', '')}")
+                else:
+                    satir.append("   🔍 kayıtlı hikaye hatası yok: çizim sürüyor olabilir (/sesdurum ve /blender'a bak)")
             hatalar = {}
             for it in giden:
                 for p_, v in (it.get("sonuclar") or {}).items():
