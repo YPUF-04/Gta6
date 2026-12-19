@@ -85,6 +85,13 @@ def _ad_anahtar(k: kesif.Kanal) -> str:
     return re.sub(r"[^a-z0-9]", "", (k.gorunen if k.platform == "youtube" else k.ad).lower())
 
 
+# "neden cevap vermiyorsun", "bana da cevap at", "notice me": bu yorumlar önce cevaplanır
+_CEVAP_BEKLIYOR = re.compile(r"cevap\s*(ver|at|yaz|vermiyo|atmıyo|atmiyo|yok)|yanıt\s*(ver|yok)|yanit\s*(ver|yok)|"
+                             r"beni\s*(gör|gor|fark)|kimseye\s*cevap|reply\s*(to\s*)?me|notice\s*me|"
+                             r"why\s*(don'?t|do\s*not|won'?t)\s*you\s*(reply|answer)|pls\s*reply|please\s*reply",
+                             re.I)
+
+
 class Uygulama:
     def __init__(self, cfg: dict, kok: Path):
         self.cfg, self.kok = cfg, kok
@@ -445,6 +452,43 @@ class Uygulama:
             return f"arena_{seri}" if seri in ("top", "ozel", "gunluk") else "arena_top"
         return "gta"
 
+    SOHBET_EN_FAZLA = 3     # bir yorum dizisinde en çok kaç cevabımız olsun (sonsuz yazışma olmasın)
+
+    @classmethod
+    def _yorum_adaylari(cls, lst: list[dict], kendim: set, yapilan: dict) -> list[dict]:
+        """Cevap verilecek yorumlar, önem sırasıyla: önce bize cevap yazanlar (sohbetin devamı), sonra soru soran /
+        beğeni alan / uzun yazan yorumlar, sonra en yeniler. Kendi yorumlarımız ve cevaplanmışlar çıkar."""
+        def bizim(x) -> bool:
+            return (str(x.get("kim", "")).lstrip("@").lower() in kendim
+                    or yapilan.get(f"{x.get('plat', '')}:{x.get('id')}") == "kendi")
+        out = []
+        for y in lst:
+            plat = y["plat"]
+            ana = dict(y, plat=plat)
+            if not bizim(ana) and f"{plat}:{y['id']}" not in yapilan:
+                out.append(dict(ana, _onem=0))
+            yan = [dict(r, plat=plat) for r in y.get("yanitlar") or []]
+            bizimkiler = [i for i, r in enumerate(yan) if bizim(r)]
+            if not bizimkiler or len(bizimkiler) >= cls.SOHBET_EN_FAZLA:
+                continue
+            sonraki = [r for r in yan[bizimkiler[-1] + 1:] if not bizim(r)]
+            if not sonraki:
+                continue
+            r = sonraki[-1]                                 # bize yazılan son mesaj
+            if f"{plat}:{r['id']}" in yapilan:
+                continue
+            gecmis = [("SEN" if bizim(x) else str(x.get("kim", "?")), str(x.get("metin", ""))[:200])
+                      for x in [ana] + yan if x is not r][-6:]
+            out.append(dict(y, id=r["id"], ust_id=y["id"], kim=r.get("kim", ""), metin=r.get("metin", ""),
+                            begeni=r.get("begeni", 0), sohbet=gecmis, _onem=1))
+        for y in out:     # "neden cevap vermiyorsun" diyen: en önce (görmezden gelinmek en kötüsü)
+            if _CEVAP_BEKLIYOR.search(str(y.get("metin", ""))):
+                y["_onem"] = max(y["_onem"], 2)
+        out.sort(key=lambda y: (-y["_onem"], -(min(int(y.get("begeni") or 0), 20) * 2
+                                              + ("?" in str(y.get("metin", ""))) * 6
+                                              + (len(str(y.get("metin", ""))) >= 25) * 3), -(y.get("_t") or 0)))
+        return out
+
     def _yorum_cevap_araligi(self) -> float:
         """Son 3 saatte video paylaşıldıysa yorumlara 15 dk'da bir bakılır (ilk saatlerde hızlı cevap videoyu öne
         çıkarır), yoksa 40 dk'da bir."""
@@ -494,10 +538,12 @@ class Uygulama:
                     continue
                 for y in yorumlar:
                     an = f"{plat}:{y.get('id')}"
-                    if not y.get("id") or an in yapilan or not str(y.get("metin", "")).strip():
+                    if not y.get("id") or not str(y.get("metin", "")).strip():
+                        continue
+                    if an in yapilan and not y.get("yanitlar"):
                         continue
                     zt = _zaman_anahtar(y.get("t", ""))
-                    if zt and time.time() - zt > 4 * 86400:
+                    if zt and time.time() - zt > 4 * 86400 and not y.get("yanitlar"):
                         continue
                     adaylar.setdefault(hesap, []).append(dict(y, plat=plat, video=video, _t=zt))
         if self.cfg.get("ilk_yorum", True):
@@ -505,9 +551,7 @@ class Uygulama:
         for hesap, lst in adaylar.items():
             h = hesaplar[hesap]
             # önce cevabı en çok değer katacak yorumlar: soru soranlar, beğeni alanlar, uzun yazanlar; sonra en yeniler
-            lst.sort(key=lambda y: (-(min(int(y.get("begeni") or 0), 20) * 2 + ("?" in str(y.get("metin", ""))) * 6
-                                      + (len(str(y.get("metin", ""))) >= 25) * 3), -y["_t"]))
-            lst = lst[:en_fazla]
+            lst.sort(key=lambda y: -y["_t"])
             istemci: dict = {}
             kendim: set = set()
             try:
@@ -525,7 +569,8 @@ class Uygulama:
                     istemci["youtube"] = paylas.YouTube(self._yt_istemci(hesap), self.kok / "youtube" / f"{hesap}.json")
             except Exception as e:  # noqa: BLE001
                 log.info("yorum cevabı: %s istemcisi kurulamadı: %r", hesap, e)
-            lst = [y for y in lst if y["plat"] in istemci and str(y.get("kim", "")).lstrip("@").lower() not in kendim]
+            lst = self._yorum_adaylari(lst, kendim, yapilan)[:en_fazla]
+            lst = [y for y in lst if y["plat"] in istemci]
             if not lst:
                 continue
             cevaplar = yc.cevaplar_yaz(lst, self._yorum_turu(h), h.get("dil", "en"))
@@ -545,20 +590,21 @@ class Uygulama:
                 if y["plat"] in kapali:
                     continue
                 ist = istemci[y["plat"]]
+                hedef = y.get("ust_id") or y["id"]     # sohbetin devamı: aynı yorum dizisine (ana yoruma) yazılır
                 try:
                     if y["plat"] == "instagram":
-                        paylas.ig_cevapla(ist, y["id"], c)
+                        yeni_id = paylas.ig_cevapla(ist, hedef, c)
                     elif y["plat"] == "facebook":
-                        paylas.fb_cevapla(ist, y["id"], c)
+                        yeni_id = paylas.fb_cevapla(ist, hedef, c)
                         try:
                             paylas.fb_begen(ist, y["id"])
                             ozet["begeni"] += 1
                         except Exception:  # noqa: BLE001
                             pass
                     elif y["plat"] == "threads":
-                        paylas.th_cevapla(ist, y["id"], c)
+                        yeni_id = paylas.th_cevapla(ist, hedef, c)
                     else:
-                        ist.yorum_cevapla(y["id"], c)
+                        yeni_id = ist.yorum_cevapla(hedef, c)
                 except Exception as e:  # noqa: BLE001
                     m = str(e)
                     if y["plat"] in self.META:
@@ -569,6 +615,8 @@ class Uygulama:
                     kapali.add(y["plat"])
                     continue
                 yapilan[an] = time.time()
+                if yeni_id:
+                    yapilan[f"{y['plat']}:{yeni_id}"] = "kendi"     # sohbette bizim cevabımız olduğu bilinsin
                 ozet["cevap"] += 1
                 log.info("💬 %s %s yorumuna cevap: %s → %s", hesap, y["plat"], y["metin"][:60], c)
                 time.sleep(4)
@@ -5257,6 +5305,9 @@ class Uygulama:
         if it in kuyruk:
             kuyruk.remove(it)
         d.setdefault("arena_istek_yapildi", []).append(it.get("id", ""))
+        for hz in self.ARENA_HAZIR_ISTEK:     # aynı dörtlü yorumdan yapıldıysa hazır listedeki tekrar yapılmasın
+            if hz["hesap"] == hesap and sorted(hz["kisiler"]) == sorted(it.get("kisiler") or []):
+                d["arena_istek_yapildi"].append(hz["id"])
         d["arena_istek_yapildi"] = d["arena_istek_yapildi"][-100:]
         self._durum_yaz(d)
 
@@ -5435,11 +5486,19 @@ class Uygulama:
             rovans = [r_ for r_ in rovans if ar.kisi_anahtar(r_[2].get("kim", "")) not in engelli][-1:]   # en yenisi
             if rovans:
                 istekler = [(rovans[0][0][0], rovans[0][0][1], 1, rovans[0][2])] + istekler
-            if yorum_d and not cift and not self._arena_turnuva_istegi(h["ad"]):
-                # yorumda 3-4 karakter yazılmışsa ("fire, mirror, black hole, dice savaşsın") TAM öyle yapılır
+            if not cift and not (self._durum_oku().get("arena_turnuva_kuyruk") or {}).get(h["ad"]):
+                # yorumda 3-4 karakter yazılmışsa ("fire, mirror, black hole, dice savaşsın") TAM öyle yapılır.
+                # Böyle istekler nadir ve değerli: son 8 video değil, bu hesabın son 7 gündeki bütün videolarına bakılır.
+                # Yorumdan gelen istek hazır listedekinden önce gelir (isteyen kişi videoda ve açıklamada etiketlenir)
+                cok_yorum = list(yorum_d)
+                sinir_t = time.time() - 7 * 86400
+                eski_hid = [hid_ for hid_, r_ in sorted(self.performans._oku().items(), key=lambda x: -x[1].get("t", 0))
+                            if r_.get("hesap") == h["ad"] and r_.get("t", 0) >= sinir_t and hid_ not in son[-8:]][:45]
+                for hid_ in eski_hid:
+                    cok_yorum += await asyncio.to_thread(self._tum_yorumlar, hid_, h["ad"])
                 d_ = self._durum_oku()
                 yapildi_ = set(d_.get("arena_istek_yapildi") or [])
-                for kisiler_, _n, y_ in ar.cok_istek_sirala(yorum_d, seri, engelli):
+                for kisiler_, _n, y_ in ar.cok_istek_sirala(cok_yorum, seri, engelli):
                     kimlik_ = "yorum_" + "_".join(sorted(kisiler_))
                     if kimlik_ in yapildi_:
                         continue

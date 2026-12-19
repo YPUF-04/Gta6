@@ -168,3 +168,39 @@ def test_cevap_once_anlam_sonra_cevap_bicimi():
     c = yc.cevaplar_yaz(yorumlar, "arena_top", "tr", "ateş vs buz", yazici=yazici)
     assert c == {"1": "Haklısın, ateş biraz fazla kazanıyor 😅 Sence onu hangi top durdurur?"}
     assert "sarcasm" in gorulen["i"] and '"anlam"' in gorulen["i"]
+
+
+def test_sohbetin_devami_ve_cevap_bekleyen_once():
+    from klipci.uygulama import Uygulama
+    lst = [
+        {"plat": "instagram", "id": "a", "kim": "ali", "metin": "çok iyi", "t": "1", "_t": 10, "yanitlar": []},
+        {"plat": "instagram", "id": "b", "kim": "veli", "metin": "ateş kazanır", "t": "2", "_t": 20,
+         "yanitlar": [{"id": "b1", "kim": "kanalim", "metin": "Sence neden?", "t": "3"},
+                      {"id": "b2", "kim": "veli", "metin": "çünkü çok hızlı", "t": "4"}]},
+        {"plat": "youtube", "id": "c", "kim": "ayse", "metin": "neden hiç cevap vermiyorsun", "t": "5", "_t": 5,
+         "yanitlar": []},
+        {"plat": "instagram", "id": "d", "kim": "can", "metin": "x", "t": "6", "_t": 30,
+         "yanitlar": [{"id": "d1", "kim": "kanalim", "metin": "a", "t": "7"}, {"id": "d2", "kim": "can", "metin": "b"},
+                      {"id": "d3", "kim": "kanalim", "metin": "c", "t": "8"}, {"id": "d4", "kim": "can", "metin": "d"},
+                      {"id": "d5", "kim": "kanalim", "metin": "e", "t": "9"}, {"id": "d6", "kim": "can", "metin": "f"}]},
+    ]
+    yapilan = {"instagram:b": 1.0, "instagram:d": 1.0}
+    out = Uygulama._yorum_adaylari(lst, {"kanalim"}, yapilan)
+    idler = [y["id"] for y in out]
+    assert idler[0] == "c"                                   # "neden cevap vermiyorsun" en önce
+    assert "b2" in idler and "a" in idler and "b" not in idler
+    b2 = next(y for y in out if y["id"] == "b2")
+    assert b2["ust_id"] == "b" and ("SEN", "Sence neden?") in b2["sohbet"]
+    assert "d6" not in idler                                 # 3 cevabımız olan dizide yazışma durur
+
+
+def test_sohbet_istemde():
+    from klipci import yorum_cevap as yc
+    gor = {}
+
+    def yazici(istem):
+        gor["i"] = istem
+        return json.dumps({"b2": {"anlam": "hızlı olduğu için", "cevap": "Hız gerçekten büyük avantaj ⚡ Buz onu yavaşlatabilir mi?"}})
+    c = yc.cevaplar_yaz([{"id": "b2", "kim": "veli", "metin": "çünkü çok hızlı",
+                          "sohbet": [("veli", "ateş kazanır"), ("SEN", "Sence neden?")]}], "arena_top", "tr", yazici=yazici)
+    assert c["b2"].startswith("Hız") and "SEN: Sence neden?" in gor["i"] and "neden cevap vermiyorsun" in gor["i"]

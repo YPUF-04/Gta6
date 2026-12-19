@@ -67,7 +67,7 @@ def kadro(seri: str | None = None) -> dict[str, dict]:
 
 
 # ================================================================ simülasyon
-FFA_CAN = 0.7
+FFA_CAN = 1.0     # Yusuf: 4'lü kapışma 60-80 sn de olabilir (369'daki %70 geri alındı)
 
 
 class Dovus:

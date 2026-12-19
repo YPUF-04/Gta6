@@ -370,23 +370,45 @@ def _yorum(kim, metin, begeni=0, t="", kimlik="") -> dict:
             "id": str(kimlik or "")}
 
 
+def _yanitli(y: dict, yanitlar) -> dict:
+    """Yorumun altındaki cevaplar (sohbet): [{kim, metin, t, id}], eskiden yeniye."""
+    y["yanitlar"] = sorted((r for r in yanitlar if r.get("id") and r.get("metin")), key=lambda r: r.get("t", ""))
+    return y
+
+
 def ig_yorumlar(ig: "Instagram", medya_id: str, adet: int = 50) -> list[dict]:
-    """Bir Reels'in yorumları: kim, ne yazdı, kaç beğeni."""
+    """Bir Reels'in yorumları: kim, ne yazdı, kaç beğeni (+ altındaki cevaplar: sohbeti sürdürmek için)."""
     ig.hesap()
-    j = _json(ig.http.get(f"{ig.api}/{medya_id}/comments", params={
-        "fields": "id,text,username,like_count,timestamp", "limit": adet, "access_token": ig.token}))
-    return [_yorum(x.get("username"), x.get("text"), x.get("like_count"), x.get("timestamp"), x.get("id"))
+    try:
+        j = _json(ig.http.get(f"{ig.api}/{medya_id}/comments", params={
+            "fields": "id,text,username,like_count,timestamp,replies{id,text,username,timestamp,like_count}",
+            "limit": adet, "access_token": ig.token}))
+    except PaylasimHatasi:      # cevaplar alanı okunamazsa düz yorumlar
+        j = _json(ig.http.get(f"{ig.api}/{medya_id}/comments", params={
+            "fields": "id,text,username,like_count,timestamp", "limit": adet, "access_token": ig.token}))
+    return [_yanitli(_yorum(x.get("username"), x.get("text"), x.get("like_count"), x.get("timestamp"), x.get("id")),
+                     [_yorum(r.get("username"), r.get("text"), r.get("like_count"), r.get("timestamp"), r.get("id"))
+                      for r in (x.get("replies") or {}).get("data") or []])
             for x in j.get("data") or []]
 
 
 def fb_yorumlar(fb: "Facebook", video_id: str, adet: int = 50) -> list[dict]:
     if not getattr(fb, "_sayfa_bilgi", None):
         fb._sayfa_bilgi = fb.sayfa()
-    j = _json(fb.http.get(f"{FB_API}/{video_id}/comments", params={
-        "fields": "id,message,from,like_count,created_time", "limit": adet, "order": "reverse_chronological",
-        "access_token": fb._sayfa_bilgi["token"]}))
-    return [_yorum((x.get("from") or {}).get("name", "biri"), x.get("message"), x.get("like_count"),
-                   x.get("created_time"), x.get("id")) for x in j.get("data") or []]
+    tok = fb._sayfa_bilgi["token"]
+    try:
+        j = _json(fb.http.get(f"{FB_API}/{video_id}/comments", params={
+            "fields": "id,message,from,like_count,created_time,comments{id,message,from,created_time,like_count}",
+            "limit": adet, "order": "reverse_chronological", "access_token": tok}))
+    except PaylasimHatasi:
+        j = _json(fb.http.get(f"{FB_API}/{video_id}/comments", params={
+            "fields": "id,message,from,like_count,created_time", "limit": adet, "order": "reverse_chronological",
+            "access_token": tok}))
+    return [_yanitli(_yorum((x.get("from") or {}).get("name", "biri"), x.get("message"), x.get("like_count"),
+                            x.get("created_time"), x.get("id")),
+                     [_yorum((r.get("from") or {}).get("name", "biri"), r.get("message"), r.get("like_count"),
+                             r.get("created_time"), r.get("id")) for r in (x.get("comments") or {}).get("data") or []])
+            for x in j.get("data") or []]
 
 
 def th_yorumlar(th: "Threads", medya_id: str, adet: int = 50) -> list[dict]:
@@ -912,13 +934,16 @@ class YouTube:
                 for x in j.get("items") or []]
 
     def yorum_detay(self, video_id: str, adet: int = 50) -> list[dict]:
-        j = self._yorum_istek({"part": "snippet", "videoId": video_id, "maxResults": adet,
+        j = self._yorum_istek({"part": "snippet,replies", "videoId": video_id, "maxResults": adet,
                                "textFormat": "plainText", "order": "time"})
         out = []
         for x in j.get("items") or []:
             sn = ((x.get("snippet") or {}).get("topLevelComment") or {}).get("snippet", {})
-            out.append(_yorum(sn.get("authorDisplayName"), sn.get("textDisplay"), sn.get("likeCount"),
-                              sn.get("publishedAt"), x.get("id")))
+            yan = [_yorum((r.get("snippet") or {}).get("authorDisplayName"), (r.get("snippet") or {}).get("textDisplay"),
+                          (r.get("snippet") or {}).get("likeCount"), (r.get("snippet") or {}).get("publishedAt"),
+                          r.get("id")) for r in (x.get("replies") or {}).get("comments") or []]
+            out.append(_yanitli(_yorum(sn.get("authorDisplayName"), sn.get("textDisplay"), sn.get("likeCount"),
+                                       sn.get("publishedAt"), x.get("id")), yan))
         return out
 
     def yorum_yaz(self, video_id: str, metin: str) -> str:

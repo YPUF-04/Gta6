@@ -47,7 +47,8 @@ ORNEK = {
                ("zar kazanır demiştim 😎", "Tahmin tuttu, helal 😎 Sıradaki maçta kimin kazanacağını da bil bakalım!"),
                ("sıkıcı olmuş bu sefer", "Haklısın, bu maç biraz uzun sürdü 😅 Sıradakini daha hızlı ve sert yapacağız!"),
                ("aga yine ateş kazandı 🙄", "Ateş biraz fazla şımardı galiba 😅 Onu yenebilecek bir top söyle, deneyelim!"),
-               ("😂😂😂", "O son vuruşa biz de böyle güldük 😂")],
+               ("😂😂😂", "O son vuruşa biz de böyle güldük 😂"),
+               ("neden hiç cevap vermiyorsun ya", "Buradayız, gördük seni 🙌 Hangi dövüşü görmek istersin, söyle hemen sıraya alalım!")],
         "en": [("why does fire always win", "Fire is on a crazy streak lately 🔥 Who do you think can finally stop it?"),
                ("do black hole vs mirror pls", "Black hole vs mirror would be wild 🤯 It's on the list!"),
                ("called it, dice wins 😎", "You called it 😎 Now guess the winner of the next one!")],
@@ -56,7 +57,8 @@ ORNEK = {
         "tr": [("annesi çok haksızlık yaptı ya", "Aynen, o sahnede biz de çok üzüldük 😢 Sence affetmeli mi?"),
                ("2. bölüm ne zaman", "Her gün yeni bölüm geliyor 🎬 Sence ne olacak, tahminin ne?"),
                ("bu tam benim hayatım 😂", "Herkesin evinde bir tane var galiba 😂 Senin evde bu kim?"),
-               ("😢😢", "O sahne bizi de çok etkiledi 😢 Sonraki bölümde işler düzelecek mi dersin?")],
+               ("😢😢", "O sahne bizi de çok etkiledi 😢 Sonraki bölümde işler düzelecek mi dersin?"),
+               ("bana da cevap verin artık", "Tabii ki 🙌 Her yorumu okuyoruz, seninki de gözümüzden kaçmadı. Hikayede en çok kimi seviyorsun?")],
         "en": [("the mom was so unfair", "Right? That scene hurt 😢 Do you think he should forgive her?"),
                ("when is part 2", "New episodes drop every day 🎬 What do you think happens next?"),
                ("this is literally my life 😂", "Every family has one of these 😂 Who is it in yours?")],
@@ -88,8 +90,12 @@ def _istem(yorumlar: list[dict], tur: str, dil: str, video: str) -> str:
     tr = dil == "tr"
     acik = TUR_ACIKLAMA.get(tur, TUR_ACIKLAMA["gta"])[0 if tr else 1]
     grup = "arena" if tur.startswith("arena") else ("hikaye" if tur == "hikaye" else "gta")
-    liste = "\n".join(json.dumps({"id": y["id"], "kim": y.get("kim", ""), "video": y.get("video") or video or "-",
-                                  "yorum": y["metin"][:400]}, ensure_ascii=False) for y in yorumlar)
+    def satir(y):
+        d = {"id": y["id"], "kim": y.get("kim", ""), "video": y.get("video") or video or "-", "yorum": y["metin"][:400]}
+        if y.get("sohbet"):     # bizim cevabımıza gelen cevap: önceki mesajlar (SEN = bizim hesap)
+            d["sohbet"] = [f"{k}: {m}" for k, m in y["sohbet"]]
+        return json.dumps(d, ensure_ascii=False)
+    liste = "\n".join(satir(y) for y in yorumlar)
     dil_ad = "Turkish" if tr else "English"
     ornek = "\n".join(f'  comment: "{y}"  ->  reply: "{c}"' for y, c in ORNEK[grup]["tr" if tr else "en"])
     return f"""You run a social media account that posts {acik}.
@@ -106,6 +112,14 @@ complaint, not praise), a question hidden in a statement ("fire never loses" = t
 beaten), an emoji-only comment (😂 -> they found it funny; 😢 -> the scene touched them; 🔥 -> hype), a request
 written casually, or their feelings about a character. Reply to THAT meaning, not to the literal words. Each line gives the comment and the
 video it is under ("video": its title/description; use the character names and topic from it when relevant).
+
+Special cases:
+- A line with "sohbet" is a person answering YOUR earlier reply ("SEN" = you). Continue that conversation
+  naturally: react to their latest message in context, do not repeat what you already said, keep it short. If the
+  chat has run its course, close it warmly (no question).
+- Someone asking to be noticed or upset that nobody answers ("neden cevap vermiyorsun", "bana da cevap at",
+  "kimseye cevap vermiyor", "notice me", "why don't you reply") must get a warm, personal reply: say you see them,
+  answer whatever they asked before if it is in their comment, and make them feel welcome. Never ignore these.
 
 How a good reply looks:
 - It reacts to exactly what this person said. Question -> answer it (only with facts from the video info; if you
