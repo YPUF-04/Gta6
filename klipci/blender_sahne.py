@@ -1481,12 +1481,13 @@ def sinema_yuz(ad, kafa, R, ifade, ten, kadin=False, damlalar=None):
             for bx_, bz_, br_ in ((-0.13, 0.0, 0.1), (0.0, 0.05, 0.13), (0.13, 0.0, 0.1), (0.05, -0.03, 0.1),
                                   (-0.06, -0.03, 0.1)):
                 kure(f"{ad}_bulutk", Vector((bx_, 0, bz_)), br_, (96, 102, 116), ebeveyn=bk, olcek=(1, 0.8, 0.85),
-                     seg=14, puruz=0.9)
+                     seg=14, puruz=0.9, isik=1.2)      # hafif kendi ışığı: gece lacivert gökte kaybolmasın
             bk.scale = (0, 0, 0)
             damlalar.append((bk, tuple(bk.location), "karabulut"))
             for di in range(3):
                 dk = bos(f"{ad}_ciseb", (0.05 - 0.1 + 0.1 * di, 0.0, R + 0.32), kafa)
-                kure(f"{ad}_cise", Vector((0, 0, 0)), 0.018, (120, 170, 235), ebeveyn=dk, olcek=(0.7, 0.7, 1.4), seg=8)
+                kure(f"{ad}_cise", Vector((0, 0, 0)), 0.018, (120, 170, 235), ebeveyn=dk, olcek=(0.7, 0.7, 1.4), seg=8,
+                     isik=0.25)
                 dk.scale = (0, 0, 0)
                 damlalar.append((dk, tuple(dk.location), f"cise{di}"))
         if ifade == "kahkaha" and damlalar is not None and s > 0:      # gülmekten tek damla sevinç gözyaşı
