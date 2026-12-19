@@ -67,6 +67,9 @@ def kadro(seri: str | None = None) -> dict[str, dict]:
 
 
 # ================================================================ simülasyon
+FFA_CAN = 0.7
+
+
 class Dovus:
     def __init__(self, a: dict, b: dict, rnd: random.Random, can_a=None, can_b=None, kayit=True, ani_t=44.0, ekler=None):
         self.rnd, self.kayit, self.ani_t = rnd, kayit, ani_t
@@ -76,6 +79,10 @@ class Dovus:
             fx, fy = ((0.73, 0.3), (0.27, 0.7), (0.5, 0.14), (0.5, 0.86))[j]
             self.f.append(self._yeni(k, fx, fy, None))
         self.ffa = len(self.f) > 2
+        if self.ffa:     # kalabalıkta herkesin canı %70: maç reels süresine (30-45 sn) sığsın
+            for d in self.f:
+                d["can"] *= FFA_CAN
+                d["maxcan"] *= FFA_CAN
         for j, d in enumerate(self.f):
             d["elendi"], d["elim_t"], d["hedef_i"], d["hedef_t"] = False, -9.0, (1 - j if j < 2 else 0), -9.0
         self.mermi, self.alan, self.isin, self.minyon = [], [], [], []

@@ -4304,7 +4304,7 @@ def kalabalik_video(cikti: Path, kisiler: list[str], tohum: int, bolum: int = 1,
 
 
 def kalabalik_tohum(ks: list, tohum: int, deneme: int = 16, en_uzun: float = 60.0) -> int:
-    """Seyirlik kapışma seç: 30-58 sn sürsün, elenmeler aynı anda olmasın (aralarında nefes), son ikisi çekişmeli bitsin."""
+    """Seyirlik kapışma seç: 30-45 sn sürsün (en fazla 58), elenmeler aynı anda olmasın (aralarında nefes), son ikisi çekişmeli bitsin."""
     en_iyi, puan_en = tohum, 1e9
     for j in range(deneme):
         t = tohum + j * 7919
@@ -4315,6 +4315,8 @@ def kalabalik_tohum(ks: list, tohum: int, deneme: int = 16, en_uzun: float = 60.
             puan += 40 + (30 - bitis) * 3
         if bitis > en_uzun - 2:
             puan += 30
+        if bitis > 45:
+            puan += (bitis - 45) * 2.5     # reels'te 45 sn'yi geçen video yarıda bırakılıyor: kısa olan öne
         for x, y in zip(elim, elim[1:]):
             if y - x < 3.0:
                 puan += 15
