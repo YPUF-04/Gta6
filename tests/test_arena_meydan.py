@@ -31,7 +31,7 @@ def test_arena_uret_her_4_videoda_meydan(tmp_path, monkeypatch):
         mp4.write_bytes(b"x")
         return {"yol": mp4, "kazanan": kah, "sure": 50.0, "adlar": ("KATANA", "3 RIVALS")}
 
-    def sahte_birebir(mp4, a, b, tohum, bolum, dil, kisa=False):
+    def sahte_birebir(mp4, a, b, tohum, bolum, dil, kisa=False, *_ek):
         cagri.append(("birebir", a, b))
         mp4.write_bytes(b"x")
         return {"yol": mp4, "kazanan": a, "sure": 40.0, "adlar": (a.upper(), b.upper())}
