@@ -6461,7 +6461,8 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
             else:
                 u = ((t * 1.25 + int(tur[4]) * 0.5) % 1.0)
                 d.scale = ((1.1 + 0.25 * math.sin(u * math.pi)) * min(1.0, u / 0.12) * (1 - _yumusak(max(0.0, (u - 0.8) / 0.2))),) * 3
-                d.location = (yer[0], yer[1], yer[2] + 0.06 * math.sin(u * math.pi))
+                ic = 0.72 if _MOD[0] in YAKIN_MODLAR else 1.0     # yakın planda yanlardan taşmasın: içe çek
+                d.location = (yer[0] * ic, yer[1], yer[2] + 0.06 * math.sin(u * math.pi))
         elif tur.startswith("buhar"):     # öfke buharı: kulaktan dışa-yukarı püfler, büyüyüp dağılır
             if dt < 0.6:
                 d.scale = (0, 0, 0)
