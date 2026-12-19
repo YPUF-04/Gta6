@@ -1887,6 +1887,13 @@ UST_IKON_TURLERI = ("unlem", "soru", "karabulut")
 YAKIN_MODLAR = ("yakin", "cok_yakin", "yakin_kayik")
 
 
+def _bulut_kay():
+    """Yakın planda başın üstü kadraj dışında: kara bulut (ve çisentisi) şapkanın sol üst köşesine iner."""
+    if _MOD[0] in YAKIN_MODLAR:
+        return (-0.36, -0.28, -0.46)
+    return (0.0, 0.0, 0.0)
+
+
 def sapka_ust_payi(sapka, R=0.5) -> float:
     """Şapka varsa baş üstü simgelerinin ne kadar yukarı alınacağı (kafa uzayında)."""
     tepe = SAPKA_TEPE.get(sapka) if isinstance(sapka, str) else None
@@ -6419,17 +6426,19 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
             d.location = (yer[0], yer[1], yer[2] + 0.03 * math.sin(t * 1.9 + faz))
         elif tur == "karabulut":          # kara bulut yavaşça belirir, hafifçe yüzer
             a_ = _yumusak(max(0.0, min(1.0, (dt - 0.7) / 0.5)))
-            if _MOD[0] in YAKIN_MODLAR:   # yakın planda bulut kadrajın üstünde kalıyor, sadece damlası görünüyordu
-                a_ = 0.0
-            d.scale = (a_,) * 3
-            d.location = (yer[0] + 0.03 * math.sin(t * 0.9 + faz), yer[1], yer[2] + 0.015 * math.sin(t * 1.4 + faz))
+            bx, by, bz = _bulut_kay()
+            d.scale = (a_ * (0.75 if bx else 1.0),) * 3
+            d.location = (yer[0] + bx + 0.03 * math.sin(t * 0.9 + faz), yer[1] + by,
+                          yer[2] + bz + 0.015 * math.sin(t * 1.4 + faz))
         elif tur.startswith("cise"):      # buluttan başına düşen çisenti
-            if dt < 1.1 or _MOD[0] in YAKIN_MODLAR:
+            if dt < 1.1:
                 d.scale = (0, 0, 0)
             else:
                 u = ((t * 1.6 + int(tur[4]) / 3) % 1.0)
+                bx, by, bz = _bulut_kay()
                 d.scale = (1.0 if u < 0.9 else 0.0,) * 3
-                d.location = (yer[0] + 0.03 * math.sin(t * 0.9 + faz), yer[1], yer[2] - 0.22 * u)
+                d.location = (yer[0] + bx * 1.0 + 0.03 * math.sin(t * 0.9 + faz), yer[1] + by,
+                              yer[2] + bz - (0.16 if bx else 0.22) * u)
         elif tur == "utanter":            # utanç teri: "pıt" diye belirir, yavaşça şakaktan aşağı kayar
             g_ = dt - 0.45
             if g_ <= 0:
