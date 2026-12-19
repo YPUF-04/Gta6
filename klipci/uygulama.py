@@ -442,7 +442,7 @@ class Uygulama:
             parca.append(str(bilgi.get("neden") or ""))
         except (OSError, ValueError, TypeError):
             pass
-        return " | ".join(x.strip() for x in parca if x and x.strip())[:400]
+        return " | ".join(x.strip() for x in parca if x and x.strip())[:700]
 
     def _yorum_turu(self, h: dict) -> str:
         seri = str(h.get("arena") or "")
@@ -523,7 +523,7 @@ class Uygulama:
             hesap = r.get("hesap", "")
             if hesap not in hesaplar:
                 continue
-            video = str(r.get("konu") or r.get("neden") or r.get("yayinci") or "")[:400]
+            video = str(r.get("konu") or r.get("neden") or r.get("yayinci") or "")[:700]
             for plat, kimlik in (r.get("kimlik") or {}).items():
                 if plat not in ("instagram", "facebook", "threads", "youtube") or not kimlik:
                     continue
@@ -6006,7 +6006,8 @@ class Uygulama:
             (klasor / "bilgi.json").write_text(json.dumps({
                 "yayinci": "hikaye", "platform": "hikaye", "hesap": h["ad"], "dil": h["dil"], "tur": "hikaye",
                 "puan": float(self.cfg.get("hikaye_puan", 8.9)), "surum": SURUM, "sure": float(sonuc.get("sure", 60)),
-                "neden": f"hikaye {hid} bölüm {sonraki}" + (f" ({oy_not})" if oy_not else "")},
+                "neden": f"hikaye {hid} bölüm {sonraki}" + (f" ({oy_not})" if oy_not else "")
+                         + (f" | {sonuc['ozet']}" if sonuc.get("ozet") else "")},
                 ensure_ascii=False, indent=1), encoding="utf-8")
             d = self._durum_oku()
             d.setdefault("hikaye_sira", {})[h["ad"]] = {"hid": hid, "bolum": sonraki, "klip": hid_k}

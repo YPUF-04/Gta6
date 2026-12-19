@@ -2591,6 +2591,9 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
             "soru": b["soru"], "a": b["a"], "b": b["b"], "paylasim": paylasim,
             "etiketler": (b.get("etiketler") or []) if dil == "tr" else [],
             "istek": bool(h.get("izleyici_istegi")), "son": bool(b.get("son")),
+            # bölümün kısa özeti (yorum cevapları bölümde ne olduğunu bilsin)
+            "ozet": " ".join(str(sh.get("metin_en" if dil != "tr" else "metin") or sh.get("metin") or "")
+                             for sh in b["sahneler"])[:500],
             "secilen": {"harf": b["secilen"].get("harf"), "metin": b["secilen"].get(dil) or b["secilen"].get("tr")}
             if isinstance(b.get("secilen"), dict) else None}
 

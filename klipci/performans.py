@@ -42,7 +42,7 @@ class Performans:
             r = d.setdefault(hid, {"hesap": hesap, "yayinci": yayinci, "t": time.time(), "sayilar": {}})
             r.setdefault("kimlik", {}).update({k: v for k, v in kimlikler.items() if v})
             if konu and not r.get("konu"):
-                r["konu"] = konu[:400]
+                r["konu"] = konu[:700]
             if deney:
                 r["deney"] = dict(deney)
             self._yaz(d)
