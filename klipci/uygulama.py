@@ -5404,12 +5404,24 @@ class Uygulama:
             yapilan = {tuple(x) for x in (d.get("arena_yapilan") or {}).get(h["ad"], [])}
             # bu hesabın son videolarının BÜTÜN platformlardaki yorumları (Instagram, Facebook, Threads, YouTube)
             yorum_d: list[dict] = []          # kimin istediği (videoda yorum kartı + açıklamada etiket)
+            rovans: list = []                 # "rövanş!" yazılan 1'e 1 videolar: aynı eşleşme tekrar
+            rov_yapildi = set((d.get("arena_rovans_yapildi") or []))
             for hid in son[-8:]:
-                yorum_d += await asyncio.to_thread(self._tum_yorumlar, hid, h["ad"])
+                yy_ = await asyncio.to_thread(self._tum_yorumlar, hid, h["ad"])
+                yorum_d += yy_
+                kar_h = (d.get("arena_kar") or {}).get(hid) or []
+                if len(kar_h) == 2 and hid not in rov_yapildi:
+                    for y_ in yy_:
+                        if re.search(r"r[öo]van[sş]|rematch|tekrar d[öo]v[üu][sş]", str(y_.get("metin", "")).lower()):
+                            rovans.append((tuple(sorted(kar_h)), hid, y_))
+                            break
             # her zaman EN YENİ yoruma bakılır; isteği dün ya da bugün yapılmış kişi atlanır
             # (aynı kişinin isteği iki gün üst üste yapılmaz, bir gün ara verip tekrar bakılır)
             engelli = self._arena_engelli_kisiler(h["ad"])
             istekler = ar.istek_sirala(yorum_d, seri, engelli) if yorum_d else []
+            rovans = [r_ for r_ in rovans if ar.kisi_anahtar(r_[2].get("kim", "")) not in engelli][-1:]   # en yenisi
+            if rovans:
+                istekler = [(rovans[0][0][0], rovans[0][0][1], 1, rovans[0][2])] + istekler
             if yorum_d and not cift and not self._arena_turnuva_istegi(h["ad"]):
                 # yorumda 3-4 karakter yazılmışsa ("fire, mirror, black hole, dice savaşsın") TAM öyle yapılır
                 d_ = self._durum_oku()
@@ -5436,6 +5448,7 @@ class Uygulama:
                 deney_: dict[str, str] = {}
                 turnuva = None if cift else self._arena_turnuva_istegi(h["ad"])
                 seri_: tuple = ("", 0)
+                rovans_bu = False
                 try:
                     if turnuva:
                         sonuc = await asyncio.to_thread(ac.kalabalik_video, mp4, turnuva["kisiler"],
@@ -5462,7 +5475,16 @@ class Uygulama:
                         a_ad, b_ad = TAKIM_AD[ta], TAKIM_AD[tb]
                         cift_k = (ta, tb)
                     else:
-                        a, b, istekli = (cift[0], cift[1], True) if cift else self._arena_eslesme(h, istekler, yapilan, rnd)
+                        if rovans and not cift:      # izleyici rövanş istedi: aynı eşleşme bir kez daha
+                            (a, b), istekli = rovans[0][0], True
+                            d_r = self._durum_oku()
+                            d_r.setdefault("arena_rovans_yapildi", []).append(rovans[0][1])
+                            d_r["arena_rovans_yapildi"] = d_r["arena_rovans_yapildi"][-200:]
+                            self._durum_yaz(d_r)
+                            rovans_bu = True
+                            rovans = []
+                        else:
+                            a, b, istekli = (cift[0], cift[1], True) if cift else self._arena_eslesme(h, istekler, yapilan, rnd)
                         # A/B: kısa (~30 sn) mı uzun (~60 sn) mu daha çok izleniyor? izlenmelerden kendisi öğrenir
                         sure_ab = (self.performans.deney_sec("arena_sure", ["uzun", "kisa"])
                                    if self.cfg.get("ab_test", True) else "uzun")
@@ -5525,6 +5547,8 @@ class Uygulama:
                     a_b, b_b = ac.baslik_tr(a_ad), ac.baslik_tr(b_ad)
                     istek_notu = ("\n🔥 Yorumlarda siz istediniz!" + (f" İsteyen: {kim_} 🙌" if kim_ else "")
                                   if istekli else "")
+                    if rovans_bu:
+                        istek_notu += "\n🔁 RÖVANŞ! Bu sefer kim kazanacak?"
                     if seri_[1] >= 2:
                         sad = ac.baslik_tr(ac.TR_CEVIRI.get(ar.kadro()[seri_[0]]["ad"], ar.kadro()[seri_[0]]["ad"]))
                         istek_notu += f"\n🔥 {sad} {seri_[1]} maçtır yenilmiyor! Seri devam edecek mi?"
@@ -5534,6 +5558,8 @@ class Uygulama:
                 else:
                     istek_notu = ("\n🔥 You asked for it in the comments!" + (f" Requested by {kim_} 🙌" if kim_ else "")
                                   if istekli else "")
+                    if rovans_bu:
+                        istek_notu += "\n🔁 REMATCH! Who wins this time?"
                     if seri_[1] >= 2:
                         istek_notu += (f"\n🔥 {ar.kadro()[seri_[0]]['ad'].title()} is on a {seri_[1]}-win streak! "
                                        f"Will it continue?")

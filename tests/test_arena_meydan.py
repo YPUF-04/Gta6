@@ -79,3 +79,33 @@ def test_izlenme_getiren_karakter_one_cikar(tmp_path, monkeypatch):
     h = {"ad": "ARENA1", "arena": "top", "dil": "en"}
     a, b, ist = u._arena_eslesme(h, [], set(u.ARENA_VITRIN.get("top", [])) | {tuple(sorted(x)) for x in u.ARENA_VITRIN.get("top", [])}, random.Random(2))
     assert not ist
+
+
+def test_rovans_yorumu_ayni_eslesmeyi_bir_kez_yapar(tmp_path, monkeypatch):
+    u = _app(tmp_path, monkeypatch)
+    cagri = []
+
+    def sahte_birebir(mp4, a, b, tohum, bolum, dil, kisa=False, *_ek):
+        cagri.append(tuple(sorted((a, b))))
+        mp4.write_bytes(b"x")
+        return {"yol": mp4, "kazanan": a, "sure": 40.0, "adlar": (a.upper(), b.upper())}
+    monkeypatch.setattr(ac, "birebir_video", sahte_birebir)
+    monkeypatch.setattr(u, "_arena_resimleri_hazirla_bir_kez", lambda: None)
+    monkeypatch.setattr(u, "_arena_turnuva_istegi", lambda ad: None)
+    monkeypatch.setattr(u, "_tum_yorumlar", lambda hid, hesap: (
+        [{"kim": "ali", "metin": "Rövanş olsun!!", "t": "2026-12-19T10:00:00Z", "plat": "youtube"}] if hid == "eski1" else []))
+
+    async def gonder(k):
+        return None
+    u._gonder = gonder
+    d = u._durum_oku()
+    d["arena_bolum"] = {"ARENA1": 4}          # 5. video: meydan sırası değil
+    d["arena_son"] = {"ARENA1": ["eski1"]}
+    d["arena_kar"] = {"eski1": ["katana", "axe"]}
+    d["arena_yapilan"] = {"ARENA1": [["axe", "katana"]]}
+    u._durum_yaz(d)
+    asyncio.run(u.arena_uret("ARENA1", 1))
+    assert cagri == [("axe", "katana")]
+    ac_ = next(tmp_path.rglob("*arena0_ARENA1/aciklama.txt")).read_text(encoding="utf-8")
+    assert "REMATCH" in ac_ and "@ali" in ac_
+    assert "eski1" in u._durum_oku()["arena_rovans_yapildi"]
