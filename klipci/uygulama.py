@@ -2141,7 +2141,15 @@ class Uygulama:
                     if str(v).startswith(("HATA", "SINIR")):
                         hatalar.setdefault(p_, str(v)[:90])
             for p_, v in hatalar.items():
+                if p_ == "instagram" and "2207085" in v:
+                    continue          # aşağıda saatleriyle ayrıca yazılıyor
                 satir.append(f"   ⚠️ {p_}: {v}")
+            igg = ((self._durum_oku().get("ig_gunluk") or {}).get(bugun.isoformat()) or {}).get(ad)
+            if igg and igg.get("hata"):
+                satir.append(f"   📸 Instagram: {len(igg['ok'])} gitti ({', '.join(igg['ok']) or '-'}), "
+                             f"{len(igg['hata'])} kez 'işlemedi' ({', '.join(igg['hata'][:6])})"
+                             + (f" · 24 saatlik kota {igg['kota']}" if igg.get("kota") else "")
+                             + " · kaçanlar 3 saat arayla 2 kez daha denenir")
             if bag["youtube"] and self._yt_istemci(ad).name == "client_secret.json":
                 yt_ortak.append(ad)
         if len(yt_ortak) > 1:
@@ -6206,6 +6214,9 @@ class Uygulama:
                    >= int(self.cfg.get("youtube_gunluk", 6)) for h in {k["hesap"] for k in kuyruk}}
         basarili, kalan, islenen = [], [], 0
         for k in kuyruk:
+            if time.time() < float(k.get("sonra", 0)):
+                kalan.append(k)
+                continue
             if k["plat"] == "threads" and self._threads_dinleniyor() > 0:
                 continue   # Threads dinleniyor: bu video için Threads'ten vazgeç (yüklemeler interneti yemesin)
             if islenen >= 8 or (k["plat"] in ("instagram", "facebook", "threads") and meta_engelli) or (
@@ -6229,6 +6240,12 @@ class Uygulama:
             v = str(sonuc.get(k["plat"], "HATA: bağlı değil"))
             if v.startswith("HATA"):
                 k["deneme"] += 1
+                if k["plat"] == "instagram" and "2207085" in v and k.get("ig85", 0) < 2:
+                    # Instagram işlemedi: hemen değil 3 saat sonra yeniden dene (gün içinde geçebiliyor), en fazla 2 kez
+                    k["ig85"] = k.get("ig85", 0) + 1
+                    k["sonra"] = time.time() + 3 * 3600
+                    kalan.append(k)
+                    continue
                 if k["plat"] == "instagram" and "2207085" in v:
                     # Instagram bu videoyu işlemiyor: aynısını her yarım saatte bir yüklemek boşa (ve
                     # çok tekrar hesabı riskli gösterebilir); video Facebook/YouTube'da zaten var
@@ -6584,6 +6601,7 @@ class Uygulama:
                     kapak_ms = None
                 link = ig.reels(video, pm.get("instagram", ""), kapak_ms) or "paylaşıldı"
                 log.info("📸 Instagram'a paylaşıldı (%s): %s", hesap, link)
+                self._ig_gunluk_isle(hesap, True)
                 return {"instagram": link, "_instagram_id": ig.son_medya_id, "_ig_adres": ig.son_video_adresi}
             except Exception as e:  # noqa: BLE001
                 son_hata = e
@@ -6591,12 +6609,32 @@ class Uygulama:
                     break   # anahtar sorunu: tekrar denemenin anlamı yok
         log.warning("Instagram paylaşımı olmadı (%s): %r", hesap, son_hata)
         if "2207085" in str(son_hata):
+            kota = ig.kota() if ig is not None else ""
+            self._ig_gunluk_isle(hesap, False, kota)
+            log.info("Instagram 2207085 (%s): 24 saatlik kota %s", hesap, kota or "okunamadı")
             # Instagram yüklenen videoyu işlemedi. Aynı hesap bazen geçip bazen kalıyor, Facebook'a aynı video gidiyor:
             # sayfa bağlantısı değil, Instagram tarafı. Hesabın kısıtlanıp kısıtlanmadığına bakmak en faydalısı.
             return {"instagram": ("HATA: 2207085: Instagram bu videoyu işlemedi (Facebook/YouTube'a gitti). Sık oluyorsa "
                                   "telefonda Instagram > Ayarlar > Hesap durumu'na bak: kısıtlama ya da 'önerilmiyor' "
                                   "uyarısı var mı.")}
         return {"instagram": f"HATA: {son_hata}"[:200]}
+
+    def _ig_gunluk_isle(self, hesap: str, basarili: bool, kota: str = "") -> None:
+        """Instagram'da bugün kaç video gitti / kaçı 'işlemedi' (2207085) hatası aldı, saatleriyle ve kotayla.
+        /kontrol bunu gösterir: hata hep belli bir sayıdan sonra mı geliyor (günlük sınır) yoksa rastgele mi."""
+        try:
+            d = self._durum_oku()
+            gun = zaman.now().date().isoformat()
+            ig = d.setdefault("ig_gunluk", {})
+            for g_ in [g_ for g_ in ig if g_ < (zaman.now().date() - timedelta(days=7)).isoformat()]:
+                del ig[g_]
+            r = ig.setdefault(gun, {}).setdefault(hesap, {"ok": [], "hata": [], "kota": ""})
+            r["ok" if basarili else "hata"].append(zaman.now().strftime("%H:%M"))
+            if kota:
+                r["kota"] = kota
+            self._durum_yaz(d)
+        except Exception:  # noqa: BLE001
+            log.debug("ig günlük kaydı yazılamadı", exc_info=True)
 
     def _fb_paylas(self, h: dict, hesap: str, mp4: Path, pm: dict) -> dict:
         from . import paylas

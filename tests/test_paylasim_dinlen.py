@@ -40,4 +40,11 @@ def test_instagram_2207085_tekrar_sinirli(tmp_path, monkeypatch):
     monkeypatch.setattr(u, "_ig_paylas", lambda h, hs, mp4, pm: (cagri.append(1), {"instagram": "HATA: 2207085: işlemedi"})[1])
     monkeypatch.setattr(u, "_th_paylas", lambda *a: (_ for _ in ()).throw(AssertionError("Threads denenmemeli")))
     assert asyncio.run(u._tekrar_dene()) == 0
-    assert cagri == [1] and u._durum_oku()["tekrar"] == []
+    # Instagram işlemedi: hemen bırakılmaz, 3 saat arayla en fazla 2 kez daha denenir
+    for n in (1, 2):
+        t_ = u._durum_oku()["tekrar"]
+        assert [x["plat"] for x in t_] == ["instagram"] and t_[0]["ig85"] == n and t_[0]["sonra"] > 0
+        assert asyncio.run(u._tekrar_dene()) == 0 and len(cagri) == n        # süresi dolmadan denenmez
+        d = u._durum_oku(); d["tekrar"][0]["sonra"] = 0; u._durum_yaz(d)
+        assert asyncio.run(u._tekrar_dene()) == 0
+    assert cagri == [1, 1, 1] and u._durum_oku()["tekrar"] == []

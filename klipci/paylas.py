@@ -288,6 +288,17 @@ class Instagram:
                     return mid
         raise son or PaylasimHatasi("Instagram yayınlanamadı")
 
+    def kota(self) -> str:
+        """Instagram'ın 24 saatlik paylaşım kotası: 'kullanılan/toplam' (okunamazsa '')."""
+        try:
+            uid = self.hesap()["id"]
+            j = _json(self.http.get(f"{self.api}/{uid}/content_publishing_limit",
+                                    params={"fields": "config,quota_usage", "access_token": self.token}))
+            v = (j.get("data") or [{}])[0]
+            return f"{int(v.get('quota_usage', 0))}/{int((v.get('config') or {}).get('quota_total', 0)) or '?'}"
+        except Exception:  # noqa: BLE001
+            return ""
+
     def ayni_var(self, aciklama: str, saat: float = 72) -> str:
         """Bu hesapta son `saat` içinde AYNI açıklamayla paylaşılmış video var mı? (varsa adresi / kimliği)
         Hata verip aslında yayınlanmış paylaşımları ikinci kez atmamak için."""

@@ -105,3 +105,13 @@ def test_izin_yoksa_tek_mesaj(tmp_path, monkeypatch):
     m = u._yorum_izin_mesaji(h)
     assert "/bagla youtube ARENA4" in m and "facebook" not in m.lower().split("izni yok:")[1].split("diğer")[0]
     assert u._yorum_izin_mesaji(h) == ""          # 3 gün içinde tekrar sormaz
+
+
+def test_instagram_gunluk_kaydi_kontrolde(tmp_path, monkeypatch):
+    from test_komut import _app
+    u = _app(tmp_path, monkeypatch)
+    u._ig_gunluk_isle("ARENA4", True)
+    u._ig_gunluk_isle("ARENA4", False, "2/50")
+    from datetime import datetime as zaman
+    r = u._durum_oku()["ig_gunluk"][zaman.now().date().isoformat()]["ARENA4"]
+    assert len(r["ok"]) == 1 and len(r["hata"]) == 1 and r["kota"] == "2/50"
