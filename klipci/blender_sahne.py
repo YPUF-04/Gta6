@@ -7195,8 +7195,9 @@ _CANLI_RENK = [(214, 72, 60), (236, 176, 52), (64, 132, 196), (92, 168, 104), (2
                (240, 220, 190), (60, 180, 170), (230, 130, 60), (200, 50, 80)]
 
 
-def _raf_dolu(O, x, y, gen, yuk, don_z, rnd, govde=(110, 78, 52)):
-    """Renkli eşyayla tıka basa dolu raf (market rafı, kitaplık, kiler)."""
+def _raf_dolu(O, x, y, gen, yuk, don_z, rnd, govde=(110, 78, 52), palet=None, kitap=False):
+    """Renkli eşyayla tıka basa dolu raf (market rafı, kitaplık, kiler). palet: eşya renkleri (resmi yerlerde sade);
+    kitap=True: kavanoz yok, ince uzun kitap / klasör sırtları."""
     kok = bos("raf", O + Vector((x, y, 0)))
     kok.rotation_euler = Euler((0, 0, don_z))
     kat = max(3, int(yuk / 0.48))
@@ -7208,10 +7209,10 @@ def _raf_dolu(O, x, y, gen, yuk, don_z, rnd, govde=(110, 78, 52)):
         kutu("rafkat", (0, 0, z), (gen, 0.45, 0.04), govde, kok, pah=0.01)
         xx = -gen / 2 + 0.06
         while xx < gen / 2 - 0.12:
-            w = rnd.uniform(0.07, 0.2)
-            h = rnd.uniform(0.15, 0.36)
-            r = rnd.choice(_CANLI_RENK)
-            if rnd.random() < 0.3:
+            w = rnd.uniform(0.05, 0.09) if kitap else rnd.uniform(0.07, 0.2)
+            h = rnd.uniform(0.24, 0.36) if kitap else rnd.uniform(0.15, 0.36)
+            r = rnd.choice(palet or _CANLI_RENK)
+            if not kitap and rnd.random() < 0.3:
                 silindir("kavanoz", (xx + w / 2, -0.02, z + 0.02 + h / 2), w / 2, h, r, kok, seg=10)
             else:
                 kutu("urun", (xx + w / 2, -0.02, z + 0.02 + h / 2), (w * 0.92, 0.3, h), r, kok, pah=0.01)
@@ -7265,6 +7266,64 @@ def yatakta_pozu(c, t):
     k.location.z = c["yer0"].z + 0.006 * math.sin(t * 1.6)             # nefes alır gibi, ama yataktan kalkmaz
 
 
+# arka plan dolgusu mekâna göre: hastanede market rafı ve ampul dizisi olmaz, okulda pano ve kitaplık olur...
+DOLGU_STIL = {"ev": "sicak", "kafe": "sicak", "bar": "sicak", "sinema": "sicak", "tiyatro": "sicak",
+              "hastane": "hastane", "ameliyathane": "hastane", "okul": "okul", "sinif": "okul",
+              "ofis": "ofis", "banka": "ofis", "karakol": "ofis", "mutfak": "mutfak"}
+_SADE_RENK = [(70, 90, 130), (150, 60, 55), (60, 110, 90), (190, 170, 120), (110, 100, 140), (90, 90, 95),
+              (200, 195, 180), (130, 90, 60)]
+_KLASOR_RENK = [(60, 90, 150), (200, 60, 55), (70, 140, 100), (230, 190, 70), (240, 240, 235), (90, 90, 100)]
+
+
+def _pano(O, x, z, gen, yuk, rnd, y=2.86):
+    """Mantar pano: üstünde iğnelenmiş kâğıtlar, notlar (okul, karakol, ofis duvarı)."""
+    kutu("panocer", O + Vector((x, y, z)), (gen + 0.1, 0.04, yuk + 0.1), (120, 85, 55), pah=0.02)
+    kutu("pano", O + Vector((x, y - 0.02, z)), (gen, 0.02, yuk), (190, 140, 90), pah=0, puruz=0.95)
+    for _ in range(int(gen * yuk * 9)):
+        w_, h_ = rnd.uniform(0.18, 0.34), rnd.uniform(0.2, 0.36)
+        px, pz = rnd.uniform(x - gen / 2 + w_ / 2, x + gen / 2 - w_ / 2), rnd.uniform(z - yuk / 2 + h_ / 2, z + yuk / 2 - h_ / 2)
+        c = rnd.choice([(250, 250, 245), (250, 250, 245), (250, 225, 110), (160, 210, 240), (250, 170, 180)])
+        kutu("panokagit", O + Vector((px, y - 0.035, pz)), (w_, 0.006, h_), c, pah=0,
+             don=(0, math.radians(rnd.uniform(-7, 7)), 0))
+        kure("raptiye", O + Vector((px, y - 0.045, pz + h_ / 2 - 0.03)), 0.018, rnd.choice(_CANLI_RENK), seg=6)
+
+
+def _ilac_dolabi(O, x, y, gen, yuk, don_z, rnd):
+    """Beyaz, camlı dolap: içinde ilaç kutuları ve şişeler (hastane)."""
+    kok = bos("ilacdolap", O + Vector((x, y, 0)))
+    kok.rotation_euler = Euler((0, 0, don_z))
+    kutu("dolapgovde", (0, 0.05, yuk / 2), (gen, 0.45, yuk), (238, 240, 240), kok, pah=0.02)
+    kat = 4
+    for i in range(kat):
+        z = 0.5 + i * (yuk - 0.7) / kat
+        kutu("dolaprafi", (0, -0.05, z), (gen - 0.1, 0.35, 0.03), (215, 220, 222), kok, pah=0)
+        xx = -gen / 2 + 0.12
+        while xx < gen / 2 - 0.15:
+            w = rnd.uniform(0.08, 0.16)
+            c = rnd.choice([(250, 250, 250), (120, 180, 220), (240, 240, 235), (230, 120, 110), (140, 200, 160)])
+            if rnd.random() < 0.4:
+                silindir("sise", (xx + w / 2, -0.08, z + 0.1), w / 2.6, 0.2, c, kok, seg=10, puruz=0.2)
+            else:
+                kutu("ilac", (xx + w / 2, -0.08, z + 0.08), (w * 0.9, 0.12, 0.15), c, kok, pah=0.005)
+            xx += w + 0.02
+    kutu("dolapcam", (0, -0.2, yuk / 2 + 0.15), (gen - 0.08, 0.02, yuk - 0.4), (200, 228, 240), kok, pah=0, puruz=0.05)
+    return kok
+
+
+def _haci_tabela(O, x, z, y=2.86):
+    """Hastane duvarında beyaz üstüne kırmızı artı tabelası."""
+    kutu("tabelazemin", O + Vector((x, y, z)), (0.7, 0.03, 0.7), (248, 248, 248), pah=0.03)
+    kutu("arti1", O + Vector((x, y - 0.02, z)), (0.46, 0.01, 0.14), (210, 50, 50), pah=0)
+    kutu("arti2", O + Vector((x, y - 0.02, z)), (0.14, 0.01, 0.46), (210, 50, 50), pah=0)
+
+
+def _cerceve_belge(O, x, z, rnd, y=2.86):
+    """İnce çerçeveli diploma / belge (ofis, banka, karakol)."""
+    kutu("belgecer", O + Vector((x, y, z)), (0.62, 0.03, 0.46), rnd.choice([(40, 40, 45), (150, 110, 60)]), pah=0.01)
+    kutu("belge", O + Vector((x, y - 0.02, z)), (0.52, 0.01, 0.36), (248, 244, 232), pah=0)
+    kutu("belgemuhur", O + Vector((x + 0.15, y - 0.03, z - 0.09)), (0.08, 0.005, 0.08), (200, 160, 60), pah=0)
+
+
 DOLU_MEKAN = {"yatak_odasi", "malikane", "restoran", "mahkeme", "dugun", "market", "kuyumcu", "galeri", "otel", "spor", "kuafor"}
 SADE_MEKAN = {"asansor", "metro", "cezaevi"}          # dar kabin: raf, afiş, sarkan lamba eklenmez
 
@@ -7281,14 +7340,38 @@ def sinema_dolgu(O, mekan, tur, tohum=1):
         return
     if mekan in SADE_MEKAN:
         return
-    # arka duvar (y≈2.6): iki yanda dolu raflar, arada afiş ve ampul dizisi
-    # (kendi arka duvarı dolu olan mekânlarda atlanır: üst üste binmesin)
+    stil = DOLGU_STIL.get(mekan, "notr")
+    # arka duvar (y≈2.6): mekâna uygun dolgu (kendi arka duvarı dolu olan mekânlarda atlanır: üst üste binmesin)
     if mekan not in DOLU_MEKAN:
-        for x in (-4.6, 4.4):
-            _raf_dolu(O, x + rnd.uniform(-0.3, 0.3), 2.55, 2.2, 2.6, 0.0, rnd)
-        for x in (-2.2, 2.6):
-            _afis(O, x, 2.86, 3.3, 0.8, 1.1, rnd)
-        _isik_dizisi(O, -6.5, 6.5, 2.75, 4.4, rnd, adet=22)
+        if stil in ("sicak", "mutfak"):          # ev, kafe, sinema: renkli raflar, afiş, sıcak ampul dizisi
+            for x in (-4.6, 4.4):
+                _raf_dolu(O, x + rnd.uniform(-0.3, 0.3), 2.55, 2.2, 2.6, 0.0, rnd, kitap=(mekan == "ev"))
+            for x in (-2.2, 2.6):
+                _afis(O, x, 2.86, 3.3, 0.8, 1.1, rnd)
+            if stil == "sicak":
+                _isik_dizisi(O, -6.5, 6.5, 2.75, 4.4, rnd, adet=22)
+        elif stil == "hastane":                  # beyaz camlı ilaç dolapları, artı tabelası, bilgi panosu
+            for x in (-4.6, 4.4):
+                _ilac_dolabi(O, x + rnd.uniform(-0.2, 0.2), 2.5, 1.8, 2.3, 0.0, rnd)
+            _haci_tabela(O, -2.2, 3.4)
+            _pano(O, 2.6, 2.6, 1.2, 0.9, rnd)
+        elif stil == "okul":                     # kitaplık, mantar pano, renkli harf şeridi
+            _raf_dolu(O, -4.6, 2.55, 2.2, 2.4, 0.0, rnd, govde=(150, 110, 70), palet=_SADE_RENK, kitap=True)
+            _pano(O, 4.4, 2.3, 1.9, 1.2, rnd)
+            for i in range(16):
+                kutu("harf", O + Vector((-3.4 + i * 0.45, 2.86, 4.1)), (0.34, 0.02, 0.34),
+                     _CANLI_RENK[i % len(_CANLI_RENK)], pah=0.02)
+        else:                                    # ofis, banka, karakol ve diğerleri: klasör rafı, belgeler
+            for x in (-4.6, 4.4):
+                _raf_dolu(O, x + rnd.uniform(-0.3, 0.3), 2.55, 2.2, 2.6, 0.0, rnd, govde=(95, 100, 110),
+                          palet=_KLASOR_RENK if stil == "ofis" else _SADE_RENK, kitap=True)
+            for x in (-2.2, 2.6):
+                if stil == "ofis":
+                    _cerceve_belge(O, x, 3.3, rnd)
+                else:
+                    _afis(O, x, 2.86, 3.3, 0.8, 1.1, rnd)
+            if mekan == "karakol":
+                _pano(O, 0.2, 3.6, 1.6, 0.8, rnd)
     # yan duvarlar: kameranın 3/4 açıda gördüğü yerler
     for s in (-1, 1):
         if mekan == "malikane":           # malikânede raf yerine altın çerçeveli tablolar
@@ -7300,18 +7383,26 @@ def sinema_dolgu(O, mekan, tur, tohum=1):
                                                                               (130, 95, 60)]), k_, pah=0)
             continue
         for i, y in enumerate((1.0, -1.6)):
-            _raf_dolu(O, s * 6.55, y, 2.4, 2.4 - 0.3 * i, -s * math.pi / 2, rnd)
-        _afis(O, s * 6.85, -3.8, 2.4, 1.0, 1.3, rnd, -s * math.pi / 2)
-    # tavandan sarkan sıcak lambalar + ışık havuzları
-    for x, y in (() if mekan in ("malikane", "restoran") else ((-2.5, 0.8), (2.5, 0.2), (0.0, -2.5))):
+            if stil == "hastane":
+                _ilac_dolabi(O, s * 6.55, y, 1.8, 2.2, -s * math.pi / 2, rnd)
+            elif stil in ("sicak", "mutfak"):
+                _raf_dolu(O, s * 6.55, y, 2.4, 2.4 - 0.3 * i, -s * math.pi / 2, rnd)
+            else:
+                _raf_dolu(O, s * 6.55, y, 2.4, 2.4 - 0.3 * i, -s * math.pi / 2, rnd, govde=(95, 100, 110),
+                          palet=_KLASOR_RENK if stil == "ofis" else _SADE_RENK, kitap=True)
+        if stil in ("sicak", "mutfak"):
+            _afis(O, s * 6.85, -3.8, 2.4, 1.0, 1.3, rnd, -s * math.pi / 2)
+    resmi = stil in ("hastane", "okul", "ofis")
+    # tavandan sarkan sıcak lambalar + ışık havuzları (resmi yerlerde sarkan lamba yok, ışık beyaz)
+    for x, y in (() if mekan in ("malikane", "restoran") or resmi else ((-2.5, 0.8), (2.5, 0.2), (0.0, -2.5))):
         a_ = silindir("lambakablo", O + Vector((x, y, 5.4)), 0.01, 2.2, (30, 30, 30))
         b_ = silindir("lambasapka", O + Vector((x, y, 4.25)), 0.32, 0.3, (40, 50, 45), r2=0.06)
         c_ = kure("lambaampul", O + Vector((x, y, 4.08)), 0.11, (255, 210, 150), isik=12.0, seg=12)
         _sarkac_yap(O + Vector((x, y, 6.5)), (a_, b_, c_), x * 1.3 + y)
     for x, y, z, e in ((-3.5, 1.8, 3.2, 260), (3.8, 1.6, 3.0, 220), (0, -3.0, 3.6, 160)):
         nk = bpy.data.lights.new("pratik", "POINT")
-        nk.energy = e
-        nk.color = (1.0, 0.7, 0.42)
+        nk.energy = e * (0.8 if resmi else 1.0)
+        nk.color = (1.0, 0.93, 0.85) if resmi else (1.0, 0.7, 0.42)
         nk.shadow_soft_size = 0.6
         ob = bpy.data.objects.new("pratik", nk)
         bpy.context.scene.collection.objects.link(ob)
