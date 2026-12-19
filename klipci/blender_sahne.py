@@ -22,6 +22,7 @@ from mathutils import Euler, Vector
 SIS = [True]          # uzak plan pus (derinlik hissi); plan "sis": false ile kapanır
 SINEMA = [False]      # plan["gorunum"] == "sinema": sinematik karakter, kamera, ışık
 _TUR = ["dis"]        # o an çizilen sahnenin türü (ic / dis)
+_MOD = ["genis"]      # o anki çekim modu (yakın planda baş üstü kara bulut kadraja sığmaz)
 ARALIK = 60.0          # her sahne dünyada kendi yerine kurulur (x = sahne_no * ARALIK)
 KAFA_R = 0.5
 KAFA_Z = 1.42
@@ -1880,6 +1881,9 @@ def kostum_sapka(ad, tip, renk, kafa, R=0.5, egim=0.0):
 SAPKA_TEPE = {"silindir": 0.98, "hasir": 0.6, "melon": 0.66, "fotr": 0.73, "kasket": 0.57, "baret": 0.64,
               "bere": 0.76, "asci": 0.92, "polis": 0.62, "pilot": 0.62, "kask": 0.62, "kep": 0.52}
 UST_IKON_TURLERI = ("unlem", "soru", "karabulut")
+
+
+YAKIN_MODLAR = ("yakin", "cok_yakin", "yakin_kayik")
 
 
 def sapka_ust_payi(sapka, R=0.5) -> float:
@@ -6407,10 +6411,12 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
             d.location = (yer[0], yer[1], yer[2] + 0.03 * math.sin(t * 1.9 + faz))
         elif tur == "karabulut":          # kara bulut yavaşça belirir, hafifçe yüzer
             a_ = _yumusak(max(0.0, min(1.0, (dt - 0.7) / 0.5)))
+            if _MOD[0] in YAKIN_MODLAR:   # yakın planda bulut kadrajın üstünde kalıyor, sadece damlası görünüyordu
+                a_ = 0.0
             d.scale = (a_,) * 3
             d.location = (yer[0] + 0.03 * math.sin(t * 0.9 + faz), yer[1], yer[2] + 0.015 * math.sin(t * 1.4 + faz))
         elif tur.startswith("cise"):      # buluttan başına düşen çisenti
-            if dt < 1.1:
+            if dt < 1.1 or _MOD[0] in YAKIN_MODLAR:
                 d.scale = (0, 0, 0)
             else:
                 u = ((t * 1.6 + int(tur[4]) / 3) % 1.0)
@@ -7829,6 +7835,7 @@ def calistir(plan, cikti):
     def _kare(sayac, f):          # f. karenin sahnesini kur (kişiler, ışık, kamera); çizmez
             t = f / fps
             cek = max((c for c in cekimler if c["bas"] <= t + 1e-6), key=lambda c: c["bas"], default=cekimler[0])
+            _MOD[0] = cek.get("mod", "genis")
             sh = sahneler[min(cek["sahne"], len(sahneler) - 1)]
             cdt = t - cek["bas"]
             ci = cekimler.index(cek)
