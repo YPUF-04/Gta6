@@ -5640,6 +5640,12 @@ class Uygulama:
                     continue
                 if sonuc.get("kazanan_id"):
                     self._arena_rekor_isle(h["ad"], sonuc["kazanan_id"], sonuc.get("kaybenler") or [sonuc.get("kaybeden_id")])
+                if sonuc.get("kapak_sn") is not None:     # Instagram kapağı: ilk (beyaz parlamalı) kare değil, VS ekranı
+                    try:
+                        (klasor / "kapak.json").write_text(json.dumps({"ms": int(float(sonuc["kapak_sn"]) * 1000)}),
+                                                           encoding="utf-8")
+                    except OSError:
+                        pass
                 isteyen = None
                 if (istekli and not cift and istekler) or (turnuva and turnuva.get("yorum")):
                     # bu maçı isteyen yorum (seçilen en yeni istek): videonun altına kart, açıklamada etiket

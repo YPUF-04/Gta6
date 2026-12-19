@@ -4109,6 +4109,9 @@ def _birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1
     return {"yol": cikti, "kazanan": ad_cevir(kaz), "kazanan_id": ids[kazanan], "kaybeden_id": ids[1 - kazanan],
             "sure": round(sure, 1), "adlar": tuple(ad_cevir(x) for x in adlar),
             "ozet": mac_ozeti(kareler, olaylar, adlar, kazanan, bitis),
+            # Instagram kapağı: VS ekranı oturduktan sonraki an ("KİM KAZANIR?" + iki karakter). İlk kare beyaz
+            # parlamalı olduğu için kapak olarak soluk görünüyordu
+            "kapak_sn": 1.0 + VS_SURE * 0.75,
             "aciklama": f"{a['ad']} vs {b['ad']} ⚔️ Who won? Comment who should fight next 👇 #{bolum} "
                         f"#simulation #battle #satisfying #ballbattle"}
 
@@ -4366,6 +4369,7 @@ def _kalabalik_video(cikti, kisiler, tohum, bolum) -> dict:
     _yaz_video(cikti, [(k, ekran, ust) for k in kareler], olay_v, yazilar, sure, plan, seri, bitis=bitis, kurban=kurban,
                kazanan_i=kazanan)
     return {"yol": cikti, "kazanan": tr[kazanan], "sure": round(sure, 1), "adlar": tuple(tr),
+            "kapak_sn": 0.6,       # fragmanın kanca yazılı anı ("4 KİŞİ GİRDİ, 1 KİŞİ ÇIKTI")
             "ozet": _L(f"Result: {adlar[kazanan]} won. Out in order: ", f"Sonuç: {tr[kazanan]} kazandı. Elenme sırası: ")
             + ", ".join((tr if DIL == "tr" else adlar)[i_] for _t, i_ in elim) + ".",
             "elenme": [tr[i_] for _t, i_ in elim], "kazanan_id": kisiler[kazanan],
