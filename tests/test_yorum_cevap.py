@@ -39,7 +39,7 @@ def test_otomatik_cevap_turu(tmp_path, monkeypatch):
     yor = {"facebook": [{"id": "c1", "kim": "Ali", "metin": "süper video", "begeni": 0, "t": simdi}],
            "instagram": [{"id": "c2", "kim": "benimhesap", "metin": "kendi yorumum", "begeni": 0, "t": simdi},
                          {"id": "c3", "kim": "veli", "metin": "zar kazanır", "begeni": 0, "t": simdi}]}
-    monkeypatch.setattr(u, "_yorum_cek", lambda plat, kimlik, hesap: yor[plat])
+    monkeypatch.setattr(u, "_yorum_cek", lambda plat, kimlik, hesap, *_: yor[plat])
     monkeypatch.setattr(u, "_meta_dinleniyor", lambda: False)
 
     class FB:
@@ -77,7 +77,7 @@ def test_yeni_videoya_bir_kez_ilk_yorum(tmp_path, monkeypatch):
     monkeypatch.setattr(u.performans, "_oku", lambda: {
         "h1": {"hesap": "HIKAYE_TR", "t": time.time() - 3600, "kimlik": {"facebook": "1234567_89"}},
         "h2": {"hesap": "HIKAYE_TR", "t": time.time() - 60, "kimlik": {"facebook": "99999999"}}})   # çok yeni: bekle
-    monkeypatch.setattr(u, "_yorum_cek", lambda plat, kimlik, hesap: [])
+    monkeypatch.setattr(u, "_yorum_cek", lambda plat, kimlik, hesap, *_: [])
     monkeypatch.setattr(u, "_meta_dinleniyor", lambda: False)
     monkeypatch.setattr(paylas, "Facebook", lambda *a, **k: object())
     giden = []
@@ -137,3 +137,34 @@ def test_bos_cevap_yeniden_yazilir_olmazsa_gonderilmez():
     def hep_bos(istem):
         return json.dumps({"1": "Sağ ol!"})
     assert yc.cevaplar_yaz(yorumlar[:1], "arena_top", "tr", "", yazici=hep_bos) == {}
+
+
+def test_yeni_video_varsa_yorumlara_daha_sik_bakilir(tmp_path, monkeypatch):
+    import time
+    from klipci import uygulama
+    u = uygulama.Uygulama.__new__(uygulama.Uygulama)
+
+    class P:
+        def __init__(self, t):
+            self.t = t
+
+        def _oku(self):
+            return {"a": {"t": self.t}}
+    u.performans = P(time.time() - 3600)
+    assert u._yorum_cevap_araligi() == 15 * 60
+    u.performans = P(time.time() - 6 * 3600)
+    assert u._yorum_cevap_araligi() == 40 * 60
+
+
+def test_cevap_once_anlam_sonra_cevap_bicimi():
+    from klipci import yorum_cevap as yc
+    yorumlar = [{"id": "1", "kim": "ali", "metin": "aga ateş yine kazandı 🙄"}]
+    gorulen = {}
+
+    def yazici(istem):
+        gorulen["i"] = istem
+        return json.dumps({"1": {"anlam": "ateşin hep kazanmasından sıkılmış",
+                                 "cevap": "Haklısın, ateş biraz fazla kazanıyor 😅 Sence onu hangi top durdurur?"}})
+    c = yc.cevaplar_yaz(yorumlar, "arena_top", "tr", "ateş vs buz", yazici=yazici)
+    assert c == {"1": "Haklısın, ateş biraz fazla kazanıyor 😅 Sence onu hangi top durdurur?"}
+    assert "sarcasm" in gorulen["i"] and '"anlam"' in gorulen["i"]

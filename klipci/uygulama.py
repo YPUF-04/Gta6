@@ -328,11 +328,12 @@ class Uygulama:
             return paylas.th_istatistik(ist, kimlik)
         return None
 
-    def _yorum_cek(self, plat: str, kimlik: str, hesap: str) -> list[dict]:
-        """Yorumlar 30 dk akılda tutulur (aynı video arena / hikaye / rapor için tekrar tekrar okunmasın)."""
+    def _yorum_cek(self, plat: str, kimlik: str, hesap: str, ob_sure: float = 1800) -> list[dict]:
+        """Yorumlar 30 dk akılda tutulur (aynı video arena / hikaye / rapor için tekrar tekrar okunmasın).
+        ob_sure: yeni videoda daha kısa (ilk saatlerde gelen yoruma hızlı cevap)."""
         ob = self.__dict__.setdefault("_yorum_ob", {})
         t, y = ob.get((plat, kimlik), (0.0, None))
-        if y is not None and time.time() - t < 1800:
+        if y is not None and time.time() - t < ob_sure:
             return y
         if plat in self.META and self._meta_dinleniyor():
             return y or []
@@ -444,6 +445,15 @@ class Uygulama:
             return f"arena_{seri}" if seri in ("top", "ozel", "gunluk") else "arena_top"
         return "gta"
 
+    def _yorum_cevap_araligi(self) -> float:
+        """Son 3 saatte video paylaşıldıysa yorumlara 15 dk'da bir bakılır (ilk saatlerde hızlı cevap videoyu öne
+        çıkarır), yoksa 40 dk'da bir."""
+        try:
+            son = max((float(r.get("t", 0)) for r in self.performans._oku().values()), default=0.0)
+        except Exception:  # noqa: BLE001
+            son = 0.0
+        return 15 * 60 if time.time() - son < 3 * 3600 else 40 * 60
+
     def _yorum_cevap_tur(self, en_fazla: int = 0) -> dict:
         """Son günlerin videolarına gelen, henüz cevaplanmamış yorumlara yoruma uygun cevap yaz ve gönder.
         Facebook'ta ayrıca yorumu beğenir (Instagram/YouTube/Threads'te yorum beğenmenin API'si yok).
@@ -477,8 +487,9 @@ class Uygulama:
                     continue       # izin yok: 12 saat, başka hata: 1 saat bu platformu deneme
                 if plat in self.META and self._meta_dinleniyor():
                     continue
-                try:
-                    yorumlar = self._yorum_cek(plat, str(kimlik), hesap)
+                try:   # ilk 3 saatteki videonun yorumları 10 dk'da bir taze okunur (erken cevap = daha çok gösterim)
+                    yorumlar = self._yorum_cek(plat, str(kimlik), hesap,
+                                               600 if time.time() - r.get("t", 0) < 3 * 3600 else 1800)
                 except Exception:  # noqa: BLE001
                     continue
                 for y in yorumlar:
@@ -4801,7 +4812,7 @@ class Uygulama:
                     self._planci_is = "kaçan paylaşımları tekrar deneme"
                     await self._tekrar_dene()
                 if (self.cfg.get("yorum_cevap", True) and not self._durum_oku().get("yorum_cevap_kapali")
-                        and time.time() - getattr(self, "_son_cevap", 0) > 40 * 60):
+                        and time.time() - getattr(self, "_son_cevap", 0) > self._yorum_cevap_araligi()):
                     self._son_cevap = time.time()
                     self._planci_is = "yorumlara cevap"
                     try:

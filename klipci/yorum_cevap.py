@@ -45,7 +45,9 @@ ORNEK = {
         "tr": [("ateş topu niye hep kazanıyor ya", "Ateş topu bu ara gerçekten çok formda 🔥 Sence onu kim durdurur?"),
                ("kara delik vs ayna yapın lütfen", "Kara delik ayna'yı yutar mı, ayna onu yansıtır mı 🤯 Listeye yazdık!"),
                ("zar kazanır demiştim 😎", "Tahmin tuttu, helal 😎 Sıradaki maçta kimin kazanacağını da bil bakalım!"),
-               ("sıkıcı olmuş bu sefer", "Haklısın, bu maç biraz uzun sürdü 😅 Sıradakini daha hızlı ve sert yapacağız!")],
+               ("sıkıcı olmuş bu sefer", "Haklısın, bu maç biraz uzun sürdü 😅 Sıradakini daha hızlı ve sert yapacağız!"),
+               ("aga yine ateş kazandı 🙄", "Ateş biraz fazla şımardı galiba 😅 Onu yenebilecek bir top söyle, deneyelim!"),
+               ("😂😂😂", "O son vuruşa biz de böyle güldük 😂")],
         "en": [("why does fire always win", "Fire is on a crazy streak lately 🔥 Who do you think can finally stop it?"),
                ("do black hole vs mirror pls", "Black hole vs mirror would be wild 🤯 It's on the list!"),
                ("called it, dice wins 😎", "You called it 😎 Now guess the winner of the next one!")],
@@ -53,7 +55,8 @@ ORNEK = {
     "hikaye": {
         "tr": [("annesi çok haksızlık yaptı ya", "Aynen, o sahnede biz de çok üzüldük 😢 Sence affetmeli mi?"),
                ("2. bölüm ne zaman", "Her gün yeni bölüm geliyor 🎬 Sence ne olacak, tahminin ne?"),
-               ("bu tam benim hayatım 😂", "Herkesin evinde bir tane var galiba 😂 Senin evde bu kim?")],
+               ("bu tam benim hayatım 😂", "Herkesin evinde bir tane var galiba 😂 Senin evde bu kim?"),
+               ("😢😢", "O sahne bizi de çok etkiledi 😢 Sonraki bölümde işler düzelecek mi dersin?")],
         "en": [("the mom was so unfair", "Right? That scene hurt 😢 Do you think he should forgive her?"),
                ("when is part 2", "New episodes drop every day 🎬 What do you think happens next?"),
                ("this is literally my life 😂", "Every family has one of these 😂 Who is it in yours?")],
@@ -96,7 +99,12 @@ def _istem(yorumlar: list[dict], tur: str, dil: str, video: str) -> str:
 Examples of the level we want (style only, never copy them):
 {ornek}
 
-For EACH viewer comment below, write the reply the account owner would post. Each line gives the comment and the
+For EACH viewer comment below, FIRST work out what the person really means, then write the reply the account owner
+would post. Read it like a native speaker of their language: internet slang and abbreviations ("aga", "kanka",
+"ya", "lan", "xd", "sjsj", "fr", "ngl", "bro"), typos and missing letters, sarcasm or irony (a "great, again 🙄" is a
+complaint, not praise), a question hidden in a statement ("fire never loses" = they want to know why or want it
+beaten), an emoji-only comment (😂 -> they found it funny; 😢 -> the scene touched them; 🔥 -> hype), a request
+written casually, or their feelings about a character. Reply to THAT meaning, not to the literal words. Each line gives the comment and the
 video it is under ("video": its title/description; use the character names and topic from it when relevant).
 
 How a good reply looks:
@@ -119,7 +127,8 @@ How a good reply looks:
 Comments (one JSON per line):
 {liste}
 
-Return ONLY a JSON object mapping each id to its reply text, e.g. {{"123": "reply", "456": ""}}."""
+Return ONLY a JSON object mapping each id to {{"anlam": "what they really mean, in a few words", "cevap": "reply"}},
+e.g. {{"123": {{"anlam": "wants fire beaten", "cevap": "reply"}}, "456": {{"anlam": "spam", "cevap": ""}}}}."""
 
 
 _YASAK = re.compile(r"https?://|www\.|\.com\b|@\w|#\w", re.I)
@@ -146,7 +155,7 @@ def cevaplar_yaz(yorumlar: list[dict], tur: str, dil: str, video: str = "", yazi
         from . import hikaye_yazar as hy
 
         def yazici(istem: str) -> str:
-            return hy.gemini_yaz(istem, sicaklik=0.9) or hy.yazdir(istem, sicaklik=0.9)
+            return hy.gemini_yaz(istem, sicaklik=0.8) or hy.yazdir(istem, sicaklik=0.8)
     metinler = {str(y["id"]): str(y.get("metin", "")) for y in yorumlar}
     out: dict[str, str] = {}
     sira = yorumlar
@@ -167,6 +176,8 @@ def cevaplar_yaz(yorumlar: list[dict], tur: str, dil: str, video: str = "", yazi
         for k, v in j.items():
             if str(k) not in metinler or str(k) in out:
                 continue
+            if isinstance(v, dict):                        # {"anlam": ..., "cevap": ...}: önce anladı, sonra yazdı
+                v = v.get("cevap") or v.get("reply") or ""
             c = temizle(v)
             if not c:
                 continue                                   # spam / hakaret: model bilerek boş bıraktı
