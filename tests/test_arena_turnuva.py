@@ -33,3 +33,24 @@ def test_elle_kuyruk_once_gelir():
     assert u.Uygulama._arena_turnuva_istegi(f, "ARENA1") == elle
     u.Uygulama._arena_turnuva_bitti(f, "ARENA1", elle)
     assert u.Uygulama._arena_turnuva_istegi(f, "ARENA1") is None
+
+
+def test_yorumdaki_dort_isim_yazildigi_sirayla():
+    from klipci import arena as ar
+    y = "Sonraki videoda 4 tane kişi savaşsın 1. fire 2. Mirror 3. Black hole 4. dice"
+    assert ar.yorum_isimleri(y, "top") == ["fire", "mirror", "blackhole", "dice"]
+    assert ar.yorum_isimleri("ateş ayna kara delik ve zar", "top") == ["fire", "mirror", "blackhole", "dice"]
+    # 3+ isimli yorum ikili istek sayılmaz (yanlışlıkla ilk ikisinin 1'e 1'i yapılmasın)
+    assert ar.istek_bul([y], "top") == []
+    cok = ar.cok_istek_sirala([{"kim": "huseyin", "metin": y, "t": "2026-12-18T10:00:00Z"}], "top")
+    assert cok and cok[0][0] == ("fire", "mirror", "blackhole", "dice")
+
+
+def test_dort_kisi_ayni_anda_son_kalan_kazanir():
+    from klipci import arena as ar
+    kd = ar.kadro()
+    ks = [kd[x] for x in ("fire", "mirror", "blackhole", "dice")]
+    _k, olay, z, bitis, canlar = ar.dovus(ks[0], ks[1], 3, False, en_uzun=60, ekler=ks[2:])
+    elenen = [i for _t, tur, _d, i in olay if tur == "elendi"]
+    assert len(elenen) == 3 and z not in elenen and sorted(elenen + [z]) == [0, 1, 2, 3]
+    assert 10 < bitis < 70

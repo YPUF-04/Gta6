@@ -424,6 +424,161 @@ class Uygulama:
                 log.debug("yorumlar okunamadı (%s %s): %r", hesap, plat, e)
         return out
 
+    # ------------------------------------------------------------ yorumlara otomatik cevap
+    def _yorum_turu(self, h: dict) -> str:
+        seri = str(h.get("arena") or "")
+        if seri == "hikaye" or h.get("ad", "").startswith("HIKAYE"):
+            return "hikaye"
+        if seri:
+            return f"arena_{seri}" if seri in ("top", "ozel", "gunluk") else "arena_top"
+        return "gta"
+
+    def _yorum_cevap_tur(self, en_fazla: int = 0) -> dict:
+        """Son günlerin videolarına gelen, henüz cevaplanmamış yorumlara yoruma uygun cevap yaz ve gönder.
+        Facebook'ta ayrıca yorumu beğenir (Instagram/YouTube/Threads'te yorum beğenmenin API'si yok).
+        Hesap başına bir seferde en fazla birkaç cevap (spam gibi görünmesin). {'cevap': n, 'begeni': n, 'hata': {...}}"""
+        from . import paylas, yorum_cevap as yc
+        from .arena import _zaman_anahtar
+        en_fazla = en_fazla or int(self.cfg.get("yorum_cevap_adet", 6))
+        yol = self.kok / "yorum_cevaplanan.json"
+        try:
+            yapilan: dict = json.loads(yol.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            yapilan = {}
+        d = self._durum_oku()
+        hata_d: dict = d.get("yorum_cevap_hata") or {}
+        ozet = {"cevap": 0, "begeni": 0, "hata": {}}
+        kayit = self.performans._oku()
+        hesaplar = {h["ad"]: h for h in self._hesaplar(hepsi=True)}
+        adaylar: dict[str, list] = {}
+        for hid, r in sorted(kayit.items(), key=lambda x: -x[1].get("t", 0)):
+            if time.time() - r.get("t", 0) > 5 * 86400:
+                continue
+            hesap = r.get("hesap", "")
+            if hesap not in hesaplar:
+                continue
+            video = str(r.get("neden") or r.get("yayinci") or "")[:120]
+            for plat, kimlik in (r.get("kimlik") or {}).items():
+                if plat not in ("instagram", "facebook", "threads", "youtube") or not kimlik:
+                    continue
+                if time.time() - float((hata_d.get(f"{hesap}:{plat}") or [0])[0]) < 12 * 3600:
+                    continue       # izin yok vb.: 12 saat bu platformu deneme
+                if plat in self.META and self._meta_dinleniyor():
+                    continue
+                try:
+                    yorumlar = self._yorum_cek(plat, str(kimlik), hesap)
+                except Exception:  # noqa: BLE001
+                    continue
+                for y in yorumlar:
+                    an = f"{plat}:{y.get('id')}"
+                    if not y.get("id") or an in yapilan or not str(y.get("metin", "")).strip():
+                        continue
+                    zt = _zaman_anahtar(y.get("t", ""))
+                    if zt and time.time() - zt > 4 * 86400:
+                        continue
+                    adaylar.setdefault(hesap, []).append(dict(y, plat=plat, video=video, _t=zt))
+        for hesap, lst in adaylar.items():
+            h = hesaplar[hesap]
+            lst.sort(key=lambda y: -y["_t"])
+            lst = lst[:en_fazla]
+            istemci: dict = {}
+            kendim: set = set()
+            try:
+                if any(y["plat"] == "instagram" for y in lst) and h.get("instagram_token"):
+                    istemci["instagram"] = paylas.Instagram(h["instagram_token"], self.kok / "instagram" / f"{hesap}.json")
+                    kendim.add(str(istemci["instagram"].hesap().get("kullanici", "")).lower())
+                if any(y["plat"] == "facebook" for y in lst) and h.get("facebook_token"):
+                    istemci["facebook"] = paylas.Facebook(h["facebook_token"])
+                    istemci["facebook"]._sayfa_bilgi = istemci["facebook"].sayfa()
+                    kendim.add(str(istemci["facebook"]._sayfa_bilgi.get("ad", "")).lower())
+                if any(y["plat"] == "threads" for y in lst) and h.get("threads_token"):
+                    istemci["threads"] = paylas.Threads(h["threads_token"], self.kok / "threads" / f"{hesap}.json")
+                    kendim.add(str(istemci["threads"].hesap().get("kullanici", "")).lower())
+                if any(y["plat"] == "youtube" for y in lst):
+                    istemci["youtube"] = paylas.YouTube(self._yt_istemci(hesap), self.kok / "youtube" / f"{hesap}.json")
+            except Exception as e:  # noqa: BLE001
+                log.info("yorum cevabı: %s istemcisi kurulamadı: %r", hesap, e)
+            lst = [y for y in lst if y["plat"] in istemci and str(y.get("kim", "")).lstrip("@").lower() not in kendim]
+            if not lst:
+                continue
+            cevaplar = yc.cevaplar_yaz(lst, self._yorum_turu(h), h.get("dil", "en"))
+            if not cevaplar:
+                continue          # yazıcı çalışmadı: sonra tekrar denenir
+            kapali: set = set()
+            for y in lst:
+                an = f"{y['plat']}:{y['id']}"
+                c = cevaplar.get(str(y["id"]))
+                if not c:
+                    yapilan[an] = "atla"       # spam / hakaret / anlamsız: cevap yok
+                    continue
+                if y["plat"] in kapali:
+                    continue
+                ist = istemci[y["plat"]]
+                try:
+                    if y["plat"] == "instagram":
+                        paylas.ig_cevapla(ist, y["id"], c)
+                    elif y["plat"] == "facebook":
+                        paylas.fb_cevapla(ist, y["id"], c)
+                        try:
+                            paylas.fb_begen(ist, y["id"])
+                            ozet["begeni"] += 1
+                        except Exception:  # noqa: BLE001
+                            pass
+                    elif y["plat"] == "threads":
+                        paylas.th_cevapla(ist, y["id"], c)
+                    else:
+                        ist.yorum_cevapla(y["id"], c)
+                except Exception as e:  # noqa: BLE001
+                    m = str(e)
+                    if y["plat"] in self.META:
+                        self._meta_sinir_bak(e)
+                    log.info("yorum cevabı gönderilemedi (%s %s): %s", hesap, y["plat"], m[:200])
+                    hata_d[f"{hesap}:{y['plat']}"] = [time.time(), m[:160]]
+                    ozet["hata"][f"{hesap}:{y['plat']}"] = m[:160]
+                    kapali.add(y["plat"])
+                    continue
+                yapilan[an] = time.time()
+                ozet["cevap"] += 1
+                log.info("💬 %s %s yorumuna cevap: %s → %s", hesap, y["plat"], y["metin"][:60], c)
+                time.sleep(4)
+        if len(yapilan) > 6000:
+            yapilan = dict(sorted(yapilan.items(), key=lambda x: x[1] if isinstance(x[1], float) else 0)[-5000:])
+        try:
+            yol.write_text(json.dumps(yapilan), encoding="utf-8")
+        except OSError:
+            pass
+        d = self._durum_oku()
+        d["yorum_cevap_hata"] = hata_d
+        gun = zaman.now().date().isoformat()
+        sy = d.setdefault("yorum_cevap_sayac", {})
+        if sy.get("gun") != gun:
+            sy.clear()
+            sy["gun"] = gun
+        sy["cevap"] = int(sy.get("cevap", 0)) + ozet["cevap"]
+        sy["begeni"] = int(sy.get("begeni", 0)) + ozet["begeni"]
+        self._durum_yaz(d)
+        return ozet
+
+    def _yorum_cevap_durum(self) -> str:
+        d = self._durum_oku()
+        kapali = d.get("yorum_cevap_kapali")
+        sy = d.get("yorum_cevap_sayac") or {}
+        bugun = sy if sy.get("gun") == zaman.now().date().isoformat() else {}
+        satir = [f"💬 Yorumlara otomatik cevap: {'KAPALI ⏸' if kapali else 'AÇIK ✅'}",
+                 f"Bugün: {bugun.get('cevap', 0)} cevap, Facebook'ta {bugun.get('begeni', 0)} beğeni",
+                 "Kalp/beğeni: sadece Facebook'ta (Instagram, YouTube ve Threads yorum beğenmeye izin vermiyor)."]
+        hata = {k: v for k, v in (d.get("yorum_cevap_hata") or {}).items() if time.time() - float(v[0]) < 24 * 3600}
+        if hata:
+            satir.append("\nCevap gidemeyen yerler (son 24 saat):")
+            for k, v in sorted(hata.items()):
+                m = str(v[1]).lower()
+                neden = ("izin yok: /bagla ile yeniden bağlarken yorum yönetme iznini ver"
+                         if any(x in m for x in ("permission", "(#10)", "(#200)", "scope", "insufficient", "403"))
+                         else str(v[1])[:90])
+                satir.append(f"   ⚠️ {k}: {neden}")
+        satir.append("\nKapatmak: /yorumcevap kapat · Açmak: /yorumcevap ac · Hemen çalıştır: /yorumcevap simdi")
+        return "\n".join(satir)
+
     def _yorum_raporu(self, sadece_yeni: bool = True, gun: int = 3) -> str:
         """Son günlerde paylaşılan videolara gelen yorumlar: hangi hesap, hangi video, kim ne yazdı, kaç beğeni.
         sadece_yeni: daha önce bildirilenleri tekrar yazma (otomatik bildirim için). Yorum yoksa ''."""
@@ -3378,7 +3533,8 @@ class Uygulama:
             "/izlenme — dün kaç izlenme geldi\n"
             "/hafta — haftalık rapor (pazar 15:00 kendiliğinden de gelir)\n"
             "/kontrol — bugün her hesap her platformda kaç paylaşım yaptı (6/6), eksikse neden\n"
-            "/yorumlar — videolara gelen yorumlar\n\n"
+            "/yorumlar — videolara gelen yorumlar\n"
+            "/yorumcevap — yorumlara otomatik cevap: durum, kapat, ac, simdi\n\n"
             "🔧 BİR ŞEY TERS GİDERSE\n"
             "/dene — paylaşım çalışıyor mu? (hiçbir şey yayınlamadan dener)\n"
             "/yorumkontrol — her hesapta yorumlar okunuyor mu\n"
@@ -3410,7 +3566,8 @@ class Uygulama:
             "💬 Yorumlar ve oylar\n"
             "/yorumkontrol — her hesapta her platformun yorumları okunuyor mu\n"
             "/oylar — hikaye dizilerinde A/B oyları kaç\n"
-            "/yorumlar — son yorumlar: kim ne yazdı, kaç kalp\n\n"
+            "/yorumlar — son yorumlar: kim ne yazdı, kaç kalp\n"
+            "/yorumcevap — yorumlara otomatik cevap (durum / kapat / ac / simdi)\n\n"
             "👤 Profil\n"
             "/profiller — her hesabın profil resmi ve açıklama yazıları (/profiller ARENA1)\n"
             "/hesap — TR / EN hesaplarını aç-kapat\n"
@@ -3686,6 +3843,23 @@ class Uygulama:
             return self._paylasim_ozeti(zaman.now().date(), "Bugün")
         if komut in ("/yorumlar", "/yorum"):
             return await asyncio.to_thread(self._yorum_raporu, False)
+        if komut in ("/yorumcevap", "/cevap", "/yorumcevapla"):
+            a_ = arg.strip().lower()
+            if a_ in ("kapat", "kapa", "dur", "off"):
+                d_ = self._durum_oku()
+                d_["yorum_cevap_kapali"] = True
+                self._durum_yaz(d_)
+                return "⏸ Yorumlara otomatik cevap kapandı. Açmak için: /yorumcevap ac"
+            if a_ in ("ac", "aç", "on", "baslat", "başlat"):
+                d_ = self._durum_oku()
+                d_.pop("yorum_cevap_kapali", None)
+                self._durum_yaz(d_)
+                return "✅ Yorumlara otomatik cevap açık."
+            if a_ in ("simdi", "şimdi", "hemen"):
+                oz = await asyncio.to_thread(self._yorum_cevap_tur)
+                return f"💬 {oz['cevap']} yoruma cevap yazıldı, Facebook'ta {oz['begeni']} beğeni.\n\n" + \
+                    self._yorum_cevap_durum()
+            return self._yorum_cevap_durum()
         if komut in ("/izlenme", "/izlenmeler"):
             await asyncio.to_thread(self.performans.guncelle, self._istatistik_cek)
             return self._hesap_izlenme()
@@ -3698,24 +3872,20 @@ class Uygulama:
             p2 = arg.split()
             hes = p2[0].upper() if p2 and p2[0].upper() in self.ARENA_HESAP else ""   # (hikaye hesapları hariç)
             cift = None
-            if hes and len(p2) == 5:      # /arena ARENA4 fire mirror blackhole dice -> 4'lü turnuva
-                from .arena import kadro as kadro_
-                kd_ = kadro_(self.ARENA_HESAP[hes])
-                adlar_ = {}
-                for i_, k_ in kd_.items():
-                    adlar_[i_.lower()] = i_
-                    adlar_[str(k_.get("ad", "")).lower().replace(" ", "")] = i_
-                dort = [adlar_.get(x.lower().replace(" ", "")) for x in p2[1:]]
-                if None in dort or len(set(dort)) != 4:
-                    return "4 farklı karakter bulamadım. Örnek: /arena ARENA4 fire mirror blackhole dice"
-                d_ = self._durum_oku()
-                d_.setdefault("arena_turnuva_kuyruk", {}).setdefault(hes, []).append(
-                    {"id": f"elle_{int(time.time())}", "hesap": hes, "kisiler": dort})
-                self._durum_yaz(d_)
-                g = asyncio.create_task(self.arena_uret(hes, 1))
-                self._arka.add(g)
-                g.add_done_callback(self._arka.discard)
-                return "🏆 4'lü turnuva videosu hazırlanıyor (yarı finaller + final)... Bitince buraya gelecek."
+            if hes and len(p2) >= 4:      # /arena ARENA4 fire mirror black hole dice -> 3-4 kişi aynı anda
+                from .arena import yorum_isimleri
+                kisiler_ = yorum_isimleri(" ".join(p2[1:]).replace(",", " "), self.ARENA_HESAP[hes])
+                if len(kisiler_) >= 3:
+                    kisiler_ = kisiler_[:4]
+                    d_ = self._durum_oku()
+                    d_.setdefault("arena_turnuva_kuyruk", {}).setdefault(hes, []).append(
+                        {"id": f"elle_{int(time.time())}", "hesap": hes, "kisiler": kisiler_})
+                    self._durum_yaz(d_)
+                    g = asyncio.create_task(self.arena_uret(hes, 1))
+                    self._arka.add(g)
+                    g.add_done_callback(self._arka.discard)
+                    return (f"⚔️ {len(kisiler_)}'lü kapışma hazırlanıyor ({', '.join(kisiler_)} aynı anda, son kalan kazanır)... "
+                            "Bitince buraya gelecek.")
             if hes and len(p2) >= 3:
                 from .arena import istek_bul
                 bul = istek_bul([" ".join(p2[1:]).replace(",", " ")], self.ARENA_HESAP[hes])
@@ -4499,6 +4669,16 @@ class Uygulama:
                     self._son_tekrar = time.time()
                     self._planci_is = "kaçan paylaşımları tekrar deneme"
                     await self._tekrar_dene()
+                if (self.cfg.get("yorum_cevap", True) and not self._durum_oku().get("yorum_cevap_kapali")
+                        and time.time() - getattr(self, "_son_cevap", 0) > 40 * 60):
+                    self._son_cevap = time.time()
+                    self._planci_is = "yorumlara cevap"
+                    try:
+                        oz = await asyncio.to_thread(self._yorum_cevap_tur)
+                        if oz["cevap"]:
+                            log.info("💬 %d yoruma cevap yazıldı (%d beğeni)", oz["cevap"], oz["begeni"])
+                    except Exception as e:  # noqa: BLE001
+                        log.warning("yorum cevapları olmadı: %r", e)
                 if self.cfg.get("yorum_bildir", True) and time.time() - getattr(self, "_son_yorum", 0) > 3 * 3600:
                     self._son_yorum = time.time()
                     try:
@@ -4912,11 +5092,13 @@ class Uygulama:
 
     # Yusuf'un ilettiği izleyici istekleri (bir kez yapılır; yapılınca durum dosyasına işlenir)
     ARENA_HAZIR_ISTEK = [
-        {"id": "yt_4lu_fire_mirror_blackhole_dice", "hesap": "ARENA4", "kisiler": ["fire", "mirror", "blackhole", "dice"]},
+        {"id": "yt_4lu_ayni_anda_fire_mirror_blackhole_dice", "hesap": "ARENA4",
+         "kisiler": ["fire", "mirror", "blackhole", "dice"]},
     ]
 
     def _arena_turnuva_istegi(self, hesap: str) -> dict | None:
-        """Bu hesap için sırada bekleyen 4'lü turnuva isteği: önce /arena ile elle verilen, sonra hazır liste."""
+        """Bu hesap için sırada bekleyen 3-4 kişilik (hep birlikte) kapışma isteği: önce kuyruk (/arena ile elle
+        verilen ya da yorumlardan gelen), sonra hazır liste."""
         d = self._durum_oku()
         for it in (d.get("arena_turnuva_kuyruk") or {}).get(hesap, []):
             return it
@@ -5081,6 +5263,19 @@ class Uygulama:
             # (aynı kişinin isteği iki gün üst üste yapılmaz, bir gün ara verip tekrar bakılır)
             engelli = self._arena_engelli_kisiler(h["ad"])
             istekler = ar.istek_sirala(yorum_d, seri, engelli) if yorum_d else []
+            if yorum_d and not cift and not self._arena_turnuva_istegi(h["ad"]):
+                # yorumda 3-4 karakter yazılmışsa ("fire, mirror, black hole, dice savaşsın") TAM öyle yapılır
+                d_ = self._durum_oku()
+                yapildi_ = set(d_.get("arena_istek_yapildi") or [])
+                for kisiler_, _n, y_ in ar.cok_istek_sirala(yorum_d, seri, engelli):
+                    kimlik_ = "yorum_" + "_".join(sorted(kisiler_))
+                    if kimlik_ in yapildi_:
+                        continue
+                    d_.setdefault("arena_turnuva_kuyruk", {}).setdefault(h["ad"], []).append(
+                        {"id": kimlik_, "hesap": h["ad"], "kisiler": list(kisiler_),
+                         "yorum": {k_: y_.get(k_) for k_ in ("kim", "metin", "begeni", "plat", "t")}})
+                    self._durum_yaz(d_)
+                    break
             rnd = random.Random()
             for j in range(adet or self._arena_gunluk_adet(h["ad"])):
                 d = self._durum_oku()
@@ -5095,12 +5290,12 @@ class Uygulama:
                 turnuva = None if cift else self._arena_turnuva_istegi(h["ad"])
                 try:
                     if turnuva:
-                        sonuc = await asyncio.to_thread(ac.turnuva_video, mp4, turnuva["kisiler"], rnd.randrange(10 ** 6),
-                                                        bolum, h.get("dil", "en"))
+                        sonuc = await asyncio.to_thread(ac.kalabalik_video, mp4, turnuva["kisiler"],
+                                                        rnd.randrange(10 ** 6), bolum, h.get("dil", "en"))
                         self._arena_turnuva_bitti(h["ad"], turnuva)
                         istekli = True
                         a_ad, b_ad = sonuc["adlar"][0], sonuc["adlar"][1]
-                        cift_k = ("turnuva:" + ",".join(turnuva["kisiler"]), "")
+                        cift_k = ("kapisma:" + ",".join(turnuva["kisiler"]), "")
                     elif (seri != "gunluk" and bolum % 4 == 2 and not cift and self.cfg.get("arena_meydan", True)):
                         kah, rakip = self._arena_meydan(h, istekler, yapilan, rnd)
                         sonuc = await asyncio.to_thread(ac.meydan_video, mp4, kah, rakip, rnd.randrange(10 ** 6),
@@ -5133,10 +5328,11 @@ class Uygulama:
                     shutil.rmtree(klasor, ignore_errors=True)
                     continue
                 isteyen = None
-                if istekli and not cift and istekler:
+                if (istekli and not cift and istekler) or (turnuva and turnuva.get("yorum")):
                     # bu maçı isteyen yorum (seçilen en yeni istek): videonun altına kart, açıklamada etiket
                     from . import yorum_karti as yk
-                    isteyen = next((x[3] for x in istekler if tuple(sorted(x[:2])) == cift_k), None)
+                    isteyen = (turnuva or {}).get("yorum") or next(
+                        (x[3] for x in istekler if tuple(sorted(x[:2])) == cift_k), None)
                     if isteyen:
                         kart = yk.kart_ciz(isteyen.get("kim", "?"), isteyen.get("metin", ""),
                                            int(isteyen.get("begeni") or 0), h.get("dil", "en"),
@@ -5145,18 +5341,21 @@ class Uygulama:
                 kim_ = ("@" + str(isteyen.get("kim", "")).lstrip("@").replace(" ", "")) if isteyen else ""
                 if turnuva:
                     dort = sonuc["adlar"]
+                    n_k = len(dort)
                     if h.get("dil") == "tr":
                         dort_b = [ac.baslik_tr(x) for x in dort]
-                        ac_ = (f"4 dövüşçü, tek şampiyon ⚔️ {', '.join(dort_b[:3])} ve {dort_b[3]}!\n"
-                               f"🔥 Yorumlarda siz istediniz! Sence kim kazandı?\n"
-                               f"Sırada hangi dördü dövüşsün? Yoruma yaz 👇\n\n#{bolum} {self.ARENA_ETIKET_TR.get(seri, '')} #shorts")
-                        yt_b = f"4'lü Turnuva: {' vs '.join(dort_b)} | Şampiyon Kim? ⚔️ #shorts"
+                        ac_ = (f"{n_k} dövüşçü aynı anda, tek kazanan ⚔️ {', '.join(dort_b[:-1])} ve {dort_b[-1]}!\n"
+                               f"🔥 Yorumlarda siz istediniz!" + (f" İsteyen: {kim_} 🙌" if kim_ else "") + "\n"
+                               f"Sence kim kazandı? Sırada hangi {n_k} kapışsın? Yoruma yaz 👇\n\n"
+                               f"#{bolum} {self.ARENA_ETIKET_TR.get(seri, '')} #shorts")
+                        yt_b = f"{n_k}'lü Kapışma: {' vs '.join(dort_b)} | Kim Kazanır? ⚔️ #shorts"
                     else:
                         dort_b = [x.title() for x in dort]
-                        ac_ = (f"4 fighters, 1 champion ⚔️ {', '.join(dort_b[:3])} and {dort_b[3]}!\n"
-                               f"🔥 You asked for it in the comments! Who won?\n"
-                               f"Comment which four should fight next 👇\n\n#{bolum} {self.ARENA_ETIKET.get(seri, '')} #shorts")
-                        yt_b = f"4 Fighter Tournament: {' vs '.join(dort_b)} | Who Wins? ⚔️ #shorts"
+                        ac_ = (f"{n_k} fighters at once, only 1 survives ⚔️ {', '.join(dort_b[:-1])} and {dort_b[-1]}!\n"
+                               f"🔥 You asked for it in the comments!" + (f" Requested by {kim_} 🙌" if kim_ else "") + "\n"
+                               f"Who won? Comment which {n_k} should fight next 👇\n\n"
+                               f"#{bolum} {self.ARENA_ETIKET.get(seri, '')} #shorts")
+                        yt_b = f"{n_k}-Way Battle: {' vs '.join(dort_b)} | Who Wins? ⚔️ #shorts"
                 elif meydan and h.get("dil") == "tr":
                     a_b = ac.baslik_tr(a_ad)
                     ac_ = (f"{a_b} 3 rakibe karşı üst üste ⚔️ Hepsini yenebilir mi? Sonuna kadar izle!\n"

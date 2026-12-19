@@ -1,0 +1,67 @@
+import json
+
+
+def test_cevaplar_yoruma_uygun_ve_guvenli():
+    from klipci import yorum_cevap as yc
+    yorumlar = [{"id": "1", "kim": "ali", "metin": "fire ile dice savaşsın!"},
+                {"id": "2", "kim": "spam", "metin": "kazanmak için tıkla bit.ly/x"},
+                {"id": "3", "kim": "ayse", "metin": "çok güzel olmuş"},
+                {"id": "4", "kim": "x", "metin": ""}]
+    gorulen = {}
+
+    def yazici(istem):
+        gorulen["istem"] = istem
+        return "```json\n" + json.dumps({"1": "Harika fikir, not aldık! 🔥", "2": "", "3": "Bak www.site.com",
+                                         "99": "uydurma"}) + "\n```"
+    c = yc.cevaplar_yaz(yorumlar, "arena_top", "tr", "arena #5", yazici=yazici)
+    assert c == {"1": "Harika fikir, not aldık! 🔥"}     # spam boş, bağlantılı cevap atıldı, bilinmeyen id yok
+    assert "Türkçe" in gorulen["istem"] and "fire ile dice" in gorulen["istem"]
+    assert '"id": "4"' not in gorulen["istem"]           # boş yorum modele gitmez
+
+
+def test_temizle():
+    from klipci.yorum_cevap import temizle
+    assert temizle("  Teşekkürler!  ") == "Teşekkürler!"
+    assert temizle("@ali sağol") == "" and temizle("#shorts güzel") == ""
+
+
+def test_otomatik_cevap_turu(tmp_path, monkeypatch):
+    import time
+    from test_komut import _app
+    from klipci import paylas, yorum_cevap as yc
+    u = _app(tmp_path, monkeypatch)
+    monkeypatch.setattr(u, "_hesaplar", lambda **k: [{"ad": "ARENA4", "arena": "top", "dil": "tr",
+                                                      "facebook_token": "x", "instagram_token": "y"}])
+    monkeypatch.setattr(u.performans, "_oku", lambda: {"h1": {"hesap": "ARENA4", "t": time.time() - 3600,
+                                                              "neden": "arena #3", "kimlik": {"facebook": "v1",
+                                                                                              "instagram": "m1"}}})
+    simdi = time.strftime("%Y-%m-%dT%H:%M:%S+0000", time.gmtime())
+    yor = {"facebook": [{"id": "c1", "kim": "Ali", "metin": "süper video", "begeni": 0, "t": simdi}],
+           "instagram": [{"id": "c2", "kim": "benimhesap", "metin": "kendi yorumum", "begeni": 0, "t": simdi},
+                         {"id": "c3", "kim": "veli", "metin": "zar kazanır", "begeni": 0, "t": simdi}]}
+    monkeypatch.setattr(u, "_yorum_cek", lambda plat, kimlik, hesap: yor[plat])
+    monkeypatch.setattr(u, "_meta_dinleniyor", lambda: False)
+
+    class FB:
+        def __init__(self, *a, **k): pass
+        def sayfa(self): return {"ad": "Toplar Sayfa", "token": "t"}
+
+    class IG:
+        def __init__(self, *a, **k): pass
+        def hesap(self): return {"kullanici": "benimhesap"}
+    monkeypatch.setattr(paylas, "Facebook", FB)
+    monkeypatch.setattr(paylas, "Instagram", IG)
+    giden = []
+    monkeypatch.setattr(paylas, "fb_cevapla", lambda f, i, m: giden.append(("fb", i, m)))
+    monkeypatch.setattr(paylas, "fb_begen", lambda f, i: giden.append(("begen", i)))
+    monkeypatch.setattr(paylas, "ig_cevapla", lambda f, i, m: giden.append(("ig", i, m)))
+    monkeypatch.setattr(yc, "cevaplar_yaz", lambda lst, tur, dil, video="", yazici=None:
+                        {y["id"]: f"cevap {y['id']}" for y in lst})
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    oz = u._yorum_cevap_tur()
+    assert oz["cevap"] == 2 and oz["begeni"] == 1
+    assert ("ig", "c2", "cevap c2") not in giden                # kendi yorumuna cevap yok
+    assert ("fb", "c1", "cevap c1") in giden and ("ig", "c3", "cevap c3") in giden
+    giden.clear()
+    assert u._yorum_cevap_tur()["cevap"] == 0 and not giden    # aynı yoruma iki kez cevap yok
+    assert "AÇIK" in u._yorum_cevap_durum()

@@ -2419,7 +2419,7 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
         cv2.polylines(img, [pts], True, (20, 20, 20), 2, LA)
     # hareket izi (hızlı giden topların arkasında soluk kuyruk)
     for i, iz in enumerate(ek.get("iz", [])):
-        if i >= len(kare["f"]) or len(iz) < 2:
+        if i >= len(kare["f"]) or len(iz) < 2 or kare["f"][i].get("elendi"):
             continue
         f = kare["f"][i]
         c = tuple(int(v) for v in f["k"]["renk"])
@@ -2467,7 +2467,7 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
         if sk == "klon" and hp is not None:     # gerçek gölge klon: tam boy, hafif saydam, kendi can barı
             kk = kare["f"][sahip]["k"]
             kat = img.copy()
-            if not resim_karakter_ciz(kat, kk, int(p[0]), int(p[1]), int(r), yon_x=kare["f"][1 - sahip]["p"][0] - p[0]
+            if not resim_karakter_ciz(kat, kk, int(p[0]), int(p[1]), int(r), yon_x=kare["f"][kare["f"][sahip].get("hedef_i", 1 - sahip)]["p"][0] - p[0]
                                       if len(kare["f"]) > 1 else 1.0):
                 karakter_ciz(kat, kk, int(p[0]), int(p[1]), int(r * 1.5), kare["f"][sahip]["evre"])
             img = cv2.addWeighted(kat, 0.82, img, 0.18, 0)
@@ -2479,7 +2479,7 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
             continue
         if sk == "klon":   # klonlar sahibinin küçük kopyası (Naruto gölge klonu, Maymun Kral...)
             kk = kare["f"][sahip]["k"]
-            if not resim_karakter_ciz(img, kk, int(p[0]), int(p[1]), int(r * 0.95), yon_x=kare["f"][1 - sahip]["p"][0] - p[0]
+            if not resim_karakter_ciz(img, kk, int(p[0]), int(p[1]), int(r * 0.95), yon_x=kare["f"][kare["f"][sahip].get("hedef_i", 1 - sahip)]["p"][0] - p[0]
                                       if len(kare["f"]) > 1 else 1.0):
                 karakter_ciz(img, kk, int(p[0]), int(p[1]), int(r * 1.5), kare["f"][sahip]["evre"])
         else:
@@ -2487,11 +2487,17 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
     # dövüşçüler + silahları
     for i, f in enumerate(kare["f"]):
         k = f["k"]
+        if f.get("elendi"):      # kalabalık dövüşte elendi: kısa bir "puf" halkası, sonra arenadan çıkar
+            yas_e = t - f.get("elim_t", -9)
+            if yas_e < 0.5:
+                img = _halka(img, (int(f["p"][0]), int(f["p"][1])), int(f["r"] * (1 + 2.2 * yas_e)),
+                             tuple(int(v) for v in k["renk"]), max(2, int(14 * (1 - yas_e / 0.5))), 0.9 * (1 - yas_e / 0.5))
+            continue
         if f.get("donus_k"):     # Loki varyantı / Iron Man insan formu / siyah zırh
             k = {**k, "gor": f["donus_k"]["gor"]}
         x, y = int(f["p"][0]), int(f["p"][1])
         r = int(f["r"] * (0.6 if f["kucuk"] > 0 else 1.0))
-        o_ = kare["f"][1 - i] if len(kare["f"]) > 1 and i < 2 else None
+        o_ = kare["f"][f.get("hedef_i", 1 - i)] if len(kare["f"]) > 1 and (i < 2 or "hedef_i" in f) else None
         if f.get("harley", 0) > 0:     # Joker + Harley el ele dönüyor
             hp = (x + math.cos(f["harley_aci"]) * (r + 60), y + math.sin(f["harley_aci"]) * (r + 60))
             cv2.line(img, (x, y), (int(hp[0]), int(hp[1])), (30, 30, 30), 9, LA)
@@ -2648,7 +2654,7 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
                          f["can"] < 0.4 * f.get("maxcan", 100) or f["ulti"] > 0, sx, sy)
         et = elde_turu(k) if not resimli else ""
         if et and len(kare["f"]) > 1:
-            o = kare["f"][1 - i] if i < 2 else kare["f"][0]
+            o = kare["f"][f.get("hedef_i", 1 - i)] if (i < 2 or "hedef_i" in f) else kare["f"][0]
             yon = (o["p"][0] - x, o["p"][1] - yy)
             yas_a = t - f.get("atis_t", -9)
             elde_ciz(img, et, (x, yy), yon, r, max(0.0, 1 - yas_a / 0.15), tuple(int(c) for c in k["renk"]))
@@ -2752,7 +2758,7 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
             pass   # sade: "POW! / KA-POW!" çizgi roman yazıları kapalı
         elif x_["tur"] == "dil" and yas < 0.3 and x_["i"] < len(kare["f"]) and len(kare["f"]) > 1:
             a_ = kare["f"][x_["i"]]["p"]
-            b_ = kare["f"][1 - x_["i"]]["p"]
+            b_ = kare["f"][kare["f"][x_["i"]].get("hedef_i", 1 - x_["i"])]["p"]
             u = math.sin(math.pi * yas / 0.3)
             uc = np.array(a_) + (np.array(b_) - np.array(a_)) * u
             _dokunac_ciz(img, a_, uc, t, (90, 60, 200), (170, 150, 255), 16)
@@ -2857,7 +2863,10 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
     if flas > 0:
         bol = img[AY0:AY0 + AS, AX0:AX0 + AS]
         img[AY0:AY0 + AS, AX0:AX0 + AS] = cv2.addWeighted(bol, 1 - flas, np.full_like(bol, 255), flas, 0)
-    _ust_panel(img, kare, adlar, seri, ust, ek)
+    if len(kare["f"]) > 2:
+        _ust_panel_cok(img, kare, adlar, ek)
+    else:
+        _ust_panel(img, kare, adlar, seri, ust, ek)
     return img
 
 
@@ -3147,6 +3156,56 @@ def _ust_panel(img, kare, adlar, seri, ust, ek=None) -> None:
     cv2.circle(img, m, int(44 * b_), (20, 16, 30), -1, LA)
     cv2.circle(img, m, int(44 * b_), (255, 255, 255), 3, LA)
     koy(img, yazi("VS", 44, (255, 255, 255), 7, (40, 30, 200)), m[0], m[1], b_)
+
+
+def _ust_panel_cok(img, kare, adlar, ek=None) -> None:
+    """3-4 kişilik kapışma paneli: 2x2 kart (portre, isim, can barı). Elenen kart kararır, üstüne ELENDİ damgası."""
+    import cv2
+    LA = cv2.LINE_AA
+    ek = ek or {}
+    t = kare["t"]
+    n = len(kare["f"])
+    for i, f in enumerate(kare["f"][:4]):
+        k = f["k"]
+        c = tuple(int(v) for v in k["renk"])
+        sol = i % 2 == 0
+        sat = i // 2
+        y0, y1 = 206 + sat * 98, 206 + sat * 98 + 86
+        x0, x1 = (24, W // 2 - 10) if sol else (W // 2 + 10, W - 24)
+        if n == 3 and i == 2:          # 3 kişide alttaki tek kart ortada
+            x0, x1 = W // 4 + 7, W * 3 // 4 - 7
+        elendi = bool(f.get("elendi"))
+        sars_k = f["sars"] > 0.1 and not elendi
+        pts = np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], np.int32)
+        _kart_ciz(img, pts, (60, 60, 60) if elendi else (_koyu(c, 0.55) if not sars_k else (40, 40, 160)),
+                  (36, 24, 20), True, 0.9)
+        px, py = x0 + 46, (y0 + y1) // 2
+        cv2.circle(img, (px, py), 40, (18, 15, 15), -1, LA)
+        cv2.circle(img, (px, py), 36, _acik(c, 0.15), -1, LA)
+        por = _portre(k["id"], 68)
+        if elendi:
+            g = cv2.cvtColor(por[:, :, :3], cv2.COLOR_BGR2GRAY)
+            por = por.copy()
+            por[:, :, :3] = cv2.cvtColor(g, cv2.COLOR_GRAY2BGR)
+        koy(img, por, px + (int(np.random.uniform(-3, 3)) if sars_k else 0), py)
+        cv2.circle(img, (px, py), 36, (255, 255, 255), 4, LA)
+        bx0, bx1 = px + 52, x1 - 14
+        by0, by1 = py + 2, py + 30
+        oran = 0.0 if elendi else max(0.0, f["can"]) / max(1.0, f.get("maxcan", 100))
+        iz = (ek.get("can_iz") or [None] * 4)[i] if i < len(ek.get("can_iz") or []) else None
+        iz_oran = max(oran, (iz / max(1.0, f.get("maxcan", 100))) if (iz is not None and not elendi) else oran)
+        _hap_bar(img, bx0, by0, bx1, by1, oran, iz_oran, _can_renk(oran), True)
+        if not elendi:
+            koy(img, yazi(f"{int(math.ceil(max(0.0, f['can']) * GOSTER_KAT))}", 22, (255, 255, 255), 5),
+                bx0 + 14, (by0 + by1) / 2, 0.95, hiza="sol")
+        ad_y = yazi(adlar[i] if i < len(adlar) else k["ad"], 30, (170, 170, 170) if elendi else (255, 255, 255), 6,
+                    (20, 15, 15))
+        koy(img, ad_y, bx0 + 2, py - 18, min(1.0, (bx1 - bx0) / max(1, ad_y.shape[1])), hiza="sol")
+        if elendi:
+            dm = yazi(_L("OUT", "ELENDİ"), 26, (60, 60, 255), 5, (255, 255, 255))
+            yas = t - f.get("elim_t", -9)
+            olc = 1.0 + max(0.0, 0.4 - yas) * 1.5
+            koy(img, dm, (bx0 + bx1) / 2, (by0 + by1) / 2, olc)
 
 
 # ================================================================ büyük yazılar (olaylardan)
@@ -3727,7 +3786,7 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
              "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-shortest", "-movflags", "+faststart", str(Path(cikti).resolve())],
             stdin=subprocess.PIPE, creationflags=_PENCERESIZ)
         from collections import deque
-        izler: list[deque] = [deque(maxlen=10), deque(maxlen=10)]
+        izler: list[deque] = [deque(maxlen=10) for _ in range(4)]
         onceki_ad, onceki_tren = None, []
         etkili = [(t_, tur, i) for t_, tur, _d, i in olaylar if tur in ("evre", "ulti", "ko", "defter", "tren", "patlama", "duvar",
                                                                        "inis", "simsek")]
@@ -3775,7 +3834,7 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
                 ff.stdin.write(img.tobytes())
                 cikis_n += 1
         kirmizi = _kirmizi_kenar()
-        onceki_ad_iz, son_dusus, onceki_can = None, [-9.0, -9.0], [1e9, 1e9]
+        onceki_ad_iz, son_dusus, onceki_can = None, [-9.0] * 4, [1e9] * 4
         # konuşma balonları: önemli anlarda karakterin repliği, büyük darbede tepki (aynı karakter en sık 3.5 sn'de bir)
         balonlar, son_b = [], {}
         rnd_b = np.random.default_rng(len(olaylar))
@@ -3811,7 +3870,7 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
             if ad_ and t_ - son_y.get((i_, ad_), -9) > ara and t_ - son_y.get(i_, -9) > 0.8:
                 son_y[(i_, ad_)] = son_y[i_] = t_
                 yetenekler.append((t_, i_, ad_))
-        can_iz = [None, None]
+        can_iz = [None] * 4
         if ks_:
             balonlar.append((0.05, 0, (REPLIK.get(ks_[0]["id"]) or ["Let's go!"])[0]))
             balonlar.append((0.9, 1, (REPLIK.get(ks_[1]["id"]) or ["Bring it on!"])[0]))
@@ -3821,7 +3880,7 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
                 for q in izler:
                     q.clear()
                 onceki_ad = adlar
-            for i, f in enumerate(kare["f"][:2]):
+            for i, f in enumerate(kare["f"][:4]):
                 izler[i].append((float(f["p"][0]), float(f["p"][1])))
             tren_yon = {}
             for j, (p, _s) in enumerate(kare["tren"]):
@@ -3847,7 +3906,7 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
                   "tren_yon": tren_yon, "sars": sars, "flas": flas,
                   "balon": [(bi, bm, t - bt) for bt, bi, bm in balonlar if 0 <= t - bt < 1.5] if KONUSMA_BALONU else [],
                   "yetenek": [(bi, bm, t - bt) for bt, bi, bm in yetenekler if 0 <= t - bt < 1.5]}
-            for i_c, f_c in enumerate(kare["f"][:2]):      # can barındaki beyaz hasar izi yavaşça erir
+            for i_c, f_c in enumerate(kare["f"][:4]):      # can barındaki beyaz hasar izi yavaşça erir
                 if can_iz[i_c] is None or adlar != onceki_ad_iz:
                     can_iz[i_c] = f_c["can"]
                 elif can_iz[i_c] > f_c["can"]:
@@ -4129,6 +4188,81 @@ def _turnuva_video(cikti, kisiler, tohum, bolum, kd) -> dict:
     _yaz_video(cikti, tum, olay_top, yazilar, sure, plan, kd[kisiler[0]].get("seri", "top"))
     sampiyon = finalist[2]
     return {"yol": cikti, "kazanan": tr4[sampiyon], "sure": round(sure, 1), "adlar": tuple(tr4)}
+
+
+def kalabalik_video(cikti: Path, kisiler: list[str], tohum: int, bolum: int = 1, dil: str = "en") -> dict:
+    """3-4 karakter AYNI ANDA aynı arenada (herkes herkese): elenen arenadan çıkar, son kalan kazanır.
+    Yorumlarda "4 kişi savaşsın: fire, mirror, black hole, dice" gibi istekler tam yazıldığı gibi yapılır."""
+    global DIL
+    DIL = dil
+    _mekan_kur(tohum)
+    try:
+        return _kalabalik_video(cikti, list(kisiler)[:4], tohum, bolum)
+    finally:
+        DIL = "en"
+        ar.YUVARLAK = False
+
+
+def kalabalik_tohum(ks: list, tohum: int, deneme: int = 16, en_uzun: float = 60.0) -> int:
+    """Seyirlik kapışma seç: 30-58 sn sürsün, elenmeler aynı anda olmasın (aralarında nefes), son ikisi çekişmeli bitsin."""
+    en_iyi, puan_en = tohum, 1e9
+    for j in range(deneme):
+        t = tohum + j * 7919
+        _k, olay, z, bitis, canlar = ar.dovus(ks[0], ks[1], t, False, en_uzun=en_uzun, ekler=ks[2:])
+        elim = sorted(t_ for t_, tur, _d, _i in olay if tur == "elendi")
+        puan = max(0.0, canlar[z]) / max(1.0, float(ks[z].get("can", 100))) * 100
+        if bitis < 30:
+            puan += 40 + (30 - bitis) * 3
+        if bitis > en_uzun - 2:
+            puan += 30
+        for x, y in zip(elim, elim[1:]):
+            if y - x < 3.0:
+                puan += 15
+        if elim and elim[0] < 12:
+            puan += 20          # ilk eleme çok erken olmasın
+        if puan < puan_en:
+            en_iyi, puan_en = t, puan
+        if puan_en <= 8:
+            break
+    return en_iyi
+
+
+def _kalabalik_video(cikti, kisiler, tohum, bolum) -> dict:
+    if not 3 <= len(kisiler) <= 4 or len(set(kisiler)) != len(kisiler):
+        raise ValueError("hep birlikte kapışma için 3-4 farklı karakter lazım")
+    kd = ar.kadro()
+    ks = [kd[k] for k in kisiler]
+    n = len(ks)
+    seri = ks[0].get("seri", "top")
+    tohum = kalabalik_tohum(ks, tohum)
+    kareler, olaylar, kazanan, bitis, _c = ar.dovus(ks[0], ks[1], tohum, True, en_uzun=60.0, kuyruk=4.5, ekler=ks[2:])
+    adlar = tuple(k["ad"] for k in ks)
+    tr = [ad_cevir(x) for x in adlar]
+    ekran = adlar if DIL == "en" else tuple(tr)
+    sure = len(kareler) / FPS
+    elim = [(t_, i_) for t_, tur, _d, i_ in olaylar if tur == "elendi"]
+    yazilar = [(0.2, 3.4, _L(f"{n} FIGHTERS|1 WINNER", f"{n} DÖVÜŞÇÜ|TEK KAZANAN"), (255, 255, 255), 1640)]
+    plan = [(0.3, _L(f"{n} fighters at once! Only one survives!", f"{n} dövüşçü aynı anda! Sadece biri ayakta kalacak!"))]
+    for j, (t_, i_) in enumerate(elim):
+        kalan = n - j - 1
+        yazilar.append((t_ + 0.05, t_ + 1.9, _L(f"{adlar[i_]} IS OUT!", f"{tr[i_]} ELENDİ!"), (80, 80, 255), 1600))
+        if kalan >= 2:
+            plan.append((t_ + 0.2, _L(f"{baslik(adlar[i_])} is out!", f"{baslik_tr(adlar[i_])} elendi!")))
+            if kalan == 2:
+                yazilar.append((t_ + 2.0, t_ + 3.6, _L("FINAL TWO!", "SON İKİ!"), (60, 220, 255), 1600))
+                plan.append((t_ + 1.6, _L("Final two!", "Son iki kişi kaldı!")))
+    yazilar.append((bitis + 1.2, sure + 1, _L(f"{adlar[kazanan]} WINS!", f"{tr[kazanan]} KAZANDI!"), (60, 220, 255), 1640))
+    plan.append((bitis + 0.5, _L(f"{baslik(adlar[kazanan])} wins!", f"{baslik_tr(adlar[kazanan])} kazandı!")))
+    plan.append((bitis + 2.6, _L(f"Which {n} should fight next? Comment below!",
+                                  f"Sırada hangi {n} dövüşçü kapışsın? Yoruma yaz!")))
+    # elenmeler ekranda patlama gibi hissettirsin (ses + kısa sarsıntı)
+    olay_v = list(olaylar) + [(t_, "patlama", 0, i_) for t_, i_ in elim]
+    olay_v.sort(key=lambda x: x[0])
+    kurban = elim[-1][1] if elim else None
+    ust = _L(f"{n}-WAY BATTLE #{bolum}", f"{n}'LÜ KAPIŞMA #{bolum}")
+    _yaz_video(cikti, [(k, ekran, ust) for k in kareler], olay_v, yazilar, sure, plan, seri, bitis=bitis, kurban=kurban)
+    return {"yol": cikti, "kazanan": tr[kazanan], "sure": round(sure, 1), "adlar": tuple(tr),
+            "elenme": [tr[i_] for _t, i_ in elim]}
 
 
 def katalog_resmi(k: dict, boyut: int = 240, evre: int | None = None) -> np.ndarray:

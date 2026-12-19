@@ -384,6 +384,39 @@ def th_yorumlar(th: "Threads", medya_id: str, adet: int = 50) -> list[dict]:
     return [_yorum(x.get("username"), x.get("text"), 0, x.get("timestamp"), x.get("id")) for x in j.get("data") or []]
 
 
+# ---------------------------------------------------------------- yorumlara cevap / beğeni (otomatik cevaplayıcı)
+def ig_cevapla(ig: "Instagram", yorum_id: str, metin: str) -> str:
+    """Instagram yorumuna cevap (yorum yönetme izni gerekir). Yorum beğenmenin API'si yok."""
+    ig.hesap()
+    return str(_json(ig.http.post(f"{ig.api}/{yorum_id}/replies",
+                                  data={"message": metin[:2000], "access_token": ig.token})).get("id", ""))
+
+
+def fb_cevapla(fb: "Facebook", yorum_id: str, metin: str) -> str:
+    if not getattr(fb, "_sayfa_bilgi", None):
+        fb._sayfa_bilgi = fb.sayfa()
+    return str(_json(fb.http.post(f"{FB_API}/{yorum_id}/comments",
+                                  data={"message": metin[:2000], "access_token": fb._sayfa_bilgi["token"]})).get("id", ""))
+
+
+def fb_begen(fb: "Facebook", yorum_id: str) -> None:
+    """Sayfa olarak yoruma beğeni (kalp yerine Facebook'ta beğeni var)."""
+    if not getattr(fb, "_sayfa_bilgi", None):
+        fb._sayfa_bilgi = fb.sayfa()
+    _json(fb.http.post(f"{FB_API}/{yorum_id}/likes", data={"access_token": fb._sayfa_bilgi["token"]}))
+
+
+def th_cevapla(th: "Threads", yorum_id: str, metin: str) -> str:
+    """Threads yanıtına cevap: yazı gönderisi oluştur (reply_to_id) ve yayınla. Beğenmenin API'si yok."""
+    th.tazele()
+    uid = th.hesap()["id"]
+    cid = _json(th.http.post(f"{TH_API}/{uid}/threads", data={
+        "media_type": "TEXT", "text": metin[:500], "reply_to_id": yorum_id, "access_token": th.token}))["id"]
+    time.sleep(3)
+    return str(_json(th.http.post(f"{TH_API}/{uid}/threads_publish",
+                                  data={"creation_id": cid, "access_token": th.token})).get("id", ""))
+
+
 def _metrik_degeri(m: dict) -> int:
     v = (m.get("total_value") or {}).get("value")
     if v is None and m.get("values"):
@@ -862,6 +895,13 @@ class YouTube:
             out.append(_yorum(sn.get("authorDisplayName"), sn.get("textDisplay"), sn.get("likeCount"),
                               sn.get("publishedAt"), x.get("id")))
         return out
+
+    def yorum_cevapla(self, yorum_id: str, metin: str) -> str:
+        """YouTube yorumuna kanal olarak cevap (kanal izni gerekir; kalp atmanın API'si yok)."""
+        j = _json(self.http.post("https://www.googleapis.com/youtube/v3/comments", params={"part": "snippet"},
+                                 json={"snippet": {"parentId": yorum_id, "textOriginal": metin[:2000]}},
+                                 headers={"Authorization": f"Bearer {self._erisim()}"}))
+        return str(j.get("id", ""))
 
     def istatistik(self, video_id: str) -> dict:
         j = _json(self.http.get("https://www.googleapis.com/youtube/v3/videos",
