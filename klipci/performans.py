@@ -34,11 +34,15 @@ class Performans:
         tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
         tmp.replace(self.yol)
 
-    def kaydet(self, hid: str, hesap: str, yayinci: str, kimlikler: dict, deney: dict | None = None) -> None:
+    def kaydet(self, hid: str, hesap: str, yayinci: str, kimlikler: dict, deney: dict | None = None,
+               konu: str = "") -> None:
+        """konu: videonun ne olduğu (açıklamasından): yorumlara videoya uygun cevap yazmak için."""
         with self._kilit:
             d = self._oku()
             r = d.setdefault(hid, {"hesap": hesap, "yayinci": yayinci, "t": time.time(), "sayilar": {}})
             r.setdefault("kimlik", {}).update({k: v for k, v in kimlikler.items() if v})
+            if konu and not r.get("konu"):
+                r["konu"] = konu[:400]
             if deney:
                 r["deney"] = dict(deney)
             self._yaz(d)

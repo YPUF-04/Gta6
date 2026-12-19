@@ -25,24 +25,47 @@ TUR_ACIKLAMA = {
 }
 
 
+TON = {
+    "tr": ("Write like a friendly young Turkish creator replying on their own channel: natural spoken Turkish, warm, "
+           "a bit playful, never formal (no 'değerli izleyicimiz', no 'Merhaba,'). Correct Turkish spelling with ç ş ğ ı ö ü."),
+    "en": "Write like a friendly young creator replying on their own channel: natural, warm, a bit playful, never formal.",
+}
+
+ISTEK_NOTU = {
+    "arena": ("Fight requests in comments are really read by our system: comments naming 2, 3 or 4 characters are queued "
+              "and made into videos. So if someone suggests a matchup, you may say it's on the list (but never a date)."),
+    "hikaye": "Story ideas from comments are read when writing new episodes, but never promise a specific plot.",
+    "gta": "",
+}
+
+
 def _istem(yorumlar: list[dict], tur: str, dil: str, video: str) -> str:
     tr = dil == "tr"
     acik = TUR_ACIKLAMA.get(tur, TUR_ACIKLAMA["gta"])[0 if tr else 1]
+    grup = "arena" if tur.startswith("arena") else ("hikaye" if tur == "hikaye" else "gta")
     liste = "\n".join(json.dumps({"id": y["id"], "kim": y.get("kim", ""), "video": y.get("video") or video or "-",
                                   "yorum": y["metin"][:400]}, ensure_ascii=False) for y in yorumlar)
-    dil_ad = "Türkçe" if tr else "English"
-    return f"""You manage a social media account that posts {acik}.
-Each comment line also says which video it is under ("video").
-Write a reply to each viewer comment below, as the account owner. Rules:
-- Reply in {dil_ad} (if the comment is clearly in another language, reply in that language).
-- The reply must fit what the person actually said: answer their question, react to their joke, thank them for praise,
-  agree warmly with an idea. Never a generic copy-paste reply; each reply different.
-- Short and natural like a real friendly person: 1 sentence, max 2, under {EN_FAZLA_UZUNLUK} characters. 0-2 emojis.
-- If they suggest a fight / character / story idea: say you love the idea and noted it. NEVER promise a date or say it
-  is already made.
-- No links, no @mentions, no hashtags, no asking for money, no begging for follows (a light "stay tuned" is fine rarely).
-- Never insult, argue, or talk about politics, religion, or anyone's private life.
-- If a comment is spam, a link, hateful, sexual, insulting, or meaningless, return an empty string for it (no reply).
+    dil_ad = "Turkish" if tr else "English"
+    return f"""You run a social media account that posts {acik}.
+{TON["tr" if tr else "en"]}
+{ISTEK_NOTU[grup]}
+
+For EACH viewer comment below, write the reply the account owner would post. Each line gives the comment and the
+video it is under ("video": its title/description; use the character names and topic from it when relevant).
+
+How a good reply looks:
+- It reacts to exactly what this person said. Question -> answer it (only with facts from the video info; if you
+  don't know, answer playfully without inventing facts). Joke -> joke back. Praise -> thank them warmly and add a
+  small personal touch. Idea/request -> show excitement about that specific idea. Prediction -> react to their pick.
+  Criticism -> thank them politely, no arguing.
+- 1 sentence (2 short ones at most), under {EN_FAZLA_UZUNLUK} characters, 0-2 fitting emojis.
+- Every reply is different: never reuse the same opening or phrase in this batch (no "Teşekkürler!" every time).
+- Reply in {dil_ad}; if the comment is clearly in another language, reply in that language.
+- No links, no @mentions, no hashtags, no money talk, no begging for likes/follows.
+- Never insult, argue, or touch politics, religion or anyone's private life. Never invent results that are not in
+  the video info.
+- Return an empty string for comments that are spam, links, ads, hateful, sexual, insulting or meaningless gibberish.
+
 Comments (one JSON per line):
 {liste}
 
@@ -126,8 +149,29 @@ ILK_YORUM = {
 }
 
 
-def ilk_yorum(tur: str, dil: str, rnd=None) -> str:
+def ilk_yorum(tur: str, dil: str, rnd=None, konu: str = "", yazici=None) -> str:
+    """Videoya özel, izleyiciyi yorum yazmaya çağıran tek soru (sonucu söylemeden). Yazıcı yoksa hazır kalıplar."""
     import random
     rnd = rnd or random
     grup = ILK_YORUM["arena" if tur.startswith("arena") else ("hikaye" if tur == "hikaye" else "gta")]
-    return rnd.choice(grup["tr" if dil == "tr" else "en"])
+    yedek = rnd.choice(grup["tr" if dil == "tr" else "en"])
+    if not konu:
+        return yedek
+    if yazici is None:
+        from . import hikaye_yazar as hy
+
+        def yazici(istem: str) -> str:
+            return hy.gemini_yaz(istem, sicaklik=1.0) or hy.yazdir(istem, sicaklik=1.0)
+    acik = TUR_ACIKLAMA.get(tur, TUR_ACIKLAMA["gta"])[0 if dil == "tr" else 1]
+    istem = (f"You run a social media account that posts {acik}. {TON['tr' if dil == 'tr' else 'en']}\n"
+             f"Write the FIRST comment you post under your own new video, to get viewers talking. Video: {konu}\n"
+             f"Rules: {'Turkish' if dil == 'tr' else 'English'}; one short question viewers can easily answer "
+             f"(a prediction, a pick between the characters, what happens next, their own idea); use the names from "
+             f"the video; do NOT reveal who wins or how it ends; under 120 characters; 1-2 emojis; no links, no "
+             f"hashtags, no @, no asking to like/follow/subscribe. Return only the comment text.")
+    try:
+        ham = (yazici(istem) or "").strip()
+        metin = temizle(ham.splitlines()[0]) if ham else ""
+    except Exception:  # noqa: BLE001
+        metin = ""
+    return metin if 10 <= len(metin) <= 160 and "?" in metin else yedek

@@ -425,6 +425,17 @@ class Uygulama:
         return out
 
     # ------------------------------------------------------------ yorumlara otomatik cevap
+    @staticmethod
+    def _video_konu(pm: dict, klasor) -> str:
+        """Videonun ne olduğu, kısaca: başlık + açıklamanın ilk satırları + (varsa) bot notu."""
+        parca = [str(pm.get("youtube_baslik") or ""), str(pm.get("instagram") or "").split("\n#")[0][:220]]
+        try:
+            bilgi = json.loads((Path(klasor) / "bilgi.json").read_text(encoding="utf-8"))
+            parca.append(str(bilgi.get("neden") or ""))
+        except (OSError, ValueError, TypeError):
+            pass
+        return " | ".join(x.strip() for x in parca if x and x.strip())[:400]
+
     def _yorum_turu(self, h: dict) -> str:
         seri = str(h.get("arena") or "")
         if seri == "hikaye" or h.get("ad", "").startswith("HIKAYE"):
@@ -448,6 +459,7 @@ class Uygulama:
         d = self._durum_oku()
         hata_d: dict = d.get("yorum_cevap_hata") or {}
         ozet = {"cevap": 0, "begeni": 0, "ilk": 0, "hata": {}}
+        son_cevaplar: dict = d.get("yorum_son_cevaplar") or {}
         kayit = self.performans._oku()
         hesaplar = {h["ad"]: h for h in self._hesaplar(hepsi=True)}
         adaylar: dict[str, list] = {}
@@ -457,12 +469,12 @@ class Uygulama:
             hesap = r.get("hesap", "")
             if hesap not in hesaplar:
                 continue
-            video = str(r.get("neden") or r.get("yayinci") or "")[:120]
+            video = str(r.get("konu") or r.get("neden") or r.get("yayinci") or "")[:400]
             for plat, kimlik in (r.get("kimlik") or {}).items():
                 if plat not in ("instagram", "facebook", "threads", "youtube") or not kimlik:
                     continue
-                if time.time() - float((hata_d.get(f"{hesap}:{plat}") or [0])[0]) < 12 * 3600:
-                    continue       # izin yok vb.: 12 saat bu platformu deneme
+                if self._yorum_bekle(hata_d.get(f"{hesap}:{plat}")):
+                    continue       # izin yok: 12 saat, başka hata: 1 saat bu platformu deneme
                 if plat in self.META and self._meta_dinleniyor():
                     continue
                 try:
@@ -507,12 +519,16 @@ class Uygulama:
             if not cevaplar:
                 continue          # yazıcı çalışmadı: sonra tekrar denenir
             kapali: set = set()
+            son_c = son_cevaplar.setdefault(hesap, [])
             for y in lst:
                 an = f"{y['plat']}:{y['id']}"
                 c = cevaplar.get(str(y["id"]))
                 if not c:
                     yapilan[an] = "atla"       # spam / hakaret / anlamsız: cevap yok
                     continue
+                if c.lower() in son_c:
+                    continue                   # aynı cevap yakın zamanda yazıldı: kopyala-yapıştır görünmesin, sonra
+                son_c.append(c.lower())
                 if y["plat"] in kapali:
                     continue
                 ist = istemci[y["plat"]]
@@ -551,6 +567,7 @@ class Uygulama:
             pass
         d = self._durum_oku()
         d["yorum_cevap_hata"] = hata_d
+        d["yorum_son_cevaplar"] = {k: v[-60:] for k, v in son_cevaplar.items()}
         gun = zaman.now().date().isoformat()
         sy = d.setdefault("yorum_cevap_sayac", {})
         if sy.get("gun") != gun:
@@ -567,6 +584,7 @@ class Uygulama:
         Videodan 10 dk - 2 gün sonra, her videoya bir kez. Bizim yorumumuza bot cevap vermez (kendi yorumu)."""
         from . import paylas, yorum_cevap as yc
         istemci: dict = {}
+        metin_ob: dict = {}
         n = 0
         for hid, r in sorted(kayit.items(), key=lambda x: -x[1].get("t", 0)):
             yas = time.time() - r.get("t", 0)
@@ -582,11 +600,13 @@ class Uygulama:
                     continue
                 if not re.fullmatch(r"[\w-]{5,}", str(kimlik)):
                     continue          # "paylaşıldı" gibi kimliği bilinmeyen paylaşım
-                if time.time() - float((hata_d.get(f"{hesap}:{plat}") or [0])[0]) < 12 * 3600:
+                if self._yorum_bekle(hata_d.get(f"{hesap}:{plat}")):
                     continue
                 if plat in self.META and self._meta_dinleniyor():
                     continue
-                metin = yc.ilk_yorum(self._yorum_turu(h), h.get("dil", "en"))
+                if hid not in metin_ob:      # aynı videonun bütün platformlarına aynı soru (tek yazdırma)
+                    metin_ob[hid] = yc.ilk_yorum(self._yorum_turu(h), h.get("dil", "en"), konu=str(r.get("konu") or ""))
+                metin = metin_ob[hid]
                 try:
                     ist = istemci.get((hesap, plat))
                     if ist is None:
@@ -624,6 +644,39 @@ class Uygulama:
                 time.sleep(4)
                 if n >= 12:
                     return
+
+    @staticmethod
+    def _izin_hatasi(m: str) -> bool:
+        m = str(m).lower()
+        return any(x in m for x in ("permission", "(#10)", "(#200)", "(#3)", "scope", "insufficient", "403",
+                                    "not authorized", "forbidden"))
+
+    def _yorum_bekle(self, hata) -> bool:
+        if not hata:
+            return False
+        sure = 12 * 3600 if self._izin_hatasi(hata[1] if len(hata) > 1 else "") else 3600
+        return time.time() - float(hata[0]) < sure
+
+    def _yorum_izin_mesaji(self, hata: dict) -> str:
+        """Yorum yazma izni olmayan hesaplar için Yusuf'a TEK mesaj (aynı yer için 3 günde bir), ne yapacağı açıkça."""
+        d = self._durum_oku()
+        bil = d.setdefault("yorum_izin_bildirim", {})
+        yeni = sorted(k for k, v in hata.items() if self._izin_hatasi(v) and time.time() - float(bil.get(k, 0)) > 3 * 86400)
+        if not yeni:
+            return ""
+        for k in yeni:
+            bil[k] = time.time()
+        self._durum_yaz(d)
+        adim = {"youtube": "YouTube: /bagla youtube {h} yaz, gelen bağlantıdan bir kez izin ver (yorum izni de gelir)",
+                "instagram": "Instagram: yeni anahtar alırken yorum izinlerini de işaretle, sonra /bagla instagram {h} <anahtar>",
+                "facebook": "Facebook: /bagla facebook ile sayfayı yeniden bağla, sayfa izinlerinin hepsine evet de",
+                "threads": "Threads: /bagla threads ile yeniden bağla, yanıt yönetme iznine evet de"}
+        satir = ["💬 Yorumlara cevap şu yerlere gidemiyor, çünkü bağlantıda yorum izni yok:"]
+        for k in yeni:
+            hsp, plat = k.split(":", 1)
+            satir.append("• " + adim.get(plat, plat + ": yeniden bağla").format(h=hsp))
+        satir.append("Diğer yerlerde cevaplar gidiyor; bunlar düzelince oralarda da kendiliğinden başlar.")
+        return "\n".join(satir)
 
     def _yorum_cevap_durum(self) -> str:
         d = self._durum_oku()
@@ -4743,8 +4796,12 @@ class Uygulama:
                     self._planci_is = "yorumlara cevap"
                     try:
                         oz = await asyncio.to_thread(self._yorum_cevap_tur)
-                        if oz["cevap"]:
-                            log.info("💬 %d yoruma cevap yazıldı (%d beğeni)", oz["cevap"], oz["begeni"])
+                        if oz["cevap"] or oz.get("ilk"):
+                            log.info("💬 %d yoruma cevap, %d videoya ilk yorum (%d beğeni)", oz["cevap"], oz.get("ilk", 0),
+                                     oz["begeni"])
+                        izin_m = self._yorum_izin_mesaji(oz.get("hata") or {})
+                        if izin_m:
+                            await self.bot.mesaj(izin_m)
                     except Exception as e:  # noqa: BLE001
                         log.warning("yorum cevapları olmadı: %r", e)
                 if self.cfg.get("yorum_bildir", True) and time.time() - getattr(self, "_son_yorum", 0) > 3 * 3600:
@@ -6187,7 +6244,8 @@ class Uygulama:
             self.plan.platform_isaretle(k["hid"], k["plat"], v)
             kimlik = {p_: x for p_, x in self._kimlikler(dict(sonuc)).items() if x and p_ == k["plat"]}
             if kimlik:
-                self.performans.kaydet(k["hid"], k["hesap"], planmod.yayinci_adi(k["hid"]), kimlik)
+                self.performans.kaydet(k["hid"], k["hesap"], planmod.yayinci_adi(k["hid"]), kimlik,
+                                       konu=self._video_konu(pm, mp4.parent))
             basarili.append((k, v))
         d = self._durum_oku()
         d["tekrar"] = kalan
@@ -6653,7 +6711,8 @@ class Uygulama:
                 deney = json.loads((mp4.parent / "bilgi.json").read_text(encoding="utf-8")).get("deney")
             except (OSError, ValueError):
                 deney = None
-            self.performans.kaydet(it["hid"], hesap, planmod.yayinci_adi(it["hid"]), kimlik, deney)
+            self.performans.kaydet(it["hid"], hesap, planmod.yayinci_adi(it["hid"]), kimlik, deney,
+                                   konu=self._video_konu(pm, mp4.parent))
         for plat, v in oto.items():
             self.plan.platform_isaretle(it["hid"], plat, v)
             if str(v).startswith("HATA") and plat in ("instagram", "facebook", "youtube", "threads"):

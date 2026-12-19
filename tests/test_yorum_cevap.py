@@ -15,7 +15,7 @@ def test_cevaplar_yoruma_uygun_ve_guvenli():
                                          "99": "uydurma"}) + "\n```"
     c = yc.cevaplar_yaz(yorumlar, "arena_top", "tr", "arena #5", yazici=yazici)
     assert c == {"1": "Harika fikir, not aldık! 🔥"}     # spam boş, bağlantılı cevap atıldı, bilinmeyen id yok
-    assert "Türkçe" in gorulen["istem"] and "fire ile dice" in gorulen["istem"]
+    assert "Turkish" in gorulen["istem"] and "fire ile dice" in gorulen["istem"]
     assert '"id": "4"' not in gorulen["istem"]           # boş yorum modele gitmez
 
 
@@ -86,3 +86,22 @@ def test_yeni_videoya_bir_kez_ilk_yorum(tmp_path, monkeypatch):
     assert u._yorum_cevap_tur()["ilk"] == 1
     assert giden[0][0] == "1234567_89" and "?" in giden[0][1]
     assert u._yorum_cevap_tur()["ilk"] == 0 and len(giden) == 1
+
+
+def test_ilk_yorum_videoya_ozel_ve_sonucu_soylemez():
+    from klipci import yorum_cevap as yc
+    q = yc.ilk_yorum("arena_top", "tr", konu="Ateş vs Ayna vs Zar",
+                     yazici=lambda i: "Sence Ateş mi Ayna mı Zar mı ayakta kalır? 🔥")
+    assert q.startswith("Sence Ateş")
+    # yazıcı bozuk / bağlantılı cevap verirse hazır kalıplardan biri
+    assert yc.ilk_yorum("hikaye", "en", konu="ep 3", yazici=lambda i: "see www.x.com?") in yc.ILK_YORUM["hikaye"]["en"]
+    assert yc.ilk_yorum("gta", "tr") in yc.ILK_YORUM["gta"]["tr"]
+
+
+def test_izin_yoksa_tek_mesaj(tmp_path, monkeypatch):
+    from test_komut import _app
+    u = _app(tmp_path, monkeypatch)
+    h = {"ARENA4:youtube": "403 insufficientPermissions", "ARENA4:facebook": "500 sunucu"}
+    m = u._yorum_izin_mesaji(h)
+    assert "/bagla youtube ARENA4" in m and "facebook" not in m.lower().split("izni yok:")[1].split("diğer")[0]
+    assert u._yorum_izin_mesaji(h) == ""          # 3 gün içinde tekrar sormaz
