@@ -3032,6 +3032,42 @@ def _anket_seridi(img, to, adlar, renkler, alfa=1.0) -> None:
     img[:] = cv2.addWeighted(kat, alfa, img, 1 - alfa, 0)
 
 
+def _anket_seridi_cok(img, to, adlar, renkler, elendi, alfa=1.0) -> None:
+    """3-4 kişilik kapışmada altta anket: "KİM KAZANIR? YORUMA YAZ" + 2x2 renkli isim hapları; elenenin hapı
+    sönük ve üstü çizik (izleyici kendi tahminini takip etsin, yorum yazsın)."""
+    import cv2
+    if alfa <= 0.02:
+        return
+    kat = img.copy()
+    bas_y = yazi("WHO WINS? VOTE IN THE COMMENTS", 32, (255, 255, 255), 5, (20, 20, 30))
+    koy(kat, bas_y, W / 2, 1582, min(1.0, (W - 80) / max(1, bas_y.shape[1])))
+    n = len(adlar)
+    for i in range(n):
+        sat, sut = divmod(i, 2)
+        tek_son = n % 2 == 1 and i == n - 1        # 3 kişide sonuncusu ortada
+        if tek_son:
+            x0, x1 = W // 2 - 230, W // 2 + 230
+        else:
+            x0, x1 = (60, W // 2 - 20) if sut == 0 else (W // 2 + 20, W - 60)
+        y0 = 1610 + sat * 72
+        y1 = y0 + 60
+        c = tuple(int(v) for v in renkler[i])
+        dus = bool(elendi[i]) if i < len(elendi) else False
+        if dus:
+            c = (90, 90, 90)
+        nab = 0.0 if dus else 0.5 + 0.5 * math.sin(to * 5 + i * 1.7)
+        _yuvarlak_kutu_ciz(kat, x0, y0 + 4, x1, y1 + 4, 30, (15, 12, 12))
+        _yuvarlak_kutu_ciz(kat, x0, y0, x1, y1, 30, _koyu(c, 0.75))
+        if not dus:
+            _yuvarlak_kutu_ciz(kat, x0 + 14, y0 + 5, x1 - 14, (y0 + y1) // 2, 12, _acik(c, 0.3), -1, 0.4)
+        _yuvarlak_kutu_ciz(kat, x0, y0, x1, y1, 30, (255, 255, 255) if not dus else (150, 150, 150), 2 + int(2 * nab))
+        ad_y = yazi(adlar[i], 36, (255, 255, 255) if not dus else (170, 170, 170), 5, (20, 20, 30))
+        koy(kat, ad_y, (x0 + x1) / 2, (y0 + y1) / 2, min(1.0, (x1 - x0 - 36) / max(1, ad_y.shape[1])))
+        if dus:
+            cv2.line(kat, (x0 + 24, (y0 + y1) // 2), (x1 - 24, (y0 + y1) // 2), (40, 40, 230), 6, cv2.LINE_AA)
+    img[:] = cv2.addWeighted(kat, alfa, img, 1 - alfa, 0)
+
+
 def _kart_ciz(img, pts, renk_dis, renk_ic, sol, alfa=0.9) -> None:
     """Eğik kenarlı oyuncu kartı: portre tarafında oyuncunun koyu rengi, ortaya doğru lacivert-siyaha geçer."""
     import cv2
@@ -3979,6 +4015,12 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
                     kalan = (esle(bitis) - to) if bitis is not None else 9.0
                     a_ = min(1.0, (to - 3.4) / 0.4, max(0.0, kalan / 0.4))
                     _anket_seridi(img, to, adlar, [kare["f"][0]["k"]["renk"], kare["f"][1]["k"]["renk"]], a_)
+                elif not ks and len(kare["f"]) >= 3 and to > 3.4 and not aktif:
+                    # 3-4 kişilik kapışmada da anket (elenen sönük, üstü çizik)
+                    kalan = (esle(bitis) - to) if bitis is not None else 9.0
+                    a_ = min(1.0, (to - 3.4) / 0.4, max(0.0, kalan / 0.4))
+                    _anket_seridi_cok(img, to, adlar, [f_["k"]["renk"] for f_ in kare["f"]],
+                                      [f_.get("elendi") for f_ in kare["f"]], a_)
                 if bitis is not None and 0 <= to - esle(bitis) < 1.6:      # dev K.O. yazısı
                     yk = to - esle(bitis)
                     koy(img, yazi("K.O.!", 190, (40, 40, 230), 14, (255, 255, 255)), W / 2, AY0 + AS / 2,
