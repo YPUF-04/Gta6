@@ -1,4 +1,4 @@
-"""Arena mekanları: her videoda farklı bir yer (boks ringi, gökdelen çatısı, kafe, ofis, kulüp, otoyol, yanardağ).
+"""Arena mekanları: her videoda farklı bir yer (19 mekan: ring, çatı, kafe, ofis, kulüp, otoyol, yanardağ, meydan, futbol, basket, tenis, donmuş göl, plaj, uzay, orman, çöl, korsan gemisi, dev satranç, gece şehir).
 
 Her mekanın kendi zemini, çevresi (süsleri), sınırı (ip, korkuluk, cam, neon, çatı kenarı, kaya) ve bazılarında
 canlı hareketi var (otoyolda geçen arabalar, kulüpte yanıp sönen dans pisti, yanardağda lav kabarcıkları).
@@ -32,6 +32,14 @@ MEKANLAR = {
     "futbol": dict(sinir="pano", parca=(240, 240, 240)),
     "basket": dict(sinir="ped", parca=(40, 110, 230)),
     "tenis": dict(sinir="cit", parca=(90, 140, 70)),
+    "buzgolu": dict(sinir="cam", parca=(255, 240, 220), yuvarlak=True),
+    "plaj": dict(sinir="ahsap", parca=(120, 190, 230)),
+    "uzay": dict(sinir="neon", parca=(255, 200, 120)),
+    "orman": dict(sinir="ahsap", parca=(70, 110, 80), yuvarlak=True),
+    "col": dict(sinir="kenar", parca=(110, 170, 215)),
+    "gemi": dict(sinir="ahsap", parca=(60, 100, 150)),
+    "satranc": dict(sinir="kenar", parca=(240, 240, 240)),
+    "gecesehir": dict(sinir="neon", parca=(255, 120, 60)),
 }
 
 
@@ -420,7 +428,215 @@ def _tenis(rnd):
     return img, zem
 
 
-_YAP = {"meydan": _meydan, "futbol": _futbol, "basket": _basket, "tenis": _tenis, "ring": _ring, "cati": _cati, "kafe": _kafe, "ofis": _ofis, "kulup": _kulup, "otoyol": _otoyol,
+def _buzgolu(rnd):
+    """Donmuş göl: buz zemin (çatlak çizgiler, kar tozu), dışarıda karlı kıyı ve çam ağaçları."""
+    import cv2
+    LA = cv2.LINE_AA
+    img = np.full((H, W, 3), (235, 228, 222), np.float32) + _gurultu(rnd, H, W, 3, 8) + _gurultu(rnd, H, W, 30, 10)
+    for x, y in _bos_yerler(rnd, 9, pay=170):            # çamlar (yukarıdan: koyu yeşil yıldız, karlı uçlar)
+        img = _gol(img, x - 55, y - 55, x + 55, y + 55, 0.3, 14)
+        for r, c in ((58, (60, 90, 50)), (40, (80, 115, 65)), (20, (110, 140, 90))):
+            pts = [(x + math.cos(a) * (r if j % 2 == 0 else r * 0.55), y + math.sin(a) * (r if j % 2 == 0 else r * 0.55))
+                   for j, a in enumerate(np.linspace(0, 6.28, 16, endpoint=False))]
+            cv2.fillPoly(img, [np.array(pts, np.int32)], c, LA)
+        cv2.circle(img, (int(x - 8), int(y - 10)), 9, (245, 245, 245), -1, LA)
+    zem = np.array([235, 205, 170], np.float32) + _gurultu(rnd, H, W, 40, 18)[..., [0]] * np.array([1.0, 0.8, 0.5])
+    zem = zem + _gurultu(rnd, H, W, 1.0, 4)
+    catlak = np.zeros((H, W), np.uint8)
+    for _ in range(9):
+        p = np.array([MX, MY]) + rnd.uniform(-1, 1, 2) * AS * 0.42
+        a = rnd.uniform(0, 6.28)
+        for _ in range(int(rnd.integers(4, 9))):
+            a += rnd.uniform(-0.7, 0.7)
+            q = p + np.array([math.cos(a), math.sin(a)]) * rnd.uniform(30, 70)
+            cv2.line(catlak, tuple(p.astype(int)), tuple(q.astype(int)), 255, 2, LA)
+            p = q
+    c = catlak.astype(np.float32)[..., None] / 255
+    zem = zem * (1 - c * 0.35) + np.array([255, 250, 245], np.float32) * c * 0.35
+    return img, zem
+
+
+def _plaj(rnd):
+    """Plaj: kum zemin (ayak izleri, deniz kabukları), üstte deniz ve köpüklü dalga, dışarıda şemsiyeler."""
+    import cv2
+    LA = cv2.LINE_AA
+    yv, xv = np.mgrid[0:H, 0:W].astype(np.float32)
+    kum = np.array([150, 205, 235], np.float32) + _gurultu(rnd, H, W, 1.0, 6) + _gurultu(rnd, H, W, 20, 8)
+    deniz_m = np.clip((AY0 - 120 - yv) / 60, 0, 1)[..., None]
+    deniz = np.array([190, 150, 40], np.float32) + (np.array([140, 100, 20], np.float32) - np.array([190, 150, 40],
+                                                                                                    np.float32)) * np.clip((AY0 - 120 - yv) / 300, 0, 1)[..., None]
+    img = kum * (1 - deniz_m) + deniz * deniz_m
+    kopuk = (np.abs(yv - (AY0 - 120) + 10 * np.sin(xv / 45)) < 7).astype(np.float32)[..., None]
+    img = img * (1 - kopuk) + 250 * kopuk
+    renkler = [(40, 40, 220), (40, 200, 250), (200, 120, 40), (180, 80, 200)]
+    for x, y in _bos_yerler(rnd, 5, ust_y=AY0 - 40, pay=150):     # şemsiyeler (yukarıdan dilimli daire)
+        img = _gol(img, x - 60, y - 50, x + 70, y + 70, 0.3, 14)
+        c1, c2 = renkler[int(rnd.integers(0, 4))], (245, 245, 245)
+        for j in range(8):
+            cv2.ellipse(img, (int(x), int(y)), (62, 62), 0, j * 45, j * 45 + 45, c1 if j % 2 == 0 else c2, -1, LA)
+        cv2.circle(img, (int(x), int(y)), 6, (60, 60, 60), -1, LA)
+    zem = kum.copy()
+    for _ in range(14):        # ayak izleri ve kabuklar
+        x, y = rnd.uniform(AX0 + 60, AX0 + AS - 60), rnd.uniform(AY0 + 60, AY0 + AS - 60)
+        if rnd.random() < 0.5:
+            cv2.ellipse(zem, (int(x), int(y)), (9, 15), rnd.uniform(0, 180), 0, 360, (120, 175, 205), -1, LA)
+        else:
+            cv2.circle(zem, (int(x), int(y)), 7, (220, 230, 250), -1, LA)
+    return img, zem
+
+
+def _uzay(rnd):
+    """Uzay istasyonu: metal panelli zemin (ışıklı çizgiler), dışarıda yıldızlar, gezegen."""
+    import cv2
+    LA = cv2.LINE_AA
+    img = _gecis((30, 12, 18), (50, 20, 30))
+    yild = np.zeros((H, W, 3), np.float32)
+    for _ in range(500):
+        x, y = rnd.uniform(0, W), rnd.uniform(0, H)
+        b = rnd.uniform(120, 255)
+        cv2.circle(yild, (int(x), int(y)), 1 if rnd.random() < 0.85 else 2, (b, b, b), -1, LA)
+    img = np.maximum(img, yild)
+    neb = _gurultu(rnd, H, W, 60, 1.0)[..., 0]
+    img = img + np.clip(neb, 0, None)[..., None] * np.array([120, 40, 110], np.float32) * 0.8
+    gx, gy = W - 160, AY0 + AS + 230        # gezegen (alt köşe)
+    cv2.circle(img, (gx, gy), 120, (90, 120, 200), -1, LA)
+    cv2.circle(img, (gx - 30, gy - 30), 90, (120, 160, 230), -1, LA)
+    cv2.ellipse(img, (gx, gy), (190, 40), -20, 0, 360, (200, 210, 230), 4, LA)
+    zem = np.array([88, 80, 78], np.float32) + _gurultu(rnd, H, W, 1.0, 4)
+    for x in range(AX0, AX0 + AS + 1, 150):
+        cv2.line(zem, (x, AY0), (x, AY0 + AS), (60, 54, 52), 4, LA)
+    for y in range(AY0, AY0 + AS + 1, 150):
+        cv2.line(zem, (AX0, y), (AX0 + AS, y), (60, 54, 52), 4, LA)
+    for x in range(AX0 + 75, AX0 + AS, 150):     # perçinler
+        for y in range(AY0 + 75, AY0 + AS, 150):
+            cv2.circle(zem, (x, y), 5, (120, 112, 110), -1, LA)
+    cv2.circle(zem, (int(MX), int(MY)), 200, (255, 200, 120), 5, LA)
+    return img, zem
+
+
+def _orman(rnd):
+    """Orman açıklığı: çimen zemin (çiçekler, yapraklar), dışarıda sık ağaç tepeleri."""
+    import cv2
+    LA = cv2.LINE_AA
+    img = np.full((H, W, 3), (40, 80, 45), np.float32) + _gurultu(rnd, H, W, 2, 8)
+    for x, y in _bos_yerler(rnd, 22, pay=140):
+        r = rnd.uniform(55, 95)
+        img = _gol(img, x - r, y - r, x + r, y + r, 0.35, 16)
+        for j in range(7):
+            a = j * 0.9 + rnd.uniform(0, 0.5)
+            c = (40 + rnd.uniform(0, 30), 100 + rnd.uniform(0, 40), 50 + rnd.uniform(0, 25))
+            cv2.circle(img, (int(x + math.cos(a) * r * 0.45), int(y + math.sin(a) * r * 0.45)), int(r * 0.6), c, -1, LA)
+    zem = np.array([70, 150, 90], np.float32) + _gurultu(rnd, H, W, 1.0, 7) + _gurultu(rnd, H, W, 25, 14)
+    for _ in range(60):
+        x, y = rnd.uniform(AX0, AX0 + AS), rnd.uniform(AY0, AY0 + AS)
+        c = [(240, 240, 250), (60, 220, 250), (200, 120, 240)][int(rnd.integers(0, 3))]
+        cv2.circle(zem, (int(x), int(y)), 4, c, -1, LA)
+    return img, zem
+
+
+def _col(rnd):
+    """Çöl: kum tepeleri (dalgalı gölgeler), kayalar ve kaktüsler; arena eski taş platform."""
+    import cv2
+    LA = cv2.LINE_AA
+    yv, xv = np.mgrid[0:H, 0:W].astype(np.float32)
+    dalga = np.sin(xv / 90 + np.sin(yv / 140) * 2) * 0.5 + 0.5
+    img = np.array([110, 170, 220], np.float32) + dalga[..., None] * np.array([25, 30, 25], np.float32)
+    img = img + _gurultu(rnd, H, W, 1.0, 5)
+    for x, y in _bos_yerler(rnd, 8, pay=150):
+        if rnd.random() < 0.5:          # kaktüs (yukarıdan: yeşil yıldız)
+            img = _gol(img, x - 30, y - 30, x + 30, y + 30, 0.3, 10)
+            cv2.circle(img, (int(x), int(y)), 26, (60, 130, 70), -1, LA)
+            for a in np.linspace(0, 6.28, 6, endpoint=False):
+                cv2.line(img, (int(x), int(y)), (int(x + math.cos(a) * 26), int(y + math.sin(a) * 26)), (90, 170, 100), 3, LA)
+        else:                          # kaya
+            img = _gol(img, x - 50, y - 35, x + 50, y + 40, 0.35, 12)
+            cv2.ellipse(img, (int(x), int(y)), (48, 32), rnd.uniform(0, 180), 0, 360, (90, 120, 150), -1, LA)
+            cv2.ellipse(img, (int(x - 10), int(y - 8)), (26, 14), 0, 0, 360, (120, 150, 180), -1, LA)
+    zem = np.array([140, 175, 200], np.float32) + _gurultu(rnd, H, W, 1.0, 6)
+    for x in range(AX0, AX0 + AS, 112):         # büyük taş bloklar
+        for y in range(AY0, AY0 + AS, 112):
+            ton = rnd.uniform(-12, 12)
+            cv2.rectangle(zem, (x + 3, y + 3), (x + 109, y + 109), (140 + ton, 175 + ton, 200 + ton), -1)
+            cv2.rectangle(zem, (x, y), (x + 112, y + 112), (100, 130, 155), 3)
+    return img, zem
+
+
+def _gemi(rnd):
+    """Korsan gemisi güvertesi: ahşap tahtalar, dışarıda dalgalı deniz, halatlar ve fıçılar."""
+    import cv2
+    LA = cv2.LINE_AA
+    yv, xv = np.mgrid[0:H, 0:W].astype(np.float32)
+    dalga = np.sin(xv / 50 + yv / 70) * np.sin(yv / 40 - xv / 120)
+    img = np.array([150, 110, 30], np.float32) + dalga[..., None] * np.array([25, 25, 10], np.float32)
+    kopuk = (dalga > 0.85).astype(np.float32)[..., None]
+    img = img * (1 - kopuk * 0.6) + 240 * kopuk * 0.6
+    # geminin gövdesi (arenayı çevreleyen koyu ahşap)
+    cv2.rectangle(img, (AX0 - 70, AY0 - 140), (AX0 + AS + 70, AY0 + AS + 140), (30, 60, 95), -1)
+    img = _gol(img, AX0 - 70, AY0 - 140, AX0 + AS + 70, AY0 + AS + 140, 0.5, 24)
+    for x, y in ((AX0 - 20, AY0 - 100), (AX0 + AS + 20, AY0 - 100), (AX0 - 20, AY0 + AS + 100), (AX0 + AS + 20, AY0 + AS + 100)):
+        cv2.circle(img, (x, y), 34, (40, 80, 120), -1, LA)            # fıçılar
+        cv2.circle(img, (x, y), 34, (25, 45, 70), 4, LA)
+        cv2.circle(img, (x, y), 20, (60, 60, 65), 3, LA)
+    zem = np.zeros((H, W, 3), np.float32)
+    for j, y in enumerate(range(AY0 - 60, AY0 + AS + 60, 52)):
+        ton = rnd.uniform(-10, 10)
+        zem[y:y + 52] = np.array([55 + ton, 105 + ton, 155 + ton], np.float32)
+        zem[y:y + 3] = np.array([30, 60, 90], np.float32)
+        for x in rnd.uniform(AX0, AX0 + AS, 3):
+            cv2.line(zem, (int(x), y), (int(x), y + 52), (30, 60, 90), 2)
+    zem = zem + _gurultu(rnd, H, W, 1.0, 5)
+    return img, zem
+
+
+def _satranc(rnd):
+    """Dev satranç tahtası: siyah-beyaz kareler, dışarıda koyu salon ve dev taşlar."""
+    import cv2
+    LA = cv2.LINE_AA
+    img = _gecis((30, 25, 30), (45, 35, 40)) + _gurultu(rnd, H, W, 2, 5)
+    for x, y in _bos_yerler(rnd, 6, pay=160):     # dev satranç taşları (yukarıdan)
+        img = _gol(img, x - 50, y - 50, x + 50, y + 50, 0.4, 14)
+        c = (235, 235, 235) if rnd.random() < 0.5 else (40, 40, 45)
+        cv2.circle(img, (int(x), int(y)), 44, c, -1, LA)
+        cv2.circle(img, (int(x), int(y)), 44, (120, 120, 120), 3, LA)
+        cv2.circle(img, (int(x), int(y)), 20, tuple(int(v * 0.8) for v in c), -1, LA)
+    zem = np.zeros((H, W, 3), np.float32)
+    k = AS // 8
+    for i in range(8):
+        for j in range(8):
+            c = (225, 230, 235) if (i + j) % 2 == 0 else (60, 70, 95)
+            zem[AY0 + j * k:AY0 + (j + 1) * k, AX0 + i * k:AX0 + (i + 1) * k] = c
+    zem = zem + _gurultu(rnd, H, W, 1.0, 4)
+    return img, zem
+
+
+def _gecesehir(rnd):
+    """Gece şehir çatısı: yukarıdan gökdelenler ve ışıklı pencereler, neon tabelalar; arena heliport."""
+    import cv2
+    LA = cv2.LINE_AA
+    img = np.full((H, W, 3), (40, 25, 25), np.float32)
+    for _ in range(26):       # binalar (yukarıdan dikdörtgen çatılar, pencereler)
+        x, y = rnd.uniform(-50, W), rnd.uniform(220, H)
+        w_, h_ = rnd.uniform(120, 260), rnd.uniform(120, 260)
+        if not (_disarida(x, y, 40) and _disarida(x + w_, y + h_, 40) and _disarida(x + w_, y, 40) and _disarida(x, y + h_, 40)):
+            continue
+        img = _gol(img, x, y, x + w_, y + h_, 0.5, 20)
+        ton = rnd.uniform(-8, 12)
+        cv2.rectangle(img, (int(x), int(y)), (int(x + w_), int(y + h_)), (70 + ton, 55 + ton, 55 + ton), -1)
+        for _ in range(int(rnd.integers(4, 12))):
+            px, py = rnd.uniform(x + 8, x + w_ - 20), rnd.uniform(y + 8, y + h_ - 14)
+            cv2.rectangle(img, (int(px), int(py)), (int(px + 12), int(py + 8)), (120, 220, 255), -1)
+        if rnd.random() < 0.4:
+            c = [(255, 80, 200), (80, 255, 255), (255, 200, 60)][int(rnd.integers(0, 3))]
+            cv2.rectangle(img, (int(x + 10), int(y + 10)), (int(x + w_ - 10), int(y + 26)), c, 3, LA)
+    zem = np.array([75, 70, 72], np.float32) + _gurultu(rnd, H, W, 1.0, 5) + _gurultu(rnd, H, W, 18, 6)
+    cv2.circle(zem, (int(MX), int(MY)), 300, (60, 200, 250), 10, LA)      # heliport işareti
+    cv2.putText(zem, "H", (int(MX) - 95, int(MY) + 95), cv2.FONT_HERSHEY_SIMPLEX, 8, (235, 235, 235), 28, LA)
+    return img, zem
+
+
+_YAP = {"buzgolu": _buzgolu, "plaj": _plaj, "uzay": _uzay, "orman": _orman, "col": _col, "gemi": _gemi,
+        "satranc": _satranc, "gecesehir": _gecesehir,
+        "meydan": _meydan, "futbol": _futbol, "basket": _basket, "tenis": _tenis, "ring": _ring, "cati": _cati, "kafe": _kafe, "ofis": _ofis, "kulup": _kulup, "otoyol": _otoyol,
         "yanardag": _yanardag}
 
 
@@ -501,6 +717,28 @@ def canli(img: np.ndarray, ad: str, t: float) -> None:
             y = H - u * (H - 250)
             if _disarida(x, y, 20) or math.hypot(x - MX, y - MY) > AS / 2 + 10:
                 cv2.circle(img, (int(x), int(y)), 3, (80, 180, 255), -1, LA)
+    elif ad == "uzay":           # yanıp sönen yıldızlar
+        for j in range(40):
+            rnd = np.random.default_rng(900 + j)
+            x, y = rnd.uniform(0, W), rnd.uniform(220, H)
+            if _disarida(x, y, 30):
+                b = 0.5 + 0.5 * math.sin(t * rnd.uniform(2, 5) + j)
+                cv2.circle(img, (int(x), int(y)), 2, (int(255 * b), int(255 * b), int(255 * b)), -1, LA)
+    elif ad == "buzgolu":        # yağan kar
+        for j in range(60):
+            rnd = np.random.default_rng(700 + j)
+            per = rnd.uniform(4, 8)
+            u = ((t + rnd.uniform(0, per)) % per) / per
+            x = (rnd.uniform(0, W) + math.sin(t + j) * 20) % W
+            y = 220 + u * (H - 220)
+            cv2.circle(img, (int(x), int(y)), int(rnd.uniform(2, 4)), (255, 255, 255), -1, LA)
+    elif ad == "gecesehir":      # yanıp sönen pencere ışıkları
+        k = int(t * 3)
+        for j in range(8):
+            rnd = np.random.default_rng(k * 20 + j)
+            x, y = rnd.uniform(0, W), rnd.uniform(240, H)
+            if _disarida(x, y, 60):
+                cv2.rectangle(img, (int(x), int(y)), (int(x) + 12, int(y) + 8), (150, 240, 255), -1)
     elif ad == "ring":           # seyircide fotoğraf flaşları
         k = int(t * 6)
         for j in range(4):
