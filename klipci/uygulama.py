@@ -548,6 +548,7 @@ class Uygulama:
                     adaylar.setdefault(hesap, []).append(dict(y, plat=plat, video=video, _t=zt))
         if self.cfg.get("ilk_yorum", True):
             self._ilk_yorumlar(kayit, hesaplar, yapilan, hata_d, ozet)
+        self._istek_haberleri(kayit, hesaplar, yapilan, ozet)
         for hesap, lst in adaylar.items():
             h = hesaplar[hesap]
             # önce cevabı en çok değer katacak yorumlar: soru soranlar, beğeni alanlar, uzun yazanlar; sonra en yeniler
@@ -639,6 +640,68 @@ class Uygulama:
         sy["ilk"] = int(sy.get("ilk", 0)) + ozet["ilk"]
         self._durum_yaz(d)
         return ozet
+
+    ISTEK_HABER = {
+        "tr": ["İstediğin kapışma yayında 🔥 Profildeki en yeni videoya bak, tahminin tuttu mu?",
+               "Söz verdiğimiz gibi: senin istediğin dövüş yayında ⚔️ En yeni videoda seni de etiketledik!",
+               "Senin fikrinle yaptık 🙌 Kapışma yayında, en yeni videoda. Sıradakini de yaz!"],
+        "en": ["Your matchup is live 🔥 Check the newest video on the profile, did you call the winner?",
+               "As promised: the fight you asked for is up ⚔️ We tagged you in the newest video!",
+               "Made it with your idea 🙌 It's live in the newest video. Drop the next one!"],
+    }
+
+    def _istek_haberleri(self, kayit: dict, hesaplar: dict, yapilan: dict, ozet: dict) -> None:
+        """Yorumda istenen dövüş paylaşılınca isteyenin yorumuna 'istediğin kapışma yayında' cevabı (kişi görüldüğünü
+        hisseder, videoyu izler ve paylaşır). Video bir platformda yayınlanınca bir kez; 3 günden eski istek atılır."""
+        from . import paylas
+        d = self._durum_oku()
+        bekleyen: dict = d.get("istek_haber") or {}
+        if not bekleyen:
+            return
+        degisti = False
+        for hid, it in list(bekleyen.items()):
+            if time.time() - float(it.get("t", 0)) > 3 * 86400:
+                bekleyen.pop(hid, None)
+                degisti = True
+                continue
+            if not (kayit.get(hid) or {}).get("kimlik"):
+                continue                       # henüz hiçbir yerde yayınlanmadı
+            an = f"{it['plat']}:{it['id']}:haber"
+            h = hesaplar.get(it.get("hesap"))
+            if an in yapilan or not h:
+                bekleyen.pop(hid, None)
+                degisti = True
+                continue
+            metin = random.choice(self.ISTEK_HABER["tr" if h.get("dil") == "tr" else "en"])
+            try:
+                if it["plat"] == "instagram":
+                    paylas.ig_cevapla(paylas.Instagram(h["instagram_token"], self.kok / "instagram" / f"{h['ad']}.json"),
+                                      it["id"], metin)
+                elif it["plat"] == "facebook":
+                    paylas.fb_cevapla(paylas.Facebook(h["facebook_token"]), it["id"], metin)
+                elif it["plat"] == "threads":
+                    paylas.th_cevapla(paylas.Threads(h["threads_token"], self.kok / "threads" / f"{h['ad']}.json"),
+                                      it["id"], metin)
+                elif it["plat"] == "youtube":
+                    paylas.YouTube(self._yt_istemci(h["ad"]), self.kok / "youtube" / f"{h['ad']}.json").yorum_cevapla(
+                        it["id"], metin)
+                else:
+                    raise ValueError("platform yok")
+                yapilan[an] = time.time()
+                ozet["cevap"] = ozet.get("cevap", 0) + 1
+                log.info("📣 %s: isteyene haber verildi (%s %s)", h["ad"], it["plat"], it.get("kim", ""))
+            except Exception as e:  # noqa: BLE001
+                log.info("isteyene haber verilemedi (%s %s): %r", h["ad"], it["plat"], e)
+                it["deneme"] = int(it.get("deneme", 0)) + 1
+                degisti = True
+                if it["deneme"] < 3:
+                    continue
+            bekleyen.pop(hid, None)
+            degisti = True
+        if degisti:
+            d = self._durum_oku()
+            d["istek_haber"] = bekleyen
+            self._durum_yaz(d)
 
     def _ilk_yorumlar(self, kayit: dict, hesaplar: dict, yapilan: dict, hata_d: dict, ozet: dict) -> None:
         """Yeni paylaşılan her videonun altına izleyiciyi konuşturan ilk yorum (yorum gelen video daha çok gösterilir).
@@ -5504,7 +5567,7 @@ class Uygulama:
                         continue
                     d_.setdefault("arena_turnuva_kuyruk", {}).setdefault(h["ad"], []).append(
                         {"id": kimlik_, "hesap": h["ad"], "kisiler": list(kisiler_),
-                         "yorum": {k_: y_.get(k_) for k_ in ("kim", "metin", "begeni", "plat", "t")}})
+                         "yorum": {k_: y_.get(k_) for k_ in ("kim", "metin", "begeni", "plat", "t", "id")}})
                     self._durum_yaz(d_)
                     break
             rnd = random.Random()
@@ -5589,6 +5652,11 @@ class Uygulama:
                                            isteyen.get("plat", "youtube"))
                         await asyncio.to_thread(yk.videoya_ekle, mp4, kart)
                 kim_ = ("@" + str(isteyen.get("kim", "")).lstrip("@").replace(" ", "")) if isteyen else ""
+                if isteyen and isteyen.get("id") and isteyen.get("plat"):
+                    # video paylaşılınca isteyenin yorumuna "istediğin dövüş yayında" cevabı yazılır
+                    d.setdefault("istek_haber", {})[hid] = {"hesap": h["ad"], "plat": isteyen["plat"],
+                                                            "id": str(isteyen["id"]), "kim": isteyen.get("kim", ""),
+                                                            "t": time.time()}
                 if turnuva:
                     dort = sonuc["adlar"]
                     n_k = len(dort)

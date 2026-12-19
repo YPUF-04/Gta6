@@ -204,3 +204,24 @@ def test_sohbet_istemde():
     c = yc.cevaplar_yaz([{"id": "b2", "kim": "veli", "metin": "çünkü çok hızlı",
                           "sohbet": [("veli", "ateş kazanır"), ("SEN", "Sence neden?")]}], "arena_top", "tr", yazici=yazici)
     assert c["b2"].startswith("Hız") and "SEN: Sence neden?" in gor["i"] and "neden cevap vermiyorsun" in gor["i"]
+
+
+def test_istenen_dovus_yayinlaninca_isteyene_haber(tmp_path, monkeypatch):
+    import time as _t
+    from test_komut import _app
+    from klipci import paylas
+    u = _app(tmp_path, monkeypatch)
+    d = u._durum_oku()
+    d["istek_haber"] = {"H1": {"hesap": "ARENA4", "plat": "facebook", "id": "c9", "kim": "ali", "t": _t.time()},
+                        "H2": {"hesap": "ARENA4", "plat": "facebook", "id": "c8", "kim": "veli", "t": _t.time()}}
+    u._durum_yaz(d)
+    giden = []
+    monkeypatch.setattr(paylas, "fb_cevapla", lambda fb, yid, m: giden.append((yid, m)) or "r1")
+    monkeypatch.setattr(paylas, "Facebook", lambda tok: object())
+    hesaplar = {"ARENA4": {"ad": "ARENA4", "dil": "tr", "facebook_token": "T"}}
+    yapilan, ozet = {}, {"cevap": 0}
+    u._istek_haberleri({"H1": {"kimlik": {"facebook": "v1"}}, "H2": {}}, hesaplar, yapilan, ozet)
+    assert [g[0] for g in giden] == ["c9"] and "yayında" in giden[0][1] and ozet["cevap"] == 1
+    assert "H2" in u._durum_oku()["istek_haber"] and "H1" not in u._durum_oku()["istek_haber"]   # H2 henüz paylaşılmadı
+    u._istek_haberleri({"H1": {"kimlik": {"facebook": "v1"}}, "H2": {}}, hesaplar, yapilan, ozet)
+    assert len(giden) == 1                                                        # bir kez
