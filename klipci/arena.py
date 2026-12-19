@@ -1828,7 +1828,7 @@ def yakin_tohum(a, b, tohum, deneme: int = 24, can_a=None, can_b=None, en_uzun=6
         if bitis < en_kisa:
             puan += 40 + (en_kisa - bitis) * 3
         if bitis > en_uzun:
-            puan += 25
+            puan += 25 + (bitis - en_uzun) * 6     # süreye kalan maç (70+ sn) izleyiciyi yarıda kaybettirir
         if puan < puan_en:
             en_iyi, puan_en = t, puan
         if puan_en <= 8:
