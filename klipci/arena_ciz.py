@@ -3795,8 +3795,8 @@ def _kazanan_karesi(img, k, ad, u):
 
 
 def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plani, seri, ks=None, bitis=None,
-               kurban=None) -> None:
-    """kareler_ve_ctx: [(kare, adlar, ust)]. ks verilirse başta VS girişi; bitis verilirse nakavtta ağır çekim + yakınlaşma."""
+               kurban=None, kazanan_i=None) -> None:
+    """kareler_ve_ctx: [(kare, adlar, ust)]. kazanan_i: 3-4'lü kapışmada kazananın sırası (kutlama ekranı). ks verilirse başta VS girişi; bitis verilirse nakavtta ağır çekim + yakınlaşma."""
     import cv2
     n_sim = len(kareler_ve_ctx)
     teaser = 1.0 if (ks and bitis is not None) else 0.0     # ilk saniye: maçın en çılgın anı (kaydırmasınlar!)
@@ -3809,8 +3809,12 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
         olay_v = [(teaser + VS_AN["gel_a"] * VS_SURE, "vs_gel", 0, -1), (teaser + VS_AN["gel_b"] * VS_SURE, "vs_gel", 0, -1),
                   (teaser + VS_AN["carp"] * VS_SURE - 0.02, "vs_carp", 0, -1)] + olay_v
     kutla = bool(ks) and bitis is not None and kurban is not None and kurban in (0, 1)
+    kutla_cok = not ks and bitis is not None and kazanan_i is not None
     if kutla:      # küçük "X WINS!" yerine büyük kutlama ekranı çiziliyor
         yazilar = [y for y in yazilar if not str(y[2]).endswith("WINS!")]
+    if kutla_cok:
+        yazilar = [y for y in yazilar if not str(y[2]).endswith(("WINS!", "KAZANDI!"))]
+        kutla = True
     yazilar_v = [(esle(b), esle(min(e, sure)) + (e - min(e, sure)), m, c, y) for b, e, m, c, y in yazilar]
     plan_v = [((teaser + 0.1) if t < 0.5 else esle(t), m) for t, m in konusma_plani]
     # vuruş donma anları: hangi kare, kim vuruldu (yakınlaşma merkezi için)
@@ -3993,7 +3997,9 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
                 if False and dusuk and (bitis is None or t < bitis):   # kırmızı kenar kapalı (sade görüntü)
                     a = 0.18 + 0.12 * math.sin(to * 9)
                     img = (img.astype(np.float32) * (1 - kirmizi * a) + np.array([30, 30, 200], np.float32) * kirmizi * a).astype(np.uint8)
-                if kutla and to - esle(bitis) >= 1.25:
+                if kutla_cok and to - esle(bitis) >= 1.25 and kazanan_i < len(kare["f"]):
+                    img = _kazanan_karesi(img, kare["f"][kazanan_i]["k"], adlar[kazanan_i], to - esle(bitis) - 1.25)
+                elif kutla and to - esle(bitis) >= 1.25:
                     img = _kazanan_karesi(img, ks[1 - kurban], adlar[1 - kurban], to - esle(bitis) - 1.25)
                 aktif = [x for x in yazilar_v if x[0] <= to < x[1]]
                 if aktif:   # üst üste binmesin: sadece EN YENİ olay yazısı
@@ -4324,11 +4330,13 @@ def _kalabalik_video(cikti, kisiler, tohum, bolum) -> dict:
     plan = [(0.3, _L(f"{n} fighters at once! Only one survives!", f"{n} dövüşçü aynı anda! Sadece biri ayakta kalacak!"))]
     for j, (t_, i_) in enumerate(elim):
         kalan = n - j - 1
-        yazilar.append((t_ + 0.05, t_ + 1.9, _L(f"{adlar[i_]} IS OUT!", f"{tr[i_]} ELENDİ!"), (80, 80, 255), 1600))
+        if kalan >= 1:      # son elenme zaten NAKAVT anı: üstüne "X ELENDİ!" binmesin; kutlamadan önce kalksın
+            yazilar.append((t_ + 0.05, min(t_ + 1.9, bitis + 0.2), _L(f"{adlar[i_]} IS OUT!", f"{tr[i_]} ELENDİ!"),
+                            (80, 80, 255), 1600))
         if kalan >= 2:
             plan.append((t_ + 0.2, _L(f"{baslik(adlar[i_])} is out!", f"{baslik_tr(adlar[i_])} elendi!")))
-            if kalan == 2:
-                yazilar.append((t_ + 2.0, t_ + 3.6, _L("FINAL TWO!", "SON İKİ!"), (60, 220, 255), 1600))
+            if kalan == 2 and t_ + 3.0 < bitis:     # final çok yakınsa "son iki" yazısı KO'ya taşmasın
+                yazilar.append((t_ + 2.0, min(t_ + 3.6, bitis), _L("FINAL TWO!", "SON İKİ!"), (60, 220, 255), 1600))
                 plan.append((t_ + 1.6, _L("Final two!", "Son iki kişi kaldı!")))
     yazilar.append((bitis + 1.2, sure + 1, _L(f"{adlar[kazanan]} WINS!", f"{tr[kazanan]} KAZANDI!"), (60, 220, 255), 1640))
     plan.append((bitis + 0.5, _L(f"{baslik(adlar[kazanan])} wins!", f"{baslik_tr(adlar[kazanan])} kazandı!")))
@@ -4339,7 +4347,8 @@ def _kalabalik_video(cikti, kisiler, tohum, bolum) -> dict:
     olay_v.sort(key=lambda x: x[0])
     kurban = elim[-1][1] if elim else None
     ust = _L(f"{n}-WAY BATTLE #{bolum}", f"{n}'LÜ KAPIŞMA #{bolum}")
-    _yaz_video(cikti, [(k, ekran, ust) for k in kareler], olay_v, yazilar, sure, plan, seri, bitis=bitis, kurban=kurban)
+    _yaz_video(cikti, [(k, ekran, ust) for k in kareler], olay_v, yazilar, sure, plan, seri, bitis=bitis, kurban=kurban,
+               kazanan_i=kazanan)
     return {"yol": cikti, "kazanan": tr[kazanan], "sure": round(sure, 1), "adlar": tuple(tr),
             "elenme": [tr[i_] for _t, i_ in elim], "kazanan_id": kisiler[kazanan],
             "kaybenler": [kisiler[i_] for _t, i_ in elim]}
