@@ -118,9 +118,13 @@ def kart_ciz(kim: str, metin: str, begeni: int = 0, dil: str = "tr", plat: str =
         c.text((tx, ay + 56 + i * satir_h), s, font=f_metin, fill=(35, 35, 35))
     # kalp + sayı
     ky = ay + 56 + len(satirlar) * satir_h + 22
-    _kalp(c, tx + 14, ky, 14, (237, 73, 86))
-    c.text((tx + 40, ky - 18), str(int(begeni or 0)), font=f_kucuk, fill=(90, 90, 90))
-    c.text((tx + 110, ky - 18), y_["yaptik"] if tur == "istek" else "", font=f_kucuk, fill=(67, 160, 71))
+    if int(begeni or 0) > 0:     # 0 beğeni yazmak yorumu değersiz gösteriyordu: o zaman sadece "yaptık"
+        _kalp(c, tx + 14, ky, 14, (237, 73, 86))
+        c.text((tx + 40, ky - 18), str(int(begeni)), font=f_kucuk, fill=(90, 90, 90))
+        yx = tx + 110
+    else:
+        yx = tx
+    c.text((yx, ky - 18), y_["yaptik"] if tur == "istek" else "", font=f_kucuk, fill=(67, 160, 71))
     # üstteki etiket
     et = y_["istek"] if tur == "istek" else y_["secim"] + (f": {ek}" if ek else "")
     ew = c.textlength(et, font=f_etiket) + 56
