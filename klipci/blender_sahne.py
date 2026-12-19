@@ -4286,7 +4286,7 @@ def m_asansor(O):
     _oda(O, celik, (64, 64, 70), yuk=3.0, gen=5.6, tema={"zemin": ("dama", (70, 70, 76), (54, 54, 60), 0.5),
                                                        "duvar": ("serit", (184, 190, 198), (170, 176, 184), 0.12),
                                                        "pervaz": krom})
-    kutu("ayna", O + Vector((0, 2.87, 1.85)), (4.4, 0.02, 1.5), (205, 215, 226), pah=0, metal=0.6, puruz=0.08)
+    kutu("ayna", O + Vector((0, 2.87, 1.85)), (4.4, 0.02, 1.5), (150, 162, 176), pah=0, metal=0.5, puruz=0.3)
     kutu("aynacerceve", O + Vector((0, 2.89, 1.85)), (4.56, 0.02, 1.62), (120, 124, 130), pah=0, metal=0.7)
     kutu("altpanel", O + Vector((0, 2.87, 0.52)), (5.4, 0.02, 0.9), (110, 80, 60), pah=0, puruz=0.5, doku=0.12)
     silindir("tutamak", O + Vector((0, 2.72, 0.98)), 0.025, 5.2, krom, don=(0, math.radians(90), 0), metal=0.9,
@@ -4308,13 +4308,14 @@ def m_asansor(O):
     for k, gw in enumerate((0.06, 0.09)):
         kutu("katrakam", O + Vector((2.66, 1.53 + k * 0.13, 2.2)), (0.01, gw, 0.13), (255, 60, 50), pah=0, isik=2.5)
     kure("katok", O + Vector((2.66, 1.78, 2.2)), 0.03, (255, 60, 50), olcek=(1, 1, 1.4), seg=6, isik=2.5)
-    kutu("tavankaplama", O + Vector((0, -2.0, 2.985)), (5.6, 10.0, 0.02), (200, 204, 212), pah=0, isik=0.5)
-    kutu("tavanisik", O + Vector((0, 0.8, 2.97)), (3.6, 3.0, 0.02), (240, 246, 255), pah=0, isik=2.2)
+    # tavan: eskiden çok parlaktı (kadrajın üstü bembeyaz patlıyor, aynada dev bir parlama yapıyordu)
+    kutu("tavankaplama", O + Vector((0, -2.0, 2.985)), (5.6, 10.0, 0.02), (180, 184, 192), pah=0, isik=0.1)
+    kutu("tavanisik", O + Vector((0, 0.8, 2.97)), (3.6, 3.0, 0.02), (240, 246, 255), pah=0, isik=0.6)
     for x in (-1.2, 1.2):
-        silindir("tavanspot", O + Vector((x, -1.0, 2.97)), 0.08, 0.03, (255, 250, 240), isik=6.0)
+        silindir("tavanspot", O + Vector((x, -1.0, 2.97)), 0.08, 0.03, (255, 250, 240), isik=3.0)
     for x, y in ((-1.0, 0.6), (1.0, 0.6), (0.0, -2.2)):     # kabin içi soğuk beyaz ışık
         nk = bpy.data.lights.new("kabinisik", "POINT")
-        nk.energy = 180
+        nk.energy = 120             # 180'de tavana yakın duvarlar bembeyaz patlıyordu
         nk.color = (0.92, 0.96, 1.0)
         nk.shadow_soft_size = 0.8
         ob = bpy.data.objects.new("kabinisik", nk)
