@@ -5212,6 +5212,20 @@ class Uygulama:
         a, b = sorted(rnd.sample(ids, 2))
         return a, b, False
 
+    def _arena_rekor_isle(self, hesap: str, kazanan: str, kaybedenler: list) -> None:
+        """Karakter karnesi (hesap başına): galibiyet, mağlubiyet, art arda galibiyet serisi."""
+        if not kazanan:
+            return
+        d = self._durum_oku()
+        rk = d.setdefault("arena_rekor", {}).setdefault(hesap, {})
+        w = rk.setdefault(kazanan, {"g": 0, "m": 0, "seri": 0})
+        w["g"], w["seri"] = int(w.get("g", 0)) + 1, int(w.get("seri", 0)) + 1
+        for x in kaybedenler or []:
+            if x and x != kazanan:
+                lr = rk.setdefault(x, {"g": 0, "m": 0, "seri": 0})
+                lr["m"], lr["seri"] = int(lr.get("m", 0)) + 1, 0
+        self._durum_yaz(d)
+
     def _arena_kar_puan(self, hesap: str) -> dict[str, float]:
         """Bu hesapta karakterlerin izlenme gücü: yer aldığı videoların ortalama izlenmesi / hesabın ortalaması.
         Sayıları oturmuş (20 saatten eski) en az 8 video yoksa boş."""
@@ -5356,6 +5370,7 @@ class Uygulama:
                 meydan = None
                 deney_: dict[str, str] = {}
                 turnuva = None if cift else self._arena_turnuva_istegi(h["ad"])
+                seri_: tuple = ("", 0)
                 try:
                     if turnuva:
                         sonuc = await asyncio.to_thread(ac.kalabalik_video, mp4, turnuva["kisiler"],
@@ -5387,14 +5402,22 @@ class Uygulama:
                         sure_ab = (self.performans.deney_sec("arena_sure", ["uzun", "kisa"])
                                    if self.cfg.get("ab_test", True) else "uzun")
                         deney_["arena_sure"] = sure_ab
+                        rek_ = (self._durum_oku().get("arena_rekor") or {}).get(h["ad"], {})
+                        rekor_ab = {x: rek_[x] for x in (a, b) if x in rek_}
                         sonuc = await asyncio.to_thread(ac.birebir_video, mp4, a, b, rnd.randrange(10 ** 6), bolum,
-                                                        h.get("dil", "en"), sure_ab == "kisa")
+                                                        h.get("dil", "en"), sure_ab == "kisa", rekor_ab)
+                        for x in (a, b):     # maç öncesi seri: açıklamada "seri devam edecek mi?" (sonucu söylemeden)
+                            sr_ = int((rekor_ab.get(x) or {}).get("seri", 0))
+                            if sr_ >= 2 and sr_ > seri_[1]:
+                                seri_ = (x, sr_)
                         a_ad, b_ad = sonuc["adlar"]
                         cift_k = tuple(sorted((a, b)))
                 except Exception as e:  # noqa: BLE001
                     log.warning("arena videosu yapılamadı (%s): %r", h["ad"], e)
                     shutil.rmtree(klasor, ignore_errors=True)
                     continue
+                if sonuc.get("kazanan_id"):
+                    self._arena_rekor_isle(h["ad"], sonuc["kazanan_id"], sonuc.get("kaybenler") or [sonuc.get("kaybeden_id")])
                 isteyen = None
                 if (istekli and not cift and istekler) or (turnuva and turnuva.get("yorum")):
                     # bu maçı isteyen yorum (seçilen en yeni istek): videonun altına kart, açıklamada etiket
@@ -5437,12 +5460,18 @@ class Uygulama:
                     a_b, b_b = ac.baslik_tr(a_ad), ac.baslik_tr(b_ad)
                     istek_notu = ("\n🔥 Yorumlarda siz istediniz!" + (f" İsteyen: {kim_} 🙌" if kim_ else "")
                                   if istekli else "")
+                    if seri_[1] >= 2:
+                        sad = ac.baslik_tr(ac.TR_CEVIRI.get(ar.kadro()[seri_[0]]["ad"], ar.kadro()[seri_[0]]["ad"]))
+                        istek_notu += f"\n🔥 {sad} {seri_[1]} maçtır yenilmiyor! Seri devam edecek mi?"
                     ac_ = (f"{a_b} vs {b_b} ⚔️ Sence kim kazanır?{istek_notu}\n"
                            f"Sırada kim dövüşsün? Yoruma yaz 👇\n\n#{bolum} {self.ARENA_ETIKET_TR.get(seri, '')} #shorts")
                     yt_b = f"{a_b} vs {b_b} | Kim Kazanır? ⚔️ #{bolum} #shorts"
                 else:
                     istek_notu = ("\n🔥 You asked for it in the comments!" + (f" Requested by {kim_} 🙌" if kim_ else "")
                                   if istekli else "")
+                    if seri_[1] >= 2:
+                        istek_notu += (f"\n🔥 {ar.kadro()[seri_[0]]['ad'].title()} is on a {seri_[1]}-win streak! "
+                                       f"Will it continue?")
                     ac_ = (f"{a_ad.title()} vs {b_ad.title()} ⚔️ Who wins?{istek_notu}\n"
                            f"Comment who should fight next 👇\n\n#{bolum} {self.ARENA_ETIKET.get(seri, '')} #shorts")
                     yt_b = f"{a_ad.title()} vs {b_ad.title()} | Who Wins? ⚔️ #{bolum} #shorts"

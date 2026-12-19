@@ -54,3 +54,21 @@ def test_dort_kisi_ayni_anda_son_kalan_kazanir():
     elenen = [i for _t, tur, _d, i in olay if tur == "elendi"]
     assert len(elenen) == 3 and z not in elenen and sorted(elenen + [z]) == [0, 1, 2, 3]
     assert 10 < bitis < 70
+
+
+def test_karakter_karnesi_ve_seri(tmp_path, monkeypatch):
+    from test_komut import _app
+    u = _app(tmp_path, monkeypatch)
+    for _ in range(3):
+        u._arena_rekor_isle("ARENA4", "katana", ["axe"])
+    rk = u._durum_oku()["arena_rekor"]["ARENA4"]
+    assert rk["katana"] == {"g": 3, "m": 0, "seri": 3} and rk["axe"]["m"] == 3
+    u._arena_rekor_isle("ARENA4", "fire", ["katana", "mirror", "dice"])     # 4'lü kapışma: seri biter
+    rk = u._durum_oku()["arena_rekor"]["ARENA4"]
+    assert rk["katana"]["seri"] == 0 and rk["katana"]["m"] == 1 and rk["fire"]["seri"] == 1
+    from klipci import arena_ciz as ac
+    ac.REKOR = {"katana": {"g": 3, "m": 0, "seri": 3}, "axe": {"g": 2, "m": 3, "seri": 0}}
+    try:
+        assert "3" in ac._rekor_yazi("katana") and ac._rekor_yazi("axe") and ac._rekor_yazi("yok") == ""
+    finally:
+        ac.REKOR = {}

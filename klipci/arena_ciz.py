@@ -3525,6 +3525,19 @@ def _vs_renk(renk) -> tuple:
     return c
 
 
+REKOR: dict = {}      # bu hesapta karakterlerin karnesi: {id: {"seri": art arda galibiyet, "g": galibiyet, "m": mağlubiyet}}
+
+
+def _rekor_yazi(kid: str) -> str:
+    r = REKOR.get(kid) or {}
+    seri, g, m = int(r.get("seri", 0)), int(r.get("g", 0)), int(r.get("m", 0))
+    if seri >= 2:
+        return _L(f"{seri} WIN STREAK", f"{seri} GALİBİYET SERİSİ")
+    if g + m >= 3:
+        return _L(f"RECORD {g}W-{m}L", f"KARNE {g}G-{m}M")
+    return ""
+
+
 def _giris_karesi(taban, ks, adlar, u):
     """Dövüş oyunu tarzı VS ekranı: ekran iki oyuncunun renginde çapraz bölünür, toplar iki yandan taşarak kayar,
     isim kartları gelir, ortaya VS amblemi gümleyerek çarpar (beyaz parlama, sarsıntı, kıvılcım), altta 'KİM KAZANIR?'."""
@@ -3570,6 +3583,17 @@ def _giris_karesi(taban, ks, adlar, u):
             _kart_ciz(img, pts, _koyu(c, 0.9), (28, 20, 18), sg < 0, 0.95)
             ya = yazi(ad, 74, (255, 255, 255), 8, _koyu(c, 0.35))
             koy(img, ya, kx, ky, min(1.0, (gen - 90) / max(1, ya.shape[1])))
+            rz = _rekor_yazi(k.get("id", ""))
+            if rz:     # galibiyet serisi / karne rozeti: izleyici "seri bozulacak mı?" diye izler
+                ates = int(REKOR.get(k.get("id", ""), {}).get("seri", 0)) >= 2
+                ry = yazi(rz, 40, (40, 220, 255) if ates else (255, 255, 255), 6, (20, 15, 15))
+                bw, bh = ry.shape[1] + 44, 58
+                by = ky + yuk // 2 + 40
+                _yuvarlak_kutu_ciz(img, kx - bw // 2, by - bh // 2, kx + bw // 2, by + bh // 2, bh // 2,
+                                   (20, 40, 160) if ates else (40, 32, 28))
+                _yuvarlak_kutu_ciz(img, kx - bw // 2, by - bh // 2, kx + bw // 2, by + bh // 2, bh // 2,
+                                   (40, 220, 255) if ates else (200, 200, 200), 3)
+                koy(img, ry, kx, by)
     # VS amblemi: büyükten küçülerek çarpar, arkasında dönen altın yıldız
     if u >= carp:
         w_ = (u - carp) / 0.09
@@ -3975,10 +3999,12 @@ def _mekan_kur(tohum: int) -> None:
 
 
 def birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1, dil: str = "en",
-                  kisa: bool = False) -> dict:
-    """kisa=True: ~25-40 sn'lik daha hızlı maç (izlenme A/B testi: kısa video sonuna kadar izlenir mi?)."""
-    global DIL
+                  kisa: bool = False, rekor: dict | None = None) -> dict:
+    """kisa=True: ~25-40 sn'lik daha hızlı maç (izlenme A/B testi: kısa video sonuna kadar izlenir mi?).
+    rekor: karakterlerin bu hesaptaki karnesi (VS ekranında seri rozeti, seri bitince/uzayınca yazı)."""
+    global DIL, REKOR
     DIL = dil
+    REKOR = dict(rekor or {})
     _mekan_kur(tohum)
     eski_kat = ar.HASAR_KAT
     if kisa:
@@ -3987,6 +4013,7 @@ def birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1,
         return _birebir_video(cikti, a_id, b_id, tohum, bolum, kisa)
     finally:
         DIL = "en"
+        REKOR = {}
         ar.YUVARLAK = False
         ar.HASAR_KAT = eski_kat
 
@@ -4004,10 +4031,20 @@ def _birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1
     kaz = adlar[kazanan]
     yazilar = [y for y in yazilar if y[2] != "WHO WILL WIN?"]     # giriş ekranında zaten yazıyor
     yazilar += [(bitis + 1.4, sure + 1, f"{kaz} WINS!", (60, 220, 255), 1640)]
+    ids = (a_id, b_id)
+    eski_seri = int((REKOR.get(ids[1 - kazanan]) or {}).get("seri", 0))
+    yeni_seri = int((REKOR.get(ids[kazanan]) or {}).get("seri", 0)) + 1
+    if eski_seri >= 2:          # kaybedenin serisi bitti
+        yazilar.append((bitis + 0.15, bitis + 1.35, _L(f"{eski_seri}-WIN STREAK OVER!", f"{eski_seri} MAÇLIK SERİ BİTTİ!"),
+                        (80, 80, 255), 1500))
+    elif yeni_seri >= 3:
+        yazilar.append((bitis + 0.15, bitis + 1.35, _L(f"{yeni_seri} WINS IN A ROW!", f"ÜST ÜSTE {yeni_seri}. GALİBİYET!"),
+                        (40, 220, 255), 1500))
     plan = _spiker_plani(olaylar, adlar, (a, b), bitis, kaz)   # spiker karakterleri tanıtmaz, sadece önemli anlarda konuşur
     _yaz_video(cikti, [(k, adlar, f"BATTLE #{bolum}") for k in kareler], olaylar, yazilar, sure, plan, seri,
                ks=(a, b), bitis=bitis, kurban=1 - kazanan)
-    return {"yol": cikti, "kazanan": ad_cevir(kaz), "sure": round(sure, 1), "adlar": tuple(ad_cevir(x) for x in adlar),
+    return {"yol": cikti, "kazanan": ad_cevir(kaz), "kazanan_id": ids[kazanan], "kaybeden_id": ids[1 - kazanan],
+            "sure": round(sure, 1), "adlar": tuple(ad_cevir(x) for x in adlar),
             "aciklama": f"{a['ad']} vs {b['ad']} ⚔️ Who won? Comment who should fight next 👇 #{bolum} "
                         f"#simulation #battle #satisfying #ballbattle"}
 
@@ -4262,7 +4299,8 @@ def _kalabalik_video(cikti, kisiler, tohum, bolum) -> dict:
     ust = _L(f"{n}-WAY BATTLE #{bolum}", f"{n}'LÜ KAPIŞMA #{bolum}")
     _yaz_video(cikti, [(k, ekran, ust) for k in kareler], olay_v, yazilar, sure, plan, seri, bitis=bitis, kurban=kurban)
     return {"yol": cikti, "kazanan": tr[kazanan], "sure": round(sure, 1), "adlar": tuple(tr),
-            "elenme": [tr[i_] for _t, i_ in elim]}
+            "elenme": [tr[i_] for _t, i_ in elim], "kazanan_id": kisiler[kazanan],
+            "kaybenler": [kisiler[i_] for _t, i_ in elim]}
 
 
 def katalog_resmi(k: dict, boyut: int = 240, evre: int | None = None) -> np.ndarray:
