@@ -5128,8 +5128,10 @@ def _motor(sc, ornek):
             continue
     ee = sc.eevee
     for ozellik, deger in (("taa_render_samples", ornek), ("use_gtao", True), ("use_soft_shadows", True),
-                           ("shadow_ray_count", 2), ("use_shadows", True), ("gtao_distance", 0.6),
-                           ("use_raytracing", True), ("fast_gi_distance", 2.0)):
+                           ("shadow_ray_count", 1), ("use_shadows", True), ("gtao_distance", 0.6),
+                           ("use_raytracing", False), ("fast_gi_distance", 2.0)):
+        # ışın izleme + 2 gölge ışını: mat çizgi film sahnelerinde görüntü neredeyse aynı (ortalama fark <%1),
+        # ama kare başına ~%15-20 (ekran kartında daha fazla) yavaşlatıyordu: günde 6 bölüm yetişsin
         try:
             setattr(ee, ozellik, deger)
         except Exception:  # noqa: BLE001
