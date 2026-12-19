@@ -518,7 +518,8 @@ class Uygulama:
         hesaplar = {h["ad"]: h for h in self._hesaplar(hepsi=True)}
         adaylar: dict[str, list] = {}
         for hid, r in sorted(kayit.items(), key=lambda x: -x[1].get("t", 0)):
-            if time.time() - r.get("t", 0) > 5 * 86400:
+            yas = time.time() - r.get("t", 0)
+            if yas > 14 * 86400:     # geç açılan (sonradan izlenmeye başlayan) videoların yorumları da cevapsız kalmasın
                 continue
             hesap = r.get("hesap", "")
             if hesap not in hesaplar:
@@ -533,7 +534,7 @@ class Uygulama:
                     continue
                 try:   # ilk 3 saatteki videonun yorumları 10 dk'da bir taze okunur (erken cevap = daha çok gösterim)
                     yorumlar = self._yorum_cek(plat, str(kimlik), hesap,
-                                               600 if time.time() - r.get("t", 0) < 3 * 3600 else 1800)
+                                               600 if yas < 3 * 3600 else 1800 if yas < 5 * 86400 else 3 * 3600)
                 except Exception:  # noqa: BLE001
                     continue
                 for y in yorumlar:
