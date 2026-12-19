@@ -236,7 +236,10 @@ def test_arena_yedekli_uretir(tmp_path, monkeypatch):
     monkeypatch.setattr(u, "_hazir_sayisi", lambda ad: 2)
     assert u._arena_eksik() == ["ARENA4"]          # bugünkü saatler dolu ama 3 yedek yok: üretmeye devam
     monkeypatch.setattr(u, "_hazir_sayisi", lambda ad: 3)
+    monkeypatch.setattr(u, "_arena_turnuva_istegi", lambda ad: None)   # bekleyen izleyici isteği yok
     assert u._arena_eksik() == []
+    monkeypatch.setattr(u, "_arena_turnuva_istegi", lambda ad: {"id": "x", "kisiler": ["fire", "mirror", "blackhole", "dice"]})
+    assert u._arena_eksik() == ["ARENA4"]          # izleyici isteği bekliyor: havuz dolu olsa da üret
 
 
 def test_hep_az_izlenen_yayinci_cok_geride(tmp_path):

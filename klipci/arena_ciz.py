@@ -4065,6 +4065,72 @@ def meydan_video(cikti: Path, kahraman: str, rakipler: list[str], tohum: int, bo
         ar.YUVARLAK = False
 
 
+def turnuva_video(cikti: Path, kisiler: list[str], tohum: int, bolum: int = 1, dil: str = "en") -> dict:
+    """4 kişilik turnuva (yorumlarda "4 kişi savaşsın" isteği): 2 yarı final, sonra final. Her maç taze canla başlar;
+    finale kalanlar ilk 2 maçın kazananları. Video ~55-80 sn."""
+    global DIL
+    DIL = dil
+    _mekan_kur(tohum)
+    kd = ar.kadro()
+    eski_kat = ar.HASAR_KAT
+    ar.HASAR_KAT = eski_kat * 1.45   # her maç kısa olsun
+    try:
+        return _turnuva_video(cikti, list(kisiler)[:4], tohum, bolum, kd)
+    finally:
+        ar.HASAR_KAT = eski_kat
+        DIL = "en"
+        ar.YUVARLAK = False
+
+
+def _turnuva_video(cikti, kisiler, tohum, bolum, kd) -> dict:
+    if len(kisiler) != 4:
+        raise ValueError("turnuva için 4 karakter lazım")
+    adlar4 = [kd[k]["ad"] for k in kisiler]
+    tr4 = [ad_cevir(x) for x in adlar4]
+    tum, olay_top, yazilar = [], [], []
+    plan = [(0.3, _L(f"Four fighters, one winner! {', '.join(baslik(x) for x in adlar4[:3])} and {baslik(adlar4[3])}!",
+                     f"Dört dövüşçü, tek kazanan! {', '.join(baslik_tr(x) for x in adlar4[:3])} ve {baslik_tr(adlar4[3])}!"))]
+    maclar = [(0, 1, _L("SEMI-FINAL 1", "YARI FİNAL 1")), (2, 3, _L("SEMI-FINAL 2", "YARI FİNAL 2")), None]
+    finalist = []
+    t0 = 0.0
+    for j, m in enumerate(maclar):
+        if m is None:
+            m = (finalist[0], finalist[1], _L("FINAL", "FİNAL"))
+        ia, ib, ust = m
+        a, b = kd[kisiler[ia]], kd[kisiler[ib]]
+        son_mac = j == 2
+        th = ar.yakin_tohum(a, b, tohum + j * 97, 12, en_uzun=24.0 if son_mac else 20.0, en_kisa=10.0)
+        kareler, olaylar, kazanan, bitis, _c = ar.dovus(a, b, th, True, en_uzun=24.0 if son_mac else 20.0,
+                                                        kuyruk=3.0 if son_mac else 2.2)
+        adlar = (a["ad"], b["ad"])
+        tum += [(k, adlar, ust) for k in kareler]
+        olay_top += [(t0 + t, tur, d, i) for t, tur, d, i in olaylar]
+        yazilar.append((t0 + 0.1, t0 + 1.8, ust, (255, 255, 255), 1640))
+        yazilar += [(t0 + b_, t0 + e_, mm, c, y) for b_, e_, mm, c, y in _olay_yazilari(olaylar, adlar, 0, (a, b))
+                    if mm != "WHO WILL WIN?"]
+        kaz_i = ia if kazanan == 0 else ib
+        finalist.append(kaz_i)
+        if son_mac:
+            yazilar.append((t0 + bitis + 0.1, t0 + bitis + 9, _L(f"{adlar[kazanan]}|CHAMPION!", f"{tr4[kaz_i]}|ŞAMPİYON!"),
+                            (60, 220, 255), 1600))
+            plan.append((t0 + bitis + 0.3, _L(f"{baslik(adlar[kazanan])} is the champion!",
+                                              f"{baslik_tr(adlar[kazanan])} şampiyon!")))
+        else:
+            yazilar.append((t0 + bitis + 0.1, t0 + bitis + 2.0, _L(f"{adlar[kazanan]} TO THE FINAL!",
+                                                                    f"{tr4[kaz_i]} FİNALDE!"), (60, 220, 255), 1600))
+            plan.append((t0 + bitis + 0.3, _L(f"{baslik(adlar[kazanan])} goes to the final!",
+                                              f"{baslik_tr(adlar[kazanan])} finalde!")))
+        t0 += len(kareler) / FPS
+    son = len(tum) / FPS
+    tum += [tum[-1]] * int(2.8 * FPS)
+    sure = len(tum) / FPS
+    yazilar = [(0.2, 3.2, _L("4 FIGHTERS|1 WINNER", "4 DÖVÜŞÇÜ|TEK KAZANAN"), (255, 255, 255), 1640)] + yazilar
+    plan.append((son + 0.2, _L("Which four should fight next? Comment below!", "Sırada hangi dördü dövüşsün? Yoruma yaz!")))
+    _yaz_video(cikti, tum, olay_top, yazilar, sure, plan, kd[kisiler[0]].get("seri", "top"))
+    sampiyon = finalist[2]
+    return {"yol": cikti, "kazanan": tr4[sampiyon], "sure": round(sure, 1), "adlar": tuple(tr4)}
+
+
 def katalog_resmi(k: dict, boyut: int = 240, evre: int | None = None) -> np.ndarray:
     """Karakterin tek resmi (BGR, koyu zemin): kafası/topu + ana silahı."""
     import cv2

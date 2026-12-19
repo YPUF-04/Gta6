@@ -3698,6 +3698,24 @@ class Uygulama:
             p2 = arg.split()
             hes = p2[0].upper() if p2 and p2[0].upper() in self.ARENA_HESAP else ""   # (hikaye hesapları hariç)
             cift = None
+            if hes and len(p2) == 5:      # /arena ARENA4 fire mirror blackhole dice -> 4'lü turnuva
+                from .arena import kadro as kadro_
+                kd_ = kadro_(self.ARENA_HESAP[hes])
+                adlar_ = {}
+                for i_, k_ in kd_.items():
+                    adlar_[i_.lower()] = i_
+                    adlar_[str(k_.get("ad", "")).lower().replace(" ", "")] = i_
+                dort = [adlar_.get(x.lower().replace(" ", "")) for x in p2[1:]]
+                if None in dort or len(set(dort)) != 4:
+                    return "4 farklı karakter bulamadım. Örnek: /arena ARENA4 fire mirror blackhole dice"
+                d_ = self._durum_oku()
+                d_.setdefault("arena_turnuva_kuyruk", {}).setdefault(hes, []).append(
+                    {"id": f"elle_{int(time.time())}", "hesap": hes, "kisiler": dort})
+                self._durum_yaz(d_)
+                g = asyncio.create_task(self.arena_uret(hes, 1))
+                self._arka.add(g)
+                g.add_done_callback(self._arka.discard)
+                return "🏆 4'lü turnuva videosu hazırlanıyor (yarı finaller + final)... Bitince buraya gelecek."
             if hes and len(p2) >= 3:
                 from .arena import istek_bul
                 bul = istek_bul([" ".join(p2[1:]).replace(",", " ")], self.ARENA_HESAP[hes])
@@ -4892,6 +4910,28 @@ class Uygulama:
                 ("titan", "club"), ("blackhole", "bomb"), ("vampire", "poison"), ("trident", "shuriken"), ("laser", "mirror")],
     }
 
+    # Yusuf'un ilettiği izleyici istekleri (bir kez yapılır; yapılınca durum dosyasına işlenir)
+    ARENA_HAZIR_ISTEK = [
+        {"id": "yt_4lu_fire_mirror_blackhole_dice", "hesap": "ARENA4", "kisiler": ["fire", "mirror", "blackhole", "dice"]},
+    ]
+
+    def _arena_turnuva_istegi(self, hesap: str) -> dict | None:
+        """Bu hesap için sırada bekleyen 4'lü turnuva isteği: önce /arena ile elle verilen, sonra hazır liste."""
+        d = self._durum_oku()
+        for it in (d.get("arena_turnuva_kuyruk") or {}).get(hesap, []):
+            return it
+        yapildi = set(d.get("arena_istek_yapildi") or [])
+        return next((it for it in self.ARENA_HAZIR_ISTEK if it["hesap"] == hesap and it["id"] not in yapildi), None)
+
+    def _arena_turnuva_bitti(self, hesap: str, it: dict) -> None:
+        d = self._durum_oku()
+        kuyruk = (d.get("arena_turnuva_kuyruk") or {}).get(hesap, [])
+        if it in kuyruk:
+            kuyruk.remove(it)
+        d.setdefault("arena_istek_yapildi", []).append(it.get("id", ""))
+        d["arena_istek_yapildi"] = d["arena_istek_yapildi"][-100:]
+        self._durum_yaz(d)
+
     def _arena_eslesme(self, h: dict, istekler: list, yapilan: set, rnd: random.Random) -> tuple[str, str, bool]:
         from .arena import kadro
         from .arena_ciz import resim_var
@@ -4997,6 +5037,8 @@ class Uygulama:
             if not h.get("arena") or h["arena"] == "hikaye":
                 continue
             fark = self._kalan_saat(h["ad"]) + yedek - self._hazir_sayisi(h["ad"])
+            if fark <= 0 and self._arena_turnuva_istegi(h["ad"]):
+                fark = 1          # izleyici isteği bekliyor: havuz dolu olsa da hemen yapılsın
             if fark > 0:
                 out.append((fark, h["ad"]))
         return [ad for _, ad in sorted(out, reverse=True)]
@@ -5050,8 +5092,16 @@ class Uygulama:
                 istekli = False
                 meydan = None
                 deney_: dict[str, str] = {}
+                turnuva = None if cift else self._arena_turnuva_istegi(h["ad"])
                 try:
-                    if (seri != "gunluk" and bolum % 4 == 2 and not cift and self.cfg.get("arena_meydan", True)):
+                    if turnuva:
+                        sonuc = await asyncio.to_thread(ac.turnuva_video, mp4, turnuva["kisiler"], rnd.randrange(10 ** 6),
+                                                        bolum, h.get("dil", "en"))
+                        self._arena_turnuva_bitti(h["ad"], turnuva)
+                        istekli = True
+                        a_ad, b_ad = sonuc["adlar"][0], sonuc["adlar"][1]
+                        cift_k = ("turnuva:" + ",".join(turnuva["kisiler"]), "")
+                    elif (seri != "gunluk" and bolum % 4 == 2 and not cift and self.cfg.get("arena_meydan", True)):
                         kah, rakip = self._arena_meydan(h, istekler, yapilan, rnd)
                         sonuc = await asyncio.to_thread(ac.meydan_video, mp4, kah, rakip, rnd.randrange(10 ** 6),
                                                         bolum, h.get("dil", "en"))
@@ -5093,7 +5143,21 @@ class Uygulama:
                                            isteyen.get("plat", "youtube"))
                         await asyncio.to_thread(yk.videoya_ekle, mp4, kart)
                 kim_ = ("@" + str(isteyen.get("kim", "")).lstrip("@").replace(" ", "")) if isteyen else ""
-                if meydan and h.get("dil") == "tr":
+                if turnuva:
+                    dort = sonuc["adlar"]
+                    if h.get("dil") == "tr":
+                        dort_b = [ac.baslik_tr(x) for x in dort]
+                        ac_ = (f"4 dövüşçü, tek şampiyon ⚔️ {', '.join(dort_b[:3])} ve {dort_b[3]}!\n"
+                               f"🔥 Yorumlarda siz istediniz! Sence kim kazandı?\n"
+                               f"Sırada hangi dördü dövüşsün? Yoruma yaz 👇\n\n#{bolum} {self.ARENA_ETIKET_TR.get(seri, '')} #shorts")
+                        yt_b = f"4'lü Turnuva: {' vs '.join(dort_b)} | Şampiyon Kim? ⚔️ #shorts"
+                    else:
+                        dort_b = [x.title() for x in dort]
+                        ac_ = (f"4 fighters, 1 champion ⚔️ {', '.join(dort_b[:3])} and {dort_b[3]}!\n"
+                               f"🔥 You asked for it in the comments! Who won?\n"
+                               f"Comment which four should fight next 👇\n\n#{bolum} {self.ARENA_ETIKET.get(seri, '')} #shorts")
+                        yt_b = f"4 Fighter Tournament: {' vs '.join(dort_b)} | Who Wins? ⚔️ #shorts"
+                elif meydan and h.get("dil") == "tr":
                     a_b = ac.baslik_tr(a_ad)
                     ac_ = (f"{a_b} 3 rakibe karşı üst üste ⚔️ Hepsini yenebilir mi? Sonuna kadar izle!\n"
                            f"Sırada kim meydan okusun? Yoruma yaz 👇\n\n#{bolum} {self.ARENA_ETIKET_TR.get(seri, '')} #shorts")
@@ -5121,7 +5185,8 @@ class Uygulama:
                 (klasor / "aciklama.txt").write_text(ac_, encoding="utf-8")
                 (klasor / "bilgi.json").write_text(json.dumps({
                     "yayinci": "arena", "platform": "arena", "hesap": h["ad"], "dil": h.get("dil", "en"), "tur": "arena",
-                    "puan": float(self.cfg.get("arena_puan", 8.8)), "surum": SURUM, "sure": float(sonuc.get("sure", 40)),
+                    "puan": float(self.cfg.get("arena_puan", 8.8)) + (0.5 if turnuva else 0.0), "surum": SURUM,
+                    "sure": float(sonuc.get("sure", 40)),
                     "neden": f"arena #{bolum}: {a_ad} vs {b_ad}" + (" (yorum isteği)" if istekli else ""),
                     **({"deney": deney_} if deney_ else {})},
                     ensure_ascii=False, indent=1), encoding="utf-8")
@@ -5129,7 +5194,8 @@ class Uygulama:
                 d.setdefault("arena_bolum", {})[h["ad"]] = bolum
                 d.setdefault("arena_yapilan", {}).setdefault(h["ad"], []).append(list(cift_k))
                 d["arena_yapilan"][h["ad"]] = d["arena_yapilan"][h["ad"]][-300:]
-                kar_ = ([kah] + list(rakip)) if meydan else ([] if cift_k[0] in TAKIM_AD_ else [x for x in cift_k if x])
+                kar_ = (list(turnuva["kisiler"]) if turnuva else ([kah] + list(rakip)) if meydan
+                        else ([] if cift_k[0] in TAKIM_AD_ else [x for x in cift_k if x]))
                 if kar_:
                     ak = d.setdefault("arena_kar", {})
                     ak[hid] = kar_
