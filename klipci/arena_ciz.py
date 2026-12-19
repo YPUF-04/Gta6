@@ -3666,6 +3666,15 @@ def _guclenen(k: dict) -> bool:
     return any(sv.get(x) for sv in (k.get("saldiri") or []) for x in ("hasar_artis", "buyu", "donme_artis", "artis"))
 
 
+def kanca_cok(n: int, tohum: int) -> str:
+    """3-4'lü kapışmanın ilk saniye kancası (sonucu söylemeden)."""
+    secenek = [_L(f"{n} ENTER, ONLY 1 LEAVES", f"{n} KİŞİ GİRDİ, 1 KİŞİ ÇIKTI"),
+               _L("NOBODY EXPECTED THIS WINNER", "BU KAZANANI KİMSE BEKLEMİYORDU"),
+               _L("WATCH WHO GOES OUT FIRST", "İLK KİM ELENECEK? İZLE"),
+               _L(f"{n} FIGHTERS. NO TEAMS. NO MERCY.", f"{n} DÖVÜŞÇÜ. TAKIM YOK. ACIMA YOK.")]
+    return secenek[tohum % len(secenek)]
+
+
 def kanca_metni(kareler_ve_ctx, olaylar, ks, bitis, kurban) -> str:
     """İlk saniyenin kancası: maçın GERÇEK olayına göre (sonucu söylemeden) merak uyandıran tek cümle.
     Uyan bütün cümleler puanlanır; en iyilerden biri seçilir (hep aynı cümle çıkmasın)."""
@@ -3799,8 +3808,8 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
     """kareler_ve_ctx: [(kare, adlar, ust)]. kazanan_i: 3-4'lü kapışmada kazananın sırası (kutlama ekranı). ks verilirse başta VS girişi; bitis verilirse nakavtta ağır çekim + yakınlaşma."""
     import cv2
     n_sim = len(kareler_ve_ctx)
-    teaser = 1.0 if (ks and bitis is not None) else 0.0     # ilk saniye: maçın en çılgın anı (kaydırmasınlar!)
-    giris = (teaser + VS_SURE) if ks else 0.0
+    teaser = 1.0 if (bitis is not None and (ks or kazanan_i is not None)) else 0.0  # ilk saniye: en çılgın an
+    giris = (teaser + VS_SURE) if ks else teaser
     tekrar, esle, sure_out = _zaman_esle(n_sim, olaylar, bitis, giris=giris)
     olay_v = [(esle(t), tur, d, i) for t, tur, d, i in olaylar]
     if teaser:
@@ -3866,15 +3875,21 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
                 if isinstance(d_, (int, float)) and not isinstance(d_, bool) and tur not in ("atis", "evre"):
                     puan_ = max(puan_, float(d_) * 2)
                 if puan_:
-                    aday.append((puan_, t_, i_ if tur in OZEL_AN else 1 - i_ if i_ in (0, 1) else -1))
+                    if ks:
+                        aday.append((puan_, t_, i_ if tur in OZEL_AN else 1 - i_ if i_ in (0, 1) else -1))
+                    else:       # 3-4'lü: vurulana odaklan (kimin vurduğu belli değil)
+                        aday.append((puan_, t_, i_ if isinstance(i_, int) and i_ >= 0 else -1))
             t_an, odak = (max(aday)[1], max(aday)[2]) if aday else (bitis * 0.5, -1)
-            kanca = kanca_metni(kareler_ve_ctx, olaylar, ks, bitis, kurban)
+            if ks:
+                kanca = kanca_metni(kareler_ve_ctx, olaylar, ks, bitis, kurban)
+            else:
+                kanca = kanca_cok(len(kareler_ve_ctx[0][0]["f"]), len(olaylar))
             n0 = max(0, int((t_an - 0.25) * FPS))
             for j in range(int(teaser * FPS)):
                 n_ = min(n_sim - 1, n0 + j // 2)
                 kare_, adlar_, ust_ = kareler_ve_ctx[n_]
                 img = _sahne(kare_, adlar_, seri, ust=ust_)
-                if odak in (0, 1) and odak < len(kare_["f"]):
+                if 0 <= odak < len(kare_["f"]) and (ks or odak < 4):
                     img = _yakinlas(img, kare_["f"][odak]["p"], 1.2 + 0.15 * j / (teaser * FPS))
                 kat = img.copy()                       # kancanın arkasına koyu şerit: her arka planda okunur
                 cv2.rectangle(kat, (0, AY0 + 10), (W, AY0 + 205), (25, 15, 10), -1)
