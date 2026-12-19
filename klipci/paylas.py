@@ -417,6 +417,20 @@ def th_cevapla(th: "Threads", yorum_id: str, metin: str) -> str:
                                   data={"creation_id": cid, "access_token": th.token})).get("id", ""))
 
 
+def ig_yorum_yaz(ig: "Instagram", medya_id: str, metin: str) -> str:
+    """Kendi Reels'imizin altına yorum (izleyiciyi konuşturan ilk yorum)."""
+    ig.hesap()
+    return str(_json(ig.http.post(f"{ig.api}/{medya_id}/comments",
+                                  data={"message": metin[:2000], "access_token": ig.token})).get("id", ""))
+
+
+def fb_yorum_yaz(fb: "Facebook", video_id: str, metin: str) -> str:
+    if not getattr(fb, "_sayfa_bilgi", None):
+        fb._sayfa_bilgi = fb.sayfa()
+    return str(_json(fb.http.post(f"{FB_API}/{video_id}/comments",
+                                  data={"message": metin[:2000], "access_token": fb._sayfa_bilgi["token"]})).get("id", ""))
+
+
 def _metrik_degeri(m: dict) -> int:
     v = (m.get("total_value") or {}).get("value")
     if v is None and m.get("values"):
@@ -895,6 +909,14 @@ class YouTube:
             out.append(_yorum(sn.get("authorDisplayName"), sn.get("textDisplay"), sn.get("likeCount"),
                               sn.get("publishedAt"), x.get("id")))
         return out
+
+    def yorum_yaz(self, video_id: str, metin: str) -> str:
+        """Kendi videomuza kanal olarak yorum (ilk yorum)."""
+        j = _json(self.http.post("https://www.googleapis.com/youtube/v3/commentThreads", params={"part": "snippet"},
+                                 json={"snippet": {"videoId": video_id,
+                                                   "topLevelComment": {"snippet": {"textOriginal": metin[:2000]}}}},
+                                 headers={"Authorization": f"Bearer {self._erisim()}"}))
+        return str(j.get("id", ""))
 
     def yorum_cevapla(self, yorum_id: str, metin: str) -> str:
         """YouTube yorumuna kanal olarak cevap (kanal izni gerekir; kalp atmanın API'si yok)."""

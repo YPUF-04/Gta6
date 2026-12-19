@@ -95,3 +95,39 @@ def cevaplar_yaz(yorumlar: list[dict], tur: str, dil: str, video: str = "", yazi
             if c:
                 out[str(k)] = c
     return out
+
+
+# ---------------------------------------------------------------- ilk yorum: izleyiciyi konuşturan soru
+ILK_YORUM = {
+    "arena": {
+        "tr": ["Sence kim kazandı? Bir sonraki dövüşü sen seç: yoruma iki karakter yaz 👇",
+               "Bu maçı tahmin edebildin mi? 🔥 Sıradaki kapışmayı yorumlara yaz, en çok istenen yapılıyor!",
+               "Kazananı baştan bilen var mı? 😅 Sıradaki dövüş için 2, 3 ya da 4 karakter yaz 👇",
+               "Rövanş olsun mu? 🤔 Yoruma 'rövanş' ya da görmek istediğin yeni eşleşmeyi yaz!"],
+        "en": ["Who did you think would win? Pick the next fight: comment two characters 👇",
+               "Did you call it? 🔥 Comment the next matchup, the most requested one gets made!",
+               "Anyone guess the winner from the start? 😅 Comment 2, 3 or 4 characters for the next battle 👇",
+               "Rematch? 🤔 Comment 'rematch' or the new matchup you want to see!"],
+    },
+    "hikaye": {
+        "tr": ["Sence sonraki bölümde ne olacak? Tahminini yaz, en iyi fikir hikayeye girebilir 👇",
+               "Sen olsan ne yapardın? 🤔 Yorumlara yaz!",
+               "Bu bölümde en çok kimi sevdin? Yorumlara yaz, sonraki bölümde daha çok görünsün 👇"],
+        "en": ["What do you think happens next? Comment your guess, the best idea might make it into the story 👇",
+               "What would you have done? 🤔 Tell us in the comments!",
+               "Who was your favorite in this episode? Comment and they'll get more screen time 👇"],
+    },
+    "gta": {
+        "tr": ["En komik an hangisiydi? 😂 Yorumlara yaz!", "Sen olsan ne yapardın? 😅 Yaz bakalım 👇",
+               "Bundan daha iyi bir an gördün mü? 🔥 Yorumlara yaz, sıradaki videoya bakalım!"],
+        "en": ["What was the funniest part? 😂 Comment below!", "What would you have done here? 😅 Tell us 👇",
+               "Seen a crazier moment than this? 🔥 Comment it, we might clip it next!"],
+    },
+}
+
+
+def ilk_yorum(tur: str, dil: str, rnd=None) -> str:
+    import random
+    rnd = rnd or random
+    grup = ILK_YORUM["arena" if tur.startswith("arena") else ("hikaye" if tur == "hikaye" else "gta")]
+    return rnd.choice(grup["tr" if dil == "tr" else "en"])

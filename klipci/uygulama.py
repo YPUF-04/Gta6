@@ -447,7 +447,7 @@ class Uygulama:
             yapilan = {}
         d = self._durum_oku()
         hata_d: dict = d.get("yorum_cevap_hata") or {}
-        ozet = {"cevap": 0, "begeni": 0, "hata": {}}
+        ozet = {"cevap": 0, "begeni": 0, "ilk": 0, "hata": {}}
         kayit = self.performans._oku()
         hesaplar = {h["ad"]: h for h in self._hesaplar(hepsi=True)}
         adaylar: dict[str, list] = {}
@@ -477,6 +477,8 @@ class Uygulama:
                     if zt and time.time() - zt > 4 * 86400:
                         continue
                     adaylar.setdefault(hesap, []).append(dict(y, plat=plat, video=video, _t=zt))
+        if self.cfg.get("ilk_yorum", True):
+            self._ilk_yorumlar(kayit, hesaplar, yapilan, hata_d, ozet)
         for hesap, lst in adaylar.items():
             h = hesaplar[hesap]
             lst.sort(key=lambda y: -y["_t"])
@@ -556,8 +558,72 @@ class Uygulama:
             sy["gun"] = gun
         sy["cevap"] = int(sy.get("cevap", 0)) + ozet["cevap"]
         sy["begeni"] = int(sy.get("begeni", 0)) + ozet["begeni"]
+        sy["ilk"] = int(sy.get("ilk", 0)) + ozet["ilk"]
         self._durum_yaz(d)
         return ozet
+
+    def _ilk_yorumlar(self, kayit: dict, hesaplar: dict, yapilan: dict, hata_d: dict, ozet: dict) -> None:
+        """Yeni paylaşılan her videonun altına izleyiciyi konuşturan ilk yorum (yorum gelen video daha çok gösterilir).
+        Videodan 10 dk - 2 gün sonra, her videoya bir kez. Bizim yorumumuza bot cevap vermez (kendi yorumu)."""
+        from . import paylas, yorum_cevap as yc
+        istemci: dict = {}
+        n = 0
+        for hid, r in sorted(kayit.items(), key=lambda x: -x[1].get("t", 0)):
+            yas = time.time() - r.get("t", 0)
+            if yas > 2 * 86400 or yas < 600:
+                continue
+            hesap = r.get("hesap", "")
+            h = hesaplar.get(hesap)
+            if not h:
+                continue
+            for plat, kimlik in (r.get("kimlik") or {}).items():
+                an = f"ilk:{plat}:{kimlik}"
+                if plat not in ("instagram", "facebook", "threads", "youtube") or not kimlik or an in yapilan:
+                    continue
+                if not re.fullmatch(r"[\w-]{5,}", str(kimlik)):
+                    continue          # "paylaşıldı" gibi kimliği bilinmeyen paylaşım
+                if time.time() - float((hata_d.get(f"{hesap}:{plat}") or [0])[0]) < 12 * 3600:
+                    continue
+                if plat in self.META and self._meta_dinleniyor():
+                    continue
+                metin = yc.ilk_yorum(self._yorum_turu(h), h.get("dil", "en"))
+                try:
+                    ist = istemci.get((hesap, plat))
+                    if ist is None:
+                        if plat == "instagram" and h.get("instagram_token"):
+                            ist = paylas.Instagram(h["instagram_token"], self.kok / "instagram" / f"{hesap}.json")
+                        elif plat == "facebook" and h.get("facebook_token"):
+                            ist = paylas.Facebook(h["facebook_token"])
+                        elif plat == "threads" and h.get("threads_token"):
+                            ist = paylas.Threads(h["threads_token"], self.kok / "threads" / f"{hesap}.json")
+                        elif plat == "youtube":
+                            ist = paylas.YouTube(self._yt_istemci(hesap), self.kok / "youtube" / f"{hesap}.json")
+                        else:
+                            continue
+                        istemci[(hesap, plat)] = ist
+                    if plat == "instagram":
+                        yid = paylas.ig_yorum_yaz(ist, str(kimlik), metin)
+                    elif plat == "facebook":
+                        yid = paylas.fb_yorum_yaz(ist, str(kimlik), metin)
+                    elif plat == "threads":
+                        yid = paylas.th_cevapla(ist, str(kimlik), metin)
+                    else:
+                        yid = ist.yorum_yaz(str(kimlik), metin)
+                except Exception as e:  # noqa: BLE001
+                    if plat in self.META:
+                        self._meta_sinir_bak(e)
+                    log.info("ilk yorum yazılamadı (%s %s): %s", hesap, plat, str(e)[:200])
+                    hata_d[f"{hesap}:{plat}"] = [time.time(), str(e)[:160]]
+                    ozet["hata"][f"{hesap}:{plat}"] = str(e)[:160]
+                    continue
+                yapilan[an] = time.time()
+                if yid:
+                    yapilan[f"{plat}:{yid}"] = "kendi"     # kendi yorumumuza cevap yazılmasın
+                ozet["ilk"] = ozet.get("ilk", 0) + 1
+                n += 1
+                time.sleep(4)
+                if n >= 12:
+                    return
 
     def _yorum_cevap_durum(self) -> str:
         d = self._durum_oku()
@@ -565,7 +631,8 @@ class Uygulama:
         sy = d.get("yorum_cevap_sayac") or {}
         bugun = sy if sy.get("gun") == zaman.now().date().isoformat() else {}
         satir = [f"💬 Yorumlara otomatik cevap: {'KAPALI ⏸' if kapali else 'AÇIK ✅'}",
-                 f"Bugün: {bugun.get('cevap', 0)} cevap, Facebook'ta {bugun.get('begeni', 0)} beğeni",
+                 f"Bugün: {bugun.get('cevap', 0)} cevap, Facebook'ta {bugun.get('begeni', 0)} beğeni, "
+                 f"{bugun.get('ilk', 0)} videoya ilk yorum (izleyiciye soru)",
                  "Kalp/beğeni: sadece Facebook'ta (Instagram, YouTube ve Threads yorum beğenmeye izin vermiyor)."]
         hata = {k: v for k, v in (d.get("yorum_cevap_hata") or {}).items() if time.time() - float(v[0]) < 24 * 3600}
         if hata:
@@ -3857,7 +3924,8 @@ class Uygulama:
                 return "✅ Yorumlara otomatik cevap açık."
             if a_ in ("simdi", "şimdi", "hemen"):
                 oz = await asyncio.to_thread(self._yorum_cevap_tur)
-                return f"💬 {oz['cevap']} yoruma cevap yazıldı, Facebook'ta {oz['begeni']} beğeni.\n\n" + \
+                return (f"💬 {oz['cevap']} yoruma cevap yazıldı, Facebook'ta {oz['begeni']} beğeni, "
+                        f"{oz['ilk']} videoya ilk yorum.\n\n") + \
                     self._yorum_cevap_durum()
             return self._yorum_cevap_durum()
         if komut in ("/izlenme", "/izlenmeler"):

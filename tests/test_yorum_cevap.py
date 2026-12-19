@@ -65,3 +65,24 @@ def test_otomatik_cevap_turu(tmp_path, monkeypatch):
     giden.clear()
     assert u._yorum_cevap_tur()["cevap"] == 0 and not giden    # aynı yoruma iki kez cevap yok
     assert "AÇIK" in u._yorum_cevap_durum()
+
+
+def test_yeni_videoya_bir_kez_ilk_yorum(tmp_path, monkeypatch):
+    import time
+    from test_komut import _app
+    from klipci import paylas
+    u = _app(tmp_path, monkeypatch)
+    monkeypatch.setattr(u, "_hesaplar", lambda **k: [{"ad": "HIKAYE_TR", "arena": "hikaye", "dil": "tr",
+                                                      "facebook_token": "x"}])
+    monkeypatch.setattr(u.performans, "_oku", lambda: {
+        "h1": {"hesap": "HIKAYE_TR", "t": time.time() - 3600, "kimlik": {"facebook": "1234567_89"}},
+        "h2": {"hesap": "HIKAYE_TR", "t": time.time() - 60, "kimlik": {"facebook": "99999999"}}})   # çok yeni: bekle
+    monkeypatch.setattr(u, "_yorum_cek", lambda plat, kimlik, hesap: [])
+    monkeypatch.setattr(u, "_meta_dinleniyor", lambda: False)
+    monkeypatch.setattr(paylas, "Facebook", lambda *a, **k: object())
+    giden = []
+    monkeypatch.setattr(paylas, "fb_yorum_yaz", lambda f, v, m: giden.append((v, m)) or "c9")
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    assert u._yorum_cevap_tur()["ilk"] == 1
+    assert giden[0][0] == "1234567_89" and "?" in giden[0][1]
+    assert u._yorum_cevap_tur()["ilk"] == 0 and len(giden) == 1
