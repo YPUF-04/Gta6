@@ -115,3 +115,25 @@ def test_instagram_gunluk_kaydi_kontrolde(tmp_path, monkeypatch):
     from datetime import datetime as zaman
     r = u._durum_oku()["ig_gunluk"][zaman.now().date().isoformat()]["ARENA4"]
     assert len(r["ok"]) == 1 and len(r["hata"]) == 1 and r["kota"] == "2/50"
+
+
+def test_bos_cevap_yeniden_yazilir_olmazsa_gonderilmez():
+    from klipci import yorum_cevap as yc
+    yorumlar = [{"id": "1", "kim": "ali", "metin": "kara delik kesin kazanır bence, ayna şansız"},
+                {"id": "2", "kim": "can", "metin": "süper olmuş"}]
+    cagri = []
+
+    def yazici(istem):
+        cagri.append(istem)
+        if len(cagri) == 1:
+            return json.dumps({"1": "Teşekkürler! 🙏", "2": "Süper dediğine çok sevindik, sıradakini de kaçırma 🔥"})
+        return json.dumps({"1": "Kara delik gerçekten çok güçlü 🕳️ Ama ayna sürpriz yapabilir, ne dersin?"})
+    c = yc.cevaplar_yaz(yorumlar, "arena_top", "tr", "arena", yazici=yazici)
+    assert c["1"].startswith("Kara delik") and "2" in c
+    assert len(cagri) == 2 and '"id": "2"' not in cagri[1]      # sadece boş kalan yeniden yazdırılır
+    assert "Examples" in cagri[0]
+    assert yc.bos_mu("Teşekkürler!") and yc.bos_mu("Thanks so much ❤️") and not yc.bos_mu("Ateş topu çok formda 🔥")
+
+    def hep_bos(istem):
+        return json.dumps({"1": "Sağ ol!"})
+    assert yc.cevaplar_yaz(yorumlar[:1], "arena_top", "tr", "", yazici=hep_bos) == {}

@@ -493,7 +493,9 @@ class Uygulama:
             self._ilk_yorumlar(kayit, hesaplar, yapilan, hata_d, ozet)
         for hesap, lst in adaylar.items():
             h = hesaplar[hesap]
-            lst.sort(key=lambda y: -y["_t"])
+            # önce cevabı en çok değer katacak yorumlar: soru soranlar, beğeni alanlar, uzun yazanlar; sonra en yeniler
+            lst.sort(key=lambda y: (-(min(int(y.get("begeni") or 0), 20) * 2 + ("?" in str(y.get("metin", ""))) * 6
+                                      + (len(str(y.get("metin", ""))) >= 25) * 3), -y["_t"]))
             lst = lst[:en_fazla]
             istemci: dict = {}
             kendim: set = set()

@@ -39,6 +39,48 @@ ISTEK_NOTU = {
 }
 
 
+# İyi cevap örnekleri (modele ton ve "yoruma özel olma" seviyesini göstermek için; aynen kopyalanmaz)
+ORNEK = {
+    "arena": {
+        "tr": [("ateş topu niye hep kazanıyor ya", "Ateş topu bu ara gerçekten çok formda 🔥 Sence onu kim durdurur?"),
+               ("kara delik vs ayna yapın lütfen", "Kara delik ayna'yı yutar mı, ayna onu yansıtır mı 🤯 Listeye yazdık!"),
+               ("zar kazanır demiştim 😎", "Tahmin tuttu, helal 😎 Sıradaki maçta kimin kazanacağını da bil bakalım!"),
+               ("sıkıcı olmuş bu sefer", "Haklısın, bu maç biraz uzun sürdü 😅 Sıradakini daha hızlı ve sert yapacağız!")],
+        "en": [("why does fire always win", "Fire is on a crazy streak lately 🔥 Who do you think can finally stop it?"),
+               ("do black hole vs mirror pls", "Black hole vs mirror would be wild 🤯 It's on the list!"),
+               ("called it, dice wins 😎", "You called it 😎 Now guess the winner of the next one!")],
+    },
+    "hikaye": {
+        "tr": [("annesi çok haksızlık yaptı ya", "Aynen, o sahnede biz de çok üzüldük 😢 Sence affetmeli mi?"),
+               ("2. bölüm ne zaman", "Her gün yeni bölüm geliyor 🎬 Sence ne olacak, tahminin ne?"),
+               ("bu tam benim hayatım 😂", "Herkesin evinde bir tane var galiba 😂 Senin evde bu kim?")],
+        "en": [("the mom was so unfair", "Right? That scene hurt 😢 Do you think he should forgive her?"),
+               ("when is part 2", "New episodes drop every day 🎬 What do you think happens next?"),
+               ("this is literally my life 😂", "Every family has one of these 😂 Who is it in yours?")],
+    },
+    "gta": {
+        "tr": [("en son sahne efsane 😂", "O son saniye bizi de bitirdi 😂 Sen olsan kaçar mıydın?"),
+               ("polis neden öyle yaptı", "Polis o an tamamen kafayı yedi 😅 GTA'da her şey mümkün!")],
+        "en": [("the ending is legendary 😂", "That last second got us too 😂 Would you have run?"),
+               ("why did the cop do that", "That cop completely lost it 😅 Anything can happen in GTA!")],
+    },
+}
+
+# bot gibi duran, hiçbir şey söylemeyen cevaplar: bunlar gönderilmez (hiç cevap vermemek daha iyi)
+_BOS_CEVAP = re.compile(
+    r"^\W*(çok\s+)?(teşekkür(ler| ederiz| ederim)?|teşekkürler+|sağ\s*ol(un)?|eyvallah|thanks?(\s+you)?( so much)?|"
+    r"thank you( so much)?|ty|❤️|🙏|💙|👍)\W*[\W\s]*$", re.I)
+
+
+def bos_mu(cevap: str, yorum: str = "") -> bool:
+    """Yoruma hiçbir şey katmayan cevap mı ("Teşekkürler!", "Sağ ol 🙏")? Uzun bir yoruma çok kısa cevap da sayılır."""
+    c = (cevap or "").strip()
+    if not c or _BOS_CEVAP.match(c):
+        return True
+    harf = len(re.sub(r"[^\w]", "", c))
+    return harf < 8 or (len(str(yorum or "")) >= 40 and harf < 18)
+
+
 def _istem(yorumlar: list[dict], tur: str, dil: str, video: str) -> str:
     tr = dil == "tr"
     acik = TUR_ACIKLAMA.get(tur, TUR_ACIKLAMA["gta"])[0 if tr else 1]
@@ -46,9 +88,13 @@ def _istem(yorumlar: list[dict], tur: str, dil: str, video: str) -> str:
     liste = "\n".join(json.dumps({"id": y["id"], "kim": y.get("kim", ""), "video": y.get("video") or video or "-",
                                   "yorum": y["metin"][:400]}, ensure_ascii=False) for y in yorumlar)
     dil_ad = "Turkish" if tr else "English"
+    ornek = "\n".join(f'  comment: "{y}"  ->  reply: "{c}"' for y, c in ORNEK[grup]["tr" if tr else "en"])
     return f"""You run a social media account that posts {acik}.
 {TON["tr" if tr else "en"]}
 {ISTEK_NOTU[grup]}
+
+Examples of the level we want (style only, never copy them):
+{ornek}
 
 For EACH viewer comment below, write the reply the account owner would post. Each line gives the comment and the
 video it is under ("video": its title/description; use the character names and topic from it when relevant).
@@ -58,6 +104,10 @@ How a good reply looks:
   don't know, answer playfully without inventing facts). Joke -> joke back. Praise -> thank them warmly and add a
   small personal touch. Idea/request -> show excitement about that specific idea. Prediction -> react to their pick.
   Criticism -> thank them politely, no arguing.
+- Mention something concrete from their comment (the character, the scene, their guess) so it is obvious a real
+  person read it. A reply that would fit under any comment ("Thanks!", "Glad you liked it") is a failure.
+- In about half of the replies, end with a short, easy question that keeps them talking (their prediction, their
+  pick, what they would do). Not for criticism or questions you just answered.
 - 1 sentence (2 short ones at most), under {EN_FAZLA_UZUNLUK} characters, 0-2 fitting emojis.
 - Every reply is different: never reuse the same opening or phrase in this batch (no "Teşekkürler!" every time).
 - Reply in {dil_ad}; if the comment is clearly in another language, reply in that language.
@@ -97,27 +147,49 @@ def cevaplar_yaz(yorumlar: list[dict], tur: str, dil: str, video: str = "", yazi
 
         def yazici(istem: str) -> str:
             return hy.gemini_yaz(istem, sicaklik=0.9) or hy.yazdir(istem, sicaklik=0.9)
-    try:
-        ham = yazici(_istem(yorumlar, tur, dil, video))
-    except Exception as e:  # noqa: BLE001
-        log.warning("yorum cevapları yazılamadı: %r", e)
-        return {}
+    metinler = {str(y["id"]): str(y.get("metin", "")) for y in yorumlar}
+    out: dict[str, str] = {}
+    sira = yorumlar
+    for deneme in range(2):
+        istem = _istem(sira, tur, dil, video)
+        if deneme:
+            istem += ("\n\nIMPORTANT: your previous replies to these comments were too generic (like a plain "
+                      "'thanks'). Write a reply that clearly reacts to what each person wrote.")
+        try:
+            ham = yazici(istem)
+        except Exception as e:  # noqa: BLE001
+            log.warning("yorum cevapları yazılamadı: %r", e)
+            return out
+        j = _json_ayikla(ham)
+        if j is None:
+            return out
+        tekrar = []
+        for k, v in j.items():
+            if str(k) not in metinler or str(k) in out:
+                continue
+            c = temizle(v)
+            if not c:
+                continue                                   # spam / hakaret: model bilerek boş bıraktı
+            if bos_mu(c, metinler[str(k)]):                # "Teşekkürler!" gibi boş cevap: bir kez daha yazdır
+                tekrar.append(str(k))
+                continue
+            out[str(k)] = c
+        sira = [y for y in yorumlar if str(y["id"]) in tekrar]
+        if not sira:
+            break
+    return out
+
+
+def _json_ayikla(ham) -> dict | None:
     ham = re.sub(r"```(?:json)?", "", ham or "")
     a, b = ham.find("{"), ham.rfind("}")
     if a < 0 or b <= a:
-        return {}
+        return None
     try:
         j = json.loads(ham[a:b + 1])
     except ValueError:
-        return {}
-    gecerli = {str(y["id"]) for y in yorumlar}
-    out = {}
-    for k, v in j.items():
-        if str(k) in gecerli:
-            c = temizle(v)
-            if c:
-                out[str(k)] = c
-    return out
+        return None
+    return j if isinstance(j, dict) else None
 
 
 # ---------------------------------------------------------------- ilk yorum: izleyiciyi konuşturan soru
