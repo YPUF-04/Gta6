@@ -4108,6 +4108,7 @@ def _birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1
                ks=(a, b), bitis=bitis, kurban=1 - kazanan)
     return {"yol": cikti, "kazanan": ad_cevir(kaz), "kazanan_id": ids[kazanan], "kaybeden_id": ids[1 - kazanan],
             "sure": round(sure, 1), "adlar": tuple(ad_cevir(x) for x in adlar),
+            "ozet": mac_ozeti(kareler, olaylar, adlar, kazanan, bitis),
             "aciklama": f"{a['ad']} vs {b['ad']} ⚔️ Who won? Comment who should fight next 👇 #{bolum} "
                         f"#simulation #battle #satisfying #ballbattle"}
 
@@ -4365,8 +4366,41 @@ def _kalabalik_video(cikti, kisiler, tohum, bolum) -> dict:
     _yaz_video(cikti, [(k, ekran, ust) for k in kareler], olay_v, yazilar, sure, plan, seri, bitis=bitis, kurban=kurban,
                kazanan_i=kazanan)
     return {"yol": cikti, "kazanan": tr[kazanan], "sure": round(sure, 1), "adlar": tuple(tr),
+            "ozet": _L(f"Result: {adlar[kazanan]} won. Out in order: ", f"Sonuç: {tr[kazanan]} kazandı. Elenme sırası: ")
+            + ", ".join((tr if DIL == "tr" else adlar)[i_] for _t, i_ in elim) + ".",
             "elenme": [tr[i_] for _t, i_ in elim], "kazanan_id": kisiler[kazanan],
             "kaybenler": [kisiler[i_] for _t, i_ in elim]}
+
+
+_OZET_OLAY = {"evre": ("transformed", "dönüştü"), "ulti": ("used its ultimate", "süper gücünü kullandı"),
+              "dirilis": ("came back to life", "dirildi"), "zaman": ("stopped time", "zamanı durdurdu"),
+              "klon": ("made clones", "klon yaptı"), "girdap": ("opened a black hole", "kara delik açtı")}
+
+
+def mac_ozeti(kareler, olaylar, adlar, kazanan, bitis) -> str:
+    """Maçın kısa özeti (yorum cevapları videoda gerçekten ne olduğunu bilsin): kim kazandı, ne kadar canla, öne
+    çıkan anlar. Örn. 'Sonuç: FIRE kazandı, canının %8'i kaldı (kıl payı). Öne çıkan: MIRROR dönüştü.'"""
+    try:
+        n = min(len(kareler) - 1, max(0, int((bitis or 0) * FPS)))
+        f = kareler[n]["f"][kazanan]
+        oran = max(0.0, float(f["can"])) / max(1.0, float(f.get("maxcan", 100)))
+        yuzde = int(round(oran * 100))
+        kaz = ad_cevir(adlar[kazanan]) if DIL == "tr" else adlar[kazanan]
+        durum = (_L("by a hair", "kıl payı") if oran < 0.12 else _L("comfortably", "rahat") if oran > 0.6 else "")
+        parca = [_L(f"Result: {kaz} won with {yuzde}% HP left", f"Sonuç: {kaz} kazandı, canının %{yuzde}'i kaldı")
+                 + (f" ({durum})" if durum else "") + "."]
+        anlar = []
+        for _t, tur, _d, i in olaylar:
+            if tur in _OZET_OLAY and isinstance(i, int) and 0 <= i < len(adlar):
+                ad = ad_cevir(adlar[i]) if DIL == "tr" else adlar[i]
+                m = f"{ad} {_OZET_OLAY[tur][1 if DIL == 'tr' else 0]}"
+                if m not in anlar:
+                    anlar.append(m)
+        if anlar:
+            parca.append(_L("Highlights: ", "Öne çıkan: ") + ", ".join(anlar[:3]) + ".")
+        return " ".join(parca)
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def katalog_resmi(k: dict, boyut: int = 240, evre: int | None = None) -> np.ndarray:

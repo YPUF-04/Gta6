@@ -5646,7 +5646,8 @@ class Uygulama:
                     "yayinci": "arena", "platform": "arena", "hesap": h["ad"], "dil": h.get("dil", "en"), "tur": "arena",
                     "puan": float(self.cfg.get("arena_puan", 8.8)) + (0.5 if turnuva else 0.0), "surum": SURUM,
                     "sure": float(sonuc.get("sure", 40)),
-                    "neden": f"arena #{bolum}: {a_ad} vs {b_ad}" + (" (yorum isteği)" if istekli else ""),
+                    "neden": f"arena #{bolum}: {a_ad} vs {b_ad}" + (" (yorum isteği)" if istekli else "")
+                             + (f" | {sonuc['ozet']}" if sonuc.get("ozet") else ""),
                     **({"deney": deney_} if deney_ else {})},
                     ensure_ascii=False, indent=1), encoding="utf-8")
                 d = self._durum_oku()
