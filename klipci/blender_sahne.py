@@ -1396,7 +1396,7 @@ def sinema_yuz(ad, kafa, R, ifade, ten, kadin=False, damlalar=None):
                 boy = 0.11
                 for p0, p1 in (((-boy, 0, boy), (boy, 0, boy)), ((boy, 0, boy), (-boy, 0, -boy)),
                                ((-boy, 0, -boy), (boy, 0, -boy))):
-                    yay(f"{ad}_zc", [p0, p1], 0.022, (70, 92, 175), zk)
+                    yay(f"{ad}_zc", [p0, p1], 0.022, (120, 150, 245), zk)     # açık mavi: gece de seçilsin
                 zk.scale = (0, 0, 0)
                 damlalar.append((zk, tuple(zk.location), f"z{zi}"))
         if ifade == "kizgin" and damlalar is not None and s > 0:       # çizgi film öfke damarı (dört kırmızı köşe), zonklar
@@ -6389,11 +6389,18 @@ def canlandir(c, j, t, dt, konusuyor, konusanlar, araliklar, anlatiyor=False, je
     for d, yer, tur in c.get("damlalar", []):
         if tur.startswith("kalp"):        # aşık: kalpler sırayla yükselir, sallanır, büyüyüp solar
             u = ((t * 0.45 + int(tur[4]) / 3) % 1.0)
-            d.location = (yer[0] + 0.06 * math.sin(u * 9 + faz), yer[1], yer[2] + 0.5 * u)
+            if _MOD[0] in YAKIN_MODLAR:   # yakın planda başın üstü kadraj dışı: kalpler başın yanından, alçaktan yükselir
+                d.location = (-0.36 + 0.25 * (yer[0] - 0.02) + 0.05 * math.sin(u * 9 + faz), yer[1] - 0.25,
+                              yer[2] - 0.32 + 0.3 * u)
+            else:
+                d.location = (yer[0] + 0.06 * math.sin(u * 9 + faz), yer[1], yer[2] + 0.5 * u)
             d.scale = ((0.6 + 0.6 * u) * math.sin(math.pi * u) * (1 + 0.12 * math.sin(t * 9)),) * 3
         elif tur.startswith("z"):           # uyku: Z'ler sırayla yükselip büyür, solar
             u = ((t * 0.5 + int(tur[1]) / 3) % 1.0)
-            d.location = (yer[0] + 0.14 * u + 0.03 * math.sin(u * 7), yer[1], yer[2] + 0.42 * u)
+            if _MOD[0] in YAKIN_MODLAR:   # yakın planda Z'ler başın yanında, alçakta kalsın (kadrajdan çıkmasın)
+                d.location = (yer[0] + 0.04 + 0.06 * u + 0.03 * math.sin(u * 7), yer[1] - 0.25, yer[2] - 0.3 + 0.28 * u)
+            else:
+                d.location = (yer[0] + 0.14 * u + 0.03 * math.sin(u * 7), yer[1], yer[2] + 0.42 * u)
             d.scale = ((0.45 + 0.75 * u) * math.sin(math.pi * u),) * 3
         elif tur == "unlem":              # "!": fırlayıp yerine oturur, biraz kalır, küçülüp kaybolur
             g_ = dt - 0.55
