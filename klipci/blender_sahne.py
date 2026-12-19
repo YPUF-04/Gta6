@@ -4980,14 +4980,35 @@ def ortam_isik(sc):
         sep = nt.nodes.new("ShaderNodeSeparateXYZ")
         rmp = nt.nodes.new("ShaderNodeValToRGB")
         nt.links.new(tc.outputs["Generated"], sep.inputs[0])
-        nt.links.new(sep.outputs["Z"], rmp.inputs[0])
-        rmp.color_ramp.elements[0].position = 0.15
-        rmp.color_ramp.elements[0].color = (0.25, 0.48, 0.9, 1)
-        rmp.color_ramp.elements[1].position = 0.5
-        rmp.color_ramp.elements[1].color = (0.85, 0.78, 0.7, 1)
+        ters = nt.nodes.new("ShaderNodeMath")       # 1 - z: rampanın başı (el[0]) gökyüzünün TEPESİ, sonu ufuk
+        ters.operation = "SUBTRACT"
+        ters.inputs[0].default_value = 1.0
+        nt.links.new(sep.outputs["Z"], ters.inputs[1])
+        nt.links.new(ters.outputs[0], rmp.inputs[0])
+        rmp.color_ramp.elements[0].position = 0.55     # kadrajda görünen gök ufka yakın (z 0..0.4): mavi oraya
+        rmp.color_ramp.elements[0].color = (0.1, 0.33, 0.9, 1)       # tepe: canlı mavi
+        rmp.color_ramp.elements[1].position = 0.98
+        rmp.color_ramp.elements[1].color = (0.45, 0.65, 0.95, 1)     # ufuk: açık mavi (kenar karartmada gri kalmasın)
         nt.links.new(rmp.outputs[0], bg.inputs[0])
     except Exception:  # noqa: BLE001
         bg.inputs[0].default_value = (0.62, 0.75, 0.95, 1)
+    try:     # kameranın gördüğü gökyüzü ayrı: sahneyi aydınlatan ortam ışığı kısık kalsa da gök canlı mavi görünsün
+        cikis = next(n for n in nt.nodes if n.bl_idname == "ShaderNodeOutputWorld")
+        gk = nt.nodes.new("ShaderNodeBackground")
+        gk.name = "GokKamera"
+        if bg.inputs[0].is_linked:
+            nt.links.new(bg.inputs[0].links[0].from_socket, gk.inputs[0])
+        else:
+            gk.inputs[0].default_value = bg.inputs[0].default_value
+        gk.inputs[1].default_value = 1.35
+        lp = nt.nodes.new("ShaderNodeLightPath")
+        mx = nt.nodes.new("ShaderNodeMixShader")
+        nt.links.new(lp.outputs["Is Camera Ray"], mx.inputs[0])
+        nt.links.new(bg.outputs[0], mx.inputs[1])
+        nt.links.new(gk.outputs[0], mx.inputs[2])
+        nt.links.new(mx.outputs[0], cikis.inputs["Surface"])
+    except Exception as e:  # noqa: BLE001
+        print("GOK KAMERA KURULAMADI", e, flush=True)
     gunes = bpy.data.lights.new("gunes", "SUN")
     gunes.energy = 5.0
     gunes.color = (1.0, 0.86, 0.68)          # altın saat sıcaklığı
@@ -5053,12 +5074,10 @@ def sinema_son_islem(sc):
         # kenar karartma: bulanık elips maske ile çarp
         try:
             el = nt.nodes.new("CompositorNodeEllipseMask")
-            try:
+            if "Size" in el.inputs:     # Blender 4.5+: boyut girişte; el.width ise düğümün EKRAN genişliği (hata
+                el.inputs["Size"].default_value = (1.05, 0.95)     # vermez, maske 0.2x0.1 kalır, kare kararırdı)
+            else:
                 el.width, el.height = 1.1, 1.0
-            except Exception:  # noqa: BLE001
-                for ad, d in (("Size", (0.95, 0.85)),):
-                    if ad in el.inputs:
-                        el.inputs[ad].default_value = d
             bl = nt.nodes.new("CompositorNodeBlur")
             try:
                 bl.size_x, bl.size_y = 260, 260
@@ -5068,7 +5087,7 @@ def sinema_son_islem(sc):
                     bl.inputs["Size"].default_value = (260, 260)
             nt.links.new(el.outputs[0], bl.inputs[0])
             mr = nt.nodes.new("CompositorNodeMapRange")
-            mr.inputs[3].default_value, mr.inputs[4].default_value = (0.42, 1.04) if SINEMA[0] else (0.86, 1.03)
+            mr.inputs[3].default_value, mr.inputs[4].default_value = (0.62, 1.04) if SINEMA[0] else (0.86, 1.03)
             nt.links.new(bl.outputs[0], mr.inputs[0])
             mx = nt.nodes.new("CompositorNodeMixRGB")
             mx.blend_type = "MULTIPLY"
@@ -7032,8 +7051,28 @@ def _pus(sc, deger):
     mx.inputs[2].default_value = deger[4]
 
 
+def _gok_kamera_esitle(sc, tur):
+    """Kameranın gördüğü gökyüzünün parlaklığı ortam ışığını izler (gece karanlık, üzüntüde soluk) ama dışarıda
+    sinema ayarının kıstığı kadar sönük kalmaz: gök gri değil mavi görünür."""
+    try:
+        nodes = sc.world.node_tree.nodes
+        gk, bg = nodes.get("GokKamera"), nodes.get("Background")
+        if gk is None or bg is None:
+            return
+        gk.inputs[1].default_value = bg.inputs[1].default_value * (1.9 if SINEMA[0] and tur != "ic" else 1.0)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def hava_uygula(sc, hava, tur):
     """Duygu ışığı kurulduktan sonra çağrılır (her karede): geceyi karartır, yağmurda bulutlu gri, karda soğuk beyaz."""
+    try:
+        _hava_uygula(sc, hava, tur)
+    finally:
+        _gok_kamera_esitle(sc, tur)
+
+
+def _hava_uygula(sc, hava, tur):
     hv = HAVA.get(hava)
     _gok_rengi(sc, hv.get("gok") if hv is not None and tur != "ic" else None)
     _pus(sc, hv.get("pus") if hv is not None and tur != "ic" else None)
