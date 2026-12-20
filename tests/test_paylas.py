@@ -448,3 +448,29 @@ def test_yorum_okuma(tmp_path):
     assert y[0]["kim"] == "ali" and y[0]["begeni"] == 4 and "venom" in y[0]["metin"]
     th = paylas.Threads("TOK", tmp_path / "th.json", c, bekle=0)
     assert paylas.th_yorumlar(th, "T1")[0]["kim"] == "ayse"
+
+
+def test_facebook_reels_kapagi_yuklenir(tmp_path):
+    import httpx
+    from klipci import paylas
+    giden = []
+
+    def isle(req):
+        if req.url.path.endswith("/me/accounts"):
+            return httpx.Response(200, json={"data": [{"id": "P1", "name": "Sayfa", "access_token": "PT"}]})
+        if req.url.path.endswith("/V9/thumbnails"):
+            giden.append(req.content)
+            return httpx.Response(200, json={"success": True})
+        return httpx.Response(404, json={})
+    jpg = tmp_path / "kapak.jpg"
+    jpg.write_bytes(b"\xff\xd8kapak")
+    fb = paylas.Facebook("TOK", http=httpx.Client(transport=httpx.MockTransport(isle)))
+    assert fb.kapak_koy("V9", jpg, bekle=0) is True
+    assert b"is_preferred" in giden[0] and b"kapak" in giden[0]
+
+    def yetkisiz(req):
+        if req.url.path.endswith("/me/accounts"):
+            return httpx.Response(200, json={"data": [{"id": "P1", "name": "Sayfa", "access_token": "PT"}]})
+        return httpx.Response(403, json={"error": {"code": 200, "message": "perm"}})
+    fb = paylas.Facebook("TOK", http=httpx.Client(transport=httpx.MockTransport(yetkisiz)))
+    assert fb.kapak_koy("V9", jpg, bekle=0) is False

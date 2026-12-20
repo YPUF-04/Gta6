@@ -6820,6 +6820,10 @@ class Uygulama:
             fb = paylas.Facebook(h["facebook_token"])
             link = fb.reels(facebook_kopya(mp4), pm.get("instagram", ""))
             log.info("📘 Facebook'a paylaşıldı (%s): %s", hesap, link)
+            kapak = Path(mp4).parent / "kapak.jpg"
+            if kapak.exists() and fb.son_video_id and self.cfg.get("fb_kapak", True):
+                import threading   # kapak: Facebook videoyu işledikten sonra kabul eder, arka planda dener
+                threading.Thread(target=fb.kapak_koy, args=(str(fb.son_video_id), kapak), daemon=True).start()
             return {"facebook": link, "_fb_id": fb.son_video_id}
         except Exception as e:  # noqa: BLE001
             log.warning("Facebook paylaşımı olmadı (%s): %r", hesap, e)

@@ -581,6 +581,33 @@ class Facebook:
             time.sleep(self.bekle)
         return f"https://www.facebook.com/reel/{vid}"
 
+    def kapak_koy(self, video_id: str, jpg: Path, deneme: int = 4, bekle: float = 30.0) -> bool:
+        """Reels kapağı (sayfa videosuna özel kapak, is_preferred). Video işlenince kabul edilir: birkaç kez dener.
+        İzin yoksa (hata 200/10) sessizce vazgeçer."""
+        try:
+            veri = Path(jpg).read_bytes()
+        except OSError:
+            return False
+        if not veri or len(veri) > 10 * 1024 * 1024:
+            return False
+        tok = self.sayfa()["token"]
+        for i in range(deneme):
+            try:
+                r = self.http.post(f"{FB_API}/{video_id}/thumbnails",
+                                   data={"is_preferred": "true", "access_token": tok},
+                                   files={"source": ("kapak.jpg", veri, "image/jpeg")})
+                j = r.json() if r.content else {}
+                if r.status_code < 300 and (j.get("success") or j.get("id")):
+                    return True
+                kod = (j.get("error") or {}).get("code")
+                if kod in (10, 200, 190):
+                    log.info("Facebook kapak izni yok (%s), video kapaksız kaldı, sorun yok.", kod)
+                    return False
+            except Exception as e:  # noqa: BLE001
+                log.debug("fb kapak denemesi: %r", e)
+            time.sleep(bekle * (1 + i))
+        return False
+
     def story(self, mp4: Path) -> str:
         """Videoyu sayfanın 'Hikayen' kısmına da koy (24 saat). En fazla 60 sn."""
         s = self.sayfa()
