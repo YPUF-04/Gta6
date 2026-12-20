@@ -225,3 +225,18 @@ def test_istenen_dovus_yayinlaninca_isteyene_haber(tmp_path, monkeypatch):
     assert "H2" in u._durum_oku()["istek_haber"] and "H1" not in u._durum_oku()["istek_haber"]   # H2 henüz paylaşılmadı
     u._istek_haberleri({"H1": {"kimlik": {"facebook": "v1"}}, "H2": {}}, hesaplar, yapilan, ozet)
     assert len(giden) == 1                                                        # bir kez
+
+
+def test_ilk_yorum_genelse_bir_kez_daha_ister_sonucu_soyleyeni_atar():
+    from klipci import yorum_cevap as yc
+    cevaplar = iter(["Sence kim kazanır? 🔥", "Kara Delik mi Zar mı ayakta kalır? 🎲"])
+    istemler = []
+
+    def yaz(i):
+        istemler.append(i)
+        return next(cevaplar)
+    q = yc.ilk_yorum("arena_top", "tr", konu="Ateş vs Ayna vs Kara Delik vs Zar", yazici=yaz)
+    assert q.startswith("Kara Delik") and len(istemler) == 2 and "too generic" in istemler[1]
+    # sonucu söyleyen yorum asla gitmez
+    q = yc.ilk_yorum("arena_top", "tr", konu="Ateş vs Zar", yazici=lambda i: "Zar kazandı, şaşırdın mı? 🎲")
+    assert q in yc.ILK_YORUM["arena"]["tr"]

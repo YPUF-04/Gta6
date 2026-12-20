@@ -250,7 +250,7 @@ def ilk_yorum(tur: str, dil: str, rnd=None, konu: str = "", yazici=None) -> str:
     """Videoya özel, izleyiciyi yorum yazmaya çağıran tek soru (sonucu söylemeden). Yazıcı yoksa hazır kalıplar."""
     import random
     rnd = rnd or random
-    grup = ILK_YORUM["arena" if tur.startswith("arena") else ("hikaye" if tur == "hikaye" else "gta")]
+    grup = ILK_YORUM[_grup(tur)]
     yedek = rnd.choice(grup["tr" if dil == "tr" else "en"])
     if not konu:
         return yedek
@@ -260,15 +260,68 @@ def ilk_yorum(tur: str, dil: str, rnd=None, konu: str = "", yazici=None) -> str:
         def yazici(istem: str) -> str:
             return hy.gemini_yaz(istem, sicaklik=1.0) or hy.yazdir(istem, sicaklik=1.0)
     acik = TUR_ACIKLAMA.get(tur, TUR_ACIKLAMA["gta"])[0 if dil == "tr" else 1]
+    ornek = "\n".join(f"- {o}" for o in ILK_ORNEK[_grup(tur)]["tr" if dil == "tr" else "en"])
     istem = (f"You run a social media account that posts {acik}. {TON['tr' if dil == 'tr' else 'en']}\n"
              f"Write the FIRST comment you post under your own new video, to get viewers talking. Video: {konu}\n"
              f"Rules: {'Turkish' if dil == 'tr' else 'English'}; one short question viewers can easily answer "
              f"(a prediction, a pick between the characters, what happens next, their own idea); use the names from "
              f"the video; do NOT reveal who wins or how it ends; under 120 characters; 1-2 emojis; no links, no "
-             f"hashtags, no @, no asking to like/follow/subscribe. Return only the comment text.")
-    try:
-        ham = (yazici(istem) or "").strip()
-        metin = temizle(ham.splitlines()[0]) if ham else ""
-    except Exception:  # noqa: BLE001
-        metin = ""
-    return metin if 10 <= len(metin) <= 160 and "?" in metin else yedek
+             f"hashtags, no @, no asking to like/follow/subscribe. A question that fits ANY video is bad: it must "
+             f"be about THIS video. Good examples (other videos, same style):\n{ornek}\nReturn only the comment text.")
+    adlar = _konu_adlari(konu)
+    for deneme in range(2):
+        try:
+            ham = (yazici(istem if deneme == 0 else istem + _ILK_GENEL_NOT) or "").strip()
+            metin = temizle(ham.splitlines()[0]) if ham else ""
+        except Exception:  # noqa: BLE001
+            metin = ""
+        if not (10 <= len(metin) <= 160 and "?" in metin) or _sonucu_soyler(metin):
+            continue
+        if adlar and not any(a in metin.casefold() for a in adlar) and deneme == 0:
+            continue                      # videoya özel değil: bir kez daha iste
+        return metin
+    return yedek
+
+
+ILK_ORNEK = {
+    "arena": {
+        "tr": ["Kara Delik herkesi yutar mı yoksa Ayna onu da yansıtır mı? 🤔 Tahminin?",
+               "Zar 6 atarsa Ateş'in işi biter mi? 🎲 Sence kim son ayakta kalır?",
+               "Katana mı hızlı, Kalkan mı sağlam? ⚔️ Bir tarafı seç!"],
+        "en": ["Can Black Hole swallow everyone or will Mirror bounce it back? 🤔 Your call?",
+               "If Dice rolls a 6, is Fire done for? 🎲 Who's last one standing?",
+               "Katana speed or Shield defense? ⚔️ Pick a side!"],
+    },
+    "hikaye": {
+        "tr": ["Ali sence o kapıyı açmalı mıydı? 🚪 Sen olsan açar mıydın?",
+               "Elif'in sakladığı şey ne olabilir? 🤫 Tahminini yaz!"],
+        "en": ["Should Ali have opened that door? 🚪 Would you?",
+               "What do you think Elif is hiding? 🤫 Drop your guess!"],
+    },
+    "gta": {
+        "tr": ["O polis kovalamacasından sen kurtulabilir miydin? 🚓😂", "O rampadan sen atlar mıydın? 😅"],
+        "en": ["Could you have escaped that police chase? 🚓😂", "Would you have taken that jump? 😅"],
+    },
+}
+_ILK_GENEL_NOT = ("\nIMPORTANT: your last try was too generic. Use at least one name or moment from the video "
+                  "description above.")
+_SONUC = re.compile(r"\b(kazand[ıi]|kazanan\s+\w+\s+oldu|wins|won|winner is|elendi|kaybetti)\b", re.I)
+_BAGLAC = {"vs", "ve", "and", "the", "bir", "ile", "part", "bölüm", "bolum", "episode", "who", "kim"}
+
+
+def _grup(tur: str) -> str:
+    return "arena" if tur.startswith("arena") else ("hikaye" if tur == "hikaye" else "gta")
+
+
+def _sonucu_soyler(metin: str) -> bool:
+    return bool(_SONUC.search(metin))
+
+
+def _konu_adlari(konu: str) -> list:
+    """Konudaki büyük harfle başlayan adlar (Ateş, Black Hole...): ilk yorumda en az biri geçmeli."""
+    adlar = []
+    for k in re.findall(r"\b[A-ZÇĞİÖŞÜ][\wçğıöşü']{2,}", konu or ""):
+        k = k.split("'")[0].casefold()
+        if k not in _BAGLAC and k not in adlar:
+            adlar.append(k)
+    return adlar[:12]
