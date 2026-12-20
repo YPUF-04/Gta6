@@ -1975,7 +1975,7 @@ def _ad_listesi(seri: str) -> list[tuple[str, str]]:
         from .arena_ciz import TR_CEVIRI
         tr = TR_CEVIRI.get(k["ad"], k["ad"])
         takma = _TAKMA_AD.get(kid, ())
-        for ad in {k["ad"], kid, k["ad"].replace("-", " "), k["ad"].replace(" ", ""), tr, *takma}:
+        for ad in {k["ad"], kid, k["ad"].replace("-", " "), k["ad"].replace(" ", ""), tr, tr.replace(" ", ""), *takma}:
             n = _norm(ad)
             if len(n) >= 3 or (len(n) == 2 and (ad == tr or ad in takma)):     # "ok" gibi kısa Türkçe adlar da
                 adlar.append((n, kid))
@@ -2002,7 +2002,30 @@ def yorum_isimleri(metin: str, seri: str, adlar: list[tuple[str, str]] | None = 
                     bulunan.append((m.find(f" {kel} "), kid))
                     m = m.replace(f" {kel} ", " " + "_" * len(kel) + " ", 1)
                     break
+    # yazım hatası: "miror", "blakhole", "karadelk", "katna" (bulunamayan uzun kelimelere en yakın tek kelimelik ad)
+    tek = {}
+    for n, kid in adlar:
+        if " " not in n and len(n) >= 5:
+            tek.setdefault(n, kid)
+    if tek:
+        import difflib
+        alinan = {b for _x, b in bulunan}
+        for kel in m.split():
+            if len(kel) < 5 or kel.startswith("_") or kel in _YAKIN_DEGIL:
+                continue
+            yakin = difflib.get_close_matches(kel, list(tek), n=1, cutoff=0.84)
+            if yakin and tek[yakin[0]] not in alinan:
+                alinan.add(tek[yakin[0]])
+                bulunan.append((m.find(f" {kel} "), tek[yakin[0]]))
+                m = m.replace(f" {kel} ", " " + "_" * len(kel) + " ", 1)
     return [kid for _x, kid in sorted(bulunan)]
+
+
+# yazım hatası eşleşmesinde karakter adına benzeyen ama karakter olmayan sık kelimeler
+_YAKIN_DEGIL = {"fight", "fighter", "fights", "fighting", "battle", "nasil", "neden", "video", "videos", "videoyu",
+                "kazanir", "kazandi", "please", "lutfen", "sonra", "sonraki", "should", "would", "could", "about",
+                "there", "where", "their", "great", "games", "power", "super", "harika", "guzel", "olsun", "yapin",
+                "water", "karakter", "karakterler", "karakteri"}
 
 
 def istek_bul(yorumlar: list[str], seri: str) -> list[tuple[str, str, int]]:

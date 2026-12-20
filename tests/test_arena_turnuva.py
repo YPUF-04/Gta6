@@ -72,3 +72,11 @@ def test_karakter_karnesi_ve_seri(tmp_path, monkeypatch):
         assert "3" in ac._rekor_yazi("katana") and ac._rekor_yazi("axe") and ac._rekor_yazi("yok") == ""
     finally:
         ac.REKOR = {}
+
+
+def test_yorumdaki_yazim_hatali_adlar_da_bulunur():
+    from klipci import arena as ar
+    assert ar.yorum_isimleri("1. fire 2. miror 3. blakhole 4. dice", "top") == ["fire", "mirror", "blackhole", "dice"]
+    assert ar.yorum_isimleri("karadelik vs katna", "top") == ["blackhole", "katana"]
+    assert ar.yorum_isimleri("super video please make the next fight", "top") == []
+    assert ar.yorum_isimleri("bu karakter çok iyi water", "gunluk") == []
