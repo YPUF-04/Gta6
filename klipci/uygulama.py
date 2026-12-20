@@ -710,6 +710,7 @@ class Uygulama:
         from . import paylas, yorum_cevap as yc
         istemci: dict = {}
         metin_ob: dict = {}
+        istek_kim = self._durum_oku().get("istek_kim") or {}
         n = 0
         for hid, r in sorted(kayit.items(), key=lambda x: -x[1].get("t", 0)):
             yas = time.time() - r.get("t", 0)
@@ -731,6 +732,10 @@ class Uygulama:
                     continue
                 if hid not in metin_ob:      # aynı videonun bütün platformlarına aynı soru (tek yazdırma)
                     metin_ob[hid] = yc.ilk_yorum(self._yorum_turu(h), h.get("dil", "en"), konu=str(r.get("konu") or ""))
+                    kim = str((istek_kim.get(hid) or {}).get("kim") or "")
+                    if kim:      # izleyicinin isteğiyle yapılan video: isteyene teşekkür, başkaları da istek yazar
+                        metin_ob[hid] = (f"Bu kapışmayı {kim} istedi 🙌 " if h.get("dil") == "tr"
+                                         else f"{kim} asked for this one 🙌 ") + metin_ob[hid]
                 metin = metin_ob[hid]
                 try:
                     ist = istemci.get((hesap, plat))
@@ -5664,6 +5669,12 @@ class Uygulama:
                     d.setdefault("istek_haber", {})[hid] = {"hesap": h["ad"], "plat": isteyen["plat"],
                                                             "id": str(isteyen["id"]), "kim": isteyen.get("kim", ""),
                                                             "t": time.time()}
+                if isteyen and isteyen.get("kim"):
+                    # ilk yorumda isteyene teşekkür (haber kaydı yayın anında silinir, bu ayrı tutulur)
+                    ik = {k: v for k, v in (d.get("istek_kim") or {}).items()
+                          if time.time() - float((v or {}).get("t", 0)) < 3 * 86400}
+                    ik[hid] = {"kim": str(isteyen["kim"]).lstrip("@").strip()[:40], "t": time.time()}
+                    d["istek_kim"] = ik
                 if turnuva:
                     dort = sonuc["adlar"]
                     n_k = len(dort)

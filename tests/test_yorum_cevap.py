@@ -240,3 +240,25 @@ def test_ilk_yorum_genelse_bir_kez_daha_ister_sonucu_soyleyeni_atar():
     # sonucu söyleyen yorum asla gitmez
     q = yc.ilk_yorum("arena_top", "tr", konu="Ateş vs Zar", yazici=lambda i: "Zar kazandı, şaşırdın mı? 🎲")
     assert q in yc.ILK_YORUM["arena"]["tr"]
+
+
+def test_istenen_videonun_ilk_yorumunda_isteyene_tesekkur(tmp_path, monkeypatch):
+    import time
+    from test_komut import _app
+    from klipci import paylas
+    u = _app(tmp_path, monkeypatch)
+    monkeypatch.setattr(u, "_hesaplar", lambda **k: [{"ad": "ARENA4", "arena": "top", "dil": "tr",
+                                                      "facebook_token": "x"}])
+    monkeypatch.setattr(u.performans, "_oku", lambda: {
+        "h1": {"hesap": "ARENA4", "t": time.time() - 3600, "kimlik": {"facebook": "1234567_89"}}})
+    d = u._durum_oku()
+    d["istek_kim"] = {"h1": {"kim": "HuseyinG", "t": time.time()}}
+    u._durum_yaz(d)
+    monkeypatch.setattr(u, "_yorum_cek", lambda plat, kimlik, hesap, *_: [])
+    monkeypatch.setattr(u, "_meta_dinleniyor", lambda: False)
+    monkeypatch.setattr(paylas, "Facebook", lambda *a, **k: object())
+    giden = []
+    monkeypatch.setattr(paylas, "fb_yorum_yaz", lambda f, v, m: giden.append((v, m)) or "c9")
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    u._yorum_cevap_tur()
+    assert giden and giden[0][1].startswith("Bu kapışmayı HuseyinG istedi 🙌 ")
