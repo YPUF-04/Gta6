@@ -4370,7 +4370,9 @@ def _kalabalik_video(cikti, kisiler, tohum, bolum) -> dict:
                kazanan_i=kazanan)
     return {"yol": cikti, "kazanan": tr[kazanan], "sure": round(sure, 1), "adlar": tuple(tr),
             "kapak_sn": 0.6,       # fragmanın kanca yazılı anı ("4 KİŞİ GİRDİ, 1 KİŞİ ÇIKTI")
-            "ozet": _L(f"Result: {adlar[kazanan]} won. Out in order: ", f"Sonuç: {tr[kazanan]} kazandı. Elenme sırası: ")
+            "ozet": (mac_ozeti(kareler, olaylar, adlar, kazanan, bitis)
+                     or _L(f"Result: {adlar[kazanan]} won.", f"Sonuç: {tr[kazanan]} kazandı."))
+            + _L(" Out in order: ", " Elenme sırası: ")
             + ", ".join((tr if DIL == "tr" else adlar)[i_] for _t, i_ in elim) + ".",
             "elenme": [tr[i_] for _t, i_ in elim], "kazanan_id": kisiler[kazanan],
             "kaybenler": [kisiler[i_] for _t, i_ in elim]}
