@@ -1967,6 +1967,14 @@ class Uygulama:
         (klasor / ".gonderildi").write_text("havuz")      # her dalı Telegram'a yollama (günde onlarca olur)
         d_ = self._durum_oku()          # çizim süreleri: günde kaç hikaye videosu çıkabileceği buradan görünür
         d_["hikaye_sureler"] = (d_.get("hikaye_sureler") or [])[-9:] + [round((time.time() - bas_) / 60, 1)]
+        try:
+            from . import hikaye3d as _h3
+            sc_ = dict(_h3.SON_CIZIM)
+        except Exception:  # noqa: BLE001
+            sc_ = {}
+        d_["hikaye_asama"] = {"toplam": round((time.time() - bas_) / 60, 1), "cizim": round(sc_.get("sn", 0) / 60, 1),
+                              "kare": int(sc_.get("kare", 0)), "cizilen": int(sc_.get("cizilen", 0)),
+                              "video_sn": float(sonuc.get("sure", 0) or 0)}
         self._durum_yaz(d_)
         konsol.yaz(f"✅ {h['ad']}: hikaye videosu hazır — {sonuc['baslik']} bölüm {anahtar} ({sonuc.get('sure', 0):.0f} sn)")
         return True
@@ -2301,6 +2309,13 @@ class Uygulama:
                 ort = sum(sur) / len(sur)
                 hs.append(f"   son {len(sur)} video ortalama {ort:.0f} dk sürdü (günde en çok ~{int(24 * 60 // max(ort, 1))} "
                           f"hikaye videosu; 2 hesap x 6 için {12} lazım)")
+                a_ = self._durum_oku().get("hikaye_asama") or {}
+                if a_.get("toplam"):
+                    kalan_ = max(0.0, float(a_["toplam"]) - float(a_.get("cizim", 0)))
+                    hs.append(f"   son video ({a_.get('video_sn', 0):.0f} sn): toplam {a_['toplam']:.0f} dk = 3D çizim "
+                              f"{a_.get('cizim', 0):.0f} dk ({a_.get('cizilen', 0)}/{a_.get('kare', 0)} kare"
+                              + (f", {60 * a_['cizim'] / a_['cizilen']:.1f} sn/kare" if a_.get("cizilen") else "")
+                              + f") + ses/yazı/birleştirme {kalan_:.0f} dk")
             else:
                 hs.append("   henüz süre kaydı yok (bu sürümden sonra biten ilk videoda görünür)")
             satir += hs

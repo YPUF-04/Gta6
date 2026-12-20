@@ -1420,3 +1420,15 @@ def test_guncelle_hikaye_cizilirken_bekler(tmp_path, monkeypatch):
         u._cizim_var = 1
         assert await u._komut("/guncelle simdi") == "" and kurulan
     asyncio.run(senaryo())
+
+
+def test_kontrol_hikaye_suresi_cizim_ve_geri_kalan_ayri(tmp_path, monkeypatch):
+    u = _app(tmp_path, monkeypatch)
+    monkeypatch.setattr(u, "_hesaplar", lambda **k: [{"ad": "HIKAYE_TR", "arena": "hikaye", "dil": "tr", "instagram_token": "",
+                                                      "facebook_token": "", "threads_token": ""}])
+    d = u._durum_oku()
+    d["hikaye_sureler"] = [400.0]
+    d["hikaye_asama"] = {"toplam": 400.0, "cizim": 160.0, "kare": 1200, "cizilen": 1200, "video_sn": 40}
+    u._durum_yaz(d)
+    m = u._gunluk_kontrol()
+    assert "3D çizim 160 dk" in m and "8.0 sn/kare" in m and "birleştirme 240 dk" in m

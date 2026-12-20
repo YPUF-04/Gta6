@@ -40,7 +40,7 @@ AYAR = {
 KALITELER = {
     "dusuk": {"genislik": 540, "adim": 1, "ornek": 8},
     "orta": {"genislik": 720, "adim": 1, "ornek": 16},
-    "yuksek": {"genislik": 1080, "adim": 1, "ornek": 16},     # 24 ile 16 tam çözünürlükte aynı görünüyor (ort. fark 0.4/255), 16 %25 hızlı
+    "yuksek": {"genislik": 1080, "adim": 1, "ornek": 12},     # 24/16/12 tam çözünürlükte aynı görünüyor (16'ya göre ort. fark 0.35/255), 12 16'dan ~%22 hızlı
     "ultra": {"genislik": 1080, "adim": 1, "ornek": 64},
 }
 KALITE_DOSYA = KOK / "blender_kalite.txt"
@@ -313,6 +313,7 @@ def kart_bildir(ad: str) -> None:
 
 HIZ_DOSYA = Path("hikaye_gorsel") / "cizim_hizi.json"
 ONBELLEK = Path("hikaye_gorsel") / "cizim_onbellek"
+SON_CIZIM: dict = {}     # son başarılı 3D çizim: {"sn", "kare", "cizilen"} (videonun toplam süresinden ayrı görünsün)
 ILERLEME: dict = {}      # şu an çizilen bölüm: {"yapilan", "toplam", "bas", "ilk"} (/durum ve siyah pencere)
 
 
@@ -403,6 +404,7 @@ def ciz(plan: dict, klasor: Path, komut: list[str] | None = None) -> bool:
             plan["yerlesim"] = varlik3d.YERLESIM
         except Exception as e:  # noqa: BLE001
             log.info("3D eşyalar hazırlanamadı (eşyasız devam): %r", e)
+    SON_CIZIM.clear()
     hazir = 0
     for f in plan["kareler"]:          # yarıda kalmış çizim: sağlam kareler kalır, bozuk olan silinir
         yol = klasor / f"{f:05d}.jpg"
@@ -482,6 +484,7 @@ def ciz(plan: dict, klasor: Path, komut: list[str] | None = None) -> bool:
         return False
     sure = time.time() - bas
     cizilen = max(1, len(plan["kareler"]) - hazir)          # kaldığı yerden devamda yalnız yeni çizilenler sayılır
+    SON_CIZIM.update(sn=round(sure, 1), kare=len(plan["kareler"]), cizilen=cizilen)    # /kontrol: süre nereye gidiyor
     log.info("3D çizim bitti: %.0f sn (%.2f sn/kare)", sure, sure / cizilen)
     if cizilen < 30:
         return True             # çok az kare: hız ölçümü yanıltır, eski ölçüm kalsın
