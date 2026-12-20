@@ -86,6 +86,24 @@ def bos_mu(cevap: str, yorum: str = "") -> bool:
     return harf < 8 or (len(str(yorum or "")) >= 40 and harf < 18)
 
 
+def kadro_notu(tur: str, dil: str) -> str:
+    """Arena hesabında hangi karakterler var: istenen karakter yoksa söz verilmesin, en yakını önerilsin."""
+    if not tur.startswith("arena"):
+        return ""
+    seri = tur.split("_", 1)[1] if "_" in tur else "top"
+    try:
+        from . import arena as ar
+        from .arena_ciz import TR_CEVIRI
+        adlar = [TR_CEVIRI.get(k["ad"], k["ad"]) if dil == "tr" else k["ad"] for k in ar.kadro(seri).values()]
+    except Exception:  # noqa: BLE001
+        return ""
+    if not adlar:
+        return ""
+    return ("\nCharacters that exist on this channel (only these can fight): " + ", ".join(sorted(set(adlar)))
+            + ". If someone asks for a character that is NOT in this list, never say it's on the list; tell them "
+              "warmly we don't have it yet and suggest the closest one we do have.")
+
+
 def _istem(yorumlar: list[dict], tur: str, dil: str, video: str) -> str:
     tr = dil == "tr"
     acik = TUR_ACIKLAMA.get(tur, TUR_ACIKLAMA["gta"])[0 if tr else 1]
@@ -100,7 +118,7 @@ def _istem(yorumlar: list[dict], tur: str, dil: str, video: str) -> str:
     ornek = "\n".join(f'  comment: "{y}"  ->  reply: "{c}"' for y, c in ORNEK[grup]["tr" if tr else "en"])
     return f"""You run a social media account that posts {acik}.
 {TON["tr" if tr else "en"]}
-{ISTEK_NOTU[grup]}
+{ISTEK_NOTU[grup]}{kadro_notu(tur, dil)}
 
 Examples of the level we want (style only, never copy them):
 {ornek}

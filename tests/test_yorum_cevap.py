@@ -262,3 +262,10 @@ def test_istenen_videonun_ilk_yorumunda_isteyene_tesekkur(tmp_path, monkeypatch)
     monkeypatch.setattr(time, "sleep", lambda s: None)
     u._yorum_cevap_tur()
     assert giden and giden[0][1].startswith("Bu kapışmayı HuseyinG istedi 🙌 ")
+
+
+def test_arena_cevap_isteminde_kanaldaki_karakterler_var():
+    from klipci import yorum_cevap as yc
+    istem = yc._istem([{"id": "1", "metin": "goku vs ateş yapın"}], "arena_top", "tr", "")
+    assert "only these can fight" in istem and "ATEŞ" in istem
+    assert "only these can fight" not in yc._istem([{"id": "1", "metin": "harika"}], "hikaye", "tr", "")
