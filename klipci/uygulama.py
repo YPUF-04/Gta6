@@ -452,6 +452,22 @@ class Uygulama:
             return f"arena_{seri}" if seri in ("top", "ozel", "gunluk") else "arena_top"
         return "gta"
 
+    def _yorum_ek_not(self, h: dict) -> str:
+        """Cevap yazana hesabın yayın düzeni: 'devamı ne zaman?' sorularına doğru (söz vermeyen) cevap için."""
+        if self._yorum_turu(h) != "hikaye":
+            return ""
+        try:
+            n = self._hikaye_n()
+            dizi = len((((self._durum_oku().get("hikaye_havuz") or {}).get(h["ad"]) or {}).get("aktif") or {}))
+        except Exception:  # noqa: BLE001
+            return ""
+        if dizi <= 1:
+            return (f"Posting schedule: {n} new part(s) a day. If someone asks when the next part comes, say it's "
+                    "coming soon (never promise an exact time or date).")
+        return (f"Posting schedule: {n} new part(s) a day, rotating between {dizi} series, so one series continues "
+                "every few days. If someone asks when the next part comes, say it's coming in the next few days "
+                "and to follow so they don't miss it (never promise an exact time or date).")
+
     SOHBET_EN_FAZLA = 3     # bir yorum dizisinde en çok kaç cevabımız olsun (sonsuz yazışma olmasın)
 
     @classmethod
@@ -575,7 +591,7 @@ class Uygulama:
             lst = [y for y in lst if y["plat"] in istemci]
             if not lst:
                 continue
-            cevaplar = yc.cevaplar_yaz(lst, self._yorum_turu(h), h.get("dil", "en"))
+            cevaplar = yc.cevaplar_yaz(lst, self._yorum_turu(h), h.get("dil", "en"), ek=self._yorum_ek_not(h))
             if not cevaplar:
                 continue          # yazıcı çalışmadı: sonra tekrar denenir
             kapali: set = set()

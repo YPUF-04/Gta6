@@ -55,7 +55,7 @@ def test_otomatik_cevap_turu(tmp_path, monkeypatch):
     monkeypatch.setattr(paylas, "fb_cevapla", lambda f, i, m: giden.append(("fb", i, m)))
     monkeypatch.setattr(paylas, "fb_begen", lambda f, i: giden.append(("begen", i)))
     monkeypatch.setattr(paylas, "ig_cevapla", lambda f, i, m: giden.append(("ig", i, m)))
-    monkeypatch.setattr(yc, "cevaplar_yaz", lambda lst, tur, dil, video="", yazici=None:
+    monkeypatch.setattr(yc, "cevaplar_yaz", lambda lst, tur, dil, video="", yazici=None, ek="":
                         {y["id"]: f"cevap {y['id']}" for y in lst})
     monkeypatch.setattr(time, "sleep", lambda s: None)
     oz = u._yorum_cevap_tur()
@@ -269,3 +269,16 @@ def test_arena_cevap_isteminde_kanaldaki_karakterler_var():
     istem = yc._istem([{"id": "1", "metin": "goku vs ateş yapın"}], "arena_top", "tr", "")
     assert "only these can fight" in istem and "ATEŞ" in istem
     assert "only these can fight" not in yc._istem([{"id": "1", "metin": "harika"}], "hikaye", "tr", "")
+
+
+def test_hikaye_cevabinda_yayin_duzeni_notu(tmp_path, monkeypatch):
+    from test_komut import _app
+    from klipci import yorum_cevap as yc
+    u = _app(tmp_path, monkeypatch)
+    d = u._durum_oku()
+    d["hikaye_havuz"] = {"HIKAYE_TR": {"aktif": {"a": {}, "b": {}, "c": {}}}}
+    u._durum_yaz(d)
+    not_ = u._yorum_ek_not({"ad": "HIKAYE_TR", "arena": "hikaye", "dil": "tr"})
+    assert "rotating between 3 series" in not_ and "never promise" in not_
+    assert u._yorum_ek_not({"ad": "ARENA4", "arena": "top", "dil": "tr"}) == ""
+    assert not_ in yc._istem([{"id": "1", "metin": "devamı ne zaman"}], "hikaye", "tr", "", not_)

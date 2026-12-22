@@ -104,7 +104,7 @@ def kadro_notu(tur: str, dil: str) -> str:
               "warmly we don't have it yet and suggest the closest one we do have.")
 
 
-def _istem(yorumlar: list[dict], tur: str, dil: str, video: str) -> str:
+def _istem(yorumlar: list[dict], tur: str, dil: str, video: str, ek: str = "") -> str:
     tr = dil == "tr"
     acik = TUR_ACIKLAMA.get(tur, TUR_ACIKLAMA["gta"])[0 if tr else 1]
     grup = "arena" if tur.startswith("arena") else ("hikaye" if tur == "hikaye" else "gta")
@@ -118,7 +118,7 @@ def _istem(yorumlar: list[dict], tur: str, dil: str, video: str) -> str:
     ornek = "\n".join(f'  comment: "{y}"  ->  reply: "{c}"' for y, c in ORNEK[grup]["tr" if tr else "en"])
     return f"""You run a social media account that posts {acik}.
 {TON["tr" if tr else "en"]}
-{ISTEK_NOTU[grup]}{kadro_notu(tur, dil)}
+{ISTEK_NOTU[grup]}{kadro_notu(tur, dil)}{(chr(10) + ek) if ek else ""}
 
 Examples of the level we want (style only, never copy them):
 {ornek}
@@ -178,7 +178,7 @@ def temizle(metin: str) -> str:
     return m
 
 
-def cevaplar_yaz(yorumlar: list[dict], tur: str, dil: str, video: str = "", yazici=None) -> dict[str, str]:
+def cevaplar_yaz(yorumlar: list[dict], tur: str, dil: str, video: str = "", yazici=None, ek: str = "") -> dict[str, str]:
     """{yorum id: cevap}. Cevap verilmeyecek yorumlar listede olmaz."""
     yorumlar = [y for y in yorumlar if y.get("id") and str(y.get("metin", "")).strip()]
     if not yorumlar:
@@ -192,7 +192,7 @@ def cevaplar_yaz(yorumlar: list[dict], tur: str, dil: str, video: str = "", yazi
     out: dict[str, str] = {}
     sira = yorumlar
     for deneme in range(2):
-        istem = _istem(sira, tur, dil, video)
+        istem = _istem(sira, tur, dil, video, ek)
         if deneme:
             istem += ("\n\nIMPORTANT: your previous replies to these comments were too generic (like a plain "
                       "'thanks'). Write a reply that clearly reacts to what each person wrote.")
