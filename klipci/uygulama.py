@@ -5772,6 +5772,8 @@ class Uygulama:
                     if seri_[1] >= 2:
                         sad = ac.baslik_tr(ac.TR_CEVIRI.get(ar.kadro()[seri_[0]]["ad"], ar.kadro()[seri_[0]]["ad"]))
                         istek_notu += f"\n🔥 {sad} {seri_[1]} maçtır yenilmiyor! Seri devam edecek mi?"
+                    if "(kıl payı)" in str(sonuc.get("ozet") or "") or "(by a hair)" in str(sonuc.get("ozet") or ""):
+                        istek_notu += "\n⏳ Son saniyeye kadar izle, maç kıl payı bitiyor!"     # kazanan söylenmez
                     ac_ = (f"{a_b} vs {b_b} ⚔️ Sence kim kazanır?{istek_notu}\n"
                            f"Sırada kim dövüşsün? Yoruma yaz 👇\n\n#{bolum} {self.ARENA_ETIKET_TR.get(seri, '')} #shorts")
                     yt_b = f"{a_b} vs {b_b} | Kim Kazanır? ⚔️ #{bolum} #shorts"
@@ -5783,6 +5785,8 @@ class Uygulama:
                     if seri_[1] >= 2:
                         istek_notu += (f"\n🔥 {ar.kadro()[seri_[0]]['ad'].title()} is on a {seri_[1]}-win streak! "
                                        f"Will it continue?")
+                    if "(kıl payı)" in str(sonuc.get("ozet") or "") or "(by a hair)" in str(sonuc.get("ozet") or ""):
+                        istek_notu += "\n⏳ Watch till the last second, it comes down to a hair!"
                     ac_ = (f"{a_ad.title()} vs {b_ad.title()} ⚔️ Who wins?{istek_notu}\n"
                            f"Comment who should fight next 👇\n\n#{bolum} {self.ARENA_ETIKET.get(seri, '')} #shorts")
                     yt_b = f"{a_ad.title()} vs {b_ad.title()} | Who Wins? ⚔️ #{bolum} #shorts"
