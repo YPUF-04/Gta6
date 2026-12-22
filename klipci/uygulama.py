@@ -3908,6 +3908,7 @@ class Uygulama:
             "/hikaye HIKAYE_TR dizi 2 — belirli bölümü yap\n"
             "/hikayesayi 6 9 — hikayede günde kaç PART, aynı anda en çok kaç dizi (+ dizilerin durumu)\n"
             "/cizgiornek — yeni çizgi film hikaye tarzından 3 örnek kare çizip gönderir\n"
+            "/hikayetarz cizgi | 3d — hikaye videoları çizgi film tarzında mı, 3D (Blender) mi\n"
             "/bilgi HIKAYE_TR konu — 'Neden…?' bilgi videosu\n"
             "/sesdene — hikaye sesini dene\n"
             "/blender kalite yuksek — 3D çizim kalitesi (dusuk/orta/yuksek/ultra)\n\n"
@@ -4324,6 +4325,17 @@ class Uygulama:
             return await asyncio.to_thread(self._yorum_kontrol)
         if komut in ("/oylar", "/oy"):
             return await asyncio.to_thread(self._oy_raporu)
+        if komut in ("/hikayetarz", "/hikayetarzı"):
+            from . import cizgi
+            if arg.strip():
+                try:
+                    t = cizgi.tarz_yaz(arg)
+                except ValueError:
+                    return "Seç: /hikayetarz cizgi (elle çizilmiş çizgi film) ya da /hikayetarz 3d (Blender)"
+                return ("✅ Hikaye tarzı: " + ("ÇİZGİ FİLM (Blender kullanılmaz, bilgisayar dinlenir). Sonraki "
+                                               "hikaye videosundan itibaren." if t == "cizgi" else "3D (Blender)."))
+            return (f"Hikaye tarzı: {'ÇİZGİ FİLM' if cizgi.tarz_oku() == 'cizgi' else '3D (Blender)'}\n"
+                    "Değiştirmek için: /hikayetarz cizgi  ya da  /hikayetarz 3d")
         if komut in ("/cizgiornek", "/çizgiörnek", "/cizgi"):
             from . import cizgi
             klasor = self.kok / "cizgi_ornek"

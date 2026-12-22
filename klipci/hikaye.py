@@ -991,7 +991,14 @@ def _bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorse
     h = hikaye_oku(hid)
     SES_DIL[0] = dil
     if h.get("tarz") == "kafa":          # kodla çizilen "koca kafa" karakterler: her sahnede birebir aynı
-        from . import hikaye_kafa
+        from . import cizgi, hikaye_kafa
+        if cizgi.tarz_oku() == "cizgi":  # elle çizilmiş çizgi film tarzı (Blender'sız); çizilemezse 3D ile yapılır
+            try:
+                return cizgi.bolum_video(hid, bolum, cikti, dil, kanca=kanca)
+            except Exception as e:  # noqa: BLE001
+                if isinstance(e, GeminiSesYok):
+                    raise
+                log.warning("çizgi film tarzı olmadı, 3D ile yapılıyor: %r", e)
         return hikaye_kafa.bolum_video(hid, bolum, cikti, dil, kanca=kanca)
     b = h["bolumler"][str(bolum)]
     gk = (gorsel_klasor or GORSEL_KLASOR) / hid
