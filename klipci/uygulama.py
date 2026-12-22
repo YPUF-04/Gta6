@@ -3907,6 +3907,7 @@ class Uygulama:
             "/hikaye yeni HIKAYE_EN — İngilizce hesap için\n"
             "/hikaye HIKAYE_TR dizi 2 — belirli bölümü yap\n"
             "/hikayesayi 6 9 — hikayede günde kaç PART, aynı anda en çok kaç dizi (+ dizilerin durumu)\n"
+            "/cizgiornek — yeni çizgi film hikaye tarzından 3 örnek kare çizip gönderir\n"
             "/bilgi HIKAYE_TR konu — 'Neden…?' bilgi videosu\n"
             "/sesdene — hikaye sesini dene\n"
             "/blender kalite yuksek — 3D çizim kalitesi (dusuk/orta/yuksek/ultra)\n\n"
@@ -4323,6 +4324,18 @@ class Uygulama:
             return await asyncio.to_thread(self._yorum_kontrol)
         if komut in ("/oylar", "/oy"):
             return await asyncio.to_thread(self._oy_raporu)
+        if komut in ("/cizgiornek", "/çizgiörnek", "/cizgi"):
+            from . import cizgi
+            klasor = self.kok / "cizgi_ornek"
+            kareler = await asyncio.to_thread(cizgi.ornek_kareler, klasor)
+            if not kareler:
+                return "⚠️ Örnek kareler çizilemedi (çizim servisi şu an yanıt vermiyor). Biraz sonra tekrar yaz: /cizgiornek"
+            for k in kareler:
+                try:
+                    await self.bot.foto_gonder(k, "🎨 Yeni hikaye tarzı örneği")
+                except Exception as e:  # noqa: BLE001
+                    log.debug("örnek kare gönderilemedi: %r", e)
+            return f"🎨 {len(kareler)} örnek kare gönderildi. Beğendiysen Claude'a yaz, videolara geçirelim."
         if komut in ("/blender", "/3d"):
             from . import hikaye3d
             parca = arg.strip().lower().split()
