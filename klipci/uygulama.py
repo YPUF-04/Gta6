@@ -4344,7 +4344,7 @@ class Uygulama:
                 return "⚠️ Örnek kareler çizilemedi (çizim servisi şu an yanıt vermiyor). Biraz sonra tekrar yaz: /cizgiornek"
             for k in kareler:
                 try:
-                    await self.bot.foto_gonder(k, "🎨 Yeni hikaye tarzı örneği")
+                    await self.bot.foto_gonder(k, f"🎨 Yeni hikaye tarzı örneği (sürüm {SURUM})")
                 except Exception as e:  # noqa: BLE001
                     log.debug("örnek kare gönderilemedi: %r", e)
             return f"🎨 {len(kareler)} örnek kare gönderildi. Beğendiysen Claude'a yaz, videolara geçirelim."
