@@ -5,11 +5,33 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-STIL = ("flat 2D cartoon drawing for a children's animated series, simple rounded shapes, thick uniform black "
-        "outlines, bold flat colors with simple cel shading, big round cartoon eyes with black pupils, oversized "
-        "head, cute exaggerated proportions, simple painted storybook background with soft paper texture, NOT "
-        "realistic, NOT photographic, NOT 3D render, no realistic skin or lighting, vertical 9:16, no text, no "
-        "letters, no watermark")
+STIL = ("vintage 1930s rubber hose cartoon style, flat 2D hand-drawn animation cel, thick dark brown ink "
+        "outlines, muted warm retro colors (crimson, mustard gold, teal green, cream), chunky simple shapes, "
+        "big round white eyes with small black pupils and thick eyebrows, oversized head and hands, character "
+        "seen from the chest up in the center of the frame, softly blurred painted background, old film grain, "
+        "warm vignette, NOT realistic, NOT photographic, NOT 3D, NOT anime, vertical 9:16, no text, no letters, "
+        "no watermark")
+
+
+def istem_adi(istem: str) -> str:
+    """İsteme bağlı dosya adı: istem değişince eski çizim kullanılmaz (önbellek sorunu olmasın)."""
+    import hashlib
+    return hashlib.sha1(istem.encode("utf-8")).hexdigest()[:10]
+
+
+def eskit(img):
+    """Örnek videodaki gibi eski film havası: sıcak renk, hafif köşe kararması, film greni (çizimden bağımsız)."""
+    import numpy as np
+    h, w = img.shape[:2]
+    if not hasattr(eskit, "_m") or eskit._m.shape[:2] != (h, w):
+        y, x = np.ogrid[:h, :w]
+        r = np.sqrt(((x - w / 2) / (w / 2)) ** 2 + ((y - h / 2) / (h / 2)) ** 2)
+        m = np.clip(1.0 - 0.32 * np.clip(r - 0.55, 0, None) ** 1.4, 0.6, 1.0).astype(np.float32)[..., None]
+        eskit._m = m * np.array([0.93, 0.99, 1.05], np.float32)        # BGR: biraz sıcak
+        eskit._g = np.random.default_rng(7).normal(0, 6, (h, w, 1)).astype(np.float32)
+    f = img.astype(np.float32) * eskit._m + eskit._g
+    return np.clip(f, 0, 255).astype(np.uint8)
+
 
 # (çizim istemi, ekrandaki altyazı TR, EN)
 ORNEK = [
@@ -32,7 +54,7 @@ def kare_yap(gorsel: Path, yazi: str, hedef: Path) -> Path | None:
     im = cv2.imread(str(gorsel))
     if im is None:
         return None
-    img = hk._ken_burns(hk._kapla(im), 0.5, 0)
+    img = eskit(hk._ken_burns(hk._kapla(im), 0.5, 0))
     img = (img.astype(np.float32) * hk._alt_golge()).astype(np.uint8)
     hk._pil_yaz(img, [(yazi, (255, 255, 255))], int(hk.H * 0.64), 84, 9)
     hedef.parent.mkdir(parents=True, exist_ok=True)
@@ -42,10 +64,14 @@ def kare_yap(gorsel: Path, yazi: str, hedef: Path) -> Path | None:
 
 def ornek_kareler(klasor: Path, dil: str = "tr", tohum: int = 4242) -> list[Path]:
     """3 örnek kare çizer (ücretsiz Pollinations). Çizilemeyenler atlanır."""
+    import shutil
     from . import hikaye as hk
+    shutil.rmtree(klasor, ignore_errors=True)     # her seferinde yeniden çiz (eski kareler gelmesin)
+    Path(klasor).mkdir(parents=True, exist_ok=True)
     out = []
     for i, (istem, tr, en) in enumerate(ORNEK):
-        g = hk.gorsel_al(f"{istem}, {STIL}", Path(klasor) / f"cizim_{i}.jpg", tohum + i)
+        tam = f"{istem}, {STIL}"
+        g = hk.gorsel_al(tam, Path(klasor) / f"cizim_{i}_{istem_adi(tam)}.jpg", tohum + i)
         if g:
             k = kare_yap(g, tr if dil == "tr" else en, Path(klasor) / f"kare_{i}.jpg")
             if k:
@@ -171,7 +197,8 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
     for i, cek in enumerate(cekimler):
         sahne = []
         for j, ist in enumerate(cek):
-            y = hk.gorsel_al(f"{ist}, {STIL}", klasor / f"s{i}_{j}.jpg", tohum0 + i * 10 + j)
+            tam = f"{ist}, {STIL}"
+            y = hk.gorsel_al(tam, klasor / f"s{i}_{j}_{istem_adi(tam)}.jpg", tohum0 + i * 10 + j)
             im = cv2.imread(str(y)) if y else None
             if im is not None:
                 sahne.append(hk._kapla(im))
@@ -250,6 +277,11 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
             if dt < 0.1 and n_:                      # kesmede kısa "vuruş": hafif büyüyüp yerine oturur
                 m = cv2.getRotationMatrix2D((W / 2, H / 2), 0, 1 + 0.04 * (1 - dt / 0.1))
                 img = cv2.warpAffine(img, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+            sal = np.sin(tt * 2.1 + n_) * 5            # kukla gibi hafif nefes/sallanma (resim donuk durmasın)
+            m = cv2.getRotationMatrix2D((W / 2, H * 0.8), np.sin(tt * 1.3 + n_) * 0.35, 1.0)
+            m[1, 2] += sal
+            img = cv2.warpAffine(img, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+            img = eskit(img)
             img = (img.astype(np.float32) * golge).astype(np.uint8)
             if not kart:
                 g = next((g for g in gruplar if g[0] - 0.05 <= tt <= g[1] + 0.3), None)
