@@ -698,9 +698,17 @@ def test_hikaye_kafa_karakter_ve_sayac():
     assert hk.arka_plan("ofis").shape == (1920, 1080, 3)
 
 
+def _alti_mod(u):
+    """Eski 'günde 6 PART' modu (varsayılan artık günde 1)."""
+    d = u._durum_oku()
+    d.update(hikaye_azalt_v1=True, hikaye_n=6, hikaye_max=9)
+    u._durum_yaz(d)
+
+
 def test_hikaye_hesabi_sira_ve_saat(tmp_path, monkeypatch):
     from klipci import hikaye
     u = _app(tmp_path, monkeypatch)
+    _alti_mod(u)
     d = u._durum_oku(); d["ig_token"] = {"HIKAYE_TR": "T"}; u._durum_yaz(d)
     h = {x["ad"]: x for x in u._hesaplar(arena=True)}
     assert h["HIKAYE_TR"]["arena"] == "hikaye" and h["HIKAYE_TR"]["dil"] == "tr"
@@ -1023,7 +1031,9 @@ def test_hikaye_havuzu_iki_dal_oylama(tmp_path, monkeypatch):
     import json
     from klipci import hikaye, hikaye_yazar as hy
     u = _app(tmp_path, monkeypatch)
+    _alti_mod(u)
     d = u._durum_oku(); d["ig_token"] = {"HIKAYE_TR": "T"}; d["hikaye_n"] = 1; d["hikaye_max"] = 1; u._durum_yaz(d)
+    monkeypatch.setattr(u, "_hikaye_az_mi", lambda: False)      # iki dal birden çizilen (çok video) mod
     monkeypatch.setattr(hikaye, "hikayeler", lambda: ["son_yuz_lira"])
 
     def video(hid, bolum, cikti, dil="tr", gorsel_klasor=None, kanca=True):
@@ -1070,6 +1080,7 @@ def test_hikaye_gunluk_plan_6_yeni_sonra_3_3(tmp_path, monkeypatch):
     import json
     from klipci import uygulama as um
     u = _app(tmp_path, monkeypatch)
+    _alti_mod(u)
     hesap = "HIKAYE_TR"
     gun = [dt.datetime(2026, 12, 1, 9, 0)]
 
@@ -1432,3 +1443,50 @@ def test_kontrol_hikaye_suresi_cizim_ve_geri_kalan_ayri(tmp_path, monkeypatch):
     u._durum_yaz(d)
     m = u._gunluk_kontrol()
     assert "3D çizim 160 dk" in m and "8.0 sn/kare" in m and "birleştirme 240 dk" in m
+
+
+def test_hikaye_gunde_bir_modu_tek_saat_tek_dal_kucuk_havuz(tmp_path, monkeypatch):
+    u = _app(tmp_path, monkeypatch)
+    d = u._durum_oku()
+    d["hikaye_n"] = 6                       # eskiden 6 yapılmış olsa da bir kez 1'e iner
+    u._durum_yaz(d)
+    assert u._hikaye_n() == 1 and u._hikaye_max() == 3 and u._hikaye_az_mi()
+    assert u._hikaye_saatleri("tr") == ["20:00"] and u._hikaye_saatleri("en") == ["02:00"]
+    d = u._durum_oku()
+    d["hikaye_n"] = 4                       # sonradan /hikayesayi ile değiştirilirse o geçerli
+    u._durum_yaz(d)
+    assert u._hikaye_n() == 4 and not u._hikaye_az_mi()
+
+
+def test_hikaye_az_modda_oylamadan_sonra_tek_dal(tmp_path, monkeypatch):
+    import json
+    import time as _t
+    from klipci import hikaye, hikaye_yazar as hy
+    u = _app(tmp_path, monkeypatch)
+    d = u._durum_oku(); d["ig_token"] = {"HIKAYE_TR": "T"}; d["hikaye_max"] = 1; u._durum_yaz(d)
+    monkeypatch.setattr(hikaye, "hikayeler", lambda: ["son_yuz_lira"])
+
+    def video(hid, bolum, cikti, dil="tr", gorsel_klasor=None, kanca=True):
+        cikti.write_bytes(b"v")
+        return {"yol": cikti, "sure": 60, "baslik": "SON 100", "bolum": hy.bolum_no(bolum), "soru": "?", "a": "x", "b": "y"}
+    monkeypatch.setattr(hikaye, "bolum_video", video)
+    yazilan = []
+
+    def yaz(klasor, hid, yol, anahtar):
+        h = hikaye.hikaye_oku(hid)
+        h["bolumler"][anahtar] = dict(h["bolumler"]["1"])
+        (klasor / f"{hid}.json").write_text(json.dumps(h, ensure_ascii=False), encoding="utf-8")
+        yazilan.append((tuple(yol), anahtar))
+    monkeypatch.setattr(hy, "bolum_yaz", yaz)
+    monkeypatch.setattr(hy, "acik", lambda: True)
+    adim = lambda: asyncio.run(u._hikaye_havuz_adim())
+    assert u._hikaye_az_mi()
+    assert adim() and adim() and len(u._hikaye_videolari("HIKAYE_TR")) == 1      # dizi + PART 1
+    ilk = u._en_iyi_aday("HIKAYE_TR")
+    u.plan.ekle(__import__("datetime").date.today(), "HIKAYE_TR", ilk, "10:00", "gonderildi")
+    assert not adim()                       # PART 1 az önce gitti: oylar birikmeden sıradaki çizilmez
+    hid = "son_yuz_lira_hikaye_tr"
+    d = u._durum_oku(); d["hikaye_havuz"]["HIKAYE_TR"]["aktif"][hid]["t"] = _t.time() - 7 * 3600; u._durum_yaz(d)
+    assert adim() and adim()                # öndeki dal: yaz + çiz
+    assert not adim()                       # öbür dal çizilmez
+    assert [a for _, a in yazilan] == ["2A"]

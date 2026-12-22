@@ -1299,12 +1299,23 @@ class Uygulama:
                              "04:00", "05:30"]}
 
     def _hikaye_n(self) -> int:
-        """Hikaye hesabında GÜNLÜK paylaşım sayısı (varsayılan 6, /hikayesayi 12)."""
+        """Hikaye hesabında GÜNLÜK paylaşım sayısı (varsayılan 1: bilgisayar az yorulsun, Yusuf 20.12; /hikayesayi ile
+        değişir)."""
+        d = self._durum_oku()
+        if not d.get("hikaye_azalt_v1"):     # bir kez: önceden /hikayesayi ile 6 yapılmışsa da 1'e iner
+            d["hikaye_azalt_v1"] = True
+            d["hikaye_n"], d["hikaye_max"] = 1, 3
+            self._durum_yaz(d)
         try:
-            return max(1, min(12, int(self._durum_oku().get("hikaye_n") or self.cfg.get("hikaye_dizi_sayisi", 6))))
+            return max(1, min(12, int(d.get("hikaye_n") or self.cfg.get("hikaye_dizi_sayisi", 1))))
         except (TypeError, ValueError):
-            return 6
+            return 1
 
+    def _hikaye_az_mi(self) -> bool:
+        """Günde 1-2 PART: sadece öndeki dal, oylamadan sonra çizilir; havuz küçük (Blender az çalışır)."""
+        return self._hikaye_n() <= 2
+
+    HIKAYE_OY_BEKLE = 6        # az video modunda: PART paylaşıldıktan kaç saat sonra sıradaki (öndeki dal) çizilir
     HIKAYE_ARA_SAAT = 20       # aynı dizinin iki PART'ı arası en az bu kadar saat (≈1 gün)
     HIKAYE_ARA_YEDEK = 16      # saat boş kalmasın diye en kötü ihtimalle bu kadar
 
@@ -1394,9 +1405,13 @@ class Uygulama:
                    f"· {once}/{m} dizi sürüyor")
         return kota
 
+    HIKAYE_TEK_SAAT = {"tr": "20:00", "en": "02:00"}   # günde tek PART: TR akşamı / ABD akşamı (TR 02:00 = ABD 19:00)
+
     def _hikaye_saatleri(self, dil: str) -> list[str]:
         lst = self.HIKAYE_SAATLER.get(dil, self.HIKAYE_SAATLER["en"])
         n = self._hikaye_n()
+        if n == 1:
+            return [self.HIKAYE_TEK_SAAT.get(dil, self.HIKAYE_TEK_SAAT["en"])]
         return sorted({lst[round(i * len(lst) / n) % len(lst)] for i in range(n)})
 
     def _arena_gunluk_adet(self, ad: str) -> int:
@@ -2028,6 +2043,17 @@ class Uygulama:
                     st["biten"].append(hid)
                     degisti = True
                     konsol.yaz(f"🏁 {hesap}: '{hid}' dizisi bitti ({len(yol)} PART). Yerine yeni dizi başlayacak.")
+            if self._hikaye_az_mi() and len(st["aktif"]) > m_dizi:
+                # az video modu: en çok izlenen diziler sürer, ötekiler bırakılır (her dizi düzenli devam etsin)
+                kayit_ = self.performans._oku()
+                sirali = sorted(st["aktif"].items(), key=lambda x: (-self._hikaye_izlenme(x[1], kayit_),
+                                                                     -len(x[1].get("yol") or [])))
+                for hid, _a in sirali[m_dizi:]:
+                    st["aktif"].pop(hid)
+                    st["biten"].append(hid)
+                    konsol.yaz(f"⏸ {hesap}: '{hid}' dizisi bırakıldı (günde {n_gun} PART modunda en çok izlenen "
+                               f"{m_dizi} dizi sürüyor)")
+                degisti = True
             if degisti:
                 self._durum_yaz(d)
             baslamamis = sum(1 for a in st["aktif"].values() if not a.get("yol"))
@@ -2080,7 +2106,8 @@ class Uygulama:
             hesap = h["ad"]
             st = ((self._durum_oku().get("hikaye_havuz") or {}).get(hesap) or {})
             videolar = self._hikaye_videolari(hesap)
-            if len(videolar) >= 2 * m_dizi + n_gun:          # havuz dolu: bu hesapta üretim durur
+            az = self._hikaye_az_mi()
+            if len(videolar) >= ((n_gun + 1) if az else (2 * m_dizi + n_gun)):   # havuz dolu: bu hesapta üretim durur
                 continue
             for hid, a in (st.get("aktif") or {}).items():
                 yol = a.get("yol") or []
@@ -2102,7 +2129,11 @@ class Uygulama:
                 except Exception:  # noqa: BLE001
                     onde = ""
                 ilk = onde or "A"
+                if az and simdi - self._hikaye_son_t(a, kayit) < self.HIKAYE_OY_BEKLE * 3600:
+                    continue        # az video modu: oylar birikince yalnız kazanan dal çizilir (iki dal çizilmez)
                 gorevler.append((1, len(yol), sira_, h, hid, yol, f"{n}{ilk}"))
+                if az:
+                    continue
                 if agirlik.get(hesap, 1.0) >= 0.5:   # az izlenen hesapta yedek dal çizilmez: Blender vakti iyi gidene
                     gorevler.append((2, len(yol), sira_, h, hid, yol, f"{n}{'B' if ilk == 'A' else 'A'}"))
         gorevler.sort(key=lambda g: g[:3])
