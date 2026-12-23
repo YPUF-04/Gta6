@@ -754,12 +754,14 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
             d.ellipse((700, 120, 940, 360), fill=(250, 240, 210))
             d.ellipse((740, 170, 790, 210), fill=(230, 220, 190))
         else:
-            if aksam:
+            if "yagmur" in ekler or "kar" in ekler:      # kapalı, gri gökyüzü
+                dikey((150, 155, 165), (215, 215, 215), 0, 1300)
+            elif aksam:
                 dikey((230, 130, 90), (250, 200, 120), 0, 1300)
                 d.ellipse((380, 700, 700, 1020), fill=(255, 220, 140))
             else:
                 dikey((95, 150, 200), (245, 215, 170), 0, 1300)
-            for _ in range(5):                     # bulutlar
+            for _ in range(5 if not ("yagmur" in ekler or "kar" in ekler) else 9):    # bulutlar
                 bx, by = int(rng.integers(-100, W)), int(rng.integers(80, 650))
                 for _k in range(5):
                     ox, oy, r = int(rng.integers(-110, 110)), int(rng.integers(-30, 30)), int(rng.integers(55, 110))
@@ -1013,7 +1015,7 @@ def hava_ciz(img, tur: str, tt: float):
         if tur == "kar":
             y = (y0 * H + tt * (90 + 90 * hz)) % H
             x = (x0 * W + math.sin(tt * 1.5 + b * 6) * 30) % W
-            cv2.circle(kat, (int(x), int(y)), int(4 + 6 * b), (250, 250, 250), -1, cv2.LINE_AA)
+            cv2.circle(kat, (int(x), int(y)), int(6 + 9 * b), (252, 252, 252), -1, cv2.LINE_AA)
         else:
             y = (y0 * H + tt * (1400 + 900 * hz)) % H
             x = (x0 * W + y * 0.12) % W
