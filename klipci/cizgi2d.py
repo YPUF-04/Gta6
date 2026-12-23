@@ -1056,8 +1056,67 @@ def _buyuk_arka(yer: str, tohum: int):
     return cv2.resize(arka_plan(yer, tohum), None, fx=1.06, fy=1.06, interpolation=cv2.INTER_LINEAR)
 
 
+HAYVAN_REN = {"kopek": [(190, 140, 90), (120, 80, 50), (230, 215, 190), (60, 55, 55)],
+              "kedi": [(235, 150, 70), (110, 110, 115), (60, 55, 55), (240, 235, 225)]}
+
+
+@lru_cache(maxsize=8)
+def hayvan_ciz(tur: str, renk_no: int = 0, kuyruk: int = 0):
+    """Oturan köpek ya da kedi (RGBA, 700x700, aynı kalın çizgi ve doku). kuyruk: sallanan kuyruğun karesi."""
+    k = Kalem(700, 700)
+    r = HAYVAN_REN.get(tur, HAYVAN_REN["kopek"])[renk_no % 4]
+    ac = _ac(r, 0.25)
+    kedi = tur == "kedi"
+    a = math.radians(-25 + 25 * kuyruk)
+    kx, ky = 470, 560
+    k.cizgi([(kx, ky), (kx + 90, ky - 40), (kx + 90 + 110 * math.cos(a), ky - 40 - 110 * math.cos(a) - 60 * math.sin(a))],
+            46 if not kedi else 36)
+    k.cizgi([(kx, ky), (kx + 90, ky - 40), (kx + 90 + 110 * math.cos(a), ky - 40 - 110 * math.cos(a) - 60 * math.sin(a))],
+            30 if not kedi else 22, r)
+    k.poly([(230, 660), (220, 470), (280, 360), (420, 350), (490, 460), (500, 660)], r, KAL)          # gövde
+    k.poly([(290, 660), (300, 480), (360, 430), (420, 480), (430, 660)], ac, 0)                        # göğüs
+    for x in (285, 425):                                                                               # ön ayaklar
+        k.poly([(x - 35, 690), (x - 30, 520), (x + 30, 520), (x + 35, 690)], r, 7)
+        k.elips(x, 680, 44, 24, ac, 6)
+    k.elips(350, 270, 135, 120, r, KAL)                                                                # kafa
+    if kedi:
+        for s_ in (-1, 1):
+            k.poly([(350 + s_ * 120, 230), (350 + s_ * 115, 110), (350 + s_ * 40, 170)], r, 8)
+            k.poly([(350 + s_ * 100, 210), (350 + s_ * 100, 145), (350 + s_ * 60, 180)], (235, 160, 165), 0)
+    else:
+        for s_ in (-1, 1):                                                                             # sarkık kulak
+            k.poly([(350 + s_ * 95, 180), (350 + s_ * 165, 210), (350 + s_ * 170, 330), (350 + s_ * 120, 320)],
+                   _kar(r, 0.75), 8)
+    k.elips(350, 320, 70, 50, ac, 6)                                                                   # ağız
+    k.elips(350, 290, 26, 18, (45, 35, 35), 4)                                                         # burun
+    for s_ in (-1, 1):
+        k.elips(350 + s_ * 55, 245, 20, 24, (40, 32, 30), 3)
+        k.elips(350 + s_ * 55 - 6, 237, 7, 8, (255, 255, 255), 0)
+        if kedi:
+            for dy in (-8, 8):
+                k.cizgi([(350 + s_ * 70, 320 + dy), (350 + s_ * 150, 312 + dy * 2)], 4)
+    k.cizgi([(330, 345), (350, 360), (370, 345)], 5)
+    return np.asarray(k.bitir())
+
+
+def hayvan_yapistir(img, tur: str, tt: float, x: float, alt: float, olc: float, renk_no: int = 0):
+    import cv2
+    a = hayvan_ciz(tur, renk_no % 4, int(tt * 3) % 2)
+    a = cv2.resize(a, None, fx=olc, fy=olc, interpolation=cv2.INTER_AREA)
+    H, W = img.shape[:2]
+    h, w = a.shape[:2]
+    x0, y0 = int(x - w / 2), int(alt - h + math.sin(tt * 3) * 4)
+    sx0, sy0 = max(0, -x0), max(0, -y0)
+    dx0, dy0, dx1, dy1 = max(0, x0), max(0, y0), min(W, x0 + w), min(H, y0 + h)
+    if dx1 <= dx0 or dy1 <= dy0:
+        return
+    p = a[sy0:sy0 + dy1 - dy0, sx0:sx0 + dx1 - dx0]
+    al = p[..., 3:4].astype(np.float32) / 255
+    img[dy0:dy1, dx0:dx1] = (img[dy0:dy1, dx0:dx1] * (1 - al) + p[..., 2::-1] * al).astype(np.uint8)
+
+
 def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | None = None, agiz: int = 0,
-         tohum: int = 0):
+         tohum: int = 0, hayvan: str | None = None, hayvan_renk: int = 0):
     """Bir video karesi (BGR, 1080x1920). kisiler: [{"tr": tarif, "ifade": .., "x": -1..1}]."""
     import cv2
     W, H = 1080, 1920
@@ -1088,6 +1147,10 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         bob = math.sin((tt + faz) * 2.4) * 7 * olc
         kafa_y = 660 if t["cocuk"] else 600
         yapistir_hizli(bg, ank, x, hedef_y + (SH - kafa_y) * olc, olc, bob)
+    if hayvan in HAYVAN_REN:                       # evcil hayvan önde, köşede oturur
+        sag = len(kisiler) != 1 or yakin
+        hayvan_yapistir(bg, hayvan, tt, W * (0.84 if sag else 0.16), H + 30, 1.0 if yakin else 0.85,
+                        hayvan_renk)
     ekler = yer.split("|")[1:]
     if "yagmur" in ekler or "kar" in ekler:
         hava_ciz(bg, "kar" if "kar" in ekler else "yagmur", tt)
@@ -1561,7 +1624,8 @@ class Kareler:
             img = esya_karesi(yer, c["esya"], tt, (tt - c["bas"]) / max(0.3, c["son"] - c["bas"]),
                               c["sahne"] + self.tohum, kis[0]["tr"]["ten"] if kis else (222, 168, 125))
         else:
-            img = kare(yer, kis, tt, c["yakin"], kim, ag, c["sahne"] + self.tohum)
+            img = kare(yer, kis, tt, c["yakin"], kim, ag, c["sahne"] + self.tohum,
+                       str(s.get("hayvan") or "") or None, self.tohum)
         dt = tt - c["bas"]
         if dt < 0.1 and c is not cek[0] and not kart:      # kesmede kısa vuruş
             m = cv2.getRotationMatrix2D((W / 2, H / 2), 0, 1 + 0.04 * (1 - dt / 0.1))

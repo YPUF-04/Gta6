@@ -109,3 +109,13 @@ def test_yarali_karakterde_morluk_ve_bant_var():
     a = np.asarray(c.ciz(t, "normal"))
     b = np.asarray(c.ciz(dict(t, yarali=True), "normal"))
     assert (a != b).any()
+
+
+def test_sahnedeki_evcil_hayvan_ciziliyor():
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    a = c.kare("ev", [{"tr": t, "ifade": "mutlu"}], 0.5, False, "KEREM", 0, 0)
+    for tur in ("kopek", "kedi"):
+        b = c.kare("ev", [{"tr": t, "ifade": "mutlu"}], 0.5, False, "KEREM", 0, 0, tur, 1)
+        assert (a != b).any()
+    assert (c.kare("ev", [{"tr": t, "ifade": "mutlu"}], 0.5, False, "KEREM", 0, 0, "zurafa") == a).all()   # bilinmeyen hayvan çizilmez
