@@ -845,6 +845,34 @@ class Uygulama:
         satir.append("\nKapatmak: /yorumcevap kapat · Açmak: /yorumcevap ac · Hemen çalıştır: /yorumcevap simdi")
         return "\n".join(satir)
 
+    def _kendi_yorum_bilgi(self) -> tuple[set, set]:
+        """Bizim hesapların adları (Instagram/Threads kullanıcı adı, Facebook sayfa adı) ve botun kendi yazdığı
+        yorumların kimlikleri: yorum raporunda 'yeni yorum' diye gösterilmesinler."""
+        from . import paylas
+        from .profil_bilgi import HESAP_PROFIL
+        ad: set = set()
+        for p_ in HESAP_PROFIL:
+            for k in ("kullanici", "isim"):
+                if p_.get(k):
+                    ad.add(str(p_[k]).lstrip("@").strip().lower())
+        for v in list(getattr(paylas, "_HESAP_OB", {}).values()):
+            try:
+                if v[1].get("kullanici"):
+                    ad.add(str(v[1]["kullanici"]).lstrip("@").strip().lower())
+            except Exception:  # noqa: BLE001
+                pass
+        for ist, _t in list(self.__dict__.get("_ist_istemci", {}).values()):
+            b = getattr(ist, "_sayfa_bilgi", None) or {}
+            if b.get("ad"):
+                ad.add(str(b["ad"]).strip().lower())
+        try:
+            yapilan = json.loads((self.kok / "yorum_cevaplanan.json").read_text(encoding="utf-8"))
+            ids = {k for k, v in yapilan.items() if v == "kendi"}
+        except (OSError, ValueError, AttributeError):
+            ids = set()
+        ad.discard("")
+        return ad, ids
+
     def _yorum_raporu(self, sadece_yeni: bool = True, gun: int = 3) -> str:
         """Son günlerde paylaşılan videolara gelen yorumlar: hangi hesap, hangi video, kim ne yazdı, kaç beğeni.
         sadece_yeni: daha önce bildirilenleri tekrar yazma (otomatik bildirim için). Yorum yoksa ''."""
@@ -859,6 +887,7 @@ class Uygulama:
         kayit = self.performans._oku()
         gruplar: dict = {}
         izinsiz: set = set()
+        kendim, bizim_id = self._kendi_yorum_bilgi()
         for hid, r in sorted(kayit.items(), key=lambda x: -x[1].get("t", 0)):
             if time.time() - r.get("t", 0) > gun * 86400:
                 continue
@@ -878,6 +907,9 @@ class Uygulama:
                     anahtar = f"{plat}:{y['id'] or y['kim'] + y['metin'][:30]}"
                     if not y["metin"] or (sadece_yeni and anahtar in gorulen):
                         continue
+                    if (f"{plat}:{y['id']}" in bizim_id
+                            or str(y.get("kim", "")).lstrip("@").strip().lower() in kendim):
+                        continue          # botun kendi yazdığı yorum (izleyiciye soru / cevap): rapora girmez
                     gorulen.add(anahtar)
                     baslik = str(r.get("yayinci") or planmod.yayinci_adi(hid) or hid)
                     gruplar.setdefault((hesap, baslik), []).append((plat, y))

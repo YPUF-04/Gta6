@@ -282,3 +282,20 @@ def test_hikaye_cevabinda_yayin_duzeni_notu(tmp_path, monkeypatch):
     assert "rotating between 3 series" in not_ and "never promise" in not_
     assert u._yorum_ek_not({"ad": "ARENA4", "arena": "top", "dil": "tr"}) == ""
     assert not_ in yc._istem([{"id": "1", "metin": "devamı ne zaman"}], "hikaye", "tr", "", not_)
+
+
+def test_yorum_raporunda_botun_kendi_yorumu_yok(tmp_path, monkeypatch):
+    import time
+    from test_komut import _app
+    u = _app(tmp_path, monkeypatch)
+    monkeypatch.setattr(u.performans, "_oku", lambda: {"h1": {"hesap": "ARENA4", "t": time.time() - 3600,
+                                                              "yayinci": "arena0",
+                                                              "kimlik": {"instagram": "m1", "threads": "t1"}}})
+    (u.kok / "yorum_cevaplanan.json").write_text(json.dumps({"threads:q9": "kendi"}), encoding="utf-8")
+    yor = {"instagram": [{"id": "a1", "kim": "brawlverse.balls", "metin": "Sence kim alır?", "begeni": 0},
+                         {"id": "a2", "kim": "veli", "metin": "zar kazanır", "begeni": 0}],
+           "threads": [{"id": "q9", "kim": "baska_ad", "metin": "Sence kim alır?", "begeni": 0}]}
+    monkeypatch.setattr(u, "_yorum_cek", lambda plat, kimlik, hesap, *_: yor[plat])
+    r = u._yorum_raporu()
+    assert "veli" in r and "zar kazanır" in r
+    assert "Sence kim alır" not in r
