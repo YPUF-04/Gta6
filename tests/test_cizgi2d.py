@@ -1,0 +1,44 @@
+import cv2
+import numpy as np
+
+
+def test_ornek_kareler_internetsiz(tmp_path):
+    from klipci import cizgi2d
+    k = cizgi2d.ornek_kareler(tmp_path)
+    assert len(k) == 3
+    im = cv2.imread(str(k[0]))
+    assert im.shape == (1920, 1080, 3)
+    assert im[int(1920 * 0.64), 200:880].max() > 200          # altyazı
+
+
+def test_her_kiyafet_ve_sapka_cizilir():
+    from klipci import cizgi2d
+    for i, (yaka, sapka) in enumerate([("kapusonlu", ""), ("takim", "kep"), ("palto", "bere"), ("doktor", ""),
+                                       ("polis", "polis"), ("yelek", ""), ("tulum", "hasir"), ("isci", "baret"),
+                                       ("elbise", ""), ("asci", "asci"), ("duz", "kask")]):
+        k = {"govde": [100, 50, 50], "yaka": yaka, "sapka": sapka, "gozluk": "normal" if i % 2 else "gunes",
+             "biyik": i % 3 == 0, "cinsiyet": "kadin" if yaka == "elbise" else "", "kravat": [200, 30, 30]}
+        tr = cizgi2d.tarif(f"K{i}", k)
+        for ifade in ("normal", "kizgin", "saskin", "uzgun", "mutlu", "sinsi", "dusunceli", "korku"):
+            im = cizgi2d.karakter(tr, ifade, i % 3, i % 2)
+            assert im.size == (cizgi2d.SW, cizgi2d.SH)
+
+
+def test_ayni_kisinin_iki_hali_ayni_yuz():
+    from klipci import cizgi2d
+    a = cizgi2d.tarif("HASAN", {"govde": [1, 2, 3]})
+    b = cizgi2d.tarif("HASAN_ZENGIN", {"govde": [4, 5, 6], "yaka": "takim"})
+    assert a["ten"] == b["ten"] and a["goz"] == b["goz"]
+
+
+def test_bolum_videosu_2d(tmp_path, monkeypatch):
+    from klipci import cizgi2d, hikaye
+    monkeypatch.setattr(hikaye, "FPS", 2)
+
+    def sahte(metin, ses, td, ad, duygu="normal", ayar=None):
+        n = int(hikaye.SR * 1.0)
+        t = np.arange(n) / hikaye.SR
+        return (np.sin(2 * np.pi * 200 * t) * 0.3).astype(np.float32), [(0.1, 0.5, "Bir"), (0.5, 0.9, "gün")]
+    monkeypatch.setattr(hikaye, "seslendir", sahte)
+    out = cizgi2d.bolum_video("son_yuz_lira", "1", tmp_path / "v.mp4", "tr")
+    assert out["yol"].exists() and out["tarz"] == "cizgi"

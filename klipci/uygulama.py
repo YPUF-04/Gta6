@@ -4337,11 +4337,15 @@ class Uygulama:
             return (f"Hikaye tarzı: {'ÇİZGİ FİLM' if cizgi.tarz_oku() == 'cizgi' else '3D (Blender)'}\n"
                     "Değiştirmek için: /hikayetarz cizgi  ya da  /hikayetarz 3d")
         if komut in ("/cizgiornek", "/çizgiörnek", "/cizgi"):
-            from . import cizgi
+            from . import cizgi2d
             klasor = self.kok / "cizgi_ornek"
-            kareler = await asyncio.to_thread(cizgi.ornek_kareler, klasor)
+            try:
+                kareler = await asyncio.to_thread(cizgi2d.ornek_kareler, klasor)
+            except Exception as e:  # noqa: BLE001
+                log.warning("örnek kare çizilemedi: %r", e)
+                kareler = []
             if not kareler:
-                return "⚠️ Örnek kareler çizilemedi (çizim servisi şu an yanıt vermiyor). Biraz sonra tekrar yaz: /cizgiornek"
+                return "⚠️ Örnek kareler çizilemedi. Biraz sonra tekrar yaz: /cizgiornek"
             for k in kareler:
                 try:
                     await self.bot.foto_gonder(k, f"🎨 Yeni hikaye tarzı örneği (sürüm {SURUM})")
