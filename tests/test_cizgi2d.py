@@ -8,7 +8,7 @@ def test_ornek_kareler_internetsiz(tmp_path):
     assert len(k) == 3
     im = cv2.imread(str(k[0]))
     assert im.shape == (1920, 1080, 3)
-    assert im[int(1920 * 0.64), 200:880].max() > 200          # altyazı
+    assert im[int(1920 * 0.58):int(1920 * 0.70), 200:880].max() > 220          # altyazı
 
 
 def test_her_kiyafet_ve_sapka_cizilir():

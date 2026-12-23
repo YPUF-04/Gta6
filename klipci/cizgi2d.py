@@ -88,19 +88,20 @@ class Kalem:
             self.d.ellipse((x - r, y - r, x + r, y + r), fill=renk)
 
     def kol(self, pts, renk, kal=110, kolluk=None):
-        """Kıvrımlı, uca doğru incelen kol (yumuşak omuz, dolgun kol); istenirse bilekte kolluk şeridi."""
-        pts = _chaikin_acik(pts, 2)
+        """Tek parça, kıvrımlı, uca doğru hafif incelen kol (dirsekte kopmaz): kalın yuvarlak uçlu çizgilerle."""
+        pts = _chaikin_acik(pts, 3)
         n = len(pts)
-        sol, sag = [], []
-        for i, (x, y) in enumerate(pts):
-            x0, y0 = pts[max(0, i - 1)]
-            x1, y1 = pts[min(n - 1, i + 1)]
-            dx, dy = x1 - x0, y1 - y0
-            L = math.hypot(dx, dy) or 1
-            w = kal * (1.08 - 0.28 * i / max(1, n - 1)) / 2
-            sol.append((x - dy / L * w, y + dx / L * w))
-            sag.append((x + dy / L * w, y - dx / L * w))
-        self.poly(sol + sag[::-1], renk, yumusak=False)
+        gen = [kal * (1.06 - 0.22 * i / max(1, n - 1)) for i in range(n)]
+        for ek, renk_ in ((KAL * 2, CIZGI), (0, renk)):
+            for i in range(n - 1):
+                (x0, y0), (x1, y1) = pts[i], pts[i + 1]
+                w = (gen[i] + gen[i + 1]) / 2 + ek
+                self.d.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=renk_, width=int(w * S))
+                r = gen[i] / 2 + ek / 2
+                self.d.ellipse(((x0 - r) * S, (y0 - r) * S, (x0 + r) * S, (y0 + r) * S), fill=renk_)
+            r = gen[-1] / 2 + ek / 2
+            x1, y1 = pts[-1]
+            self.d.ellipse(((x1 - r) * S, (y1 - r) * S, (x1 + r) * S, (y1 + r) * S), fill=renk_)
         if kolluk:
             (xa, ya), (xb, yb) = pts[-1], pts[-3]
             L = math.hypot(xa - xb, ya - yb) or 1
@@ -219,7 +220,7 @@ def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str =
     cx = SW / 2
     cocuk = tr["cocuk"]
     hy, hrx, hry = (600, 212, 222) if not cocuk else (660, 210, 212)
-    omuz = 360 if tr["kalin"] else 320
+    omuz = 300 if tr["kalin"] else 265
     if tr["kadin"]:
         omuz -= 40
     if cocuk:
@@ -255,7 +256,9 @@ def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str =
     if tr["yaka"] in ("palto", "duz", "elbise", "kapusonlu", "asci"):
         by = oy + 620                             # kemer / alt kenar şeridi
         kr = (190, 150, 60) if tr["yaka"] in ("palto", "elbise") else _kar(govde, 0.7)
-        k.poly([(cx - omuz - 10, by), (cx + omuz + 10, by), (cx + omuz + 12, by + 46), (cx - omuz - 12, by + 46)], kr, 6)
+        yari = lambda y: omuz + 20 + 20 * (y - oy - 260) / (SH + 60 - oy - 260) - 6   # noqa: E731
+        k.poly([(cx - yari(by), by), (cx + yari(by), by), (cx + yari(by + 46), by + 46), (cx - yari(by + 46), by + 46)],
+               kr, 6, yumusak=False)
         if tr["yaka"] in ("palto", "elbise"):
             k.poly([(cx - 34, by - 6), (cx + 34, by - 6), (cx + 34, by + 52), (cx - 34, by + 52)], (225, 190, 80), 6)
 
@@ -536,8 +539,8 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk):
     kk = _ac(renk, 0.35) if sum(renk) < 600 else _kar(renk, 0.85)
     _kol = k.kol
     k.kol = lambda pts, r, kal=110: _kol(pts, r, kal, kolluk=kk if pts[-1][1] < SH else None)  # noqa: E731
-    sol = (cx - omuz + 10, oy + 90)
-    sag = (cx + omuz - 10, oy + 90)
+    sol = (cx - omuz + 40, oy + 95)
+    sag = (cx + omuz - 40, oy + 95)
     kal = 120 if tr["kalin"] else 100
     yan = lambda o, s: [o, (o[0] + s * 50, o[1] + 220), (o[0] + s * 60, SH + 40)]   # noqa: E731
     if poz == "asagi":
@@ -784,16 +787,16 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         bg = cv2.resize(bg, (W, H))
     if yakin:
         ana = next((p for p in kisiler if p["tr"]["ad"] == konusan), kisiler[0] if kisiler else None)
-        sec = [(ana, W / 2, 1.1)] if ana else []
+        sec = [(ana, W / 2, 1.0)] if ana else []
     else:
         n = len(kisiler)
-        olc = {1: 0.95, 2: 0.84}.get(n, 0.78)
+        olc = {1: 0.9, 2: 0.8}.get(n, 0.72)
         xs = [W / 2] if n == 1 else [W / 2 + (i - (n - 1) / 2) * (W / max(n, 1)) * 0.95 for i in range(n)]
         sira = sorted(range(n), key=lambda i: float(kisiler[i].get("x", 0) or 0))
         sec = [(kisiler[j], xs[i], olc) for i, j in enumerate(sira)]
         sec.sort(key=lambda s: 0 if s[0]["tr"]["ad"] == konusan else -1)          # konuşan önde
     for p, x, olc in sec:
-        hedef_y = 690 if yakin else (800 if olc >= 0.9 else 880)     # kafanın ekrandaki yüksekliği
+        hedef_y = 700 if yakin else {0.9: 800, 0.8: 860}.get(olc, 920)     # kafanın ekrandaki yüksekliği
         t = p["tr"]
         faz = _tohum(t["ad"]) % 100 / 15
         kirp = (tt + faz) % 3.7 < 0.13
