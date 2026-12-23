@@ -874,9 +874,10 @@ def buyuk(metin: str) -> str:
 
 
 def _pil_yaz(img: np.ndarray, parcalar: list[tuple[str, tuple]], y: int, boy: int, kenar: int = 10,
-             max_w: int = 960, cx: float = W / 2) -> None:
+             max_w: int = 960, cx: float = W / 2, font=None) -> None:
     """Ortalanmış, kenarlı, kelime kelime renkli tek satır yazı (BGR görüntü üzerine)."""
     from PIL import Image, ImageDraw
+    _font = font or globals()["_font"]
     f = _font(boy)
     bos = ImageDraw.Draw(Image.new("RGB", (1, 1)))
     genis = sum(bos.textlength(m + " ", font=f) for m, _ in parcalar)

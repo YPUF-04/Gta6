@@ -28,7 +28,7 @@ def eskit(img):
         r = np.sqrt(((x - w / 2) / (w / 2)) ** 2 + ((y - h / 2) / (h / 2)) ** 2)
         m = np.clip(1.0 - 0.32 * np.clip(r - 0.55, 0, None) ** 1.4, 0.6, 1.0).astype(np.float32)[..., None]
         eskit._m = m * np.array([0.93, 0.99, 1.05], np.float32)        # BGR: biraz sıcak
-        eskit._g = np.random.default_rng(7).normal(0, 6, (h, w, 1)).astype(np.float32)
+        eskit._g = np.random.default_rng(7).normal(0, 3, (h, w, 1)).astype(np.float32)
     f = img.astype(np.float32) * eskit._m + eskit._g
     return np.clip(f, 0, 255).astype(np.uint8)
 

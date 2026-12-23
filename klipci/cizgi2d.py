@@ -14,7 +14,7 @@ import numpy as np
 S = 2                      # çizim inceliği: 2 kat büyük çizilip küçültülür (yumuşak kenar)
 SW, SH = 1000, 2000        # karakter kağıdı (son boyut)
 CIZGI = (52, 32, 26)       # koyu kahve çizgi
-KAL = 7                    # çizgi kalınlığı (son boyut)
+KAL = 9                    # çizgi kalınlığı (son boyut)
 TEN = [(236, 190, 150), (222, 168, 125), (198, 140, 100), (168, 112, 78), (245, 205, 170)]
 GOZ_REN = [(92, 60, 36), (70, 110, 70), (60, 95, 140), (110, 90, 50)]
 SAC_REN = {"siyah": (40, 32, 30), "kahve": (100, 62, 36), "sari": (226, 186, 92), "beyaz": (238, 236, 228),
@@ -37,6 +37,17 @@ def _rgb(v, vars_=(120, 120, 125)):
         return vars_
 
 
+def _canli(r):
+    """Renkleri biraz daha sıcak ve doygun yap (örnek videodaki koyu sıcak renkler)."""
+    import colorsys
+    h, l, sat = colorsys.rgb_to_hls(*(c / 255 for c in r))
+    if sat > 0.05:
+        sat = min(1.0, sat * 1.25 + 0.05)
+    l = min(0.88, max(0.16, l))
+    rr, gg, bb = colorsys.hls_to_rgb(h, l, sat)
+    return (int(min(255, rr * 255 * 1.03)), int(gg * 255), int(bb * 255 * 0.95))
+
+
 def _tohum(ad: str) -> int:
     return int(hashlib.md5(ad.encode("utf-8")).hexdigest()[:8], 16)
 
@@ -53,14 +64,14 @@ class Kalem:
     def _p(pts):
         return [(x * S, y * S) for x, y in pts]
 
-    def poly(self, pts, fill, kal=KAL):
+    def poly(self, pts, fill, kal=KAL, yumusak=True):
+        if yumusak and len(pts) >= 3:
+            pts = _chaikin(pts, 2)
+        pts = _titret(pts)
         p = self._p(pts)
         if kal:
             self.d.polygon(p, fill=CIZGI)
             self.d.line(p + [p[0]], fill=CIZGI, width=int(kal * S * 2), joint="curve")
-            for (x, y) in p:
-                r = kal * S
-                self.d.ellipse((x - r, y - r, x + r, y + r), fill=CIZGI)
         self.d.polygon(p, fill=fill)
 
     def elips(self, cx, cy, rx, ry, fill, kal=KAL):
@@ -76,14 +87,76 @@ class Kalem:
         for x, y in (p[0], p[-1]):
             self.d.ellipse((x - r, y - r, x + r, y + r), fill=renk)
 
-    def kol(self, pts, renk, kal=110):
-        """Kalın kol/kolluk: önce çizgi rengiyle geniş, sonra kendi rengiyle."""
-        self.cizgi(pts, kal + KAL * 2, CIZGI)
-        self.cizgi(pts, kal, renk)
+    def kol(self, pts, renk, kal=110, kolluk=None):
+        """Kıvrımlı, uca doğru incelen kol (yumuşak omuz, dolgun kol); istenirse bilekte kolluk şeridi."""
+        pts = _chaikin_acik(pts, 2)
+        n = len(pts)
+        sol, sag = [], []
+        for i, (x, y) in enumerate(pts):
+            x0, y0 = pts[max(0, i - 1)]
+            x1, y1 = pts[min(n - 1, i + 1)]
+            dx, dy = x1 - x0, y1 - y0
+            L = math.hypot(dx, dy) or 1
+            w = kal * (1.08 - 0.28 * i / max(1, n - 1)) / 2
+            sol.append((x - dy / L * w, y + dx / L * w))
+            sag.append((x + dy / L * w, y - dx / L * w))
+        self.poly(sol + sag[::-1], renk, yumusak=False)
+        if kolluk:
+            (xa, ya), (xb, yb) = pts[-1], pts[-3]
+            L = math.hypot(xa - xb, ya - yb) or 1
+            ux, uy = (xa - xb) / L, (ya - yb) / L
+            w = kal * 0.82 / 2
+            c = (xa - ux * 34, ya - uy * 34)
+            self.poly([(c[0] - uy * w - ux * 16, c[1] + ux * w - uy * 16), (c[0] + uy * w - ux * 16, c[1] - ux * w - uy * 16),
+                       (c[0] + uy * w + ux * 16, c[1] - ux * w + uy * 16), (c[0] - uy * w + ux * 16, c[1] + ux * w + uy * 16)],
+                      kolluk, 6)
 
     def bitir(self):
         from PIL import Image
-        return self.im.resize((self.im.width // S, self.im.height // S), Image.LANCZOS)
+        im = self.im.resize((self.im.width // S, self.im.height // S), Image.LANCZOS)
+        a = np.asarray(im).astype(np.float32)
+        a[..., :3] *= _doku(a.shape[0], a.shape[1])             # suluboya/kağıt dokusu ve yukarıdan ışık
+        return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
+
+
+def _chaikin(pts, n=2):
+    """Köşeleri yumuşat (kıvrımlı, elle çizilmiş gibi şekiller)."""
+    for _ in range(n):
+        q = []
+        for i in range(len(pts)):
+            (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % len(pts)]
+            q += [(x0 * .75 + x1 * .25, y0 * .75 + y1 * .25), (x0 * .25 + x1 * .75, y0 * .25 + y1 * .75)]
+        pts = q
+    return pts
+
+
+def _chaikin_acik(pts, n=2):
+    for _ in range(n):
+        q = [pts[0]]
+        for i in range(len(pts) - 1):
+            (x0, y0), (x1, y1) = pts[i], pts[i + 1]
+            q += [(x0 * .75 + x1 * .25, y0 * .75 + y1 * .25), (x0 * .25 + x1 * .75, y0 * .25 + y1 * .75)]
+        pts = q + [pts[-1]]
+    return pts
+
+
+def _titret(pts, guc=1.6):
+    """Çizgiyi hafif düzensiz yap (elle çizilmiş his), her seferinde aynı (noktalardan tohum)."""
+    t = int(abs(pts[0][0] * 31 + pts[0][1] * 17)) % 100000
+    r = np.random.default_rng(t)
+    d = r.normal(0, guc, (len(pts), 2))
+    d = (d + np.roll(d, 1, 0) + np.roll(d, -1, 0)) / 3
+    return [(x + a, y + b) for (x, y), (a, b) in zip(pts, d)]
+
+
+@lru_cache(maxsize=4)
+def _doku(h, w):
+    import cv2
+    r = np.random.default_rng(11)
+    kaba = cv2.resize(r.normal(0, 1, (h // 40 + 2, w // 40 + 2)).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
+    ince = cv2.GaussianBlur(r.normal(0, 1, (h, w)).astype(np.float32), (0, 0), 0.8)
+    isik = np.linspace(1.05, 0.93, h, dtype=np.float32)[:, None]
+    return (isik * (1 + 0.025 * kaba + 0.008 * ince))[..., None]
 
 
 def _yay(cx, cy, rx, ry, a0, a1, n=24):
@@ -114,10 +187,10 @@ def tarif(ad: str, k: dict) -> dict:
         "sac": SAC_REN.get(sac, SAC_REN["kahve"]), "sac_tip": str(k.get("sac_tip", "")),
         "kel": yasli and not kadin and (t // 11) % 2 == 0,
         "biyik": bool(k.get("biyik")), "sakal": bool(k.get("sakal")) or (yasli and not kadin and (t // 13) % 3 == 0),
-        "gozluk": str(k.get("gozluk") or ""), "govde": _rgb(k.get("govde")),
+        "gozluk": str(k.get("gozluk") or ""), "govde": _canli(_rgb(k.get("govde"))),
         "gomlek": _rgb(k.get("gomlek"), (240, 238, 230)), "yaka": str(k.get("yaka", "duz")),
         "kravat": _rgb(k.get("kravat"), None) if k.get("kravat") else None, "papyon": k.get("boyun") == "papyon",
-        "sapka": str(k.get("sapka", "") or ""), "sapka_renk": _rgb(k.get("sapka_renk"), (60, 60, 70)),
+        "sapka": str(k.get("sapka", "") or ""), "sapka_renk": _canli(_rgb(k.get("sapka_renk"), (60, 60, 70))),
         "tulum": _rgb(k.get("tulum_renk"), (60, 90, 150)), "kalin": k.get("kas") == "kalin",
         "esarp": bool(k.get("esarp")), "atki": bool(k.get("atki")), "duvak": bool(k.get("duvak")),
     }
@@ -145,7 +218,7 @@ def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str =
     k = Kalem()
     cx = SW / 2
     cocuk = tr["cocuk"]
-    hy, hrx, hry = (600, 175, 205) if not cocuk else (660, 180, 200)
+    hy, hrx, hry = (600, 212, 222) if not cocuk else (660, 210, 212)
     omuz = 360 if tr["kalin"] else 320
     if tr["kadin"]:
         omuz -= 40
@@ -165,8 +238,9 @@ def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str =
         k.poly(_yay(cx, oy + 10, hrx + 95, 110, 180, 360, 18), _kar(govde, 0.82))
 
     # ---- gövde
-    gov = [(cx - omuz - 20, SH + 20), (cx - omuz - 10, oy + 120), (cx - omuz + 40, oy + 25), (cx - 120, oy - 10),
-           (cx + 120, oy - 10), (cx + omuz - 40, oy + 25), (cx + omuz + 10, oy + 120), (cx + omuz + 20, SH + 20)]
+    gov = [(cx - omuz - 40, SH + 60), (cx - omuz - 20, oy + 260), (cx - omuz, oy + 110), (cx - omuz + 70, oy + 25),
+           (cx - 130, oy - 12), (cx + 130, oy - 12), (cx + omuz - 70, oy + 25), (cx + omuz, oy + 110),
+           (cx + omuz + 20, oy + 260), (cx + omuz + 40, SH + 60)]
     k.poly(gov, govde if tr["yaka"] not in ("yelek", "tulum") else tr["gomlek"])
     # yan gölge
     k.poly([(cx + omuz - 60, oy + 60), (cx + omuz + 6, oy + 125), (cx + omuz + 16, SH + 20), (cx + omuz - 70, SH + 20)],
@@ -174,6 +248,16 @@ def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str =
     # boyun
     k.poly([(cx - 62, hy + hry - 60), (cx + 62, hy + hry - 60), (cx + 66, oy + 18), (cx - 66, oy + 18)], _kar(ten, 0.88))
     _kiyafet(k, tr, cx, oy, omuz)
+    kat = _kar(govde if tr["yaka"] not in ("yelek", "tulum") else tr["gomlek"], 0.72)
+    for z in (-1, 1):                             # kumaş kırışıkları
+        k.cizgi([(cx + z * (omuz - 70), oy + 300), (cx + z * (omuz - 100), oy + 420), (cx + z * (omuz - 90), oy + 520)],
+                4, kat)
+    if tr["yaka"] in ("palto", "duz", "elbise", "kapusonlu", "asci"):
+        by = oy + 620                             # kemer / alt kenar şeridi
+        kr = (190, 150, 60) if tr["yaka"] in ("palto", "elbise") else _kar(govde, 0.7)
+        k.poly([(cx - omuz - 10, by), (cx + omuz + 10, by), (cx + omuz + 12, by + 46), (cx - omuz - 12, by + 46)], kr, 6)
+        if tr["yaka"] in ("palto", "elbise"):
+            k.poly([(cx - 34, by - 6), (cx + 34, by - 6), (cx + 34, by + 52), (cx - 34, by + 52)], (225, 190, 80), 6)
 
     # ---- kulaklar, kafa
     for s in (-1, 1):
@@ -282,10 +366,13 @@ def _sac_on(k, tr, cx, hy, hrx, hry):
         on = [(cx + hrx + 12, hy + 40), (cx + hrx - 30, hy - 110), (cx + 40, hy - 150), (cx - 60, hy - 120),
               (cx - hrx + 20, hy - 80), (cx - hrx - 12, hy + 40)]
     else:
-        on = [(cx + hrx + 10, hy - 40), (cx + hrx - 40, hy - 120), (cx + 70, hy - 132), (cx + 20, hy - 112),
-              (cx - 30, hy - 134), (cx - 90, hy - 118), (cx - hrx + 30, hy - 128), (cx - hrx - 10, hy - 40)]
+        on = [(cx + hrx + 10, hy - 30), (cx + hrx - 10, hy - 110), (cx + hrx - 70, hy - 128), (cx + 40, hy - 150),
+              (cx - 10, hy - 120), (cx - 60, hy - 170), (cx - 120, hy - 150), (cx - hrx + 10, hy - 100),
+              (cx - hrx - 10, hy - 30)]
     k.poly(ust + on, s, KAL)
-    k.cizgi([(cx - 40, hy - hry + 10), (cx + 10, hy - hry + 40)], 4, _kar(s, 0.75))
+    for dx in (-110, -40, 40, 110):              # saç telleri
+        k.cizgi([(cx + dx * 0.9, hy - hry + 6), (cx + dx * 1.05, hy - hry + 60), (cx + dx * 1.2, hy - 110)], 4,
+                _kar(s, 0.72) if s != SAC_REN["beyaz"] else (200, 196, 186))
 
 
 def _yuz(k, tr, cx, hy, ifade, agiz, goz):
@@ -300,8 +387,8 @@ def _yuz(k, tr, cx, hy, ifade, agiz, goz):
         if goz:
             gy = 48 if ifade not in ("saskin", "korku") else 56
             k.elips(x, ey, 40, gy, (252, 250, 245), kal=5)
-            k.elips(x + bak, ey + 6, 21, 23, tr["goz"], kal=0)
-            k.elips(x + bak, ey + 6, 11, 12, (20, 16, 14), kal=0)
+            k.elips(x + bak, ey + 6, 27, 29, tr["goz"], kal=3)
+            k.elips(x + bak, ey + 6, 13, 14, (20, 16, 14), kal=0)
             k.elips(x + bak - 7, ey - 2, 5, 5, (255, 255, 255), kal=0)
             k.cizgi(_yay(x, ey + 2, 44, gy + 4, 200, 340, 12), 9)          # kalın üst kirpik çizgisi
             if ifade in ("sinsi", "uzgun", "ciddi", "kizgin"):       # göz kapağı
@@ -338,7 +425,13 @@ def _yuz(k, tr, cx, hy, ifade, agiz, goz):
     # yanaklar, burun
     for s in (-1, 1):
         k.elips(cx + s * 110, hy + 70, 14, 10, (210, 110, 90), kal=0)
-    k.cizgi([(cx + 4, hy - 10), (cx - 22, hy + 70), (cx + 6, hy + 92), (cx + 26, hy + 78)], 7)
+    k.poly([(cx + 4, hy + 10), (cx - 20, hy + 72), (cx - 10, hy + 90), (cx + 12, hy + 92), (cx + 24, hy + 80)],
+           _kar(ten, 0.92), 6)
+    k.elips(cx + 10, hy + 70, 8, 6, _ac(ten, 0.35), 0)
+    if not tr["cocuk"]:
+        for z in (-1, 1):                         # gülme çizgileri, göz altı
+            k.cizgi([(cx + z * 62, hy + 70), (cx + z * 78, hy + 120)], 3, _kar(ten, 0.72))
+            k.cizgi(_yay(cx + z * 72, hy + 18, 24, 8, 20, 160, 6), 3, _kar(ten, 0.78))
     # bıyık / sakal
     my = hy + 140
     if tr["sakal"]:
@@ -346,6 +439,9 @@ def _yuz(k, tr, cx, hy, ifade, agiz, goz):
         k.poly([(cx - 160, hy + 40), (cx - 120, hy + 190), (cx - 50, hy + 290 + (70 if tr["yasli"] else 0)),
                 (cx, hy + 310 + (90 if tr["yasli"] else 0)), (cx + 50, hy + 290 + (70 if tr["yasli"] else 0)),
                 (cx + 120, hy + 190), (cx + 160, hy + 40), (cx + 110, hy + 120), (cx - 110, hy + 120)], b, KAL)
+        for dx in (-80, -30, 30, 80):
+            k.cizgi([(cx + dx, hy + 170), (cx + dx * 0.8, hy + 250 + (60 if tr["yasli"] else 0) - abs(dx))], 4,
+                    _kar(b, 0.75) if b != SAC_REN["beyaz"] else (205, 200, 190))
     if tr["biyik"] or tr["sakal"]:
         b = tr["sac"]
         for s in (-1, 1):
@@ -415,27 +511,31 @@ def _sapka(k, tr, cx, hy, hrx, hry):
 
 def _el(k, x, y, ten, acik=True, sol=False, buyuk=1.0):
     z = buyuk
+    kol = _kar(ten, 0.9)
     if acik:
-        for i, (dx, dy, uz) in enumerate([(-36, -10, 70), (-12, -20, 82), (12, -20, 82), (36, -12, 70)]):
-            k.poly([(x + (dx - 11) * z, y + dy * z), (x + (dx + 11) * z, y + dy * z), (x + (dx + 11) * z, y + (dy - uz) * z),
-                    (x + dx * z, y + (dy - uz - 12) * z), (x + (dx - 11) * z, y + (dy - uz) * z)], ten, 5)
-        t = -1 if not sol else 1
-        k.poly([(x + t * 40 * z, y + 30 * z), (x + t * 86 * z, y - 10 * z), (x + t * 98 * z, y + 4 * z),
-                (x + t * 60 * z, y + 50 * z)], ten, 5)
-        k.poly([(x - 52 * z, y - 30 * z), (x + 52 * z, y - 30 * z), (x + 48 * z, y + 50 * z), (x, y + 64 * z),
-                (x - 48 * z, y + 50 * z)], ten, 5)
-        k.poly([(x - 44 * z, y - 26 * z), (x + 44 * z, y - 26 * z), (x + 40 * z, y + 44 * z), (x, y + 58 * z),
-                (x - 40 * z, y + 44 * z)], ten, 0)
+        for dx, dy, h in ((-40, -62, 46), (-14, -78, 52), (13, -78, 52), (39, -64, 44)):
+            k.elips(x + dx * z, y + dy * z, 17 * z, h * z, ten, 6)
+        t = 1 if sol else -1
+        k.elips(x + t * 62 * z, y + 4 * z, 34 * z, 20 * z, ten, 6)
+        k.poly([(x - 58 * z, y - 50 * z), (x + 58 * z, y - 50 * z), (x + 56 * z, y + 40 * z), (x, y + 62 * z),
+                (x - 56 * z, y + 40 * z)], ten, 6)
+        for dx in (-40, -14, 13, 39):
+            k.elips(x + dx * z, y - 52 * z, 13 * z, 10 * z, ten, 0)
+        k.cizgi(_yay(x, y + 6 * z, 30 * z, 18 * z, 20, 160, 8), 3, kol)
     else:
-        k.poly([(x - 55 * z, y - 50 * z), (x + 55 * z, y - 50 * z), (x + 60 * z, y + 40 * z), (x - 60 * z, y + 40 * z)], ten, 6)
-        for i in (-1, 0, 1):
-            k.cizgi([(x + i * 28 * z, y - 50 * z), (x + i * 28 * z, y - 18 * z)], 4)
-        k.poly([(x - 60 * z, y - 10 * z), (x - 10 * z, y - 18 * z), (x - 6 * z, y + 4 * z), (x - 58 * z, y + 12 * z)],
-               ten, 4)
+        k.poly([(x - 62 * z, y - 52 * z), (x + 62 * z, y - 52 * z), (x + 66 * z, y + 40 * z), (x - 66 * z, y + 40 * z)],
+               ten, 7)
+        for dx in (-36, -4, 28):
+            k.cizgi(_yay(x + (dx + 15) * z, y - 52 * z, 16 * z, 14 * z, 180, 360, 6), 5)
+        k.poly([(x - 66 * z, y - 6 * z), (x - 8 * z, y - 16 * z), (x - 2 * z, y + 10 * z), (x - 62 * z, y + 18 * z)],
+               ten, 5)
 
 
 def _kollar(k, tr, cx, hy, oy, omuz, poz, renk):
     ten = tr["ten"]
+    kk = _ac(renk, 0.35) if sum(renk) < 600 else _kar(renk, 0.85)
+    _kol = k.kol
+    k.kol = lambda pts, r, kal=110: _kol(pts, r, kal, kolluk=kk if pts[-1][1] < SH else None)  # noqa: E731
     sol = (cx - omuz + 10, oy + 90)
     sag = (cx + omuz - 10, oy + 90)
     kal = 120 if tr["kalin"] else 100
@@ -468,88 +568,148 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk):
     else:
         k.kol(yan(sol, -1), renk, kal)
         k.kol(yan(sag, 1), renk, kal)
+    k.kol = _kol
 
 
 # ---------------------------------------------------------------- arka planlar
 def _bulanik_sahne(yer: str, tohum: int = 0):
-    """Boyalı, hafif bulanık sahne arkası (1080x1920 RGB PIL). Örnek videodaki gibi karakter öne çıksın diye bulanık."""
+    """Suluboya dokulu, ayrıntılı ama hafif flu sahne arkası (1080x1920, BGR). yer 'sokak|gece' gibi olabilir."""
+    import cv2
     from PIL import Image, ImageDraw, ImageFilter
     W, H = 1080, 1920
+    yer, _, ek = str(yer or "").partition("|")
+    gece = ek == "gece"
     rng = np.random.default_rng(_tohum(yer) + tohum)
     im = Image.new("RGB", (W, H), (200, 180, 150))
     d = ImageDraw.Draw(im)
-    yer = str(yer or "")
+    C = (70, 45, 35)
 
-    def dikey_renk(ust, alt):
-        for y in range(H):
-            t = y / H
+    def dikey(ust, alt, y0=0, y1=H):
+        for y in range(y0, y1):
+            t = (y - y0) / max(1, y1 - y0)
             d.line([(0, y), (W, y)], fill=tuple(int(ust[i] * (1 - t) + alt[i] * t) for i in range(3)))
 
-    if yer in ("sokak", "park", "plaj", "koy", "cati", "orman", "kampus", "mezarlik", "bahce"):
-        gece = rng.random() < 0.0
-        dikey_renk((120, 170, 205) if not gece else (40, 40, 80), (235, 215, 180))
-        if yer in ("sokak", "cati", "kampus"):
+    def gok():
+        if gece:
+            dikey((25, 30, 70), (90, 70, 110), 0, 1300)
+            for _ in range(90):
+                x, y, r = int(rng.integers(0, W)), int(rng.integers(0, 1000)), float(rng.uniform(1.5, 4))
+                d.ellipse((x - r, y - r, x + r, y + r), fill=(250, 245, 220))
+            d.ellipse((700, 120, 940, 360), fill=(250, 240, 210))
+            d.ellipse((740, 170, 790, 210), fill=(230, 220, 190))
+        else:
+            dikey((95, 150, 200), (245, 215, 170), 0, 1300)
+            for _ in range(5):                     # bulutlar
+                bx, by = int(rng.integers(-100, W)), int(rng.integers(80, 650))
+                for _k in range(5):
+                    ox, oy, r = int(rng.integers(-110, 110)), int(rng.integers(-30, 30)), int(rng.integers(55, 110))
+                    d.ellipse((bx + ox - r, by + oy - r * 0.6, bx + ox + r, by + oy + r * 0.6), fill=(250, 244, 232))
+
+    def tas_duvar(renk, y0=0, y1=H):
+        d.rectangle((0, y0, W, y1), fill=renk)
+        y = y0
+        sira = 0
+        while y < y1:
+            h = int(rng.integers(70, 100))
+            x = -int(rng.integers(0, 120)) if sira % 2 else 0
+            while x < W:
+                w = int(rng.integers(120, 210))
+                ton = tuple(int(c * v) for c in renk) if (v := rng.uniform(0.93, 1.04)) else renk
+                d.rounded_rectangle((x + 4, y + 4, x + w - 4, y + h - 4), 14, fill=ton, outline=_kar(renk, 0.72), width=4)
+                x += w
+            y += h
+            sira += 1
+
+    def kemerli_pencere(x, y, w, h, ic):
+        d.rectangle((x, y + w // 2, x + w, y + h), fill=ic, outline=C, width=10)
+        d.pieslice((x, y, x + w, y + w), 180, 360, fill=ic, outline=C, width=10)
+        d.line([(x + w // 2, y + 10), (x + w // 2, y + h)], fill=C, width=7)
+        d.rectangle((x - 20, y + h, x + w + 20, y + h + 30), fill=(210, 190, 150), outline=C, width=6)
+
+    disari = yer in ("sokak", "park", "plaj", "koy", "cati", "orman", "kampus", "mezarlik", "bahce")
+    if disari:
+        gok()
+        if yer in ("sokak", "cati", "kampus", "koy"):
             x = -40
             while x < W:
                 w = int(rng.integers(150, 260))
-                h = int(rng.integers(700, 1200))
-                renk = [(214, 120, 90), (230, 190, 120), (150, 170, 150), (200, 150, 130), (180, 190, 210),
-                        (225, 210, 180)][int(rng.integers(0, 6))]
-                d.rectangle((x, H - h, x + w, H), fill=renk, outline=CIZGI, width=6)
-                d.polygon([(x - 10, H - h), (x + w + 10, H - h), (x + w // 2, H - h - 70)], fill=(160, 70, 55),
-                          outline=CIZGI)
+                h = int(rng.integers(650, 1150))
+                renk = [(214, 120, 90), (232, 190, 120), (150, 175, 150), (205, 150, 130), (180, 190, 215),
+                        (228, 205, 170), (190, 110, 110)][int(rng.integers(0, 7))]
+                if gece:
+                    renk = _kar(renk, 0.55)
+                d.rectangle((x, H - h, x + w, H), fill=renk, outline=C, width=6)
+                d.polygon([(x - 14, H - h), (x + w + 14, H - h), (x + w // 2, H - h - 80)], fill=(170, 75, 55),
+                          outline=C)
                 for wy in range(H - h + 60, H - 200, 150):
                     for wx in range(x + 30, x + w - 60, 80):
-                        d.rectangle((wx, wy, wx + 46, wy + 74), fill=(250, 230, 160) if rng.random() < .3
-                                    else (90, 110, 140), outline=CIZGI, width=4)
-                x += w + int(rng.integers(0, 20))
+                        yan = rng.random() < (.55 if gece else .25)
+                        d.rounded_rectangle((wx, wy, wx + 46, wy + 74), 18, fill=(255, 215, 120) if yan
+                                            else (80, 100, 130), outline=C, width=4)
+                x += w + int(rng.integers(0, 16))
+            d.rectangle((0, 1700, W, H), fill=(150, 130, 110) if not gece else (70, 60, 70))
         else:
-            for i in range(9):
-                tx = int(rng.integers(0, W))
-                ty = int(rng.integers(500, 1100))
-                d.rectangle((tx - 18, ty, tx + 18, H), fill=(110, 75, 50))
-                d.ellipse((tx - 170, ty - 200, tx + 170, ty + 120), fill=(90 + int(rng.integers(0, 50)), 140, 70),
-                          outline=CIZGI, width=6)
-            d.rectangle((0, 1500, W, H), fill=(120, 165, 80))
+            for _ in range(10):
+                tx, ty = int(rng.integers(-40, W + 40)), int(rng.integers(450, 1050))
+                d.rectangle((tx - 20, ty, tx + 20, H), fill=(105, 70, 45), outline=C, width=4)
+                g = (int(rng.integers(70, 130)), int(rng.integers(120, 160)), 60)
+                if gece:
+                    g = _kar(g, 0.5)
+                for _k in range(4):
+                    ox, oy, r = int(rng.integers(-90, 90)), int(rng.integers(-150, 0)), int(rng.integers(90, 150))
+                    d.ellipse((tx + ox - r, ty + oy - r, tx + ox + r, ty + oy + r), fill=g, outline=_kar(g, 0.7), width=5)
+            d.rectangle((0, 1450, W, H), fill=(120, 160, 75) if not gece else (50, 70, 50))
     else:
-        duvar = {"ofis": (170, 185, 195), "hastane": (190, 220, 205), "kafe": (170, 95, 70), "mutfak": (230, 215, 175),
-                 "okul": (215, 200, 160), "dukkan": (210, 180, 140), "market": (220, 220, 205),
-                 "banka": (200, 195, 180), "cezaevi": (150, 150, 145), "saray": (200, 150, 90)}.get(yer, (205, 160, 120))
-        dikey_renk(_ac(duvar, 0.15), _kar(duvar, 0.8))
-        if yer == "kafe":
-            for y in range(0, H, 60):
-                for x in range((y // 60) % 2 * 60, W, 120):
-                    d.rectangle((x, y, x + 116, y + 56), outline=_kar(duvar, 0.7), width=4)
-        if yer in ("ev", "salon", "yatak_odasi", "ofis", "hastane", "otel", "") or yer not in (
-                "kafe", "mutfak", "okul", "cezaevi"):
-            wx = 640 if rng.random() < .5 else 90
-            d.rectangle((wx, 220, wx + 360, 900), fill=(170, 210, 230), outline=CIZGI, width=10)
-            d.line([(wx + 180, 220), (wx + 180, 900)], fill=CIZGI, width=8)
-            d.line([(wx, 560), (wx + 360, 560)], fill=CIZGI, width=8)
-            d.rectangle((wx - 40, 180, wx + 60, 980), fill=(170, 60, 60) if yer != "ofis" else (230, 230, 235),
-                        outline=CIZGI, width=6)
-            d.rectangle((wx + 300, 180, wx + 400, 980), fill=(170, 60, 60) if yer != "ofis" else (230, 230, 235),
-                        outline=CIZGI, width=6)
-            px = 120 if wx > 500 else 700
-            d.rectangle((px, 330, px + 260, 560), fill=(225, 200, 140), outline=CIZGI, width=8)
-            d.ellipse((px + 70, 380, px + 190, 500), fill=(120, 160, 120), outline=CIZGI, width=5)
+        duvar = {"ofis": (175, 180, 175), "hastane": (190, 215, 200), "kafe": (165, 95, 70), "mutfak": (225, 205, 165),
+                 "okul": (215, 195, 150), "dukkan": (205, 170, 130), "market": (215, 210, 190),
+                 "banka": (195, 185, 165), "cezaevi": (130, 125, 120), "saray": (205, 155, 90),
+                 "asansor": (160, 150, 140)}.get(yer, (205, 160, 115))
+        if gece:
+            duvar = _kar(duvar, 0.7)
+        if yer in ("cezaevi", "kafe", "saray", "koy") or rng.random() < 0.35:
+            tas_duvar(duvar)
+        else:
+            dikey(_ac(duvar, 0.1), _kar(duvar, 0.82))
+            for x in range(40, W, 160):                       # duvar kağıdı deseni
+                for y in range(60, 1450, 200):
+                    d.ellipse((x - 14, y - 14, x + 14, y + 14), fill=_kar(duvar, 0.9))
+        if yer not in ("okul", "cezaevi", "asansor"):
+            wx = int(rng.choice([80, 640]))
+            dis = (30, 40, 80) if gece else (170, 210, 230)
+            kemerli_pencere(wx, 200, 340, 760, dis)
+            if gece:
+                d.ellipse((wx + 200, 300, wx + 280, 380), fill=(250, 240, 210))
+            px = 700 if wx < 500 else 110
+            d.rounded_rectangle((px, 320, px + 260, 560), 10, fill=(220, 190, 120), outline=C, width=9)
+            d.rectangle((px + 22, 342, px + 238, 538), fill=(120, 150, 110))
+            d.ellipse((px + 90, 380, px + 170, 460), fill=(240, 200, 120), outline=C, width=5)
         if yer == "okul":
-            d.rectangle((80, 250, 1000, 800), fill=(50, 90, 70), outline=CIZGI, width=12)
+            d.rectangle((80, 250, 1000, 820), fill=(50, 90, 70), outline=C, width=14)
+            for _ in range(5):
+                y = int(rng.integers(320, 760))
+                d.line([(int(rng.integers(140, 400)), y), (int(rng.integers(500, 900)), y)], fill=(220, 230, 220), width=5)
         if yer == "mutfak":
-            for y in range(900, H, 90):
-                for x in range(0, W, 90):
-                    d.rectangle((x, y, x + 88, y + 88), fill=(240, 240, 235), outline=(180, 190, 200), width=3)
-            d.rectangle((60, 200, 1020, 640), fill=(160, 110, 70), outline=CIZGI, width=8)
+            d.rectangle((60, 180, 1020, 620), fill=(160, 110, 70), outline=C, width=8)
+            for x in range(60, 1020, 240):
+                d.rectangle((x, 180, x + 240, 620), outline=C, width=6)
         if yer == "cezaevi":
             for x in range(60, W, 140):
-                d.rectangle((x, 0, x + 26, H), fill=(80, 80, 85), outline=CIZGI, width=4)
+                d.rectangle((x, 0, x + 28, H), fill=(80, 80, 85), outline=C, width=5)
+        if yer in ("ev", "salon", "otel", "yatak_odasi", "ofis", "kafe", "restoran", "saray", ""):
+            for lx in (240, 840):                             # duvar lambası / meşale ışığı
+                d.ellipse((lx - 120, 680, lx + 120, 920), fill=_ac(duvar, 0.25))
+                d.rounded_rectangle((lx - 26, 740, lx + 26, 860), 12, fill=(210, 170, 90), outline=C, width=6)
         d.rectangle((0, 1450, W, H), fill=_kar(duvar, 0.55))
-    im = im.filter(ImageFilter.GaussianBlur(9))
+        for x in range(0, W, 180):
+            d.line([(x, 1450), (x - 60, H)], fill=_kar(duvar, 0.45), width=4)
+    im = im.filter(ImageFilter.GaussianBlur(4.5))
     a = np.asarray(im).astype(np.float32)
-    doku = np.random.default_rng(3).normal(0, 7, (H // 4, W // 4)).astype(np.float32)
-    import cv2
-    doku = cv2.resize(cv2.GaussianBlur(doku, (0, 0), 1.2), (W, H))[..., None]
-    return np.clip(a + doku, 0, 255).astype(np.uint8)[:, :, ::-1]      # BGR
+    r = np.random.default_rng(3)
+    kaba = cv2.resize(r.normal(0, 1, (H // 60, W // 60)).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
+    orta = cv2.resize(r.normal(0, 1, (H // 12, W // 12)).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
+    ince = cv2.GaussianBlur(r.normal(0, 1, (H, W)).astype(np.float32), (0, 0), 1.0)
+    a *= (1 + 0.05 * kaba + 0.02 * orta + 0.012 * ince)[..., None]       # suluboya lekeleri, kağıt
+    return np.clip(a, 0, 255).astype(np.uint8)[:, :, ::-1]
 
 
 @lru_cache(maxsize=32)
@@ -558,6 +718,35 @@ def arka_plan(yer: str, tohum: int = 0):
 
 
 # ---------------------------------------------------------------- kare kurma
+@lru_cache(maxsize=16)
+def yazi_font(boy: int):
+    """Örnek videodaki gibi yuvarlak kalın yazı: Windows'ta Segoe UI Black, yoksa her zamanki kalın yazı."""
+    from PIL import ImageFont
+    for ad in ("seguibl.ttf", "C:/Windows/Fonts/seguibl.ttf", "Nunito-Black.ttf", "ariblk.ttf"):
+        try:
+            return ImageFont.truetype(ad, boy)
+        except OSError:
+            continue
+    from . import hikaye as hk
+    return hk._font(boy)
+
+
+def yazi(img, metin: str, y: int | None = None):
+    """Altyazı: ortada, kalın beyaz, siyah kenarlı; uzunsa iki satır."""
+    from . import hikaye as hk
+    y = y or int(1920 * 0.64)
+    kel = metin.split()
+    if len(metin) > 22 and len(kel) > 2:
+        yar = max(1, len(kel) // 2)
+        for i, sat in enumerate((" ".join(kel[:yar]), " ".join(kel[yar:]))):
+            hk._pil_yaz(img, [(sat, (255, 255, 255))], y - 52 + i * 104, 96, 11, font=yazi_font)
+    else:
+        hk._pil_yaz(img, [(metin, (255, 255, 255))], y, 96, 11, font=yazi_font)
+
+
+def gece_mi(s: dict) -> bool:
+    m = f'{s.get("metin", "")} {s.get("metin_en", "")} {s.get("yer", "")}'.lower()
+    return any(w in m for w in ("gece", "night", "karanlık", "midnight", "gece yarısı", "ay ışığı"))
 def yapistir(img, kar, x_merkez: float, alt: float, olcek: float, bob: float = 0.0, aci: float = 0.0):
     """RGBA karakteri (PIL) BGR kareye koy: x_merkez piksel, alt = karakter kağıdının altının ekrandaki y'si."""
     import cv2
@@ -632,15 +821,15 @@ def ornek_kareler(klasor: Path, dil: str = "tr") -> list[Path]:
     ad = list(kar)
     a = tarif(ad[0], kar[ad[0]])
     b = tarif(ad[1], kar[ad[1]])
-    ornek = [("sokak", [{"tr": a, "ifade": "saskin"}], True, a["ad"], 2, "Cüzdanında son 100 lira kalmıştı."),
+    ornek = [("sokak|gece", [{"tr": a, "ifade": "saskin"}], True, a["ad"], 2, "Cüzdanında son 100 lira kalmıştı."),
              ("ev", [{"tr": a, "ifade": "normal", "x": -1}, {"tr": b, "ifade": "mutlu", "x": 1}], False, b["ad"], 1,
               '"Bunda da bir hayır var."'),
              ("ofis", [{"tr": b, "ifade": "kizgin"}], True, b["ad"], 2, '"Hemen odama gel!"')]
     out = []
-    for i, (yer, kis, yakin, kon, ag, yazi) in enumerate(ornek):
+    for i, (yer, kis, yakin, kon, ag, metin) in enumerate(ornek):
         img = kare(yer, kis, 1.0 + i, yakin, kon, ag, i)
         img = cizgi.eskit(img)
-        hk._pil_yaz(img, [(yazi, (255, 255, 255))], int(1920 * 0.64), 92, 10)
+        globals()["yazi"](img, metin)
         p = Path(klasor) / f"kare_{i}.jpg"
         cv2.imwrite(str(p), img, [cv2.IMWRITE_JPEG_QUALITY, 90])
         out.append(p)
@@ -730,7 +919,7 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
         cek = _cekimler(b, sahne_bas, set(trf))
         gruplar = []
         for bas, _x, kel, _k in parcalar:
-            for g in hk._satirlara_bol(kel, 4):
+            for g in hk._satirlara_bol(kel, 3):
                 gruplar.append((bas + kel[g[0]][0], bas + kel[g[-1]][1], " ".join(kel[j][2] for j in g)))
         cikti = Path(cikti)
         cikti.parent.mkdir(parents=True, exist_ok=True)
@@ -753,7 +942,7 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
                 kis = [{"tr": trf[x["id"]], "ifade": x.get("ifade", "normal"), "x": x.get("x", 0)} for x in c["kisiler"]]
                 if not kis:
                     kis = [{"tr": trf[kim if kim in trf else ilk], "ifade": "normal", "x": 0}]
-                img = kare(str(s.get("yer", "")), kis, tt, c["yakin"], kim, int(agizlar[f]) if not kart else 0,
+                img = kare(str(s.get("yer", "")) + ("|gece" if gece_mi(s) else ""), kis, tt, c["yakin"], kim, int(agizlar[f]) if not kart else 0,
                            c["sahne"] + tohum0 % 7)
                 dt = tt - c["bas"]
                 if dt < 0.1 and c is not cek[0] and not kart:      # kesmede kısa vuruş
@@ -764,7 +953,7 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
                 if not kart:
                     g = next((g for g in gruplar if g[0] - 0.05 <= tt <= g[1] + 0.3), None)
                     if g:
-                        hk._pil_yaz(img, [(g[2], (255, 255, 255))], int(H * 0.64), 92, 10)
+                        yazi(img, g[2])
                 else:
                     img = hk.soru_karti(img, tt, kart_bas, b, dil)
                 ff.stdin.write(img.tobytes())
