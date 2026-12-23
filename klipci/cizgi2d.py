@@ -180,7 +180,8 @@ def tarif(ad: str, k: dict) -> dict:
     kadin = str(k.get("cinsiyet", "")).lower() in ("kadin", "kadın", "female", "woman") or \
         str(k.get("sac_tip", "")) in ("topuz", "uzun", "at_kuyrugu") or bool(k.get("esarp")) or bool(k.get("duvak"))
     yas = str(k.get("yas", "")).lower()
-    sac = str(k.get("sac", "") or ("siyah" if t % 3 == 0 else "kahve" if t % 3 == 1 else "kumral"))
+    sac = str(k.get("sac", "") or (("beyaz" if t % 2 else "gri") if yas == "yasli" else
+                                    "siyah" if t % 3 == 0 else "kahve" if t % 3 == 1 else "kumral"))
     yasli = yas == "yasli" or sac in ("beyaz", "gri")
     return {
         "ad": ad, "kadin": kadin, "yasli": yasli, "cocuk": yas == "cocuk",
@@ -1146,7 +1147,10 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         ank = karakter_anahtar(t, p.get("ifade", "normal"), ag, 0 if kirp else 1, poz)
         bob = math.sin((tt + faz) * 2.4) * 7 * olc
         kafa_y = 660 if t["cocuk"] else 600
-        yapistir_hizli(bg, ank, x, hedef_y + (SH - kafa_y) * olc, olc, bob)
+        alt = hedef_y + (SH - kafa_y) * olc
+        if t["cocuk"] and not yakin and any(not q[0]["tr"]["cocuk"] for q in sec):
+            olc = olc * 0.8                        # yetişkinlerin yanında çocuk daha küçük (ayakları aynı yerde)
+        yapistir_hizli(bg, ank, x, alt, olc, bob)
     if hayvan in HAYVAN_REN:                       # evcil hayvan önde, köşede oturur
         sag = len(kisiler) != 1 or yakin
         hayvan_yapistir(bg, hayvan, tt, W * (0.84 if sag else 0.16), H + 30, 1.0 if yakin else 0.85,

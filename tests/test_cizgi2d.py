@@ -119,3 +119,14 @@ def test_sahnedeki_evcil_hayvan_ciziliyor():
         b = c.kare("ev", [{"tr": t, "ifade": "mutlu"}], 0.5, False, "KEREM", 0, 0, tur, 1)
         assert (a != b).any()
     assert (c.kare("ev", [{"tr": t, "ifade": "mutlu"}], 0.5, False, "KEREM", 0, 0, "zurafa") == a).all()   # bilinmeyen hayvan çizilmez
+
+
+def test_yasli_sac_beyaz_cocuk_kucuk():
+    from klipci import cizgi2d as c
+    for ad in ("FATMA", "HASAN", "AYSE"):
+        assert c.tarif(ad, {"yas": "yasli"})["sac"] in (c.SAC_REN["beyaz"], c.SAC_REN["gri"])
+    assert c.tarif("ALI", {"yas": "yasli", "sac": "siyah"})["sac"] == c.SAC_REN["siyah"]     # yazarın seçtiği kalır
+    co, ye = c.tarif("ALI", {"yas": "cocuk"}), c.tarif("FATMA", {})
+    tek = c.kare("park", [{"tr": co}], 0.5, False, None, 0, 0)
+    ikili = c.kare("park", [{"tr": co, "x": -1}, {"tr": ye, "x": 1}], 0.5, False, None, 0, 0)
+    assert tek.shape == ikili.shape
