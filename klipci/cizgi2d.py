@@ -331,8 +331,19 @@ def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str =
     if tr["yasli"]:
         for i in (0, 1):
             k.cizgi([(cx - 60, hy - 120 - i * 22), (cx + 60, hy - 120 - i * 22)], 3, _kar(ten, 0.7))
+    if tr.get("yarali"):                                  # gözün çevresinde morluk (yüz çiziminin altında)
+        k.elips(cx + 72, hy - 20, 70, 66, (150, 95, 140), kal=0)
+        k.elips(cx + 72, hy - 20, 52, 48, (125, 80, 130), kal=0)
     _sac_on(k, tr, cx, hy, hrx, hry)
     _yuz(k, tr, cx, hy, ifade, agiz, goz)
+    if tr.get("yarali"):                                  # yanakta çapraz yara bandı
+        bx, by = cx - 135, hy + 90
+        for a in (35, -35):
+            r = math.radians(a)
+            pts = [(bx + x * math.cos(r) - y * math.sin(r), by + x * math.sin(r) + y * math.cos(r))
+                   for x, y in ((-55, -16), (55, -16), (55, 16), (-55, 16))]
+            k.poly(pts, (238, 205, 165), 5, yumusak=False)
+        k.elips(bx, by, 14, 14, (250, 232, 205), kal=3)
     _sapka(k, tr, cx, hy, hrx, hry)
     _kollar(k, tr, cx, hy, oy, omuz, poz, kol_renk, hry)
     return k.bitir()
@@ -1459,7 +1470,8 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
                 kim = s.get("konusan") if s.get("replik") else None
                 poz = HAREKET_POZ.get(str(s.get("hareket") or ""))
                 hedef = kim or (c["kisiler"][0]["id"] if c["kisiler"] else None)
-                kis = [{"tr": trf[x["id"]], "ifade": x.get("ifade", "normal"), "x": x.get("x", 0),
+                kis = [{"tr": dict(trf[x["id"]], yarali=True) if x.get("yarali") else trf[x["id"]],
+                        "ifade": x.get("ifade", "normal"), "x": x.get("x", 0),
                         "poz": poz if x["id"] == hedef else None} for x in c["kisiler"]]
                 if not kis:
                     kis = [{"tr": trf[kim if kim in trf else ilk], "ifade": "normal", "x": 0, "poz": poz}]
@@ -1536,7 +1548,8 @@ class Kareler:
         kim = s.get("konusan") if s.get("konusan") in self.trf else None
         poz = HAREKET_POZ.get(str(s.get("hareket") or ""))
         hedef = kim or (c["kisiler"][0]["id"] if c["kisiler"] else None)
-        kis = [{"tr": self.trf[x["id"]], "ifade": x.get("ifade", "normal"), "x": x.get("x", 0),
+        kis = [{"tr": dict(self.trf[x["id"]], yarali=True) if x.get("yarali") else self.trf[x["id"]],
+                "ifade": x.get("ifade", "normal"), "x": x.get("x", 0),
                 "poz": poz if x["id"] == hedef else None} for x in c["kisiler"]]
         if not kis and self.ilk:
             kis = [{"tr": self.trf[kim or self.ilk], "ifade": "normal", "x": 0, "poz": poz}]

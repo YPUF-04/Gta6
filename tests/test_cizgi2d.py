@@ -100,3 +100,12 @@ def test_mekan_esyalari_her_yerde_ciziliyor():
         im = c._bulanik_sahne(yer)
         assert im.shape == (1920, 1080, 3)
     assert (c._bulanik_sahne("market") != c._bulanik_sahne("ev")).any()
+
+
+def test_yarali_karakterde_morluk_ve_bant_var():
+    import numpy as np
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    a = np.asarray(c.ciz(t, "normal"))
+    b = np.asarray(c.ciz(dict(t, yarali=True), "normal"))
+    assert (a != b).any()
