@@ -37,7 +37,7 @@ def test_cizgi_bolum_videosu(tmp_path, monkeypatch):
     out = cizgi.bolum_video("son_yuz_lira", "1", tmp_path / "v.mp4", "tr", yazici=yaz)
     assert out["yol"].exists() and out["tarz"] == "cizgi" and out["sure"] > 3
     assert all("rubber hose cartoon" in i for i in istemler) and any("wide KEREM" in i for i in istemler)
-    assert cizgi.tarz_oku() == "3d"
+    assert cizgi.tarz_oku() == "cizgi"
     assert cizgi.tarz_yaz("çizgi") == "cizgi" and cizgi.tarz_oku() == "cizgi"
 
 

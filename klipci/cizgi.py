@@ -309,12 +309,12 @@ def tarz_dosya() -> Path:
 
 
 def tarz_oku() -> str:
-    """'cizgi' ya da '3d' (varsayılan 3d: çizgi tarzı /hikayetarz cizgi ile açılır)."""
+    """'cizgi' ya da '3d' (varsayılan çizgi film; /hikayetarz 3d ile eski Blender görünümüne dönülür)."""
     try:
         t = tarz_dosya().read_text(encoding="utf-8").strip().lower()
     except OSError:
         t = ""
-    return t if t in ("cizgi", "3d") else "3d"
+    return t if t in ("cizgi", "3d") else "cizgi"
 
 
 def tarz_yaz(t: str) -> str:
