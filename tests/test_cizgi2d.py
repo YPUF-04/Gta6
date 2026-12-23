@@ -80,3 +80,14 @@ def test_tam_bolum_eski_yoldan_cizgi_ile(tmp_path, monkeypatch):
     assert out["yol"].exists()
     for k in ("paylasim", "etiketler", "secilen", "son", "istek", "ozet"):
         assert k in out
+
+
+def test_yeni_esyalar_ciziliyor_ve_bulunuyor():
+    from klipci import cizgi2d as c
+    for ad in ("fotograf", "cicek", "pasta", "ilac", "valiz", "kolye", "semsiye", "balon", "kalem"):
+        im = c.esya_karesi("ev", ad, 0.2, 0.5)
+        assert im.shape == (1920, 1080, 3)
+    assert c.esya_bul("Annesinin eski fotoğrafını buldu") == "fotograf"
+    assert c.esya_bul("Ona bir buket çiçek aldı") == "cicek"
+    assert c.esya_bul("It will happen soon") is None          # 'pen' kelimenin içinde eşleşmez
+    assert c.NESNE_ESYA["valiz"] == "valiz" and c.NESNE_ESYA["kolye"] == "kolye"

@@ -1063,12 +1063,23 @@ ESYA_KELIME = {
     "cuzdan": ("cüzdan", "wallet"),
     "hediye": ("hediye", "kutu", "paket", "gift", "box", "present"),
     "bilet": ("bilet", "piyango", "ticket", "lottery"),
+    "fotograf": ("fotoğraf", "resim", "photo", "picture"),
+    "cicek": ("çiçek", "gül ", "buket", "flower", "roses", "bouquet"),
+    "pasta": ("pasta", "doğum günü", "cake", "birthday"),
+    "ilac": ("ilaç", "hap ", "reçete", "pill", "medicine", "prescription"),
+    "valiz": ("valiz", "bavul", "suitcase", "luggage"),
+    "kolye": ("kolye", "necklace", "locket"),
+    "semsiye": ("şemsiye", "umbrella"),
+    "balon": ("balon", "balloon"),
+    "kalem": ("kalem", "imzala", "imza at", " pen ", "sign the"),
 }
 
 
 NESNE_ESYA = {"para": "para", "telefon": "telefon", "zarf": "mektup", "mektup": "mektup", "sozlesme": "mektup",
-              "gunluk": "mektup", "anahtar": "anahtar", "yuzuk": "yuzuk", "kolye": "yuzuk", "hediye": "hediye",
-              "koli": "hediye", "bilet": "bilet", "canta": "cuzdan"}     # hikaye yazarının "nesne" alanı
+              "gunluk": "mektup", "anahtar": "anahtar", "yuzuk": "yuzuk", "kolye": "kolye", "hediye": "hediye",
+              "koli": "hediye", "bilet": "bilet", "canta": "cuzdan", "fotograf": "fotograf", "cicek": "cicek",
+              "pasta": "pasta", "ilac": "ilac", "valiz": "valiz", "semsiye": "semsiye", "balon": "balon",
+              "kalem": "kalem"}     # hikaye yazarının "nesne" alanı
 
 
 def esya_bul(metin: str) -> str | None:
@@ -1084,7 +1095,8 @@ def esya_ciz(ad: str, ten: tuple = (222, 168, 125)):
     """Bir eşyanın büyük yakın planı (RGBA 1000x1000), gerekiyorsa elde tutulur."""
     k = Kalem(1000, 1000)
     c = 500
-    elde = ad in ("para", "telefon", "mektup", "anahtar", "bilet", "yuzuk")
+    elde = ad in ("para", "telefon", "mektup", "anahtar", "bilet", "yuzuk", "fotograf", "cicek", "ilac",
+                  "balon", "kalem", "semsiye")
     if elde:                                        # tutan kol ve el (alttan)
         k.kol([(c + 120, 1080), (c + 70, 820), (c + 20, 690)], (150, 50, 50), 150)
     if ad == "para":
@@ -1141,6 +1153,75 @@ def esya_ciz(ad: str, ten: tuple = (222, 168, 125)):
         k.cizgi([(c + 120, 360), (c + 120, 610)], 5, (190, 120, 60))
         for y in (420, 480, 540):
             k.cizgi([(c - 230, y), (c + 60, y)], 9, (190, 120, 60))
+    elif ad == "fotograf":
+        r = math.radians(-6)
+        def don(pts, cx=c, cy=450):
+            return [(cx + x * math.cos(r) - y * math.sin(r), cy + x * math.sin(r) + y * math.cos(r)) for x, y in pts]
+        k.poly(don([(-250, -230), (250, -230), (250, 250), (-250, 250)]), (245, 240, 228), 9, yumusak=False)
+        k.poly(don([(-210, -190), (210, -190), (210, 150), (-210, 150)]), (150, 185, 205), 5, yumusak=False)
+        k.poly(don([(-210, 150), (-90, 20), (20, 110), (110, 40), (210, 150)]), (110, 140, 95), 5)
+        for dx in (-70, 70):                         # fotoğraftaki iki küçük kişi
+            k.elips(*don([(dx, -60)])[0], 38, 40, (225, 180, 140), 5)
+            k.poly(don([(dx - 55, 110), (dx - 40, -10), (dx + 40, -10), (dx + 55, 110)]),
+                   (170, 70, 70) if dx < 0 else (70, 100, 160), 5)
+    elif ad == "cicek":
+        for x0, y0, renk in ((c - 120, 330, (210, 60, 80)), (c + 110, 310, (235, 160, 60)), (c - 10, 230, (220, 90, 140)),
+                             (c + 170, 450, (210, 60, 80)), (c - 180, 470, (235, 200, 70))):
+            k.cizgi([(x0, y0), (c + 10, 700)], 10, (70, 120, 60))
+            for i in range(6):
+                a = math.radians(i * 60)
+                k.elips(x0 + 48 * math.cos(a), y0 + 48 * math.sin(a), 42, 42, renk, 6)
+            k.elips(x0, y0, 30, 30, (245, 210, 90), 5)
+        k.poly([(c - 110, 560), (c + 130, 560), (c + 60, 760), (c - 40, 760)], (235, 225, 200), 8)
+    elif ad == "pasta":
+        k.poly([(c - 300, 520), (c + 300, 520), (c + 300, 780), (c - 300, 780)], (240, 195, 210), 10, yumusak=False)
+        k.poly([(c - 300, 520), (c + 300, 520), (c + 300, 580), (c + 200, 610), (c + 100, 575), (c, 615),
+                (c - 100, 575), (c - 200, 610), (c - 300, 580)], (250, 245, 240), 8)
+        k.poly([(c - 360, 780), (c + 360, 780), (c + 360, 820), (c - 360, 820)], (220, 220, 225), 8, yumusak=False)
+        for x in (c - 150, c, c + 150):
+            k.poly([(x - 16, 380), (x + 16, 380), (x + 16, 520), (x - 16, 520)], (130, 190, 230), 6, yumusak=False)
+            k.elips(x, 350, 20, 32, (250, 190, 60), 5)
+        for x in (c - 220, c - 70, c + 80, c + 230):
+            k.elips(x, 690, 22, 22, (200, 50, 70), 5)
+    elif ad == "ilac":
+        k.poly([(c - 130, 330), (c + 130, 330), (c + 130, 700), (c - 130, 700)], (215, 140, 60), 10, yumusak=False)
+        k.poly([(c - 150, 250), (c + 150, 250), (c + 150, 340), (c - 150, 340)], (245, 245, 245), 9, yumusak=False)
+        k.poly([(c - 110, 420), (c + 110, 420), (c + 110, 590), (c - 110, 590)], (250, 248, 235), 5, yumusak=False)
+        k.cizgi([(c - 60, 505), (c + 60, 505)], 18, (200, 50, 50))
+        k.cizgi([(c, 445), (c, 565)], 18, (200, 50, 50))
+    elif ad == "valiz":
+        k.poly([(c - 300, 340), (c + 300, 340), (c + 300, 820), (c - 300, 820)], (60, 90, 130), 11, yumusak=False)
+        k.poly([(c - 100, 250), (c + 100, 250), (c + 100, 345), (c + 60, 345), (c + 60, 290), (c - 60, 290),
+                (c - 60, 345), (c - 100, 345)], (50, 45, 45), 8, yumusak=False)
+        for x in (c - 150, c + 150):
+            k.poly([(x - 25, 340), (x + 25, 340), (x + 25, 820), (x - 25, 820)], (150, 105, 60), 6, yumusak=False)
+        k.elips(c - 200, 850, 34, 34, (40, 40, 40), 6)
+        k.elips(c + 200, 850, 34, 34, (40, 40, 40), 6)
+    elif ad == "kolye":                            # avuçtan sarkan zincir yerine masada duran kolye
+        zincir = ([(c - 60, 510), (c - 200, 440)]
+                  + [(c + 240 * math.cos(math.radians(a)), 380 + 190 * math.sin(math.radians(a))) for a in range(-170, -9, 10)]
+                  + [(c + 200, 440), (c + 60, 510)])
+        k.cizgi(zincir, 22)
+        k.cizgi(zincir, 10, (230, 190, 75))
+        k.elips(c, 640, 120, 140, (225, 185, 70), 12)
+        k.elips(c, 640, 75, 92, (190, 60, 70), 7)
+        k.elips(c - 25, 600, 18, 26, (240, 150, 160), 0)
+    elif ad == "semsiye":
+        k.cizgi([(c, 300), (c, 690)], 16, (70, 55, 45))
+        k.poly([(c - 380, 330), (c - 300, 180), (c - 150, 90), (c, 60), (c + 150, 90), (c + 300, 180), (c + 380, 330),
+                (c + 250, 300), (c + 125, 330), (c, 300), (c - 125, 330), (c - 250, 300)], (180, 45, 60), 11)
+        for x in (c - 125, c + 125):
+            k.cizgi([(c, 70), (x, 325)], 6, (130, 30, 45))
+    elif ad == "balon":
+        for x0, y0, renk in ((c - 150, 260, (215, 60, 70)), (c + 140, 230, (70, 130, 210)), (c, 140, (240, 195, 60))):
+            k.cizgi([(x0, y0 + 120), (c, 690)], 4, (90, 80, 70))
+            k.elips(x0, y0, 120, 145, renk, 10)
+            k.elips(x0 - 40, y0 - 55, 22, 32, (255, 255, 255), 0)
+    elif ad == "kalem":                            # yumruğun içinden geçen kalem
+        a, b = (c - 110, 800), (c + 230, 330)
+        k.cizgi([a, b], 60)
+        k.cizgi([a, b], 44, (40, 50, 110))
+        k.poly([(b[0] - 26, b[1] - 18), (b[0] + 22, b[1] + 16), (b[0] + 75, b[1] - 85)], (225, 185, 70), 8, yumusak=False)
     if elde:
         _el(k, c, 690, ten, acik=False, buyuk=1.6)
     return k.bitir()
