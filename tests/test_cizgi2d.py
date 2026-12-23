@@ -63,3 +63,20 @@ def test_hareket_ifade_sapka_hava():
     kis = [{"tr": tr, "ifade": "normal", "poz": "isaret"}]
     for yer in ("sokak|yagmur", "park|kar", "ev|sis", "sokak|gun_batimi"):
         assert cizgi2d.kare(yer, kis, 1.0, "cok", "X", 1).shape == (1920, 1080, 3)
+
+
+def test_tam_bolum_eski_yoldan_cizgi_ile(tmp_path, monkeypatch):
+    """Çizgi tarzı, 3D yolunun sesini/kancasını/kartını kullanır; dönüşte paylaşım için gereken alanlar var."""
+    from klipci import hikaye, hikaye_kafa
+    monkeypatch.setattr(hikaye_kafa, "FPS", 2)
+
+    def sahte(metin, ses, td, ad, duygu="normal", ayar=None):
+        n = int(hikaye.SR * 1.0)
+        t = np.arange(n) / hikaye.SR
+        return (np.sin(2 * np.pi * 200 * t) * 0.3).astype(np.float32), [(0.1, 0.5, "Bir"), (0.5, 0.9, "gün")]
+    monkeypatch.setattr(hikaye, "seslendir", sahte)
+    monkeypatch.setattr(hikaye_kafa, "seslendir", sahte)
+    out = hikaye_kafa.bolum_video("son_yuz_lira", "1", tmp_path / "v.mp4", "tr", cizgi=True)
+    assert out["yol"].exists()
+    for k in ("paylasim", "etiketler", "secilen", "son", "istek", "ozet"):
+        assert k in out

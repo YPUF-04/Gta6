@@ -2168,7 +2168,9 @@ def karakter_sesi(h: dict, kim: str) -> dict:
     return ayar
 
 
-def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca: bool = True) -> dict:
+def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca: bool = True,
+                cizgi: bool = False) -> dict:
+    """cizgi=True: görüntü Blender yerine kodla çizilen 2D çizgi film (cizgi2d); ses, kanca, yazılar, kart aynı."""
     import json
     import cv2
     bolum_i = sum(map(ord, str(bolum)))
@@ -2186,7 +2188,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
     kopru = None        # (başlangıç, bitiş) sn: kanca cümlesinden sonra anlatıcının "her şey nasıl başladı?" kısmı
     ses_adi = SES.get(dil, SES["tr"])
     tarifler = {ad: json.dumps(t, sort_keys=True) for ad, t in h["karakterler"].items()}
-    for yer in dict.fromkeys(sh.get("yer", "sokak") for sh in b["sahneler"]):   # mekânları bir kez üret
+    for yer in ([] if cizgi else dict.fromkeys(sh.get("yer", "sokak") for sh in b["sahneler"])):   # mekânlar
         try:
             yer_hazirla(yer, (h.get("yerler") or {}).get(yer, ""))
         except Exception:  # noqa: BLE001
@@ -2379,9 +2381,13 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
         kareler3d = None
         kok3d = None
         sinema = False         # örnek videolar görünümü: ortada karışık harfli altyazı, bulanık geçiş, üst bant yok
+        if cizgi:
+            from . import cizgi2d
+            kareler3d = cizgi2d.Kareler(h, b, parcalar, sahne_bas, kart_bas, sure, kopru, FPS)
+            sinema = True
         try:
             from . import hikaye3d
-            komut = hikaye3d.hazir_mi(BILDIR)
+            komut = hikaye3d.hazir_mi(BILDIR) if not cizgi else None
             if komut:
                 plan = hikaye3d.plan_yap(h, b, sahne_bas, kart_bas, sure, cekimler, kelimeler, FPS)
                 # ağız: tahmini kelime zamanına değil SESİN KENDİSİNE göre açılıp kapanır
@@ -2403,7 +2409,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
             logging.getLogger(__name__).warning("3D çizim kullanılamadı, 2D'ye dönülüyor: %r", e)
         try:
             from . import durum, hikaye3d as _h3
-            if kareler3d is None and _h3.AYAR.get("etkin", True):
+            if kareler3d is None and not cizgi and _h3.AYAR.get("etkin", True):
                 durum.yaz("⚠️ Bu hikaye videosu 3D değil, eski 2D çizimle yapılıyor: "
                           + ("Blender bulunamadı/indirilemedi" if not _h3.blender_bul() else "3D çizim hata verdi")
                           + " (Telegram'da /blender yaz)", 1800)

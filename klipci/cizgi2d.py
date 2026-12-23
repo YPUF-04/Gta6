@@ -788,10 +788,11 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
         d.line([(x + w // 2, y + 10), (x + w // 2, y + h)], fill=C, width=7)
         d.rectangle((x - 20, y + h, x + w + 20, y + h + 30), fill=(210, 190, 150), outline=C, width=6)
 
-    disari = yer in ("sokak", "park", "plaj", "koy", "cati", "orman", "kampus", "mezarlik", "bahce")
+    disari = yer in ("sokak", "park", "plaj", "koy", "cati", "orman", "kampus", "mezarlik", "bahce", "yol", "istasyon",
+                     "siper", "insaat")
     if disari:
         gok()
-        if yer in ("sokak", "cati", "kampus", "koy"):
+        if yer in ("sokak", "cati", "kampus", "koy", "yol", "istasyon", "insaat"):
             x = -40
             while x < W:
                 w = int(rng.integers(150, 260))
@@ -1184,6 +1185,7 @@ def son_isle(img):
 def _cekimler(b: dict, sahne_bas: list[float], kar_ids: set) -> list[dict]:
     """Her sahneyi 1.4 sn'den kısa olmayan çekimlere böl, geniş/yakın sırayla (örnek videodaki hızlı kesmeler)."""
     out = []
+    kullanilan: set = set()                # her eşya bölümde bir kez, en çok 2 ara plan (sık gelince sıkıyor)
     for i, s in enumerate(b["sahneler"]):
         s0, s1 = sahne_bas[i], sahne_bas[i + 1]
         kisiler = [x for x in s.get("kisiler") or [] if x.get("id") in kar_ids]
@@ -1191,6 +1193,10 @@ def _cekimler(b: dict, sahne_bas: list[float], kar_ids: set) -> list[dict]:
         yakin0 = s.get("kamera") in ("yakin", "cok_yakin")
         nes = NESNE_ESYA.get(str(s.get("nesne") or ""))
         esya = (nes or esya_bul(f'{s.get("metin", "")} {s.get("metin_en", "")}')) if parca >= 2 else None
+        if esya in kullanilan or len(kullanilan) >= 2 or s.get("kanca_mi"):
+            esya = None
+        if esya:
+            kullanilan.add(esya)
         for j in range(parca):
             out.append({"bas": s0 + (s1 - s0) * j / parca, "son": s0 + (s1 - s0) * (j + 1) / parca, "sahne": i,
                         "yakin": (("cok" if s.get("kamera") == "cok_yakin" else True) if yakin0 else False)
@@ -1323,3 +1329,63 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
             "b": b.get("b", ""), "tarz": "cizgi",
             "ozet": " ".join(str(s.get("metin_en" if dil != "tr" else "metin") or s.get("metin") or "")
                              for s in b["sahneler"])[:500]}
+
+
+class Kareler:
+    """hikaye_kafa.bolum_video için kare kaynağı (Blender'ın yerine): al(f) -> BGR kare. Ses, yazılar, kart orada."""
+    sinema = True
+
+    def __init__(self, h: dict, b: dict, parcalar: list, sahne_bas: list, kart_bas: float, sure: float, kopru, fps: int):
+        from . import hikaye as hk
+        self.h, self.b, self.fps, self.kart_bas = h, b, fps, kart_bas
+        self.trf = {ad: tarif(ad, k) for ad, k in (h.get("karakterler") or {}).items()}
+        self.ilk = next(iter(self.trf), None)
+        sr = hk.SR
+        n = int(sure * sr) + sr
+        konusan = np.zeros(n, np.float32)
+        for i, p in enumerate(parcalar):
+            bas, x = p[0], p[1]
+            if i < len(b["sahneler"]) and b["sahneler"][i].get("konusan"):
+                x = x[: int((kopru[0] - 0.2 - bas) * sr)] if (i == 0 and kopru) else x
+                s0 = int(bas * sr)
+                konusan[s0:s0 + len(x)] += x[: max(0, n - s0)]
+        adim = sr // fps
+        nk = int(sure * fps) + 2
+        guc = np.array([float(np.sqrt(np.mean(konusan[i * adim:(i + 1) * adim] ** 2) + 1e-12)) for i in range(nk)])
+        tepe = float(np.percentile(guc[guc > 1e-4], 90)) if (guc > 1e-4).any() else 1.0
+        self.agiz = np.where(guc > tepe * 0.55, 2, np.where(guc > tepe * 0.18, 1, 0))
+        self.cek = _cekimler(b, list(sahne_bas), set(self.trf))
+        self.tohum = sum(map(ord, str(h.get("id", "")))) % 7
+
+    def al(self, f: int):
+        import cv2
+        W, H = 1080, 1920
+        tt = f / self.fps
+        kart = tt >= self.kart_bas
+        cek = self.cek
+        if kart:      # A/B kartının arkası: son sahnenin karakterli çekimi (eşya ara planı değil)
+            c = next((c for c in reversed(cek) if not c.get("esya")), cek[-1])
+        else:
+            c = next((c for c in cek if c["bas"] <= tt < c["son"]), cek[-1])
+        s = self.b["sahneler"][c["sahne"]]
+        kim = s.get("konusan") if s.get("konusan") in self.trf else None
+        poz = HAREKET_POZ.get(str(s.get("hareket") or ""))
+        hedef = kim or (c["kisiler"][0]["id"] if c["kisiler"] else None)
+        kis = [{"tr": self.trf[x["id"]], "ifade": x.get("ifade", "normal"), "x": x.get("x", 0),
+                "poz": poz if x["id"] == hedef else None} for x in c["kisiler"]]
+        if not kis and self.ilk:
+            kis = [{"tr": self.trf[kim or self.ilk], "ifade": "normal", "x": 0, "poz": poz}]
+        hava = str(s.get("hava") or "")
+        yer = str(s.get("yer", "")) + ("|gece" if hava == "gece" or gece_mi(s) else "") + \
+            (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi") else "")
+        ag = int(self.agiz[min(f, len(self.agiz) - 1)]) if not kart else 0
+        if c.get("esya") and not kart:
+            img = esya_karesi(yer, c["esya"], tt, (tt - c["bas"]) / max(0.3, c["son"] - c["bas"]),
+                              c["sahne"] + self.tohum, kis[0]["tr"]["ten"] if kis else (222, 168, 125))
+        else:
+            img = kare(yer, kis, tt, c["yakin"], kim, ag, c["sahne"] + self.tohum)
+        dt = tt - c["bas"]
+        if dt < 0.1 and c is not cek[0] and not kart:      # kesmede kısa vuruş
+            m = cv2.getRotationMatrix2D((W / 2, H / 2), 0, 1 + 0.04 * (1 - dt / 0.1))
+            img = cv2.warpAffine(img, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        return son_isle(img)
