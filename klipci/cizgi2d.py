@@ -186,7 +186,8 @@ def tarif(ad: str, k: dict) -> dict:
         "ad": ad, "kadin": kadin, "yasli": yasli, "cocuk": yas == "cocuk",
         "ten": TEN[t % len(TEN)], "goz": GOZ_REN[(t // 7) % len(GOZ_REN)],
         "sac": SAC_REN.get(sac, SAC_REN["kahve"]), "sac_tip": str(k.get("sac_tip", "")),
-        "kel": yasli and not kadin and (t // 11) % 2 == 0,
+        "kel": str(k.get("sac_tip", "")) == "kel" or (yasli and not kadin and (t // 11) % 2 == 0
+                                                      and not k.get("sac_tip")),
         "biyik": bool(k.get("biyik")), "sakal": bool(k.get("sakal")) or (yasli and not kadin and (t // 13) % 3 == 0),
         "gozluk": str(k.get("gozluk") or ""), "govde": _canli(_rgb(k.get("govde"))),
         "gomlek": _rgb(k.get("gomlek"), (240, 238, 230)), "yaka": str(k.get("yaka", "duz")),
@@ -198,7 +199,11 @@ def tarif(ad: str, k: dict) -> dict:
 
 
 KOL_POZ = {"kizgin": "yumruk", "saskin": "yanak", "korku": "yanak", "mutlu": "selam", "dusunceli": "cene",
-           "konus": "avuc"}
+           "konus": "avuc", "kahkaha": "alkis", "asik": "asagi", "utangac": "asagi"}
+HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma": "kavustur", "yuz_kapama": "yuz_kapa",
+               "telefon_konusma": "telefon", "alkis": "alkis", "fikir": "fikir", "kafa_kasima": "kasima", "sus": "sus",
+               "kutlama": "kutlama", "teklif": "avuc", "hayir": "isaret", "kalp_kirilmasi": "yuz_kapa",
+               "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "telefon"}
 
 
 @lru_cache(maxsize=48)
@@ -278,7 +283,13 @@ def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str =
         kol_renk = (245, 245, 245)
 
     # ---- arkadaki saç (uzun saç) ve kapüşon
-    if tr["kadin"] and tr["sac_tip"] not in ("topuz", "kisa") and not tr["esarp"]:
+    if tr["sac_tip"] == "afro" and not tr["esarp"]:
+        k.elips(cx, hy - 70, hrx + 90, hry + 50, tr["sac"])
+    if tr["sac_tip"] == "atkuyrugu" and not tr["esarp"]:
+        k.poly([(cx + hrx - 20, hy - 60), (cx + hrx + 80, hy + 20), (cx + hrx + 90, hy + 260), (cx + hrx + 30, hy + 300),
+                (cx + hrx + 10, hy + 60)], tr["sac"])
+    elif (tr["kadin"] and tr["sac_tip"] not in ("topuz", "kisa", "afro", "kel") or tr["sac_tip"] == "uzun") \
+            and not tr["esarp"]:
         k.poly(_yay(cx, hy + 60, hrx + 60, hry + 150, 180, 360, 20) + [(cx + hrx + 75, oy + 120),
                (cx - hrx - 75, oy + 120)], tr["sac"])
     if tr["yaka"] == "kapusonlu":
@@ -323,7 +334,7 @@ def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str =
     _sac_on(k, tr, cx, hy, hrx, hry)
     _yuz(k, tr, cx, hy, ifade, agiz, goz)
     _sapka(k, tr, cx, hy, hrx, hry)
-    _kollar(k, tr, cx, hy, oy, omuz, poz, kol_renk)
+    _kollar(k, tr, cx, hy, oy, omuz, poz, kol_renk, hry)
     return k.bitir()
 
 
@@ -415,7 +426,7 @@ def _sac_on(k, tr, cx, hy, hrx, hry):
         on = [(cx + hrx + 12, hy + 40), (cx + hrx - 30, hy - 110), (cx + 40, hy - 150), (cx - 60, hy - 120),
               (cx - hrx + 20, hy - 80), (cx - hrx - 12, hy + 40)]
     else:
-        stil = _tohum(tr["ad"].split("_")[0]) % 3
+        stil = 2 if tr["sac_tip"] in ("kivircik", "afro") else _tohum(tr["ad"].split("_")[0]) % 3
         z = 1 if stil == 0 else -1
         if stil < 2:                               # yana taranmış perçem
             on = [(cx + z * (hrx + 10), hy - 20), (cx + z * (hrx - 6), hy - 100), (cx + z * (hrx - 60), hy - 150),
@@ -439,19 +450,26 @@ def _sac_on(k, tr, cx, hy, hrx, hry):
 
 def _yuz(k, tr, cx, hy, ifade, agiz, goz):
     ten = tr["ten"]
+    orj = ifade
+    ifade = {"aglama": "uzgun", "utangac": "mutlu", "kahkaha": "mutlu", "uyku": "normal", "asik": "mutlu"}.get(ifade, ifade)
+    if orj in ("uyku", "kahkaha"):
+        goz = 0
+    if orj == "kahkaha":
+        agiz = 2
     ey = hy - 30
     kas_r = SAC_REN["siyah"] if tr["sac"] == SAC_REN["beyaz"] and not tr["yasli"] else _kar(tr["sac"], 0.8)
     if tr["yasli"]:
         kas_r = (215, 212, 205) if tr["sac"] in (SAC_REN["beyaz"], SAC_REN["gri"]) else kas_r
     bak = {"sinsi": 14, "dusunceli": -10}.get(ifade, 0)
+    asagi_bak = 12 if orj in ("utangac", "aglama") else 0
     for s in (-1, 1):
         x = cx + s * 72
         if goz:
             gy = 48 if ifade not in ("saskin", "korku") else 56
             k.elips(x, ey, 40, gy, (252, 250, 245), kal=5)
-            k.elips(x + bak, ey + 6, 27, 29, tr["goz"], kal=3)
-            k.elips(x + bak, ey + 6, 13, 14, (20, 16, 14), kal=0)
-            k.elips(x + bak - 7, ey - 2, 5, 5, (255, 255, 255), kal=0)
+            k.elips(x + bak, ey + 6 + asagi_bak, 27, 29, tr["goz"], kal=3)
+            k.elips(x + bak, ey + 6 + asagi_bak, 13, 14, (20, 16, 14), kal=0)
+            k.elips(x + bak - 7, ey - 2 + asagi_bak, 5, 5, (255, 255, 255), kal=0)
             k.cizgi(_yay(x, ey + 2, 44, gy + 4, 200, 340, 12), 9)          # kalın üst kirpik çizgisi
             if ifade in ("sinsi", "uzgun", "ciddi", "kizgin"):       # göz kapağı
                 kap = {"sinsi": 0, "uzgun": 18, "ciddi": 10, "kizgin": -10}[ifade]
@@ -464,8 +482,13 @@ def _yuz(k, tr, cx, hy, ifade, agiz, goz):
             if tr["kadin"]:
                 for i in (-1, 0, 1):
                     k.cizgi([(x + s * (30 + i * 10), ey - 46 + abs(i) * 6), (x + s * (42 + i * 14), ey - 66)], 4)
+        elif orj == "kahkaha":                    # gülmekten kısılmış gözler (^ ^)
+            k.cizgi(_yay(x, ey + 10, 36, 24, 200, 340, 10), 8)
         else:
             k.cizgi(_yay(x, ey - 4, 40, 18, 10, 170, 10), 6)
+        if orj == "aglama":                        # gözyaşı
+            k.poly([(x + s * 10, ey + 50), (x + s * 26, ey + 120), (x + s * 14, ey + 150), (x, ey + 128)],
+                   (130, 190, 235), 4)
         if tr["yasli"]:
             k.cizgi(_yay(x, ey + 50, 30, 10, 20, 160, 8), 3, _kar(ten, 0.7))
         # kaş
@@ -486,6 +509,8 @@ def _yuz(k, tr, cx, hy, ifade, agiz, goz):
         k.cizgi([(cx - 16, ey), (cx + 16, ey)], 7)
     # yanaklar, burun
     for s in (-1, 1):
+        if orj in ("utangac", "asik"):
+            k.elips(cx + s * 112, hy + 66, 40, 22, (235, 120, 120), kal=0)
         k.elips(cx + s * 110, hy + 70, 14, 10, (210, 110, 90), kal=0)
     k.poly([(cx + 4, hy + 10), (cx - 20, hy + 72), (cx - 10, hy + 90), (cx + 12, hy + 92), (cx + 24, hy + 80)],
            _kar(ten, 0.92), 6)
@@ -546,6 +571,24 @@ def _sapka(k, tr, cx, hy, hrx, hry):
     if tr["duvak"]:
         k.poly([(cx - 150, ust + 10), (cx + 150, ust + 10), (cx + 260, hy + 300), (cx - 260, hy + 300)],
                (250, 250, 250, 170), 3)
+    if s == "silindir":
+        k.poly([(cx - 130, ust - 160), (cx + 130, ust - 160), (cx + 120, ust + 60), (cx - 120, ust + 60)], r, KAL,
+               yumusak=False)
+        k.poly([(cx - 122, ust + 10), (cx + 122, ust + 10), (cx + 122, ust + 50), (cx - 122, ust + 50)], (150, 40, 40), 5,
+               yumusak=False)
+        k.elips(cx, ust + 66, hrx + 70, 26, r)
+        return
+    if s in ("melon", "fotr"):
+        k.elips(cx, ust + 66, hrx + (110 if s == "fotr" else 60), 30, r)
+        k.poly(_yay(cx, ust + 60, hrx - 20, 120 if s == "melon" else 105, 180, 360, 16), r)
+        k.poly([(cx - hrx + 22, ust + 20), (cx + hrx - 22, ust + 20), (cx + hrx - 22, ust + 50), (cx - hrx + 22, ust + 50)],
+               _kar(r, 0.55), 4, yumusak=False)
+        return
+    if s == "kasket":
+        k.poly(_yay(cx, ust + 70, hrx + 20, 90, 180, 360, 16), r)
+        k.poly([(cx - hrx + 10, ust + 60), (cx + hrx + 20, ust + 50), (cx + hrx + 70, ust + 90), (cx - hrx + 20, ust + 95)],
+               _kar(r, 0.75), 6)
+        return
     if s in ("kep", "polis", "pilot"):
         k.poly(_yay(cx, ust + 50, hrx + 14, 95, 180, 360, 16), r)
         k.poly([(cx - hrx - 20, ust + 50), (cx + hrx + 20, ust + 50), (cx + hrx + 60, ust + 80), (cx - hrx - 10, ust + 80)],
@@ -593,7 +636,7 @@ def _el(k, x, y, ten, acik=True, sol=False, buyuk=1.0):
                ten, 5)
 
 
-def _kollar(k, tr, cx, hy, oy, omuz, poz, renk):
+def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
     ten = tr["ten"]
     kk = _ac(renk, 0.35) if sum(renk) < 600 else _kar(renk, 0.85)
     _kol = k.kol
@@ -627,6 +670,56 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk):
             el = (cx + s * 255, hy + 60)
             k.kol([o, (o[0] + s * 110, oy + 320), (el[0] + s * 10, el[1] + 80)], renk, kal)
             _el(k, el[0], el[1], ten, acik=True, sol=(s == -1))
+    elif poz == "isaret":                       # yana işaret etme
+        k.kol(yan(sol, -1), renk, kal)
+        el = (sag[0] + 190, oy + 60)
+        k.kol([sag, (sag[0] + 120, oy + 230), (el[0] - 50, el[1] + 30)], renk, kal)
+        _kol([(el[0] + 20, el[1] - 20), (el[0] + 95, el[1] - 45)], ten, 34)
+        _el(k, el[0], el[1], ten, acik=False)
+    elif poz == "kavustur":                     # kollar göğüste bağlı
+        k.kol([sol, (sol[0] - 30, oy + 300), (cx + 150, oy + 380)], renk, kal)
+        k.kol([sag, (sag[0] + 30, oy + 290), (cx - 150, oy + 350)], renk, kal)
+        _el(k, cx - 190, oy + 340, ten, acik=False, buyuk=0.8)
+        _el(k, cx + 190, oy + 370, ten, acik=False, buyuk=0.8)
+    elif poz == "yuz_kapa":                     # elleriyle yüzünü kapatır
+        for s_, o in ((-1, sol), (1, sag)):
+            el = (cx + s_ * 75, hy + 20)
+            k.kol([o, (o[0] + s_ * 60, oy + 330), (el[0] + s_ * 30, el[1] + 110)], renk, kal)
+            _el(k, el[0], el[1], ten, acik=True, sol=(s_ == -1))
+    elif poz == "telefon":                      # telefonla konuşma
+        k.kol(yan(sol, -1), renk, kal)
+        el = (cx + 225, hy + 50)
+        k.kol([sag, (sag[0] + 110, oy + 330), (el[0] + 20, el[1] + 90)], renk, kal)
+        k.poly([(el[0] - 40, el[1] - 140), (el[0] + 30, el[1] - 150), (el[0] + 40, el[1] + 60), (el[0] - 30, el[1] + 70)],
+               (40, 40, 48), 7, yumusak=False)
+        _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
+    elif poz == "alkis":                        # alkış: eller göğüs önünde birleşik
+        for s_, o in ((-1, sol), (1, sag)):
+            k.kol([o, (o[0] + s_ * 40, oy + 360), (cx + s_ * 60, oy + 300)], renk, kal)
+        _el(k, cx - 35, oy + 240, ten, acik=True, sol=True, buyuk=0.85)
+        _el(k, cx + 35, oy + 230, ten, acik=True, buyuk=0.85)
+    elif poz == "fikir":                        # aklına bir fikir geldi: parmak havada
+        k.kol(yan(sol, -1), renk, kal)
+        el = (sag[0] + 60, hy - 40)
+        k.kol([sag, (sag[0] + 140, oy + 280), (el[0] + 10, el[1] + 80)], renk, kal)
+        _kol([(el[0] - 20, el[1] - 40), (el[0] - 20, el[1] - 130)], ten, 34)
+        _el(k, el[0], el[1], ten, acik=False)
+    elif poz == "kasima":                       # kafa kaşıma
+        k.kol(yan(sol, -1), renk, kal)
+        el = (cx + 130, hy - hry + 10) if False else (cx + 140, hy - 190)
+        k.kol([sag, (sag[0] + 170, oy + 120), (el[0] + 60, el[1] + 80)], renk, kal)
+        _el(k, el[0], el[1], ten, acik=True, buyuk=0.9)
+    elif poz == "sus":                          # parmak dudakta: sus
+        k.kol(yan(sol, -1), renk, kal)
+        el = (cx + 20, hy + 230)
+        k.kol([sag, (sag[0] + 60, oy + 380), (el[0] + 40, el[1] + 90)], renk, kal)
+        _kol([(el[0] - 20, el[1] - 40), (el[0] - 20, el[1] - 120)], ten, 32)
+        _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
+    elif poz == "kutlama":                      # iki kol havada
+        for s_, o in ((-1, sol), (1, sag)):
+            el = (cx + s_ * 300, hy - 170)
+            k.kol([o, (o[0] + s_ * 120, oy - 40), (el[0], el[1] + 80)], renk, kal)
+            _el(k, el[0], el[1], ten, acik=False)
     else:
         k.kol(yan(sol, -1), renk, kal)
         k.kol(yan(sag, 1), renk, kal)
@@ -639,8 +732,9 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
     import cv2
     from PIL import Image, ImageDraw, ImageFilter
     W, H = 1080, 1920
-    yer, _, ek = str(yer or "").partition("|")
-    gece = ek == "gece"
+    yer, *ekler = str(yer or "").split("|")
+    gece = "gece" in ekler
+    aksam = "gun_batimi" in ekler
     rng = np.random.default_rng(_tohum(yer) + tohum)
     im = Image.new("RGB", (W, H), (200, 180, 150))
     d = ImageDraw.Draw(im)
@@ -660,7 +754,11 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
             d.ellipse((700, 120, 940, 360), fill=(250, 240, 210))
             d.ellipse((740, 170, 790, 210), fill=(230, 220, 190))
         else:
-            dikey((95, 150, 200), (245, 215, 170), 0, 1300)
+            if aksam:
+                dikey((230, 130, 90), (250, 200, 120), 0, 1300)
+                d.ellipse((380, 700, 700, 1020), fill=(255, 220, 140))
+            else:
+                dikey((95, 150, 200), (245, 215, 170), 0, 1300)
             for _ in range(5):                     # bulutlar
                 bx, by = int(rng.integers(-100, W)), int(rng.integers(80, 650))
                 for _k in range(5):
@@ -766,6 +864,10 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
             d.line([(x, 1450), (x - 60, H)], fill=_kar(duvar, 0.45), width=4)
     im = im.filter(ImageFilter.GaussianBlur(4.5))
     a = np.asarray(im).astype(np.float32)
+    if "sis" in ekler:
+        a = a * 0.65 + np.array([225, 225, 230], np.float32) * 0.35
+    if "yagmur" in ekler or "kar" in ekler:
+        a *= np.array([0.85, 0.9, 1.0], np.float32)
     r = np.random.default_rng(3)
     kaba = cv2.resize(r.normal(0, 1, (H // 60, W // 60)).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
     orta = cv2.resize(r.normal(0, 1, (H // 12, W // 12)).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
@@ -867,7 +969,7 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
     bg = b[oy:oy + H, ox:ox + W].copy()
     if yakin:
         ana = next((p for p in kisiler if p["tr"]["ad"] == konusan), kisiler[0] if kisiler else None)
-        sec = [(ana, W / 2, 1.0)] if ana else []
+        sec = [(ana, W / 2, 1.32 if yakin == "cok" else 1.0)] if ana else []
     else:
         n = len(kisiler)
         olc = {1: 0.9, 2: 0.8}.get(n, 0.72)
@@ -876,19 +978,48 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         sec = [(kisiler[j], xs[i], olc) for i, j in enumerate(sira)]
         sec.sort(key=lambda s: 0 if s[0]["tr"]["ad"] == konusan else -1)          # konuşan önde
     for p, x, olc in sec:
-        hedef_y = 700 if yakin else {0.9: 800, 0.8: 860}.get(olc, 920)     # kafanın ekrandaki yüksekliği
+        hedef_y = (760 if olc > 1.2 else 700) if yakin else {0.9: 800, 0.8: 860}.get(olc, 920)   # kafanın yüksekliği
         t = p["tr"]
         faz = _tohum(t["ad"]) % 100 / 15
         kirp = (tt + faz) % 3.7 < 0.13
         ag = agiz if t["ad"] == konusan else 0
-        poz = None
-        if t["ad"] == konusan and p.get("ifade", "normal") in ("normal", "ciddi", "sinsi", "uzgun"):
+        poz = p.get("poz")
+        if not poz and t["ad"] == konusan and p.get("ifade", "normal") in ("normal", "ciddi", "sinsi", "uzgun"):
             poz = "avuc" if int((tt + faz) / 2.2) % 2 == 0 else "asagi"
         ank = karakter_anahtar(t, p.get("ifade", "normal"), ag, 0 if kirp else 1, poz)
         bob = math.sin((tt + faz) * 2.4) * 7 * olc
         kafa_y = 660 if t["cocuk"] else 600
         yapistir_hizli(bg, ank, x, hedef_y + (SH - kafa_y) * olc, olc, bob)
+    ekler = yer.split("|")[1:]
+    if "yagmur" in ekler or "kar" in ekler:
+        hava_ciz(bg, "kar" if "kar" in ekler else "yagmur", tt)
     return bg
+
+
+@lru_cache(maxsize=2)
+def _hava_parcalari(tur: str):
+    r = np.random.default_rng(5 if tur == "kar" else 6)
+    n = 140 if tur == "kar" else 220
+    return r.uniform(0, 1, (n, 4)).astype(np.float32)
+
+
+def hava_ciz(img, tur: str, tt: float):
+    """Yağmur çizgileri ya da kar taneleri (önde, hareketli)."""
+    import cv2
+    H, W = img.shape[:2]
+    p = _hava_parcalari(tur)
+    kat = img.copy()
+    for x0, y0, hz, b in p:
+        if tur == "kar":
+            y = (y0 * H + tt * (90 + 90 * hz)) % H
+            x = (x0 * W + math.sin(tt * 1.5 + b * 6) * 30) % W
+            cv2.circle(kat, (int(x), int(y)), int(4 + 6 * b), (250, 250, 250), -1, cv2.LINE_AA)
+        else:
+            y = (y0 * H + tt * (1400 + 900 * hz)) % H
+            x = (x0 * W + y * 0.12) % W
+            cv2.line(kat, (int(x), int(y)), (int(x + 10), int(y + 60 + 40 * b)), (235, 225, 215), 3, cv2.LINE_AA)
+    cv2.addWeighted(kat, 0.55, img, 0.45, 0, img)
+    return img
 
 
 def ornek_kareler(klasor: Path, dil: str = "tr") -> list[Path]:
@@ -930,6 +1061,11 @@ ESYA_KELIME = {
     "hediye": ("hediye", "kutu", "paket", "gift", "box", "present"),
     "bilet": ("bilet", "piyango", "ticket", "lottery"),
 }
+
+
+NESNE_ESYA = {"para": "para", "telefon": "telefon", "zarf": "mektup", "mektup": "mektup", "sozlesme": "mektup",
+              "gunluk": "mektup", "anahtar": "anahtar", "yuzuk": "yuzuk", "kolye": "yuzuk", "hediye": "hediye",
+              "koli": "hediye", "bilet": "bilet", "canta": "cuzdan"}     # hikaye yazarının "nesne" alanı
 
 
 def esya_bul(metin: str) -> str | None:
@@ -1050,11 +1186,13 @@ def _cekimler(b: dict, sahne_bas: list[float], kar_ids: set) -> list[dict]:
         s0, s1 = sahne_bas[i], sahne_bas[i + 1]
         kisiler = [x for x in s.get("kisiler") or [] if x.get("id") in kar_ids]
         parca = max(1, min(3, int((s1 - s0) / 1.4)))
-        yakin0 = s.get("kamera") == "yakin"
-        esya = esya_bul(f'{s.get("metin", "")} {s.get("metin_en", "")}') if parca >= 2 else None
+        yakin0 = s.get("kamera") in ("yakin", "cok_yakin")
+        nes = NESNE_ESYA.get(str(s.get("nesne") or ""))
+        esya = (nes or esya_bul(f'{s.get("metin", "")} {s.get("metin_en", "")}')) if parca >= 2 else None
         for j in range(parca):
             out.append({"bas": s0 + (s1 - s0) * j / parca, "son": s0 + (s1 - s0) * (j + 1) / parca, "sahne": i,
-                        "yakin": yakin0 if j % 2 == 0 else not yakin0, "kisiler": kisiler,
+                        "yakin": (("cok" if s.get("kamera") == "cok_yakin" else True) if yakin0 else False)
+                        if j % 2 == 0 else (False if yakin0 else True), "kisiler": kisiler,
                         "esya": esya if (esya and j == 1) else None})
     return out
 
@@ -1146,10 +1284,15 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
                 c = cek[-1] if kart else next((c for c in cek if c["bas"] <= tt < c["son"]), cek[-1])
                 s = b["sahneler"][c["sahne"]]
                 kim = s.get("konusan") if s.get("replik") else None
-                kis = [{"tr": trf[x["id"]], "ifade": x.get("ifade", "normal"), "x": x.get("x", 0)} for x in c["kisiler"]]
+                poz = HAREKET_POZ.get(str(s.get("hareket") or ""))
+                hedef = kim or (c["kisiler"][0]["id"] if c["kisiler"] else None)
+                kis = [{"tr": trf[x["id"]], "ifade": x.get("ifade", "normal"), "x": x.get("x", 0),
+                        "poz": poz if x["id"] == hedef else None} for x in c["kisiler"]]
                 if not kis:
-                    kis = [{"tr": trf[kim if kim in trf else ilk], "ifade": "normal", "x": 0}]
-                yer_ = str(s.get("yer", "")) + ("|gece" if gece_mi(s) else "")
+                    kis = [{"tr": trf[kim if kim in trf else ilk], "ifade": "normal", "x": 0, "poz": poz}]
+                hava = str(s.get("hava") or "")
+                yer_ = str(s.get("yer", "")) + ("|gece" if hava == "gece" or gece_mi(s) else "") + \
+                    (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi") else "")
                 if c.get("esya") and not kart:
                     img = esya_karesi(yer_, c["esya"], tt, (tt - c["bas"]) / max(0.3, c["son"] - c["bas"]),
                                       c["sahne"] + tohum0 % 7, kis[0]["tr"]["ten"])

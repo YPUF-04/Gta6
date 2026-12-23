@@ -51,3 +51,15 @@ def test_esya_ara_plani():
     assert cizgi2d.esya_bul("Hiçbir şey olmadı") is None
     for ad in cizgi2d.ESYA_KELIME:
         assert cizgi2d.esya_karesi("ev", ad, 1.0, 0.5).shape == (1920, 1080, 3)
+
+
+def test_hareket_ifade_sapka_hava():
+    from klipci import cizgi2d
+    tr = cizgi2d.tarif("X", {"govde": [90, 60, 40], "yaka": "palto", "sapka": "fotr", "sac_tip": "afro"})
+    for poz in set(cizgi2d.HAREKET_POZ.values()):
+        assert cizgi2d.karakter(tr, "normal", 0, 1, poz).size == (cizgi2d.SW, cizgi2d.SH)
+    for ifade in ("aglama", "utangac", "kahkaha", "uyku", "asik"):
+        assert cizgi2d.karakter(tr, ifade, 1, 1).size == (cizgi2d.SW, cizgi2d.SH)
+    kis = [{"tr": tr, "ifade": "normal", "poz": "isaret"}]
+    for yer in ("sokak|yagmur", "park|kar", "ev|sis", "sokak|gun_batimi"):
+        assert cizgi2d.kare(yer, kis, 1.0, "cok", "X", 1).shape == (1920, 1080, 3)
