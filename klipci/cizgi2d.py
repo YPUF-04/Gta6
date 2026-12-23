@@ -201,17 +201,63 @@ KOL_POZ = {"kizgin": "yumruk", "saskin": "yanak", "korku": "yanak", "mutlu": "se
            "konus": "avuc"}
 
 
-@lru_cache(maxsize=40)
-def _karakter_cache(anahtar: str, ifade: str, agiz: int, goz: int, poz: str, tarif_json: str):
+@lru_cache(maxsize=48)
+def _govde_cache(tarif_json: str, ifade: str, poz: str):
     import json
-    return ciz(json.loads(tarif_json), ifade, agiz, goz, poz)
+    return ciz(json.loads(tarif_json), ifade, 0, 1, poz)
+
+
+YAMA = (190, 230, 810, 1060)        # yüz bölgesi (ağız/göz değişince sadece burası yeniden çizilir)
+
+
+@lru_cache(maxsize=256)
+def _yama_cache(tarif_json: str, ifade: str, agiz: int, goz: int, poz: str):
+    import json
+    return ciz(json.loads(tarif_json), ifade, agiz, goz, poz).crop(YAMA)
+
+
+def karakter_anahtar(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str | None = None):
+    import json
+    poz = poz if poz is not None else KOL_POZ.get(ifade, "asagi")
+    return json.dumps(tr, sort_keys=True), ifade, agiz, goz, poz
 
 
 def karakter(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str | None = None):
-    """Önbellekli karakter resmi (RGBA PIL). agiz: 0 kapalı, 1 yarı, 2 açık. goz: 1 açık, 0 kapalı."""
+    """Karakter resmi (RGBA PIL). agiz: 0 kapalı, 1 yarı, 2 açık. goz: 1 açık, 0 kapalı.
+    Gövde her ifade/poz için bir kez çizilir; konuşurken ve göz kırparken sadece yüz parçası değişir (hızlı)."""
+    tj, ifade, agiz, goz, poz = karakter_anahtar(tr, ifade, agiz, goz, poz)
+    g = _govde_cache(tj, ifade, poz)
+    if agiz == 0 and goz == 1:
+        return g
+    g = g.copy()
+    g.paste(_yama_cache(tj, ifade, agiz, goz, poz), YAMA[:2])
+    return g
+
+
+_OLCEKLI: dict = {}
+
+
+def _olcekli(anahtar, olcek: float):
+    """Küçültülmüş karakter, karıştırmaya hazır (önbellekli): (renk*alfa, 256-alfa) uint16."""
+    import cv2
+    k = (anahtar, round(olcek, 3))
+    v = _OLCEKLI.get(k)
+    if v is None:
+        a = np.asarray(_karakter_anahtardan(anahtar))
+        w, h = int(a.shape[1] * olcek), int(a.shape[0] * olcek)
+        a = cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA if olcek < 1 else cv2.INTER_LINEAR)
+        al = a[..., 3:4].astype(np.uint16) + (a[..., 3:4] > 127)          # 0..256
+        v = ((a[..., 2::-1].astype(np.uint16) * al), (256 - al).astype(np.uint16))
+        if len(_OLCEKLI) > 96:
+            _OLCEKLI.pop(next(iter(_OLCEKLI)))
+        _OLCEKLI[k] = v
+    return v
+
+
+def _karakter_anahtardan(anahtar):
     import json
-    poz = poz if poz is not None else KOL_POZ.get(ifade, "asagi")
-    return _karakter_cache(tr["ad"], ifade, agiz, goz, poz, json.dumps(tr, sort_keys=True))
+    tj, ifade, agiz, goz, poz = anahtar
+    return karakter(json.loads(tj), ifade, agiz, goz, poz)
 
 
 def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str = "asagi"):
@@ -369,9 +415,22 @@ def _sac_on(k, tr, cx, hy, hrx, hry):
         on = [(cx + hrx + 12, hy + 40), (cx + hrx - 30, hy - 110), (cx + 40, hy - 150), (cx - 60, hy - 120),
               (cx - hrx + 20, hy - 80), (cx - hrx - 12, hy + 40)]
     else:
-        on = [(cx + hrx + 10, hy - 30), (cx + hrx - 10, hy - 110), (cx + hrx - 70, hy - 128), (cx + 40, hy - 150),
-              (cx - 10, hy - 120), (cx - 60, hy - 170), (cx - 120, hy - 150), (cx - hrx + 10, hy - 100),
-              (cx - hrx - 10, hy - 30)]
+        stil = _tohum(tr["ad"].split("_")[0]) % 3
+        z = 1 if stil == 0 else -1
+        if stil < 2:                               # yana taranmış perçem
+            on = [(cx + z * (hrx + 10), hy - 20), (cx + z * (hrx - 6), hy - 100), (cx + z * (hrx - 60), hy - 150),
+                  (cx + z * 40, hy - 150), (cx - z * 40, hy - 125), (cx - z * (hrx - 50), hy - 75),
+                  (cx - z * (hrx + 8), hy - 20)]
+            if z < 0:
+                on = on[::-1]
+        else:                                      # dik, kirpi saç: tepesi sivri sivri
+            ust = []
+            for i in range(15):
+                a = math.radians(192 + 156 * i / 14)
+                b = 1.0 if i % 2 == 0 else 1.22
+                ust.append((cx + (hrx + 18) * b * math.cos(a), hy - 20 + (hry + 22) * b * math.sin(a)))
+            on = [(cx + hrx + 10, hy - 30), (cx + hrx - 30, hy - 120), (cx + 60, hy - 135), (cx - 20, hy - 115),
+                  (cx - 90, hy - 132), (cx - hrx + 30, hy - 120), (cx - hrx - 10, hy - 30)]
     k.poly(ust + on, s, KAL)
     for dx in (-110, -40, 40, 110):              # saç telleri
         k.cizgi([(cx + dx * 0.9, hy - hry + 6), (cx + dx * 1.05, hy - hry + 60), (cx + dx * 1.2, hy - 110)], 4,
@@ -740,7 +799,7 @@ def yazi(img, metin: str, y: int | None = None):
     y = y or int(1920 * 0.64)
     kel = metin.split()
     if len(metin) > 22 and len(kel) > 2:
-        yar = max(1, len(kel) // 2)
+        yar = min(range(1, len(kel)), key=lambda i: max(len(" ".join(kel[:i])), len(" ".join(kel[i:]))))
         for i, sat in enumerate((" ".join(kel[:yar]), " ".join(kel[yar:]))):
             hk._pil_yaz(img, [(sat, (255, 255, 255))], y - 52 + i * 104, 96, 11, font=yazi_font)
     else:
@@ -774,17 +833,38 @@ def yapistir(img, kar, x_merkez: float, alt: float, olcek: float, bob: float = 0
     return img
 
 
+def yapistir_hizli(img, anahtar, x_merkez: float, alt: float, olcek: float, bob: float = 0.0):
+    pm, ters = _olcekli(anahtar, olcek)
+    h, w = pm.shape[:2]
+    x0, y0 = int(x_merkez - w / 2), int(alt - h + bob)
+    H, W = img.shape[:2]
+    sx0, sy0 = max(0, -x0), max(0, -y0)
+    dx0, dy0 = max(0, x0), max(0, y0)
+    dx1, dy1 = min(W, x0 + w), min(H, y0 + h)
+    if dx1 <= dx0 or dy1 <= dy0:
+        return img
+    roi = img[dy0:dy1, dx0:dx1].astype(np.uint16)
+    roi *= ters[sy0:sy0 + dy1 - dy0, sx0:sx0 + dx1 - dx0]
+    roi += pm[sy0:sy0 + dy1 - dy0, sx0:sx0 + dx1 - dx0]
+    img[dy0:dy1, dx0:dx1] = (roi >> 8).astype(np.uint8)
+    return img
+
+
+@lru_cache(maxsize=8)
+def _buyuk_arka(yer: str, tohum: int):
+    import cv2
+    return cv2.resize(arka_plan(yer, tohum), None, fx=1.06, fy=1.06, interpolation=cv2.INTER_LINEAR)
+
+
 def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | None = None, agiz: int = 0,
          tohum: int = 0):
     """Bir video karesi (BGR, 1080x1920). kisiler: [{"tr": tarif, "ifade": .., "x": -1..1}]."""
     import cv2
     W, H = 1080, 1920
-    bg = arka_plan(yer, tohum).copy()
-    z = 1.04 + 0.02 * math.sin(tt * 0.3)
-    bg = cv2.resize(bg, None, fx=z, fy=z)[int(H * (z - 1) / 2):][:H, int(W * (z - 1) / 2):][:, :W]
-    bg = np.ascontiguousarray(bg)
-    if bg.shape[:2] != (H, W):
-        bg = cv2.resize(bg, (W, H))
+    b = _buyuk_arka(yer, tohum)                    # arka plan yavaşça kayar (kamera hareketi)
+    ox = int((b.shape[1] - W) * (0.5 + 0.45 * math.sin(tt * 0.25)))
+    oy = int((b.shape[0] - H) * (0.5 + 0.45 * math.cos(tt * 0.21)))
+    bg = b[oy:oy + H, ox:ox + W].copy()
     if yakin:
         ana = next((p for p in kisiler if p["tr"]["ad"] == konusan), kisiler[0] if kisiler else None)
         sec = [(ana, W / 2, 1.0)] if ana else []
@@ -804,11 +884,10 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         poz = None
         if t["ad"] == konusan and p.get("ifade", "normal") in ("normal", "ciddi", "sinsi", "uzgun"):
             poz = "avuc" if int((tt + faz) / 2.2) % 2 == 0 else "asagi"
-        kar = karakter(t, p.get("ifade", "normal"), ag, 0 if kirp else 1, poz)
-        bob = math.sin((tt + faz) * 2.4) * 6 * olc
-        aci = math.sin((tt + faz) * 1.3) * 0.8
+        ank = karakter_anahtar(t, p.get("ifade", "normal"), ag, 0 if kirp else 1, poz)
+        bob = math.sin((tt + faz) * 2.4) * 7 * olc
         kafa_y = 660 if t["cocuk"] else 600
-        yapistir(bg, kar, x, hedef_y + (SH - kafa_y) * olc, olc, bob, aci)
+        yapistir_hizli(bg, ank, x, hedef_y + (SH - kafa_y) * olc, olc, bob)
     return bg
 
 
@@ -840,6 +919,21 @@ def ornek_kareler(klasor: Path, dil: str = "tr") -> list[Path]:
 
 
 # ---------------------------------------------------------------- tam bölüm videosu
+_SON: dict = {}
+
+
+def son_isle(img):
+    """Eski film havası + alt gölge tek adımda (sıcak renk, köşe kararması), hızlı tamsayı çarpımı."""
+    from . import cizgi
+    from . import hikaye as hk
+    h, w = img.shape[:2]
+    m = _SON.get((h, w))
+    if m is None:
+        cizgi.eskit(np.zeros((h, w, 3), np.uint8))
+        carp = np.broadcast_to(cizgi.eskit._m * hk._alt_golge()[:h], (h, w, 3))
+        m = _SON[(h, w)] = np.clip(carp * 256, 0, 256).astype(np.uint16)       # en çok 256: taşma olmasın
+    return ((img.astype(np.uint16) * m) >> 8).clip(0, 255).astype(np.uint8)
+
 def _cekimler(b: dict, sahne_bas: list[float], kar_ids: set) -> list[dict]:
     """Her sahneyi 1.4 sn'den kısa olmayan çekimlere böl, geniş/yakın sırayla (örnek videodaki hızlı kesmeler)."""
     out = []
@@ -933,7 +1027,6 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
              "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
              "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(cikti.resolve())],
             stdin=subprocess.PIPE, creationflags=_PENCERESIZ)
-        golge = hk._alt_golge()
         ilk = next(iter(trf))
         try:
             for f in range(nk):
@@ -951,8 +1044,7 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
                 if dt < 0.1 and c is not cek[0] and not kart:      # kesmede kısa vuruş
                     m = cv2.getRotationMatrix2D((W / 2, H / 2), 0, 1 + 0.04 * (1 - dt / 0.1))
                     img = cv2.warpAffine(img, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
-                img = cizgi.eskit(img)
-                img = (img.astype(np.float32) * golge).astype(np.uint8)
+                img = son_isle(img)
                 if not kart:
                     g = next((g for g in gruplar if g[0] - 0.05 <= tt <= g[1] + 0.3), None)
                     if g:
