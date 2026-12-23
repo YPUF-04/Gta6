@@ -85,7 +85,7 @@ def bolum_metni(bolum_no, son: bool, dil: str) -> str:
     return kal[1] if son else kal[0].format(n=int(bolum_no))
 
 
-def bolum_rozeti(img: np.ndarray, t: float, metin: str, son: bool, y: int = 196) -> np.ndarray:
+def bolum_rozeti(img: np.ndarray, t: float, metin: str, son: bool, y: int = 150) -> np.ndarray:
     """Açılışta üstte küçük "BÖLÜM N" hapı: diziye ortadan gelen izleyici baştan izlemek için profile gitsin."""
     b0, b1 = BOLUM_ROZET_SURE
     if not metin or not b0 < t < b1:
@@ -2377,6 +2377,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
         bolum_yazi = bolum_metni(bolum_no, bool(b.get("son")), dil) if not bilgi else ""
         cekimler = _cekim_plani(b["sahneler"], parcalar, kart_bas)
         gruplar = _kelime_gruplari(kelimeler)
+        yazisiz: list = []          # açılışta altyazısız kalan anlar: kapak karesi oradan seçilir
         # 3D görüntü (Blender): yoksa ya da hata verirse aşağıdaki 2D çizim kullanılır
         kareler3d = None
         kok3d = None
@@ -2545,21 +2546,27 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
                               W / 2, 1060 if (sinema and yakin) else 420, 0.8 + 0.2 * min(1.0, (dt - sayac_t0) / 0.15))
                     # sinema yakın planında yüz üstte: sayaç göğse iner, gözleri kapatmasın
                 # tek kelime altyazı (söylenen kelime, büyük)
+                alt_var = False
                 if kareler3d is None:
                     kel = next((k for kb, ke, k, i in kelimeler if kb - 0.03 <= t <= ke + 0.12 and i == gi), None)
                     if kel:
+                        alt_var = True
                         _pil_yaz(img, [(kel, (255, 255, 255))], 1560, 104, 12)
                 elif sinema:     # örnek videolar: 1-2 kelime, normal harf, kalın siyah kenar; ortanın biraz altında
                     grp = next((g for g in gruplar if g[0] - 0.03 <= t <= g[1] + 0.15 and g[3] == gi), None)
                     if grp:
+                        alt_var = True
                         altyazi_sinema(img, grp, t, int(H * ALTYAZI_Y))
                 else:      # 3D: 1-2 kelime, sade beyaz, kelime gelince hafif büyüyerek "pop" eder
                     grp = next((g for g in gruplar if g[0] - 0.03 <= t <= g[1] + 0.15 and g[3] == gi), None)
+                    alt_var = bool(grp)
                     if grp:
                         pop = min(1.0, max(0.0, (t - grp[0] + 0.03) / 0.09))
                         _pil_yaz(img, [(" ".join(k for _kb, _ke, k in grp[2]).upper() if dil != "tr"
                                         else buyuk(" ".join(k for _kb, _ke, k in grp[2])), (255, 255, 255))],
                                  int(H * ALTYAZI_Y), int(96 + 20 * (1 - pop)), 12)
+                if not alt_var and 0.8 <= t <= 2.3:
+                    yazisiz.append(round(t, 2))
             else:
                 img = bilgi_karti(img, t, kart_bas, b, dil) if bilgi else secim_karti(img, t, kart_bas, b, dil,
                                                                                          str(int(bolum_no) + 1))
@@ -2588,8 +2595,11 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
             import shutil
             shutil.rmtree(kok3d, ignore_errors=True)
     try:     # kapak: açılış yazısı tam görünürken, altyazı kelimesi ekranda olmayan bir an (yarım cümle kapakta çirkin)
-        kapak_sn = next((x / 100 for x in range(80, 231, 5)
-                         if not any(g[0] - 0.03 <= x / 100 <= g[1] + 0.15 for g in gruplar)), KAPAK_SN)
+        if yazisiz:          # çizerken gerçekten altyazısız kalan kareler (kanca sahnesinde zaman kayıyor)
+            kapak_sn = min(yazisiz, key=lambda x: abs(x - 1.2))
+        else:
+            kapak_sn = next((x / 100 for x in range(80, 231, 5)
+                             if not any(g[0] - 0.03 <= x / 100 <= g[1] + 0.15 for g in gruplar)), KAPAK_SN)
     except Exception:  # noqa: BLE001
         kapak_sn = KAPAK_SN
     kapak_karesi_yaz(cikti, sure, kapak_sn)
