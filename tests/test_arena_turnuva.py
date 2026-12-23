@@ -80,3 +80,16 @@ def test_yorumdaki_yazim_hatali_adlar_da_bulunur():
     assert ar.yorum_isimleri("karadelik vs katna", "top") == ["blackhole", "katana"]
     assert ar.yorum_isimleri("super video please make the next fight", "top") == []
     assert ar.yorum_isimleri("bu karakter çok iyi water", "gunluk") == []
+
+
+def test_cani_varken_birden_olmez():
+    """Aynı anda gelen çok vuruş 0.4 sn'de canın %22'sinden fazlasını götürmez (canı varken öldü görünmesin)."""
+    from klipci import arena as ar
+    kd = ar.kadro()
+    ids = sorted(kd)[:8]
+    ks = [kd[x] for x in ids[:4]]
+    kar, ol, z, b, c = ar.dovus(ks[0], ks[1], 77, True, en_uzun=60, kuyruk=0.5, ekler=ks[2:])
+    for t, tur, _d, i in ol:
+        if tur == "elendi":
+            k = kar[max(0, int(t * ar.FPS) - 15)]["f"][i]
+            assert k["can"] / k["maxcan"] <= 0.45

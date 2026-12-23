@@ -67,6 +67,7 @@ def kadro(seri: str | None = None) -> dict[str, dict]:
 
 
 # ================================================================ simülasyon
+PENCERE_HASAR = 0.22   # 0.4 sn'de en çok bu kadar can gider (ani "canı varken öldü" kopmaları olmasın)
 FFA_CAN = 1.0     # Yusuf: 4'lü kapışma 60-80 sn de olabilir (369'daki %70 geri alındı)
 
 
@@ -220,6 +221,12 @@ class Dovus:
         if d["insan"] > 0:     # zırhsız insan formu: daha çok hasar alır
             m *= 1.6
         m = min(m, 0.35 * d["maxcan"])      # tek vuruş canın %35'inden fazla götürmesin (absürt sayılar olmasın)
+        # Yusuf: "canı varken öldü" görünmesin: aynı anda gelen çok vuruş (patlama + mermi + ışın) 0.4 sn içinde
+        # canın en çok %22'sini götürür; can barı her zaman göz önünde azalarak biter
+        if self.t - d.get("pen_t", -9.0) > 0.4:
+            d["pen_t"], d["pen_h"] = self.t, 0.0
+        m = min(m, max(0.0, PENCERE_HASAR * d["maxcan"] - d.get("pen_h", 0.0)))
+        d["pen_h"] = d.get("pen_h", 0.0) + m
         m = round(m, 1)
         if m <= 0:
             return 0.0
