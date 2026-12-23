@@ -91,3 +91,12 @@ def test_yeni_esyalar_ciziliyor_ve_bulunuyor():
     assert c.esya_bul("Ona bir buket çiçek aldı") == "cicek"
     assert c.esya_bul("It will happen soon") is None          # 'pen' kelimenin içinde eşleşmez
     assert c.NESNE_ESYA["valiz"] == "valiz" and c.NESNE_ESYA["kolye"] == "kolye"
+
+
+def test_mekan_esyalari_her_yerde_ciziliyor():
+    from klipci import cizgi2d as c
+    for yer in ("hastane", "market", "banka", "kuyumcu", "mahkeme", "ofis", "restoran", "sinema", "havaalani",
+                "spor", "dugun", "galeri", "ofis|gece"):
+        im = c._bulanik_sahne(yer)
+        assert im.shape == (1920, 1080, 3)
+    assert (c._bulanik_sahne("market") != c._bulanik_sahne("ev")).any()

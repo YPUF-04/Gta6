@@ -836,16 +836,18 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
             for x in range(40, W, 160):                       # duvar kağıdı deseni
                 for y in range(60, 1450, 200):
                     d.ellipse((x - 14, y - 14, x + 14, y + 14), fill=_kar(duvar, 0.9))
-        if yer not in ("okul", "cezaevi", "asansor"):
-            wx = int(rng.choice([80, 640]))
+        if yer not in ("okul", "cezaevi", "asansor", "market", "sinema", "havaalani", "mahkeme", "kuyumcu", "spor",
+                       "galeri"):
+            wx = 80 if yer in ("banka", "ofis") else int(rng.choice([80, 640]))   # sağda kasa / grafik var
             dis = (30, 40, 80) if gece else (170, 210, 230)
             kemerli_pencere(wx, 200, 340, 760, dis)
             if gece:
                 d.ellipse((wx + 200, 300, wx + 280, 380), fill=(250, 240, 210))
             px = 700 if wx < 500 else 110
-            d.rounded_rectangle((px, 320, px + 260, 560), 10, fill=(220, 190, 120), outline=C, width=9)
-            d.rectangle((px + 22, 342, px + 238, 538), fill=(120, 150, 110))
-            d.ellipse((px + 90, 380, px + 170, 460), fill=(240, 200, 120), outline=C, width=5)
+            if yer not in ("banka", "ofis"):                   # duvardaki tablo
+                d.rounded_rectangle((px, 320, px + 260, 560), 10, fill=(220, 190, 120), outline=C, width=9)
+                d.rectangle((px + 22, 342, px + 238, 538), fill=(120, 150, 110))
+                d.ellipse((px + 90, 380, px + 170, 460), fill=(240, 200, 120), outline=C, width=5)
         if yer == "okul":
             d.rectangle((80, 250, 1000, 820), fill=(50, 90, 70), outline=C, width=14)
             for _ in range(5):
@@ -858,6 +860,7 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
         if yer == "cezaevi":
             for x in range(60, W, 140):
                 d.rectangle((x, 0, x + 28, H), fill=(80, 80, 85), outline=C, width=5)
+        _mekan_esyalari(d, yer, duvar, rng, gece)
         if yer in ("ev", "salon", "otel", "yatak_odasi", "ofis", "kafe", "restoran", "saray", ""):
             for lx in (240, 840):                             # duvar lambası / meşale ışığı
                 d.ellipse((lx - 120, 680, lx + 120, 920), fill=_ac(duvar, 0.25))
@@ -877,6 +880,87 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
     ince = cv2.GaussianBlur(r.normal(0, 1, (H, W)).astype(np.float32), (0, 0), 1.0)
     a *= (1 + 0.05 * kaba + 0.02 * orta + 0.012 * ince)[..., None]       # suluboya lekeleri, kağıt
     return np.clip(a, 0, 255).astype(np.uint8)[:, :, ::-1]
+
+
+def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
+    """Mekânı ilk bakışta tanıtan duvar eşyaları (karakterlerin arkasında, üst yarıda kalan yerlere)."""
+    C = (70, 45, 35)
+    W = 1080
+    if yer in ("hastane", "ameliyathane"):
+        d.rounded_rectangle((420, 200, 660, 440), 20, fill=(245, 245, 240), outline=C, width=9)
+        d.rectangle((510, 240, 570, 400), fill=(60, 170, 110))
+        d.rectangle((460, 290, 620, 350), fill=(60, 170, 110))
+        for x in (60, 900):                                   # serum askısı / perde
+            d.line([(x + 60, 300), (x + 60, 1450)], fill=C, width=10)
+            d.rounded_rectangle((x + 20, 330, x + 100, 450), 16, fill=(215, 235, 245), outline=C, width=6)
+    elif yer == "market":
+        renk = [(210, 60, 60), (240, 190, 60), (70, 130, 200), (90, 170, 90), (230, 130, 60), (200, 90, 160)]
+        for y in (220, 470, 720, 970):
+            d.rectangle((0, y + 190, W, y + 215), fill=(150, 110, 70), outline=C, width=6)
+            x = 10
+            while x < W:
+                g = int(rng.integers(50, 90))
+                h = int(rng.integers(100, 180))
+                d.rounded_rectangle((x, y + 190 - h, x + g, y + 190), 8, fill=renk[int(rng.integers(0, 6))],
+                                    outline=C, width=5)
+                x += g + 8
+    elif yer in ("banka", "kuyumcu"):
+        if yer == "banka":                                    # kasa kapısı
+            d.ellipse((620, 220, 1000, 600), fill=(165, 170, 175), outline=C, width=12)
+            d.ellipse((740, 340, 880, 480), fill=(130, 135, 140), outline=C, width=8)
+            for a in range(0, 360, 60):
+                r = math.radians(a)
+                d.line([(810, 410), (810 + 110 * math.cos(r), 410 + 110 * math.sin(r))], fill=C, width=10)
+        d.rectangle((0, 980, W, 1100), fill=(120, 80, 50), outline=C, width=9)   # tezgâh
+        d.rectangle((0, 900, W, 985), fill=(200, 230, 235), outline=C, width=6)
+        if yer == "kuyumcu":
+            for x in range(60, W, 130):
+                d.ellipse((x, 920, x + 60, 975), outline=(230, 190, 60), width=10)
+            for x in range(40, W, 260):
+                d.rectangle((x, 220, x + 200, 700), fill=(110, 40, 45), outline=C, width=8)
+                for y in (300, 420, 540, 640):
+                    d.ellipse((x + 70, y, x + 130, y + 50), outline=(235, 195, 70), width=9)
+    elif yer == "mahkeme":
+        d.rectangle((0, 820, W, 1060), fill=(110, 70, 40), outline=C, width=10)   # hâkim kürsüsü
+        d.rectangle((380, 160, 700, 520), fill=(130, 90, 55), outline=C, width=10)
+        d.line([(540, 230), (540, 450)], fill=(225, 185, 70), width=12)            # terazi
+        d.line([(430, 270), (650, 270)], fill=(225, 185, 70), width=12)
+        for x in (430, 650):
+            d.chord((x - 55, 300, x + 55, 400), 0, 180, fill=(225, 185, 70), outline=C, width=5)
+    elif yer == "ofis":
+        d.rectangle((640, 920, 1000, 1160), fill=(40, 45, 55), outline=C, width=9)   # bilgisayar ekranı
+        d.rectangle((665, 945, 975, 1135), fill=(120, 180, 220) if not gece else (80, 120, 170))
+        d.rectangle((660, 220, 1000, 520), fill=(245, 245, 240), outline=C, width=9)  # grafik
+        pts = [(690, 480), (760, 420), (820, 450), (890, 330), (960, 260)]
+        d.line(pts, fill=(200, 60, 60), width=12)
+    elif yer in ("restoran", "kafe"):
+        for x in (180, 540, 900):                             # sarkan lambalar
+            d.line([(x, 0), (x, 250)], fill=C, width=7)
+            d.chord((x - 90, 220, x + 90, 360), 180, 360, fill=(230, 170, 70), outline=C, width=7)
+            d.ellipse((x - 30, 270, x + 30, 330), fill=(255, 235, 170))
+    elif yer == "sinema":
+        d.rectangle((60, 160, 1020, 760), fill=(235, 235, 245) if not gece else (200, 205, 220), outline=C, width=12)
+        for x in (0, 960):
+            d.rectangle((x, 120, x + 120, 900), fill=(150, 30, 40), outline=C, width=8)
+    elif yer == "havaalani":
+        d.rectangle((80, 200, 1000, 640), fill=(30, 35, 45), outline=C, width=10)    # kalkış ekranı
+        for y in range(250, 600, 70):
+            d.rectangle((120, y, 520, y + 40), fill=(240, 200, 70))
+            d.rectangle((560, y, 960, y + 40), fill=(120, 200, 120) if rng.random() < 0.7 else (220, 80, 70))
+    elif yer == "spor":
+        d.rectangle((60, 980, 1020, 1020), fill=(80, 80, 85), outline=C, width=6)
+        for x in range(110, 1000, 150):
+            d.rounded_rectangle((x, 900, x + 90, 990), 20, fill=(50, 50, 55), outline=C, width=6)
+        d.rectangle((300, 220, 780, 620), fill=(200, 225, 235), outline=C, width=10)   # ayna
+    elif yer == "dugun":
+        for x in range(0, W, 120):                            # süs zinciri
+            d.chord((x, 120, x + 120, 260), 0, 180, outline=(220, 120, 150), width=10)
+            d.ellipse((x + 40, 230, x + 80, 270), fill=(240, 200, 220), outline=C, width=4)
+    elif yer == "galeri":
+        for x, y, w, h in ((60, 240, 300, 380), (430, 200, 220, 300), (720, 260, 300, 360)):
+            d.rectangle((x, y, x + w, y + h), fill=(205, 165, 80), outline=C, width=9)
+            d.rectangle((x + 25, y + 25, x + w - 25, y + h - 25),
+                        fill=tuple(int(v) for v in rng.integers(70, 220, 3)))
 
 
 @lru_cache(maxsize=32)
