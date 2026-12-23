@@ -42,3 +42,12 @@ def test_bolum_videosu_2d(tmp_path, monkeypatch):
     monkeypatch.setattr(hikaye, "seslendir", sahte)
     out = cizgi2d.bolum_video("son_yuz_lira", "1", tmp_path / "v.mp4", "tr")
     assert out["yol"].exists() and out["tarz"] == "cizgi"
+
+
+def test_esya_ara_plani():
+    from klipci import cizgi2d
+    assert cizgi2d.esya_bul("Cüzdanında son 100 lira kalmıştı") in ("para", "cuzdan")
+    assert cizgi2d.esya_bul("He got a call") == "telefon"
+    assert cizgi2d.esya_bul("Hiçbir şey olmadı") is None
+    for ad in cizgi2d.ESYA_KELIME:
+        assert cizgi2d.esya_karesi("ev", ad, 1.0, 0.5).shape == (1920, 1080, 3)

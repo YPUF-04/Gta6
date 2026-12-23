@@ -918,6 +918,115 @@ def ornek_kareler(klasor: Path, dil: str = "tr") -> list[Path]:
     return out
 
 
+# ---------------------------------------------------------------- yakın çekim eşyalar (örnek videodaki ara planlar)
+ESYA_KELIME = {
+    "para": ("para", "lira", "dolar", "kuruş", "maaş", "borç", "money", "cash", "dollar", "salary", "debt", "bill"),
+    "telefon": ("telefon", "mesaj", "aradı", "arama", "phone", "call", "texted", "message"),
+    "mektup": ("mektup", "zarf", "not bıraktı", "kağıt", "letter", "envelope", "note"),
+    "anahtar": ("anahtar", "key"),
+    "saat": ("saat", "dakika", "geç kaldı", "clock", "watch", "minutes", "late"),
+    "yuzuk": ("yüzük", "evlenme", "nişan", "ring", "propos", "engage"),
+    "cuzdan": ("cüzdan", "wallet"),
+    "hediye": ("hediye", "kutu", "paket", "gift", "box", "present"),
+    "bilet": ("bilet", "piyango", "ticket", "lottery"),
+}
+
+
+def esya_bul(metin: str) -> str | None:
+    m = f" {str(metin).lower()} "
+    for ad, kel in ESYA_KELIME.items():
+        if any(k in m for k in kel):
+            return ad
+    return None
+
+
+@lru_cache(maxsize=16)
+def esya_ciz(ad: str, ten: tuple = (222, 168, 125)):
+    """Bir eşyanın büyük yakın planı (RGBA 1000x1000), gerekiyorsa elde tutulur."""
+    k = Kalem(1000, 1000)
+    c = 500
+    elde = ad in ("para", "telefon", "mektup", "anahtar", "bilet", "yuzuk")
+    if elde:                                        # tutan kol ve el (alttan)
+        k.kol([(c + 120, 1080), (c + 70, 820), (c + 20, 690)], (150, 50, 50), 150)
+    if ad == "para":
+        for i, (dx, dy, a) in enumerate(((-30, 20, -12), (0, 0, -4), (30, -20, 6))):
+            r = math.radians(a)
+            pts = [(-230, -120), (230, -120), (230, 120), (-230, 120)]
+            pts = [(c + dx + x * math.cos(r) - y * math.sin(r), 470 + dy + x * math.sin(r) + y * math.cos(r)) for x, y in pts]
+            k.poly(pts, (120, 175, 110) if i != 1 else (110, 165, 100), 8, yumusak=False)
+            cx_, cy_ = sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4
+            k.elips(cx_, cy_, 60, 60, (90, 140, 85), 6)
+            k.elips(cx_, cy_, 30, 30, (200, 220, 170), 4)
+    elif ad == "telefon":
+        k.poly([(c - 150, 230), (c + 150, 230), (c + 150, 780), (c - 150, 780)], (40, 40, 48), 9, yumusak=False)
+        k.poly([(c - 120, 270), (c + 120, 270), (c + 120, 720), (c - 120, 720)], (150, 210, 240), 5, yumusak=False)
+        for y in (330, 430, 530):
+            k.poly([(c - 90, y), (c + 60, y), (c + 60, y + 60), (c - 90, y + 60)], (250, 250, 250), 4)
+        k.elips(c, 750, 14, 14, (80, 80, 90), 3)
+    elif ad == "mektup":
+        k.poly([(c - 280, 300), (c + 280, 300), (c + 280, 660), (c - 280, 660)], (240, 225, 190), 9, yumusak=False)
+        k.poly([(c - 280, 300), (c, 500), (c + 280, 300)], (225, 205, 165), 8, yumusak=False)
+        k.elips(c, 500, 50, 50, (180, 40, 40), 7)
+    elif ad == "anahtar":
+        k.elips(c - 170, 420, 110, 110, (225, 185, 70), 10)
+        k.elips(c - 170, 420, 45, 45, (120, 110, 100), 6)
+        k.poly([(c - 70, 395), (c + 260, 395), (c + 260, 445), (c - 70, 445)], (225, 185, 70), 9, yumusak=False)
+        for x in (c + 150, c + 210):
+            k.poly([(x, 445), (x + 40, 445), (x + 40, 520), (x, 520)], (225, 185, 70), 8, yumusak=False)
+    elif ad == "saat":
+        k.elips(c, 480, 290, 290, (190, 140, 70), 12)
+        k.elips(c, 480, 240, 240, (250, 245, 230), 8)
+        for i in range(12):
+            a = math.radians(i * 30)
+            k.cizgi([(c + 200 * math.cos(a), 480 + 200 * math.sin(a)), (c + 225 * math.cos(a), 480 + 225 * math.sin(a))], 8)
+        k.cizgi([(c, 480), (c, 300)], 14)
+        k.cizgi([(c, 480), (c + 120, 540)], 12)
+        k.elips(c, 480, 20, 20, (180, 40, 40), 5)
+    elif ad == "yuzuk":
+        k.elips(c, 520, 170, 150, (225, 185, 70), 12)
+        k.elips(c, 520, 115, 95, (0, 0, 0, 0), 0)
+        k.d.ellipse(((c - 115) * S, (520 - 95) * S, (c + 115) * S, (520 + 95) * S), fill=(0, 0, 0, 0))
+        k.poly([(c - 70, 360), (c, 260), (c + 70, 360), (c, 420)], (130, 200, 235), 8)
+    elif ad == "cuzdan":
+        k.poly([(c - 260, 300), (c + 260, 300), (c + 260, 680), (c - 260, 680)], (120, 75, 45), 10, yumusak=False)
+        k.poly([(c - 260, 300), (c + 260, 300), (c + 260, 460), (c - 260, 460)], (140, 90, 55), 8, yumusak=False)
+        k.elips(c + 200, 450, 28, 28, (225, 185, 70), 6)
+    elif ad == "hediye":
+        k.poly([(c - 250, 400), (c + 250, 400), (c + 250, 780), (c - 250, 780)], (190, 50, 60), 10, yumusak=False)
+        k.poly([(c - 280, 320), (c + 280, 320), (c + 280, 420), (c - 280, 420)], (210, 60, 70), 10, yumusak=False)
+        k.poly([(c - 40, 320), (c + 40, 320), (c + 40, 780), (c - 40, 780)], (240, 200, 80), 7, yumusak=False)
+        k.elips(c - 80, 290, 80, 50, (240, 200, 80), 8)
+        k.elips(c + 80, 290, 80, 50, (240, 200, 80), 8)
+    elif ad == "bilet":
+        k.poly([(c - 280, 350), (c + 280, 350), (c + 280, 620), (c - 280, 620)], (245, 210, 110), 9, yumusak=False)
+        k.cizgi([(c + 120, 360), (c + 120, 610)], 5, (190, 120, 60))
+        for y in (420, 480, 540):
+            k.cizgi([(c - 230, y), (c + 60, y)], 9, (190, 120, 60))
+    if elde:
+        _el(k, c, 690, ten, acik=False, buyuk=1.6)
+    return k.bitir()
+
+
+def esya_karesi(yer: str, ad: str, tt: float, ilerleme: float, tohum: int = 0, ten=(222, 168, 125)):
+    """Ara plan: arka plan daha flu, ortada eşya büyük; yavaşça yaklaşır."""
+    import cv2
+    W, H = 1080, 1920
+    bg = cv2.GaussianBlur(_buyuk_arka(yer, tohum)[:H, :W], (0, 0), 6)
+    kar = np.asarray(esya_ciz(ad, tuple(ten)))
+    olc = 1.45 + 0.15 * ilerleme
+    a = cv2.resize(kar, None, fx=olc, fy=olc, interpolation=cv2.INTER_LINEAR)
+    r = math.sin(tt * 1.5) * 2.0
+    m = cv2.getRotationMatrix2D((a.shape[1] / 2, a.shape[0] / 2), r, 1.0)
+    a = cv2.warpAffine(a, m, (a.shape[1], a.shape[0]), borderValue=(0, 0, 0, 0))
+    x0, y0 = int(W / 2 - a.shape[1] / 2), int(H * 0.42 - a.shape[0] / 2 + math.sin(tt * 2) * 8)
+    sx0, sy0 = max(0, -x0), max(0, -y0)
+    dx0, dy0, dx1, dy1 = max(0, x0), max(0, y0), min(W, x0 + a.shape[1]), min(H, y0 + a.shape[0])
+    p = a[sy0:sy0 + dy1 - dy0, sx0:sx0 + dx1 - dx0]
+    al = p[..., 3:4].astype(np.float32) / 255
+    bg[dy0:dy1, dx0:dx1] = (bg[dy0:dy1, dx0:dx1] * (1 - al) + p[..., 2::-1] * al).astype(np.uint8)
+    return bg
+
+
 # ---------------------------------------------------------------- tam bölüm videosu
 _SON: dict = {}
 
@@ -942,9 +1051,11 @@ def _cekimler(b: dict, sahne_bas: list[float], kar_ids: set) -> list[dict]:
         kisiler = [x for x in s.get("kisiler") or [] if x.get("id") in kar_ids]
         parca = max(1, min(3, int((s1 - s0) / 1.4)))
         yakin0 = s.get("kamera") == "yakin"
+        esya = esya_bul(f'{s.get("metin", "")} {s.get("metin_en", "")}') if parca >= 2 else None
         for j in range(parca):
             out.append({"bas": s0 + (s1 - s0) * j / parca, "son": s0 + (s1 - s0) * (j + 1) / parca, "sahne": i,
-                        "yakin": yakin0 if j % 2 == 0 else not yakin0, "kisiler": kisiler})
+                        "yakin": yakin0 if j % 2 == 0 else not yakin0, "kisiler": kisiler,
+                        "esya": esya if (esya and j == 1) else None})
     return out
 
 
@@ -1038,7 +1149,12 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
                 kis = [{"tr": trf[x["id"]], "ifade": x.get("ifade", "normal"), "x": x.get("x", 0)} for x in c["kisiler"]]
                 if not kis:
                     kis = [{"tr": trf[kim if kim in trf else ilk], "ifade": "normal", "x": 0}]
-                img = kare(str(s.get("yer", "")) + ("|gece" if gece_mi(s) else ""), kis, tt, c["yakin"], kim, int(agizlar[f]) if not kart else 0,
+                yer_ = str(s.get("yer", "")) + ("|gece" if gece_mi(s) else "")
+                if c.get("esya") and not kart:
+                    img = esya_karesi(yer_, c["esya"], tt, (tt - c["bas"]) / max(0.3, c["son"] - c["bas"]),
+                                      c["sahne"] + tohum0 % 7, kis[0]["tr"]["ten"])
+                else:
+                    img = kare(yer_, kis, tt, c["yakin"], kim, int(agizlar[f]) if not kart else 0,
                            c["sahne"] + tohum0 % 7)
                 dt = tt - c["bas"]
                 if dt < 0.1 and c is not cek[0] and not kart:      # kesmede kısa vuruş
