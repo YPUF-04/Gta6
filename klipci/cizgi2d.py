@@ -285,7 +285,7 @@ KOL_POZ = {"kizgin": "yumruk", "saskin": "yanak", "korku": "yanak", "mutlu": "se
 HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma": "kavustur", "yuz_kapama": "yuz_kapa",
                "telefon_konusma": "telefon", "alkis": "alkis", "fikir": "fikir", "kafa_kasima": "kasima", "sus": "sus",
                "kutlama": "kutlama", "teklif": "avuc", "hayir": "isaret", "kalp_kirilmasi": "yuz_kapa",
-               "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "telefon"}
+               "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat"}
 
 
 @lru_cache(maxsize=24)
@@ -928,6 +928,25 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         el = (sag[0] + (130 if poz == "selam" else 60), hy + (20 if poz == "selam" else 230))
         k.kol([sag, dirsek, (el[0], el[1] + 70)], renk, kal)
         _el(k, el[0], el[1], ten, acik=True)
+    elif poz == "saat":                         # kolundaki saate bakar: önkol göğüs önünde yatay
+        k.kol(yan(sol, -1), renk, kal)
+        el = (cx - 80, oy + 300)
+        k.kol([sag, (sag[0] + 60, oy + 420), (cx + 60, oy + 330), (el[0] + 60, el[1])], renk, kal)
+        k.poly([(cx - 10, oy + 285), (cx + 50, oy + 285), (cx + 50, oy + 345), (cx - 10, oy + 345)], (40, 40, 46), 5,
+               yumusak=False)                                      # saat kayışı
+        k.elips(cx + 20, oy + 315, 40, 40, (230, 200, 90), 6)
+        k.elips(cx + 20, oy + 315, 28, 28, (250, 250, 245), 0)
+        k.cizgi([(cx + 20, oy + 315), (cx + 20, oy + 295)], 5)
+        k.cizgi([(cx + 20, oy + 315), (cx + 34, oy + 320)], 5)
+        _el(k, el[0], el[1], ten, acik=False, buyuk=0.9)
+    elif poz == "selfie":                       # selfie: kol yukarı uzanmış, telefon kendine dönük
+        k.kol(yan(sol, -1), renk, kal)
+        el = (cx + 300, hy - 150)
+        k.kol([sag, (sag[0] + 120, oy + 120), (el[0], el[1] + 80)], renk, kal)
+        k.poly([(el[0] - 70, el[1] - 120), (el[0] + 20, el[1] - 140), (el[0] + 50, el[1] + 20), (el[0] - 40, el[1] + 40)],
+               (40, 40, 48), 7, yumusak=False)
+        k.elips(el[0] - 20, el[1] - 100, 10, 10, (90, 90, 100), 0)
+        _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
     elif poz == "cene":
         k.kol(yan(sol, -1), renk, kal)
         el = (cx + 60, hy + 250)

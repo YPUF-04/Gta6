@@ -566,3 +566,13 @@ def test_tokat_kavisi_ve_el():
     img = np.zeros((1920, 1080, 3), np.uint8)
     c.tokat_kavis(img, (700, 860, 0.8, c.tarif("A", {})), (380, 860, 0.8, c.tarif("B", {})))
     assert img[900:1100, 450:620].max() > 0
+
+
+def test_saat_ve_selfie_pozlari():
+    import numpy as np
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    duz = np.asarray(c.karakter(t, "normal", 0, 1, "asagi"))
+    for p in ("saat", "selfie"):
+        assert (np.asarray(c.karakter(t, "normal", 0, 1, p)) != duz).any()
+    assert c.HAREKET_POZ["saat_bakma"] == "saat" and c.HAREKET_POZ["selfie"] == "selfie"
