@@ -372,3 +372,13 @@ def test_dinleyen_konusana_bakar():
     a1 = c.kare("ev", k, 0.3, False, "AYSE", 0, 3, st=3)
     a2 = c.kare("ev", k, 0.3, False, None, 0, 3, st=3)
     assert (a1 != a2).any()
+
+
+def test_gece_sokakta_lamba_isigi():
+    from klipci import cizgi2d as c
+    a = c._bulanik_sahne("sokak|gece")
+    zy = c.zemin_y("sokak")
+    x = int(1080 * 0.1) + 40
+    assert a[zy - 690:zy - 650, x - 20:x + 20].mean() > 150          # lamba başı parlak
+    b = c._bulanik_sahne("ev|gece")
+    assert b.shape == a.shape

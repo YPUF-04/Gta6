@@ -1002,8 +1002,26 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
             x_ = int(rng.integers(0, W))
             y_ = int(rng.integers(zy + 20, H))
             d.ellipse((x_ - 90, y_ - 14, x_ + 90, y_ + 14), fill=(214, 222, 235))
+    lambalar = []
+    if gece and disari and yer not in ("plaj", "deniz", "orman", "dag", "kamp"):   # sokak lambaları
+        zy = zemin_y(yer)
+        for lx in (int(W * 0.1), int(W * 0.9)):
+            ly = zy - 640
+            d.rectangle((lx - 9, ly, lx + 9, zy + 10), fill=(38, 38, 48))
+            d.line([(lx, ly + 4), (lx + (40 if lx < W / 2 else -40), ly - 30)], fill=(38, 38, 48), width=12)
+            hx = lx + (40 if lx < W / 2 else -40)
+            d.ellipse((hx - 34, ly - 52, hx + 34, ly - 10), fill=(255, 236, 170))
+            lambalar.append((hx, ly - 30, zy))
     im = im.filter(ImageFilter.GaussianBlur(4.5))
     a = np.asarray(im).astype(np.float32)
+    if lambalar:                                     # lamba ışığı: başta hale, yerde sarı ışık havuzu
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+        isik = np.zeros((H, W), np.float32)
+        for hx, hy, zy in lambalar:
+            isik += np.exp(-((xx - hx) ** 2 + (yy - hy) ** 2) / (2 * 110.0 ** 2))
+            isik += 0.6 * np.exp(-((xx - hx) ** 2 / (2 * 190.0 ** 2) + (yy - zy - 60) ** 2 / (2 * 60.0 ** 2)))
+        a += np.minimum(isik, 1.2)[..., None] * np.array([150, 120, 60], np.float32)
+        a = np.minimum(a, 255)
     if "sis" in ekler:
         a = a * 0.65 + np.array([225, 225, 230], np.float32) * 0.35
     if "yagmur" in ekler or "kar" in ekler:
