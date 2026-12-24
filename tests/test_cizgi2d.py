@@ -776,3 +776,11 @@ def test_dusunurken_noktalar():
     a = c.kare("ev", k, 1, True, None, 0, 3, st=1.6)
     b = c.kare("ev", k, 1, True, None, 0, 3, st=0.2)
     assert (a[:700] != b[:700]).any()
+
+
+def test_utangac_kivranir():
+    from klipci import cizgi2d as c
+    t = c.tarif("AYSE", {"cinsiyet": "kadin"})
+    a = c.kare("park", [{"tr": t, "ifade": "utangac"}], 0.2, True, None, 0, 3, st=1)
+    b = c.kare("park", [{"tr": t, "ifade": "utangac"}], 0.6, True, None, 0, 3, st=1)
+    assert (a != b).any()

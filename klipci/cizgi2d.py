@@ -2082,7 +2082,7 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         if "kar" in yer.split("|")[1:] and yer.split("|")[0] in DIS_YER and not (t.get("atki") or t.get("esarp")
                                                                                   or t.get("duvak")):
             t = dict(t, atki=True)                     # karda herkes atkı takar
-        if poz in ("saat", "yuzuk", "mesaj", "mektup", "foto"):
+        if poz in ("saat", "yuzuk", "mesaj", "mektup", "foto") or p.get("ifade") == "utangac":
             goz_ = 4                                   # saate / yüzüğe / telefona bakar
         ank = karakter_anahtar(t, p.get("ifade", "normal"), ag, 0 if kirp else goz_, poz)
         bob = math.sin((tt + faz) * 2.4) * 7 * olc
@@ -2094,6 +2094,9 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
             bob = -abs(math.sin(tt * 9)) * 18 * olc
         elif ifd == "uyku":                                   # uykuda yavaş nefes
             bob = math.sin(tt * 1.3) * 10 * olc
+        elif ifd == "utangac":                                # utangaçlıkla hafif sağa sola kıvranır
+            x += math.sin(tt * 3.2 + faz) * 10 * olc
+            bob = abs(math.sin(tt * 3.2 + faz)) * 6 * olc
         elif ifd == "aglama":                                 # gözlerden damlalar düşer
             for k_ in range(4):
                 g_ = ((tt + faz) * 1.4 + k_ * 0.25) % 1.0
