@@ -234,3 +234,13 @@ def test_aglayan_gozyasi_akiyor():
     a = c.kare("ev", [{"tr": t, "ifade": "aglama"}], 0.2, True, "AYSE", 0, 3)
     b = c.kare("ev", [{"tr": t, "ifade": "aglama"}], 0.6, True, "AYSE", 0, 3)
     assert (a != b).any()
+
+
+def test_gelin_duvagi_yuzu_kapatmaz():
+    import numpy as np
+    from klipci import cizgi2d as c
+    t = c.tarif("ELIF", {"cinsiyet": "kadin", "duvak": True, "govde": [245, 245, 245]})
+    a = np.asarray(c.ciz(t, "normal"))
+    yuz = a[560:640, 440:560]                        # yanaklar/burun bölgesi tamamen opak ten rengi olmalı
+    assert (yuz[..., 3] == 255).all()
+    assert abs(int(yuz[..., 0].mean()) - t["ten"][0]) < 60

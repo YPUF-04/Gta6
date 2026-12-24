@@ -283,6 +283,10 @@ def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str =
     if tr["yaka"] == "doktor":
         kol_renk = (245, 245, 245)
 
+    # ---- gelin duvağı: başın arkasından omuzlara inen tül (yüzü kapatmaz)
+    if tr["duvak"]:
+        k.poly([(cx - hrx + 20, hy - hry + 30), (cx + hrx - 20, hy - hry + 30), (cx + hrx + 150, hy + 520),
+                (cx + hrx + 60, hy + 640), (cx - hrx - 60, hy + 640), (cx - hrx - 150, hy + 520)], (246, 246, 250), 6)
     # ---- arkadaki saç (uzun saç) ve kapüşon
     if tr["sac_tip"] == "afro" and not tr["esarp"]:
         k.elips(cx, hy - 70, hrx + 90, hry + 50, tr["sac"])
@@ -616,9 +620,11 @@ def _sapka(k, tr, cx, hy, hrx, hry):
     ust = hy - hry
     if s in ("", "yok") and not tr["duvak"]:
         return
-    if tr["duvak"]:
-        k.poly([(cx - 150, ust + 10), (cx + 150, ust + 10), (cx + 260, hy + 300), (cx - 260, hy + 300)],
-               (250, 250, 250, 170), 3)
+    if tr["duvak"]:                                   # başın üstünde çiçekli taç bandı
+        k.cizgi([(cx - hrx + 40, ust + 50), (cx, ust + 18), (cx + hrx - 40, ust + 50)], 22, (240, 240, 245))
+        for dx in (-90, -30, 30, 90):
+            k.elips(cx + dx, ust + 34 + abs(dx) * 0.18, 20, 20, (255, 230, 235), 4)
+            k.elips(cx + dx, ust + 34 + abs(dx) * 0.18, 7, 7, (245, 200, 90), 0)
     if s == "silindir":
         k.poly([(cx - 130, ust - 160), (cx + 130, ust - 160), (cx + 120, ust + 60), (cx - 120, ust + 60)], r, KAL,
                yumusak=False)
