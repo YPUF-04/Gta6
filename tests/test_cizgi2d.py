@@ -604,3 +604,13 @@ def test_mesaj_ve_aramada_telefon_pozu():
     assert c.sahne_pozu({"yer": "ev"}) is None
     t = c.tarif("KEREM", {})
     assert (np.asarray(c.karakter(t, "normal", 0, 4, "mesaj")) != np.asarray(c.karakter(t, "normal", 0, 1, "asagi"))).any()
+
+
+def test_mektup_ve_foto_pozu():
+    import numpy as np
+    from klipci import cizgi2d as c
+    assert c.sahne_pozu({"not": {"metin": "x"}}) == "mektup" and c.sahne_pozu({"foto": {"yazi": "1998"}}) == "foto"
+    t = c.tarif("KEREM", {})
+    a = np.asarray(c.karakter(t, "uzgun", 0, 4, "mektup"))
+    b = np.asarray(c.karakter(t, "uzgun", 0, 4, "foto"))
+    assert (a != b).any()

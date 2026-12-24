@@ -960,6 +960,26 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         k.elips(el[0], el[1] - 62, 16, 16, (210, 240, 255), 5)    # taş
         for s_ in (-1, 1):
             _el(k, el[0] + s_ * 80, el[1] + 40, ten, acik=False, buyuk=0.8)
+    elif poz in ("mektup", "foto"):             # iki elle kâğıt (mektup) ya da eski fotoğraf tutup bakar
+        el = (cx + 20, oy + 290)
+        for s_, o in ((-1, sol), (1, sag)):
+            k.kol([o, (o[0] + s_ * 30, oy + 420), (el[0] + s_ * 100, el[1] + 60)], renk, kal)
+        if poz == "mektup":
+            k.poly([(el[0] - 120, el[1] - 160), (el[0] + 120, el[1] - 150), (el[0] + 115, el[1] + 90),
+                    (el[0] - 125, el[1] + 80)], (250, 246, 232), 6, yumusak=False)
+            for i in range(5):
+                k.cizgi([(el[0] - 90, el[1] - 115 + i * 38), (el[0] + 85 - (i % 2) * 40, el[1] - 112 + i * 38)], 5,
+                        (90, 90, 150))
+        else:
+            k.poly([(el[0] - 115, el[1] - 150), (el[0] + 115, el[1] - 150), (el[0] + 115, el[1] + 90),
+                    (el[0] - 115, el[1] + 90)], (245, 240, 225), 6, yumusak=False)
+            k.poly([(el[0] - 95, el[1] - 130), (el[0] + 95, el[1] - 130), (el[0] + 95, el[1] + 30),
+                    (el[0] - 95, el[1] + 30)], (175, 140, 100), 0, yumusak=False)        # sepya resim
+            for dx in (-40, 40):
+                k.elips(el[0] + dx, el[1] - 60, 24, 24, (130, 95, 65), 0)
+                k.elips(el[0] + dx, el[1] + 10, 40, 30, (130, 95, 65), 0)
+        for s_ in (-1, 1):
+            _el(k, el[0] + s_ * 105, el[1] + 40, ten, acik=False, buyuk=0.8)
     elif poz == "mesaj":                        # telefonu iki eliyle göğüs önünde tutup mesajı okur
         el = (cx + 20, oy + 300)
         for s_, o in ((-1, sol), (1, sag)):
@@ -1807,7 +1827,7 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         if "kar" in yer.split("|")[1:] and yer.split("|")[0] in DIS_YER and not (t.get("atki") or t.get("esarp")
                                                                                   or t.get("duvak")):
             t = dict(t, atki=True)                     # karda herkes atkı takar
-        if poz in ("saat", "yuzuk", "mesaj"):
+        if poz in ("saat", "yuzuk", "mesaj", "mektup", "foto"):
             goz_ = 4                                   # saate / yüzüğe / telefona bakar
         ank = karakter_anahtar(t, p.get("ifade", "normal"), ag, 0 if kirp else goz_, poz)
         bob = math.sin((tt + faz) * 2.4) * 7 * olc
@@ -2762,6 +2782,10 @@ def sahne_pozu(s: dict) -> str | None:
         return "mesaj"
     if isinstance(s.get("arama"), dict):
         return "telefon"
+    if isinstance(s.get("not"), dict):
+        return "mektup"
+    if isinstance(s.get("foto"), dict):
+        return "foto"
     return None
 
 
