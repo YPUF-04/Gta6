@@ -538,3 +538,11 @@ def test_eski_sahne_yazisindan_mekan_ve_kisiler():
     assert c.eski_sahne(yeni, ["A"]) is yeni
     t = c.tarif("ANNE", "a kind woman with a light blue uniform and a white headscarf")
     assert t["esarp_renk"] == (235, 235, 230)
+
+
+def test_kosarken_hiz_cizgileri():
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    a = c.kare("sokak", [{"tr": t, "x": 1}], 1, False, None, 0, 3, hareket="kosma", u=0.5)
+    b = c.kare("sokak", [{"tr": t, "x": 1}], 1, False, None, 0, 3, hareket="gitme", u=0.5)
+    assert (a != b).any()

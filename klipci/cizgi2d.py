@@ -1783,8 +1783,17 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         if hareket and yapan:
             if hareket in ("gitme", "kosma") and u > 0.35:          # kadrajdan çıkar
                 hz = 1.6 if hareket == "kosma" else 0.9
-                x += ((u - 0.35) / 0.65) ** 1.4 * W * hz * (1 if x >= W / 2 else -1)
+                yon_k = 1 if x >= W / 2 else -1
+                x += ((u - 0.35) / 0.65) ** 1.4 * W * hz * yon_k
                 bob += math.sin(tt * (16 if hareket == "kosma" else 9)) * 14 * olc
+                if hareket == "kosma" and u > 0.42:                    # koşarken arkada hız çizgileri
+                    for j_ in range(6):
+                        yy_ = int(hedef_y + (80 + 110 * j_) * olc)
+                        bas_ = x - yon_k * (250 + 30 * (j_ % 3)) * olc
+                        uz_ = (220 + 90 * ((j_ * 7 + int(tt * 20)) % 3)) * olc
+                        son_ = (int(bas_ - yon_k * uz_), yy_)
+                        cv2.line(bg, (int(bas_), yy_), son_, (40, 34, 30), max(4, int(16 * olc)), cv2.LINE_AA)
+                        cv2.line(bg, (int(bas_), yy_), son_, (250, 250, 245), max(2, int(9 * olc)), cv2.LINE_AA)
             elif hareket == "dans":
                 x += math.sin(tt * 6) * 45 * olc
                 bob += abs(math.sin(tt * 6)) * -25 * olc
