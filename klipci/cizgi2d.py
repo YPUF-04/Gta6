@@ -301,8 +301,18 @@ def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str =
                 (cx + hrx + 10, hy + 60)], tr["sac"])
     elif (tr["kadin"] and tr["sac_tip"] not in ("topuz", "kisa", "afro", "kel") or tr["sac_tip"] == "uzun") \
             and not tr["esarp"]:
-        k.poly(_yay(cx, hy + 60, hrx + 60, hry + 150, 180, 360, 20) + [(cx + hrx + 75, oy + 120),
-               (cx - hrx - 75, oy + 120)], tr["sac"])
+        if tr["sac_tip"] == "kivircik":              # kıvırcık: kabarık, dalgalı kenar
+            pts = []
+            for i in range(41):
+                a = math.radians(180 + 180 * i / 40)
+                r = 1 + 0.07 * math.sin(i * 1.9)
+                pts.append((cx + (hrx + 85) * r * math.cos(a), hy + 60 + (hry + 160) * r * math.sin(a)))
+            yan = [(cx + hrx + 100 + 18 * math.sin(j), hy + 60 + j * 45) for j in range(0, 8)]
+            k.poly(pts + yan + [(cx - hrx - 100 + 18 * math.sin(j), hy + 60 + j * 45) for j in range(7, -1, -1)],
+                   tr["sac"])
+        else:
+            k.poly(_yay(cx, hy + 60, hrx + 60, hry + 150, 180, 360, 20) + [(cx + hrx + 75, oy + 120),
+                   (cx - hrx - 75, oy + 120)], tr["sac"])
     if tr["yaka"] == "kapusonlu":
         k.poly(_yay(cx, oy + 10, hrx + 95, 110, 180, 360, 18), _kar(govde, 0.82))
 

@@ -254,3 +254,11 @@ def test_basortusu_kaslari_kapatmaz():
     kas = a[480:520, 400:600, :3].reshape(-1, 3)       # kaş hizası: başörtüsü rengi değil, ten/kaş olmalı
     er = np.array(c._ESARP_REN[c._tohum("ZEYNEP") % len(c._ESARP_REN)])
     assert (np.abs(kas.astype(int) - er).sum(1) > 40).mean() > 0.9
+
+
+def test_kivircik_sac_farkli():
+    import numpy as np
+    from klipci import cizgi2d as c
+    a = np.asarray(c.ciz(c.tarif("ZEY", {"cinsiyet": "kadin", "sac_tip": "kivircik"}), "normal"))
+    b = np.asarray(c.ciz(c.tarif("ZEY", {"cinsiyet": "kadin", "sac_tip": "uzun"}), "normal"))
+    assert (a[..., 3] != b[..., 3]).sum() > 2000
