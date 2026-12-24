@@ -1429,7 +1429,12 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
             x += math.sin(tt * 70) * 22
         if t["cocuk"] and not yakin and any(not q[0]["tr"]["cocuk"] for q in sec):
             olc = olc * 0.8                        # yetişkinlerin yanında çocuk daha küçük (ayakları aynı yerde)
+        yatak = bool(p.get("yatakta")) and not uzak and yer.split("|")[0] in ("yatak_odasi", "hastane")
+        if yatak:
+            yatak_arka(bg, x, hedef_y, olc, yer.split("|")[0] == "hastane")
         yapistir_hizli(bg, ank, x, alt, olc, bob)
+        if yatak:
+            yatak_on(bg, x, hedef_y, olc, yer.split("|")[0] == "hastane", tt)
     for dx_, dy_, do_, g_ in damla:                  # düşen gözyaşı
         r_ = int(16 * do_)
         c_ = (int(dx_), int(dy_))
@@ -1633,6 +1638,53 @@ def hava_ciz(img, tur: str, tt: float):
             cv2.line(kat, (int(x), int(y)), (int(x + 10), int(y + 60 + 40 * b)), (235, 225, 215), 3, cv2.LINE_AA)
     cv2.addWeighted(kat, 0.55, img, 0.45, 0, img)
     return img
+
+
+def yatak_arka(img, x: float, hy: float, olc: float, hastane: bool) -> None:
+    """Yatakta oturan kişinin arkasındaki başlık ve yastık."""
+    import cv2
+    K = (40, 34, 30)
+    if hastane:                                          # metal boru başlık
+        for dx in (-330, 330):
+            cv2.line(img, (int(x + dx * olc), int(hy - 170 * olc)), (int(x + dx * olc), int(hy + 420 * olc)),
+                     (190, 190, 185), max(6, int(22 * olc)), cv2.LINE_AA)
+        for dy in (-160, -70):
+            cv2.line(img, (int(x - 330 * olc), int(hy + dy * olc)), (int(x + 330 * olc), int(hy + dy * olc)),
+                     (190, 190, 185), max(5, int(16 * olc)), cv2.LINE_AA)
+    else:                                                # ahşap başlık
+        p0, p1 = (int(x - 360 * olc), int(hy - 120 * olc)), (int(x + 360 * olc), int(hy + 420 * olc))
+        cv2.rectangle(img, p0, p1, (60, 95, 140), -1, cv2.LINE_AA)
+        cv2.rectangle(img, p0, p1, K, max(3, int(7 * olc)), cv2.LINE_AA)
+        cv2.rectangle(img, (p0[0] + int(40 * olc), p0[1] + int(40 * olc)), (p1[0] - int(40 * olc), p1[1]),
+                      (75, 115, 165), max(2, int(5 * olc)), cv2.LINE_AA)
+    c = (int(x), int(hy + 40 * olc))                     # yastık başın arkasında
+    ax = (int(330 * olc), int(170 * olc))
+    cv2.ellipse(img, c, ax, 0, 0, 360, (250, 250, 248), -1, cv2.LINE_AA)
+    cv2.ellipse(img, c, ax, 0, 0, 360, K, max(3, int(6 * olc)), cv2.LINE_AA)
+
+
+def yatak_on(img, x: float, hy: float, olc: float, hastane: bool, tt: float) -> None:
+    """Belden aşağısını örten battaniye (nefesle hafif kabarır)."""
+    import cv2
+    H, W = img.shape[:2]
+    K = (40, 34, 30)
+    renk = (235, 225, 205) if hastane else (150, 110, 200)
+    yb = hy + (420 + 4 * math.sin(tt * 1.6)) * olc
+    x0, x1 = int(x - 420 * olc), int(x + 420 * olc)
+    ust = [(x0, int(yb + 30 * olc))]
+    for j in range(9):
+        u = j / 8
+        ust.append((int(x0 + (x1 - x0) * u), int(yb + math.sin(u * math.pi * 3) * 12 * olc)))
+    ust.append((x1, int(yb + 30 * olc)))
+    poly = np.array(ust + [(x1 + int(20 * olc), H), (x0 - int(20 * olc), H)], np.int32)
+    cv2.fillPoly(img, [poly], renk, cv2.LINE_AA)
+    cv2.polylines(img, [poly], True, K, max(3, int(7 * olc)), cv2.LINE_AA)
+    kat = (255, 255, 255) if hastane else (200, 170, 235)        # üstte katlanmış çarşaf şeridi
+    cv2.line(img, (x0 + int(20 * olc), int(yb + 70 * olc)), (x1 - int(20 * olc), int(yb + 70 * olc)), kat,
+             max(6, int(26 * olc)), cv2.LINE_AA)
+    for dx in (-0.45, 0.1, 0.5):                                 # kumaş kıvrımları
+        cv2.line(img, (int(x + dx * 420 * olc), int(yb + 140 * olc)),
+                 (int(x + (dx + 0.08) * 420 * olc), int(yb + 380 * olc)), K, max(2, int(4 * olc)), cv2.LINE_AA)
 
 
 def su_halkalari(img, tt: float, zemin: int) -> None:
@@ -2014,7 +2066,7 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
                 poz = HAREKET_POZ.get(str(s.get("hareket") or ""))
                 hedef = kim or (c["kisiler"][0]["id"] if c["kisiler"] else None)
                 kis = [{"tr": dict(trf[x["id"]], yarali=True) if x.get("yarali") else trf[x["id"]],
-                        "ifade": x.get("ifade", "normal"), "x": x.get("x", 0),
+                        "ifade": x.get("ifade", "normal"), "x": x.get("x", 0), "yatakta": x.get("yatakta"),
                         "poz": poz if x["id"] == hedef else None} for x in c["kisiler"]]
                 if not kis:
                     kis = [{"tr": trf[kim if kim in trf else ilk], "ifade": "normal", "x": 0, "poz": poz}]
@@ -2104,7 +2156,7 @@ class Kareler:
         poz = HAREKET_POZ.get(str(s.get("hareket") or ""))
         hedef = kim or (c["kisiler"][0]["id"] if c["kisiler"] else None)
         kis = [{"tr": dict(self.trf[x["id"]], yarali=True) if x.get("yarali") else self.trf[x["id"]],
-                "ifade": x.get("ifade", "normal"), "x": x.get("x", 0),
+                "ifade": x.get("ifade", "normal"), "x": x.get("x", 0), "yatakta": x.get("yatakta"),
                 "poz": poz if x["id"] == hedef else None} for x in c["kisiler"]]
         if not kis and self.ilk:
             kis = [{"tr": self.trf[kim or self.ilk], "ifade": "normal", "x": 0, "poz": poz}]

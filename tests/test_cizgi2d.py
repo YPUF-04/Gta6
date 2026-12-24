@@ -313,3 +313,14 @@ def test_karda_zemin_beyaz():
     a = c._bulanik_sahne("park|kar")
     b = c._bulanik_sahne("park")
     assert a[1800:].mean() > b[1800:].mean() + 40
+
+
+def test_yatakta_battaniye_ciziliyor():
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    a = c.kare("yatak_odasi", [{"tr": t, "yatakta": True}], 1.0, False, None, 0, 3)
+    b = c.kare("yatak_odasi", [{"tr": t}], 1.0, False, None, 0, 3)
+    assert abs(a[1500:1700, 400:700].astype(int) - b[1500:1700, 400:700]).mean() > 20
+    u = c.kare("sokak", [{"tr": t, "yatakta": True}], 1.0, False, None, 0, 3)     # sokakta yatak yok
+    v = c.kare("sokak", [{"tr": t}], 1.0, False, None, 0, 3)
+    assert (u == v).all()
