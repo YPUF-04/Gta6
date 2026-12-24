@@ -702,7 +702,7 @@ def _yuz(k, tr, cx, hy, ifade, agiz, goz):
     if tr["yasli"]:
         kas_r = (215, 212, 205) if tr["sac"] in (SAC_REN["beyaz"], SAC_REN["gri"]) else kas_r
     bak = {"sinsi": 14, "dusunceli": -10}.get(ifade, 0) + {2: -13, 3: 13}.get(goz, 0)   # 2/3: sola/sağa bakar
-    asagi_bak = 12 if orj in ("utangac", "aglama") else 0
+    asagi_bak = 12 if orj in ("utangac", "aglama") else 20 if goz == 4 else 0      # 4: aşağı (saate) bakar
     for s in (-1, 1):
         x = cx + s * 72
         if goz:
@@ -1795,6 +1795,8 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         if "kar" in yer.split("|")[1:] and yer.split("|")[0] in DIS_YER and not (t.get("atki") or t.get("esarp")
                                                                                   or t.get("duvak")):
             t = dict(t, atki=True)                     # karda herkes atkı takar
+        if poz in ("saat", "yuzuk"):
+            goz_ = 4                                   # saate / yüzüğe bakar
         ank = karakter_anahtar(t, p.get("ifade", "normal"), ag, 0 if kirp else goz_, poz)
         bob = math.sin((tt + faz) * 2.4) * 7 * olc
         ifd = p.get("ifade", "normal")

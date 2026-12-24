@@ -587,3 +587,10 @@ def test_teklifte_yuzuk_kutusu_ve_diz():
     a = c.kare("park", [{"tr": t, "poz": "yuzuk"}], 1, False, None, 0, 3, hareket="teklif", u=0.6)
     b = c.kare("park", [{"tr": t, "poz": "yuzuk"}], 1, False, None, 0, 3, hareket="teklif", u=0.0)
     assert (a != b).any()                                                  # dize çöker
+
+
+def test_asagi_bakis():
+    import numpy as np
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    assert (np.asarray(c.karakter(t, "normal", 0, 4, "saat")) != np.asarray(c.karakter(t, "normal", 0, 1, "saat"))).any()
