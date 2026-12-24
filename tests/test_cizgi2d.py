@@ -767,3 +767,12 @@ def test_pencereden_sehir_gorunur():
     from klipci import cizgi2d as c
     a = c._bulanik_sahne("ofis|gece")
     assert a[700:950, 100:400].std() > 8
+
+
+def test_dusunurken_noktalar():
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    k = [{"tr": t, "ifade": "dusunceli"}]
+    a = c.kare("ev", k, 1, True, None, 0, 3, st=1.6)
+    b = c.kare("ev", k, 1, True, None, 0, 3, st=0.2)
+    assert (a[:700] != b[:700]).any()

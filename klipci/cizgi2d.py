@@ -2052,6 +2052,7 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
     damla: list = []
     buhar: list = []
     unlem: list = []
+    nokta: list = []
     parilti: list = []
     yildiz: list = []
     ust_isaret: list = []
@@ -2144,6 +2145,8 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         if p.get("ifade") == "asik" and st is not None and 0.35 < st < 1.0:
             for k_, (dx_, dy_) in enumerate(((-290, -160), (290, -40), (-270, 110))):
                 parilti.append((x + dx_ * olc, hedef_y + dy_ * olc, olc * 0.8, min(1.0, (st - 0.35 - k_ * 0.1) / 0.5)))
+        if p.get("ifade") == "dusunceli" and st is not None and st > 0.4 and t["ad"] != konusan:
+            nokta.append((x + 200 * olc, hedef_y - 330 * olc, olc, st))     # düşünürken başının üstünde "..."
         if p.get("ifade") == "saskin" and st is not None and 0.5 < st < 1.7:     # "boing" sesiyle "!" fırlar
             unlem.append((x + 170 * olc, hedef_y - 250 * olc, olc, st))
         if hareket in ("fikir", "kalp_kirilmasi", "selfie") and yapan and st is not None:
@@ -2182,6 +2185,12 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         vuran = next((q for q in temas if hedef is None or q[3]["ad"] == hedef), temas[0])
         yiyen = next(q for q in temas if q is not vuran)
         tokat_kavis(bg, vuran, yiyen)
+    for nx, ny, no, nst in nokta:                   # sırayla beliren üç düşünce noktası
+        n_ = int((nst - 0.4) / 0.35) % 4
+        for i in range(n_):
+            c_ = (int(nx + i * 90 * no), int(ny - i * 55 * no))
+            cv2.circle(bg, c_, int((30 + 10 * i) * no), (40, 34, 30), -1, cv2.LINE_AA)
+            cv2.circle(bg, c_, int((23 + 10 * i) * no), (250, 250, 250), -1, cv2.LINE_AA)
     for dx_, dy_, do_, g_ in damla:                  # düşen gözyaşı
         r_ = int(16 * do_)
         c_ = (int(dx_), int(dy_))
