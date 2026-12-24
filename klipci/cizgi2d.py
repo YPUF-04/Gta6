@@ -1438,6 +1438,21 @@ def _ozel_dis(d, yer: str, rng, gece: bool, W: int, H: int, C) -> None:
             d.line([(880 - w, y), (880 + w, y)], fill=C, width=6)
         d.rectangle((0, 1640, W, H), fill=k_((120, 115, 115)))
         d.rectangle((0, 1600, W, 1650), fill=k_((175, 165, 150)), outline=C, width=6)
+    elif yer == "park":                                       # ahşap bank ve çöp kutusu
+        for y in (1300, 1350):
+            d.rounded_rectangle((180, y, 760, y + 34), 10, fill=k_((170, 110, 60)), outline=C, width=5)
+        d.rounded_rectangle((180, 1400, 760, 1434), 10, fill=k_((170, 110, 60)), outline=C, width=5)
+        for x in (220, 700):
+            d.rectangle((x, 1290, x + 26, 1520), fill=k_((60, 60, 65)), outline=C, width=4)
+        d.rectangle((880, 1360, 980, 1520), fill=k_((80, 120, 80)), outline=C, width=6)
+    elif yer == "orman":                                      # çalılar, kütük, mantarlar
+        for x, r in ((80, 110), (330, 90), (760, 120), (1000, 100)):
+            d.ellipse((x - r, 1400 - r * 0.8, x + r, 1400 + r * 0.6), fill=k_((70, 130, 60)), outline=C, width=6)
+        d.rounded_rectangle((480, 1440, 760, 1500), 26, fill=k_((120, 80, 45)), outline=C, width=6)
+        d.ellipse((730, 1440, 790, 1500), fill=k_((180, 140, 90)), outline=C, width=5)
+        for x in (420, 860):
+            d.rectangle((x - 8, 1480, x + 8, 1520), fill=(240, 235, 220))
+            d.chord((x - 30, 1455, x + 30, 1500), 180, 360, fill=k_((210, 50, 45)), outline=C, width=4)
     elif yer == "yol":                                        # asfalt ve kesik çizgi
         d.rectangle((0, 1700, W, H), fill=k_((90, 90, 95)))
         for x in range(0, W, 200):
@@ -1581,6 +1596,12 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
                 d.rounded_rectangle((x, y + 190 - h, x + g, y + 190), 8, fill=renk[int(rng.integers(0, 6))],
                                     outline=C, width=5)
                 x += g + 8
+        d.polygon([(740, 1250), (1020, 1250), (990, 1390), (770, 1390)], outline=(150, 150, 160), width=10)   # araba
+        for i in range(1, 5):
+            d.line([(740 + i * 56, 1250), (770 + i * 44, 1390)], fill=(150, 150, 160), width=5)
+        d.line([(1020, 1250), (1060, 1200)], fill=(150, 150, 160), width=10)
+        for x in (790, 970):
+            d.ellipse((x - 18, 1400, x + 18, 1436), fill=(50, 50, 55))
     elif yer in ("banka", "kuyumcu"):
         if yer == "banka":                                    # kasa kapısı
             d.ellipse((620, 220, 1000, 600), fill=(165, 170, 175), outline=C, width=12)
