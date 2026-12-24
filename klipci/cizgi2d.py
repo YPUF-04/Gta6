@@ -1369,7 +1369,14 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
     ekler = yer.split("|")[1:]
     if "yagmur" in ekler or "kar" in ekler:
         hava_ciz(bg, "kar" if "kar" in ekler else "yagmur", tt)
+    renk = _ISIK.get(next((e for e in ("gece", "gun_batimi", "sis") if e in ekler), ""))
+    if renk is not None:                           # gece mavi-koyu, gün batımı turuncu ışık: karakterler de o ışıkta
+        bg = ((bg.astype(np.uint32) * renk) >> 8).clip(0, 255).astype(np.uint8)
     return bg
+
+
+_ISIK = {k: np.array(v, np.uint32) for k, v in {"gece": (242, 212, 198), "gun_batimi": (212, 238, 262),
+                                                 "sis": (240, 240, 236)}.items()}     # BGR çarpanları (/256)
 
 
 @lru_cache(maxsize=2)

@@ -171,3 +171,13 @@ def test_yuruyenler_hareket_ediyor():
     d = c.kare("sokak", [{"tr": t}], 2.5, False, None, 0, 3)
     assert (a == b).all() and (a != d).any()
     assert c.zemin_y("sokak|gece") > c.zemin_y("park") > 0
+
+
+def test_gece_ve_gun_batimi_isigi():
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    gun = c.kare("ev", [{"tr": t}], 1.0, True, "KEREM", 0, 3)
+    gece = c.kare("ev|gece", [{"tr": t}], 1.0, True, "KEREM", 0, 3)
+    aks = c.kare("ev|gun_batimi", [{"tr": t}], 1.0, True, "KEREM", 0, 3)
+    assert gece.mean() < gun.mean()
+    assert aks[..., 2].mean() > aks[..., 0].mean()          # turuncu ışık: kırmızı mavidan baskın
