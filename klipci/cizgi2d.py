@@ -2797,6 +2797,8 @@ def sahne_pozu(s: dict) -> str | None:
         return "mektup"
     if isinstance(s.get("foto"), dict):
         return "foto"
+    if s.get("ic_ses") and not s.get("replik"):
+        return "cene"                                  # içinden geçirirken eli çenesinde düşünür
     return None
 
 

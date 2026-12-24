@@ -620,3 +620,9 @@ def test_haber_sahnesinde_duvarda_televizyon():
     from klipci import cizgi2d as c
     a, b = c._bulanik_sahne("ev|tv"), c._bulanik_sahne("ev")
     assert abs(a[240:560, 280:800].astype(int) - b[240:560, 280:800]).mean() > 30
+
+
+def test_ic_seste_dusunme_pozu():
+    from klipci import cizgi2d as c
+    assert c.sahne_pozu({"ic_ses": "Keşke sormasaydım"}) == "cene"
+    assert c.sahne_pozu({"ic_ses": "x", "replik": "Merhaba"}) is None
