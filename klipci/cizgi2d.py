@@ -1415,6 +1415,9 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         poz = p.get("poz")
         if not poz and t["ad"] == konusan and p.get("ifade", "normal") in ("normal", "ciddi", "sinsi", "uzgun"):
             poz = "avuc" if int((tt + faz) / 2.2) % 2 == 0 else "asagi"
+        elif not poz and st is not None and KOL_POZ.get(p.get("ifade", "")) in ("yanak", "selam") and \
+                st > 1.8 + (faz % 0.6):                       # ilk tepkiden sonra eller iner (sürekli el sallamaz)
+            poz = ("avuc" if int((tt + faz) / 2.2) % 2 == 0 else "asagi") if t["ad"] == konusan else "asagi"
         ank = karakter_anahtar(t, p.get("ifade", "normal"), ag, 0 if kirp else 1, poz)
         bob = math.sin((tt + faz) * 2.4) * 7 * olc
         ifd = p.get("ifade", "normal")

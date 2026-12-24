@@ -349,3 +349,12 @@ def test_meslek_ayrintilari_cizilir():
         a = c.kare("ev", [{"tr": c.tarif("K", dict(M[m], meslek=m))}], 1.0, True, "K", 0, 3)
         b = c.kare("ev", [{"tr": c.tarif("K", dict(M[m]))}], 1.0, True, "K", 0, 3)
         assert (a != b).any(), m
+
+
+def test_saskin_eller_bir_sure_sonra_iner():
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    k = [{"tr": t, "ifade": "saskin"}]
+    a = c.kare("ev", k, 0.5, True, None, 0, 3, st=0.5)
+    b = c.kare("ev", k, 0.5, True, None, 0, 3, st=3.0)
+    assert abs(a[1300:1700].astype(int) - b[1300:1700]).mean() > 3
