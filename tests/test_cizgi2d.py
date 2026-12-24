@@ -298,3 +298,11 @@ def test_hayir_ve_omuz_silkme():
     duz = c.kare("ev", [{"tr": t}], 1.0, False, None, 0, 3)
     for h in ("hayir", "omuz_silkme"):
         assert (c.kare("ev", [{"tr": t}], 1.0, False, None, 0, 3, None, 0, h, 0.5, "KEREM") != duz).any(), h
+
+
+def test_yagmurda_su_halkalari():
+    import numpy as np
+    from klipci import cizgi2d as c
+    img = np.zeros((1920, 1080, 3), np.uint8)
+    c.su_halkalari(img, 1.0, 1700)
+    assert img[:1690].max() == 0 and img[1700:].max() > 0       # sadece zeminde

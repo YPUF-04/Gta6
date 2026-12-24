@@ -1336,6 +1336,8 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
     yer0, *_ek = yer.split("|")
     if yer0 in YURUYEN_YER and not ("gece" in _ek and yer0 in ("park", "kampus", "plaj")):
         yuruyenler_ciz(bg, tt, tohum % 50, "gece" in _ek, zemin_y(yer0))
+    if "yagmur" in yer.split("|")[1:] and yer.split("|")[0] in DIS_YER:
+        su_halkalari(bg, tt, zemin_y(yer))
     titre = 0.0
     damla: list = []
     buhar: list = []
@@ -1620,6 +1622,19 @@ def hava_ciz(img, tur: str, tt: float):
             cv2.line(kat, (int(x), int(y)), (int(x + 10), int(y + 60 + 40 * b)), (235, 225, 215), 3, cv2.LINE_AA)
     cv2.addWeighted(kat, 0.55, img, 0.45, 0, img)
     return img
+
+
+def su_halkalari(img, tt: float, zemin: int) -> None:
+    """Yağmurda yerde açılan su halkaları (karakterlerin arkasında, sadece zeminde)."""
+    import cv2
+    H, W = img.shape[:2]
+    p = _hava_parcalari("yagmur")
+    for x0, y0, hz, b in p[:30]:
+        g = (tt * (1.1 + hz) + b) % 1.0
+        cx, cy = int(x0 * W), int(zemin + 20 + y0 * (H - zemin - 30))
+        rx, ry = int(8 + 46 * g), int(3 + 13 * g)
+        renk = tuple(int(v * (1 - g) + 140 * g) for v in (240, 235, 225))
+        cv2.ellipse(img, (cx, cy), (rx, ry), 0, 0, 360, renk, 3, cv2.LINE_AA)
 
 
 def ornek_kareler(klasor: Path, dil: str = "tr") -> list[Path]:
