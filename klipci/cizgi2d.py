@@ -1269,6 +1269,23 @@ def hayvan_yapistir(img, tur: str, tt: float, x: float, alt: float, olc: float, 
     img[dy0:dy1, dx0:dx1] = (img[dy0:dy1, dx0:dx1] * (1 - al) + p[..., 2::-1] * al).astype(np.uint8)
 
 
+def telefon_bolunmus(yer: str, kisiler: list[dict], tt: float, konusan: str | None, agiz: int, tohum: int):
+    """Telefon konuşması: ekran ikiye bölünür, iki taraf da elinde telefonla yakın planda (dram videolarındaki gibi)."""
+    import cv2
+    W, H = 1080, 1920
+    out = np.zeros((H, W, 3), np.uint8)
+    for i, p in enumerate(kisiler):
+        q = dict(p, poz="telefon", x=0)
+        yer_i = yer if i == 0 else ("ev" + ("|" + yer.split("|", 1)[1] if "|" in yer else ""))
+        k = kare(yer_i, [q], tt + i * 0.7, False, p["tr"]["ad"], agiz if p["tr"]["ad"] == konusan else 0, tohum + i)
+        out[:, i * W // 2:(i + 1) * W // 2] = k[:, W // 4:W // 4 + W // 2]
+        if p["tr"]["ad"] == konusan:                  # konuşan taraf hafif parlak çerçeve
+            cv2.rectangle(out, (i * W // 2 + 6, 6), ((i + 1) * W // 2 - 7, H - 7), (90, 220, 255), 8)
+    cv2.line(out, (W // 2, 0), (W // 2, H), (26, 32, 52), 14)
+    cv2.line(out, (W // 2, 0), (W // 2, H), (245, 245, 245), 6)
+    return out
+
+
 def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | None = None, agiz: int = 0,
          tohum: int = 0, hayvan: str | None = None, hayvan_renk: int = 0, hareket: str | None = None,
          u: float = 0.0, hedef: str | None = None, st: float | None = None, efekt: str | None = None,
@@ -2032,6 +2049,8 @@ class Kareler:
         if c.get("esya") and not kart:
             img = esya_karesi(yer, c["esya"], tt, (tt - c["bas"]) / max(0.3, c["son"] - c["bas"]),
                               c["sahne"] + self.tohum, kis[0]["tr"]["ten"] if kis else (222, 168, 125))
+        elif s.get("hareket") == "telefon_konusma" and len(kis) >= 2 and not kart:
+            img = telefon_bolunmus(yer, kis[:2], tt, kim, ag, c["sahne"] + self.tohum)
         else:
             img = kare(yer, kis, tt, c["yakin"], kim, ag, c["sahne"] + self.tohum,
                        str(s.get("hayvan") or "") or None, self.tohum, str(s.get("hareket") or "") or None,

@@ -274,3 +274,11 @@ def test_yeni_mekanda_ilk_cekim_uzaktan():
     t = c.tarif("A", {})
     assert (c.kare("sokak", [{"tr": t}], 1.0, False, None, 0, 3, uzak=True) !=
             c.kare("sokak", [{"tr": t}], 1.0, False, None, 0, 3)).any()
+
+
+def test_telefon_konusmasi_bolunmus_ekran():
+    from klipci import cizgi2d as c
+    a, b = c.tarif("KEREM", {}), c.tarif("AYSE", {"cinsiyet": "kadin"})
+    x = c.telefon_bolunmus("ofis", [{"tr": a}, {"tr": b}], 1.0, "AYSE", 2, 3)
+    assert x.shape == (1920, 1080, 3)
+    assert (x[:, 537:543] > 200).all(axis=2).mean() > 0.9         # ortada beyaz ayırıcı çizgi
