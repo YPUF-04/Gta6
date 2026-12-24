@@ -1540,6 +1540,14 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
             for bx in range(x + 30, x + 390, 70):
                 d.ellipse((bx - 14, 232, bx + 14, 260), fill=(255, 235, 160), outline=C, width=3)
         d.rectangle((40, 900, W - 40, 980), fill=(240, 240, 235), outline=C, width=7)
+        for x in (180, 720):                                    # kuaför koltukları
+            d.rounded_rectangle((x, 1080, x + 200, 1290), 30, fill=(60, 60, 70), outline=C, width=7)
+            d.rounded_rectangle((x - 20, 1260, x + 220, 1340), 20, fill=(70, 70, 80), outline=C, width=7)
+            d.rectangle((x + 90, 1340, x + 110, 1440), fill=(180, 180, 185), outline=C, width=4)
+            d.ellipse((x + 30, 1420, x + 170, 1460), fill=(180, 180, 185), outline=C, width=4)
+        for x in (420, 470):                                    # tezgâhta makas ve tarak
+            d.ellipse((x, 870, x + 26, 896), outline=C, width=5)
+        d.line([(446, 880), (520, 860)], fill=(150, 150, 160), width=6)
         return
     elif yer == "karakol":                                      # mavi şerit ve ilan panosu
         d.rectangle((0, 1050, W, 1120), fill=(50, 80, 150))
@@ -1758,6 +1766,12 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
         for x in (120, 960):                                  # yuvarlak masalar
             d.ellipse((x - 110, 1260, x + 110, 1330), fill=(250, 250, 245), outline=C, width=6)
             d.rectangle((x - 100, 1295, x + 100, 1450), fill=(250, 250, 245), outline=C, width=6)
+        px = 960                                              # masada üç katlı düğün pastası
+        for i, (w_, h_) in enumerate(((150, 80), (110, 70), (70, 60))):
+            y_ = 1265 - sum(hh for _ww, hh in ((150, 80), (110, 70), (70, 60))[:i + 1])
+            d.rounded_rectangle((px - w_ // 2, y_, px + w_ // 2, y_ + h_), 10, fill=(255, 250, 245), outline=C, width=5)
+            d.line([(px - w_ // 2 + 6, y_ + 18), (px + w_ // 2 - 6, y_ + 18)], fill=(240, 160, 180), width=6)
+        d.ellipse((px - 14, 1036, px + 14, 1062), fill=(240, 120, 150), outline=C, width=4)
     elif yer == "galeri":
         for x, y, w, h in ((60, 240, 300, 380), (430, 200, 220, 300), (720, 260, 300, 360)):
             d.rectangle((x, y, x + w, y + h), fill=(205, 165, 80), outline=C, width=9)
