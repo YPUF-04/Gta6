@@ -340,3 +340,12 @@ def test_itfaiyeci_tulumu_kirmizi_insaatci_turuncu():
     assert c.tarif("A", M["itfaiye"])["tulum"] == (200, 45, 35)
     assert c.tarif("A", M["insaatci"])["tulum"] == (240, 140, 40)
     assert c.tarif("A", M["ciftci"])["tulum"] == (60, 90, 150)
+
+
+def test_meslek_ayrintilari_cizilir():
+    from klipci import cizgi2d as c
+    from klipci.hikaye_yazar import MESLEK_KIYAFET as M
+    for m in ("mahkum", "pilot", "postaci", "hemsire", "asker"):
+        a = c.kare("ev", [{"tr": c.tarif("K", dict(M[m], meslek=m))}], 1.0, True, "K", 0, 3)
+        b = c.kare("ev", [{"tr": c.tarif("K", dict(M[m]))}], 1.0, True, "K", 0, 3)
+        assert (a != b).any(), m

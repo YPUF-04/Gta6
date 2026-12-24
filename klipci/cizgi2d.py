@@ -196,6 +196,7 @@ def tarif(ad: str, k: dict) -> dict:
         "sapka": str(k.get("sapka", "") or ""), "sapka_renk": _canli(_rgb(k.get("sapka_renk"), (60, 60, 70))),
         "tulum": _rgb(k.get("tulum_renk"), (240, 140, 40) if k.get("yaka") == "isci" else (60, 90, 150)), "kalin": k.get("kas") == "kalin",
         "esarp": bool(k.get("esarp")), "atki": bool(k.get("atki")), "duvak": bool(k.get("duvak")),
+        "meslek": str(k.get("meslek") or ""), "no": 1000 + t % 9000,
     }
 
 
@@ -331,6 +332,7 @@ def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str =
     # boyun
     k.poly([(cx - 62, hy + hry - 60), (cx + 62, hy + hry - 60), (cx + 66, oy + 18), (cx - 66, oy + 18)], _kar(ten, 0.88))
     _kiyafet(k, tr, cx, oy, omuz)
+    _meslek_detay(k, tr, cx, oy, omuz)
     kat = _kar(govde if tr["yaka"] not in ("yelek", "tulum") else tr["gomlek"], 0.72)
     for z in (-1, 1):                             # kumaş kırışıkları
         k.cizgi([(cx + z * (omuz - 70), oy + 300), (cx + z * (omuz - 100), oy + 420), (cx + z * (omuz - 90), oy + 520)],
@@ -408,6 +410,51 @@ def _duygu_isareti(k, ifade: str, cx: float, hy: float, hrx: float) -> None:
                 break
             ff = f.font_variant(size=int(boy * S))
             k.d.text((dx * S, dy * S), "Z", font=ff, fill=(90, 110, 190), stroke_width=int(6 * S), stroke_fill=CIZGI)
+
+
+def _kalin_font(boy: int):
+    from PIL import ImageFont
+    for ad in ("seguibl.ttf", "C:/Windows/Fonts/seguibl.ttf", "arialbd.ttf", "C:/Windows/Fonts/arialbd.ttf",
+               "DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
+        try:
+            return ImageFont.truetype(ad, boy)
+        except OSError:
+            continue
+    return None
+
+
+def _meslek_detay(k, tr, cx, oy, omuz):
+    """Mesleği bir bakışta anlatan küçük ayrıntılar (mahkum numarası, pilot kanadı, postacı çantası, hemşire haçı)."""
+    m = tr.get("meslek", "")
+    if m == "mahkum":                                     # göğüste beyaz numara etiketi
+        k.poly([(cx - 95, oy + 300), (cx + 95, oy + 300), (cx + 95, oy + 380), (cx - 95, oy + 380)], (245, 245, 240), 5)
+        f = _kalin_font(int(56 * S))
+        if f is not None:
+            yazi = str(tr.get("no", 1234))
+            w = k.d.textlength(yazi, font=f)
+            k.d.text(((cx * S) - w / 2, (oy + 308) * S), yazi, font=f, fill=CIZGI)
+    elif m == "pilot":                                    # altın kanat rozeti + kol şeritleri
+        bx, by = cx + 120, oy + 150
+        k.poly([(bx - 70, by), (bx - 20, by - 18), (bx, by + 6), (bx + 20, by - 18), (bx + 70, by), (bx + 18, by + 24),
+                (bx, by + 16), (bx - 18, by + 24)], (235, 195, 70), 4)
+        k.elips(bx, by + 4, 13, 13, (250, 225, 120), 4)
+    elif m == "postaci":                                  # çapraz askı ve kahverengi mektup çantası
+        k.poly([(cx - 150, oy + 10), (cx - 110, oy - 5), (cx + 200, oy + 420), (cx + 160, oy + 440)], (120, 80, 45), 4)
+        k.poly([(cx + 70, oy + 400), (cx + 250, oy + 400), (cx + 260, oy + 560), (cx + 60, oy + 560)], (150, 100, 55), 6)
+        k.poly([(cx + 70, oy + 400), (cx + 250, oy + 400), (cx + 240, oy + 470), (cx + 80, oy + 470)], (125, 82, 45), 5)
+        k.poly([(cx + 120, oy + 495), (cx + 200, oy + 495), (cx + 200, oy + 535), (cx + 120, oy + 535)],
+               (250, 250, 245), 3)
+    elif m == "hemsire":                                  # göğüste kırmızı haç
+        bx, by = cx + 125, oy + 150
+        k.poly([(bx - 12, by - 36), (bx + 12, by - 36), (bx + 12, by - 12), (bx + 36, by - 12), (bx + 36, by + 12),
+                (bx + 12, by + 12), (bx + 12, by + 36), (bx - 12, by + 36), (bx - 12, by + 12), (bx - 36, by + 12),
+                (bx - 36, by - 12), (bx - 12, by - 12)], (210, 40, 45), 3)
+    elif m == "asker":                                    # göğüste isim bandı ve rütbe şeritleri
+        k.poly([(cx + 70, oy + 140), (cx + 190, oy + 140), (cx + 190, oy + 172), (cx + 70, oy + 172)],
+               _kar(tr["govde"], 0.7), 3)
+        for i in range(2):
+            y_ = oy + 120 + i * 30
+            k.cizgi([(cx - 205, y_), (cx - 165, y_ + 22), (cx - 125, y_)], 9, (230, 195, 70))
 
 
 def _kiyafet(k, tr, cx, oy, omuz):
