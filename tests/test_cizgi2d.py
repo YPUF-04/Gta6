@@ -332,3 +332,11 @@ def test_ikizler_ayni_yuz():
     for ad in ("ZEYNEP", "DERYA", "MERVE", "AYLIN", "SEDA", "NUR"):
         b = c.tarif(ad, {"cinsiyet": "kadin", "ikiz": "ELIF"})
         assert (b["ten"], b["goz"], b["sac"]) == (a["ten"], a["goz"], a["sac"]) and b["ad"] == ad
+
+
+def test_itfaiyeci_tulumu_kirmizi_insaatci_turuncu():
+    from klipci import cizgi2d as c
+    from klipci.hikaye_yazar import MESLEK_KIYAFET as M
+    assert c.tarif("A", M["itfaiye"])["tulum"] == (200, 45, 35)
+    assert c.tarif("A", M["insaatci"])["tulum"] == (240, 140, 40)
+    assert c.tarif("A", M["ciftci"])["tulum"] == (60, 90, 150)

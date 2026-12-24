@@ -194,7 +194,7 @@ def tarif(ad: str, k: dict) -> dict:
         "gomlek": _rgb(k.get("gomlek"), (240, 238, 230)), "yaka": str(k.get("yaka", "duz")),
         "kravat": _rgb(k.get("kravat"), None) if k.get("kravat") else None, "papyon": k.get("boyun") == "papyon",
         "sapka": str(k.get("sapka", "") or ""), "sapka_renk": _canli(_rgb(k.get("sapka_renk"), (60, 60, 70))),
-        "tulum": _rgb(k.get("tulum_renk"), (60, 90, 150)), "kalin": k.get("kas") == "kalin",
+        "tulum": _rgb(k.get("tulum_renk"), (240, 140, 40) if k.get("yaka") == "isci" else (60, 90, 150)), "kalin": k.get("kas") == "kalin",
         "esarp": bool(k.get("esarp")), "atki": bool(k.get("atki")), "duvak": bool(k.get("duvak")),
     }
 
@@ -458,7 +458,7 @@ def _kiyafet(k, tr, cx, oy, omuz):
             k.poly([(cx, oy + 20), (cx - 50, oy - 4), (cx - 50, oy + 46)], kr, 5)
             k.poly([(cx, oy + 20), (cx + 50, oy - 4), (cx + 50, oy + 46)], kr, 5)
     elif y in ("tulum", "isci"):
-        t = tr["tulum"] if y == "tulum" else (240, 140, 40)
+        t = tr["tulum"]                              # itfaiyeci kırmızı, inşaatçı turuncu
         k.poly([(cx - 190, oy + 230), (cx + 190, oy + 230), (cx + 210, SH + 20), (cx - 210, SH + 20)], t, 6)
         for s in (-1, 1):
             k.poly([(cx + s * 150, oy + 230), (cx + s * 190, oy + 230), (cx + s * 230, oy + 10), (cx + s * 190, oy + 5)],
