@@ -576,3 +576,14 @@ def test_saat_ve_selfie_pozlari():
     for p in ("saat", "selfie"):
         assert (np.asarray(c.karakter(t, "normal", 0, 1, p)) != duz).any()
     assert c.HAREKET_POZ["saat_bakma"] == "saat" and c.HAREKET_POZ["selfie"] == "selfie"
+
+
+def test_teklifte_yuzuk_kutusu_ve_diz():
+    import numpy as np
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    assert c.HAREKET_POZ["teklif"] == "yuzuk"
+    assert (np.asarray(c.karakter(t, "mutlu", 0, 1, "yuzuk")) != np.asarray(c.karakter(t, "mutlu", 0, 1, "avuc"))).any()
+    a = c.kare("park", [{"tr": t, "poz": "yuzuk"}], 1, False, None, 0, 3, hareket="teklif", u=0.6)
+    b = c.kare("park", [{"tr": t, "poz": "yuzuk"}], 1, False, None, 0, 3, hareket="teklif", u=0.0)
+    assert (a != b).any()                                                  # dize çöker

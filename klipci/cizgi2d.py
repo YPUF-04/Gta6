@@ -284,7 +284,7 @@ KOL_POZ = {"kizgin": "yumruk", "saskin": "yanak", "korku": "yanak", "mutlu": "se
            "konus": "avuc", "kahkaha": "alkis", "asik": "asagi", "utangac": "asagi"}
 HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma": "kavustur", "yuz_kapama": "yuz_kapa",
                "telefon_konusma": "telefon", "alkis": "alkis", "fikir": "fikir", "kafa_kasima": "kasima", "sus": "sus",
-               "kutlama": "kutlama", "teklif": "avuc", "hayir": "isaret", "kalp_kirilmasi": "yuz_kapa",
+               "kutlama": "kutlama", "teklif": "yuzuk", "hayir": "isaret", "kalp_kirilmasi": "yuz_kapa",
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat"}
 
 
@@ -947,6 +947,19 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
                (40, 40, 48), 7, yumusak=False)
         k.elips(el[0] - 20, el[1] - 100, 10, 10, (90, 90, 100), 0)
         _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
+    elif poz == "yuzuk":                        # evlilik teklifi: iki elle açık yüzük kutusunu öne uzatır
+        el = (cx + 40, oy + 260)
+        for s_, o in ((-1, sol), (1, sag)):
+            k.kol([o, (o[0] + s_ * 40, oy + 380), (el[0] + s_ * 70, el[1] + 60)], renk, kal)
+        k.poly([(el[0] - 90, el[1] - 20), (el[0] + 90, el[1] - 20), (el[0] + 90, el[1] + 60), (el[0] - 90, el[1] + 60)],
+               (150, 30, 50), 6, yumusak=False)                    # kutu
+        k.poly([(el[0] - 90, el[1] - 20), (el[0] + 90, el[1] - 20), (el[0] + 80, el[1] - 110), (el[0] - 80, el[1] - 110)],
+               (170, 40, 60), 6, yumusak=False)                    # açık kapak
+        k.elips(el[0], el[1] - 30, 34, 26, (230, 195, 80), 6)     # yüzük
+        k.elips(el[0], el[1] - 30, 20, 14, (150, 30, 50), 0)
+        k.elips(el[0], el[1] - 62, 16, 16, (210, 240, 255), 5)    # taş
+        for s_ in (-1, 1):
+            _el(k, el[0] + s_ * 80, el[1] + 40, ten, acik=False, buyuk=0.8)
     elif poz == "cene":
         k.kol(yan(sol, -1), renk, kal)
         el = (cx + 60, hy + 250)
@@ -1827,8 +1840,8 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
                 bob -= math.sin((u - 0.3) / 0.4 * math.pi) * 28 * olc
             elif hareket == "el_ovusturma":                         # sinsice ellerini ovuşturur: hafif öne arkaya
                 bob += math.sin(tt * 10) * 5 * olc
-            elif hareket == "diz_cokme":
-                alt += 260 * olc * min(1.0, u * 3)
+            elif hareket in ("diz_cokme", "teklif"):                 # teklifte de tek diz yere iner
+                alt += (260 if hareket == "diz_cokme" else 200) * olc * min(1.0, u * 3)
             elif hareket == "bayilma" and (st > 0.85 if st is not None else u > 0.45):   # yere yığılır (1.2'de düşer)
                 g_ = (st - 0.85) / 0.35 if st is not None else (u - 0.45) / 0.3
                 alt += min(1.0, g_) ** 2 * 900 * olc
