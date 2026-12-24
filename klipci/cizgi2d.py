@@ -1271,6 +1271,7 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
     if yer0 in YURUYEN_YER and not ("gece" in _ek and yer0 in ("park", "kampus", "plaj")):
         yuruyenler_ciz(bg, tt, tohum % 50, "gece" in _ek, zemin_y(yer0))
     titre = 0.0
+    damla: list = []
     buhar: list = []
     unlem: list = []
     parilti: list = []
@@ -1298,6 +1299,11 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
             bob = -abs(math.sin(tt * 9)) * 18 * olc
         elif ifd == "uyku":                                   # uykuda yavaş nefes
             bob = math.sin(tt * 1.3) * 10 * olc
+        elif ifd == "aglama":                                 # gözlerden damlalar düşer
+            for k_ in range(4):
+                g_ = ((tt + faz) * 1.4 + k_ * 0.25) % 1.0
+                yan = -1 if k_ % 2 == 0 else 1
+                damla.append((x + yan * (78 + 24 * g_) * olc, hedef_y + 35 * olc + g_ * 240 * olc, olc, g_))
         elif ifd == "kizgin" and (tt + faz) % 2.2 < 0.9:      # öfkeden kafadan buhar
             buhar.append((x, hedef_y - 40 * olc, olc, ((tt + faz) % 2.2) / 0.9))
         kafa_y = 660 if t["cocuk"] else 600
@@ -1339,6 +1345,14 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         if t["cocuk"] and not yakin and any(not q[0]["tr"]["cocuk"] for q in sec):
             olc = olc * 0.8                        # yetişkinlerin yanında çocuk daha küçük (ayakları aynı yerde)
         yapistir_hizli(bg, ank, x, alt, olc, bob)
+    for dx_, dy_, do_, g_ in damla:                  # düşen gözyaşı
+        r_ = int(16 * do_)
+        c_ = (int(dx_), int(dy_))
+        pts = np.array([(c_[0], c_[1] - 2 * r_), (c_[0] + r_, c_[1]), (c_[0], c_[1] + r_), (c_[0] - r_, c_[1])],
+                       np.int32)
+        cv2.fillPoly(bg, [pts], (245, 205, 140), cv2.LINE_AA)
+        cv2.circle(bg, c_, r_, (245, 205, 140), -1, cv2.LINE_AA)
+        cv2.circle(bg, (c_[0] - r_ // 3, c_[1] - r_ // 3), max(2, r_ // 3), (255, 245, 230), -1, cv2.LINE_AA)
     for bx_, by_, bo, g_ in buhar:                   # iki yandan yükselen buhar bulutları
         kat = bg.copy()
         for yon in (-1, 1):

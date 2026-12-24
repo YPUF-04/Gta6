@@ -226,3 +226,11 @@ def test_beden_dili_ifadeye_gore():
         a = c.kare("ev", [{"tr": t, "ifade": ifade}], 0.2, True, "KEREM", 0, 3)
         b = c.kare("ev", [{"tr": t, "ifade": ifade}], 0.55, True, "KEREM", 0, 3)
         assert (a != b).any(), ifade
+
+
+def test_aglayan_gozyasi_akiyor():
+    from klipci import cizgi2d as c
+    t = c.tarif("AYSE", {"cinsiyet": "kadin"})
+    a = c.kare("ev", [{"tr": t, "ifade": "aglama"}], 0.2, True, "AYSE", 0, 3)
+    b = c.kare("ev", [{"tr": t, "ifade": "aglama"}], 0.6, True, "AYSE", 0, 3)
+    assert (a != b).any()
