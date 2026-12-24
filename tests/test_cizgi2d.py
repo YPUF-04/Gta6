@@ -161,3 +161,13 @@ def test_saat_bakma_ve_teklif_esya_plani():
     cek = c._cekimler(b, [0.0, 2.0, 6.0, 10.0], {"A"})
     esyalar = [x.get("esya") for x in cek if x.get("esya")]
     assert "saat" in esyalar and "yuzuk" in esyalar
+
+
+def test_yuruyenler_hareket_ediyor():
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    a = c.kare("sokak", [{"tr": t}], 1.0, False, None, 0, 3)
+    b = c.kare("sokak", [{"tr": t}], 1.0, False, None, 0, 3)
+    d = c.kare("sokak", [{"tr": t}], 2.5, False, None, 0, 3)
+    assert (a == b).all() and (a != d).any()
+    assert c.zemin_y("sokak|gece") > c.zemin_y("park") > 0

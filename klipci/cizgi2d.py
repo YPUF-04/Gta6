@@ -917,7 +917,7 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
         for x in range(0, W, 180):
             d.line([(x, 1450), (x - 60, H)], fill=_kar(duvar, 0.45), width=4)
     if yer in KALABALIK_YER and not (gece and yer in ("park", "kampus")):
-        _arka_insanlar(d, rng, 1470 if disari else 1455, gece)
+        _arka_insanlar(d, rng, zemin_y(yer), gece)
     im = im.filter(ImageFilter.GaussianBlur(4.5))
     a = np.asarray(im).astype(np.float32)
     if "sis" in ekler:
@@ -955,6 +955,73 @@ def _arka_insanlar(d, rng, zemin: int, gece: bool = False) -> None:
         d.ellipse((x - 40 * olc, y0, x + 40 * olc, y0 + 88 * olc), fill=ten, outline=C, width=5)
         d.chord((x - 42 * olc, y0 - 4 * olc, x + 42 * olc, y0 + 60 * olc), 180, 360,
                 fill=[(60, 40, 30), (30, 25, 25), (150, 110, 60)][int(rng.integers(0, 3))])
+
+
+SEHIR_YER = ("sokak", "cati", "kampus", "koy", "yol", "istasyon", "insaat")
+DIS_YER = SEHIR_YER + ("park", "plaj", "orman", "mezarlik", "bahce", "siper")
+
+
+def zemin_y(yer: str) -> int:
+    """Arkadaki kişilerin ayaklarının bastığı yükseklik (şehirde kaldırım daha aşağıda)."""
+    y = str(yer).split("|")[0]
+    return 1740 if y in SEHIR_YER else 1470 if y in DIS_YER else 1455
+
+
+YURUYEN_YER = ("sokak", "park", "kampus", "istasyon", "plaj", "yol", "havaalani", "market")
+
+
+@lru_cache(maxsize=8)
+def _yuruyen(no: int, gece: bool = False):
+    """Arkadan geçen uzak kişi (flu RGBA sprite, iki adım karesi)."""
+    import cv2
+    from PIL import Image, ImageDraw
+    renk = [(150, 70, 70), (70, 100, 150), (90, 130, 90), (170, 140, 80), (120, 90, 140)][no % 5]
+    if gece:
+        renk = tuple(int(v * 0.6) for v in renk)
+    ten = [(225, 180, 140), (190, 140, 100), (140, 95, 65)][no % 3]
+    out = []
+    for adim in (0, 1):
+        im = Image.new("RGBA", (160, 400), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        C = (70, 45, 35, 255)
+        for s_ in (-1, 1):                                  # bacaklar
+            dx = s_ * (18 if adim == 0 else -18)
+            d.line([(80, 300), (80 + dx, 392)], fill=C, width=26)
+            d.line([(80, 300), (80 + dx, 392)], fill=(60, 60, 70, 255), width=16)
+        d.rounded_rectangle((40, 100, 120, 310), 30, fill=renk + (255,), outline=C, width=5)
+        d.ellipse((44, 20, 116, 100), fill=ten + (255,), outline=C, width=5)
+        d.chord((42, 16, 118, 70), 180, 360, fill=(50, 35, 28, 255))
+        a = cv2.GaussianBlur(np.asarray(im), (0, 0), 2.5)
+        out.append(a)
+    return out
+
+
+def yuruyenler_ciz(img, tt: float, tohum: int, gece: bool = False, zemin: int = 1470) -> None:
+    """Uzakta yürüyüp geçen 2 kişi (sahne canlı görünsün)."""
+    H, W = img.shape[:2]
+    for j in range(2):
+        no = (tohum + j * 3) % 7
+        hz = 55 + 25 * ((tohum + j) % 3)
+        yon = 1 if (tohum + j) % 2 == 0 else -1
+        span = W + 300
+        x = (tt * hz + j * 610 + tohum * 97) % span - 150
+        if yon < 0:
+            x = W - x
+        spr = _yuruyen(no, gece)[int(tt * 4 + j) % 2]
+        if yon < 0:
+            spr = spr[:, ::-1]
+        olc = 0.95
+        h, w = spr.shape[:2]
+        x0, y0 = int(x - w / 2), int(zemin - h * olc + math.sin(tt * 8 + j) * 3)
+        import cv2
+        p = cv2.resize(spr, None, fx=olc, fy=olc, interpolation=cv2.INTER_AREA)
+        h, w = p.shape[:2]
+        sx0, dx0, dx1 = max(0, -x0), max(0, x0), min(W, x0 + w)
+        if dx1 <= dx0:
+            continue
+        p = p[:, sx0:sx0 + dx1 - dx0]
+        al = p[..., 3:4].astype(np.float32) / 255
+        img[y0:y0 + h, dx0:dx1] = (img[y0:y0 + h, dx0:dx1] * (1 - al) + p[..., 2::-1] * al).astype(np.uint8)
 
 
 def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
@@ -1200,6 +1267,9 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         sira = sorted(range(n), key=lambda i: float(kisiler[i].get("x", 0) or 0))
         sec = [(kisiler[j], xs[i], olc) for i, j in enumerate(sira)]
         sec.sort(key=lambda s: 0 if s[0]["tr"]["ad"] == konusan else -1)          # konuşan önde
+    yer0, *_ek = yer.split("|")
+    if yer0 in YURUYEN_YER and not ("gece" in _ek and yer0 in ("park", "kampus", "plaj")):
+        yuruyenler_ciz(bg, tt, tohum % 50, "gece" in _ek, zemin_y(yer0))
     titre = 0.0
     yildiz: list = []
     ust_isaret: list = []
