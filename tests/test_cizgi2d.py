@@ -428,3 +428,12 @@ def test_dis_mekanlar_birbirinden_ayrilir():
     park = c._bulanik_sahne("park")
     for y in ("koy", "siper", "mezarlik", "insaat", "yol"):
         assert abs(c._bulanik_sahne(y).astype(int) - park).mean() > 8, y
+
+
+def test_tasit_ve_ozel_ic_mekanlar():
+    from klipci import cizgi2d as c
+    ev = c._bulanik_sahne("ev")
+    for y in ("ucak", "otobus", "metro", "kuafor", "karakol"):
+        assert abs(c._bulanik_sahne(y).astype(int) - ev).mean() > 8, y
+    m = c._bulanik_sahne("malikane")                                     # tavanda avize
+    assert abs(m[100:320, 380:700].astype(int) - ev[100:320, 380:700]).mean() > 8
