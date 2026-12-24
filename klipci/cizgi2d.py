@@ -1244,7 +1244,8 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
         for x in range(0, W, 180):
             d.line([(x, 1450), (x - 60, H)], fill=_kar(duvar, 0.45), width=4)
     if yer in KALABALIK_YER and not (gece and yer in ("park", "kampus")):
-        _arka_insanlar(d, rng, zemin_y(yer), gece)
+        _arka_insanlar(d, rng, zemin_y(yer), gece, "yagmur" if "yagmur" in ekler and disari else
+                       "kar" if "kar" in ekler and disari else "")
     if "kar" in ekler and disari:                    # karlı zemin: yer beyaz, hafif mavi gölgeli
         zy = zemin_y(yer) - 30
         d.rectangle((0, zy, W, H), fill=(236, 240, 246))
@@ -1310,7 +1311,7 @@ KALABALIK_YER = ("sokak", "park", "kampus", "istasyon", "havaalani", "market", "
                  "dugun", "okul", "hastane", "banka", "galeri", "spor")
 
 
-def _arka_insanlar(d, rng, zemin: int, gece: bool = False) -> None:
+def _arka_insanlar(d, rng, zemin: int, gece: bool = False, hava: str = "") -> None:
     """Arkada uzakta duran 3-5 kişi (sade siluet, flu kalır): mekân boş görünmesin."""
     C = (70, 45, 35)
     renk = [(150, 70, 70), (70, 100, 150), (90, 130, 90), (170, 140, 80), (120, 90, 140), (80, 80, 90)]
@@ -1329,6 +1330,16 @@ def _arka_insanlar(d, rng, zemin: int, gece: bool = False) -> None:
         d.ellipse((x - 40 * olc, y0, x + 40 * olc, y0 + 88 * olc), fill=ten, outline=C, width=5)
         d.chord((x - 42 * olc, y0 - 4 * olc, x + 42 * olc, y0 + 60 * olc), 180, 360,
                 fill=[(60, 40, 30), (30, 25, 25), (150, 110, 60)][int(rng.integers(0, 3))])
+        if hava == "yagmur":                         # yağmurda arkadakiler de şemsiyeli
+            sr = [(200, 50, 55), (40, 40, 48), (50, 100, 190), (230, 180, 40)][int(rng.integers(0, 4))]
+            d.line([(x + 30 * olc, y0 - 60 * olc), (x + 30 * olc, y0 + 150 * olc)], fill=C, width=5)
+            d.chord((x - 90 * olc, y0 - 140 * olc, x + 150 * olc, y0 + 20 * olc), 180, 360, fill=sr, outline=C,
+                    width=5)
+        elif hava == "kar":                          # karda bere ve atkı
+            d.chord((x - 44 * olc, y0 - 14 * olc, x + 44 * olc, y0 + 50 * olc), 180, 360, fill=(200, 50, 55),
+                    outline=C, width=4)
+            d.rectangle((x - 42 * olc, y0 + 92 * olc, x + 42 * olc, y0 + 116 * olc), fill=(240, 240, 235),
+                        outline=C, width=3)
 
 
 SEHIR_YER = ("sokak", "cati", "kampus", "koy", "yol", "istasyon", "insaat")

@@ -698,3 +698,15 @@ def test_karda_agaclarda_kar_ve_kardan_adam():
     assert a[400:1000].mean() > b[400:1000].mean() + 2
     zy = c.zemin_y("park") - 30
     assert a[zy - 220:zy + 120, 60:240].mean() > b[zy - 220:zy + 120, 60:240].mean() + 25
+
+
+def test_arkadakiler_havaya_gore_giyinir():
+    from klipci import cizgi2d as c
+    a = c._bulanik_sahne("sokak|yagmur")
+    b = c._bulanik_sahne("sokak|yagmur") 
+    assert (a == b).all()
+    import numpy as np
+    from PIL import Image, ImageDraw
+    for hava in ("", "yagmur", "kar"):
+        im = Image.new("RGB", (1080, 1920))
+        c._arka_insanlar(ImageDraw.Draw(im), np.random.default_rng(1), 1700, False, hava)
