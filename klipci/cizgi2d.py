@@ -978,9 +978,12 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
 
     disari = yer in ("sokak", "park", "plaj", "koy", "cati", "orman", "kampus", "mezarlik", "bahce", "yol", "istasyon",
                      "siper", "insaat")
-    if disari:
+    if disari and yer in ("plaj", "siper", "koy"):
         gok()
-        if yer in ("sokak", "cati", "kampus", "koy", "yol", "istasyon", "insaat"):
+        _ozel_dis(d, yer, rng, gece, W, H, C)
+    elif disari:
+        gok()
+        if yer in ("sokak", "cati", "kampus", "yol", "istasyon", "insaat"):
             x = -40
             while x < W:
                 w = int(rng.integers(150, 260))
@@ -1010,6 +1013,7 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
                     ox, oy, r = int(rng.integers(-90, 90)), int(rng.integers(-150, 0)), int(rng.integers(90, 150))
                     d.ellipse((tx + ox - r, ty + oy - r, tx + ox + r, ty + oy + r), fill=g, outline=_kar(g, 0.7), width=5)
             d.rectangle((0, 1450, W, H), fill=(120, 160, 75) if not gece else (50, 70, 50))
+        _ozel_dis(d, yer, rng, gece, W, H, C)
     else:
         duvar = {"ofis": (175, 180, 175), "hastane": (190, 215, 200), "kafe": (165, 95, 70), "mutfak": (225, 205, 165),
                  "okul": (215, 195, 150), "dukkan": (205, 170, 130), "market": (215, 210, 190),
@@ -1189,6 +1193,64 @@ def yuruyenler_ciz(img, tt: float, tohum: int, gece: bool = False, zemin: int = 
             continue
         sl = slice(sx0, sx0 + dx1 - dx0)
         img[y0:y0 + h, dx0:dx1] = (img[y0:y0 + h, dx0:dx1] * ters[:, sl] + renk[:, sl]).astype(np.uint8)
+
+
+def _ozel_dis(d, yer: str, rng, gece: bool, W: int, H: int, C) -> None:
+    """Dış mekânları birbirinden ayıran ayrıntılar (plaj, köy, siper, mezarlık, inşaat, yol)."""
+    k_ = (lambda c: _kar(c, 0.55)) if gece else (lambda c: c)
+    if yer == "plaj":                                         # deniz, dalga, kum, şemsiye
+        d.rectangle((0, 1000, W, 1340), fill=k_((70, 150, 200)))
+        for y in range(1030, 1320, 70):
+            for x in range(-40, W, 160):
+                d.arc((x, y, x + 120, y + 40), 200, 340, fill=k_((235, 245, 250)), width=6)
+        d.rectangle((0, 1320, W, H), fill=k_((236, 210, 150)))
+        d.line([(830, 1180), (860, 1500)], fill=C, width=12)
+        d.pieslice((660, 1080, 1020, 1320), 180, 360, fill=k_((230, 80, 70)), outline=C, width=8)
+    elif yer == "koy":                                        # tepeler, alçak taş evler, çit
+        for x0, r in ((-200, 520), (420, 640), (900, 480)):
+            d.ellipse((x0, 1050, x0 + 2 * r, 1050 + r), fill=k_((110, 165, 90)), outline=_kar((110, 165, 90), 0.7), width=5)
+        x = 30
+        while x < W - 80:
+            w = int(rng.integers(220, 300))
+            h = int(rng.integers(260, 360))
+            y0 = 1470 - h
+            d.rectangle((x, y0, x + w, 1470), fill=k_((225, 205, 165)), outline=C, width=7)
+            d.polygon([(x - 24, y0), (x + w + 24, y0), (x + w // 2, y0 - 120)], fill=k_((180, 80, 55)), outline=C)
+            d.rectangle((x + w // 2 - 32, 1470 - 130, x + w // 2 + 32, 1470), fill=k_((120, 80, 50)), outline=C, width=5)
+            d.rectangle((x + 24, y0 + 50, x + 84, y0 + 110), fill=(255, 215, 120) if gece else (120, 160, 190),
+                        outline=C, width=5)
+            x += w + int(rng.integers(60, 140))
+        d.rectangle((0, 1470, W, H), fill=k_((150, 135, 95)))
+        for x in range(0, W, 70):                              # tahta çit
+            d.rectangle((x, 1420, x + 18, 1520), fill=k_((170, 125, 80)), outline=C, width=3)
+        d.line([(0, 1450), (W, 1450)], fill=k_((170, 125, 80)), width=12)
+    elif yer == "siper":                                      # toprak siper, kum torbaları
+        d.rectangle((0, 1300, W, H), fill=k_((125, 100, 70)))
+        for sira, y in enumerate((1330, 1385)):
+            for x in range(-60 if sira else 0, W, 130):
+                d.rounded_rectangle((x, y, x + 124, y + 58), 24, fill=k_((190, 170, 120)), outline=C, width=5)
+    elif yer == "mezarlik":                                   # sade mezar taşları
+        for i, x in enumerate(range(60, W, 210)):
+            h = 150 + (i % 3) * 25
+            y = 1450 - h + (i % 2) * 20
+            d.rounded_rectangle((x, y, x + 110, 1470 + (i % 2) * 20), 40, fill=k_((175, 175, 170)), outline=C, width=6)
+            d.line([(x + 30, y + 50), (x + 80, y + 50)], fill=_kar((175, 175, 170), 0.7), width=6)
+    elif yer == "insaat":                                     # sarı vinç + iskele
+        cx_ = 760
+        d.rectangle((cx_, 150, cx_ + 46, 1700), fill=k_((240, 190, 40)), outline=C, width=5)
+        for y in range(170, 1700, 70):
+            d.line([(cx_, y), (cx_ + 46, y + 70)], fill=C, width=4)
+        d.rectangle((140, 150, cx_ + 220, 196), fill=k_((240, 190, 40)), outline=C, width=5)
+        d.line([(300, 196), (300, 560)], fill=C, width=4)
+        d.rectangle((270, 560, 330, 610), fill=k_((150, 150, 155)), outline=C, width=4)
+        for x in range(40, 520, 120):                          # iskele
+            d.line([(x, 1100), (x, 1700)], fill=k_((150, 150, 160)), width=10)
+        for y in range(1100, 1700, 150):
+            d.line([(40, y), (520, y)], fill=k_((150, 150, 160)), width=10)
+    elif yer == "yol":                                        # asfalt ve kesik çizgi
+        d.rectangle((0, 1700, W, H), fill=k_((90, 90, 95)))
+        for x in range(0, W, 200):
+            d.rectangle((x + 20, 1800, x + 130, 1818), fill=(245, 240, 220))
 
 
 def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:

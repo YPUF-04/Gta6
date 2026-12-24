@@ -419,3 +419,12 @@ def test_sapkalar_birbirinden_farkli():
             if a < b:
                 assert (g[a] != g[b]).mean() > 0.002, (a, b)
     assert c.tarif("H", {"sac_tip": "kisa"})["sac_tip"] == "kisa"
+
+
+def test_dis_mekanlar_birbirinden_ayrilir():
+    from klipci import cizgi2d as c
+    plaj = c._bulanik_sahne("plaj")
+    assert plaj[1100:1250, :, 0].mean() > plaj[1100:1250, :, 2].mean() + 30      # BGR: deniz mavi
+    park = c._bulanik_sahne("park")
+    for y in ("koy", "siper", "mezarlik", "insaat", "yol"):
+        assert abs(c._bulanik_sahne(y).astype(int) - park).mean() > 8, y
