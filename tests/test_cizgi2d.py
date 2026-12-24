@@ -594,3 +594,13 @@ def test_asagi_bakis():
     from klipci import cizgi2d as c
     t = c.tarif("KEREM", {})
     assert (np.asarray(c.karakter(t, "normal", 0, 4, "saat")) != np.asarray(c.karakter(t, "normal", 0, 1, "saat"))).any()
+
+
+def test_mesaj_ve_aramada_telefon_pozu():
+    import numpy as np
+    from klipci import cizgi2d as c
+    assert c.sahne_pozu({"mesaj": {"kimden": "A", "metin": "b"}}) == "mesaj"
+    assert c.sahne_pozu({"arama": {"kimden": "Annem"}}) == "telefon"
+    assert c.sahne_pozu({"yer": "ev"}) is None
+    t = c.tarif("KEREM", {})
+    assert (np.asarray(c.karakter(t, "normal", 0, 4, "mesaj")) != np.asarray(c.karakter(t, "normal", 0, 1, "asagi"))).any()

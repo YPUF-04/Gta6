@@ -960,6 +960,18 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         k.elips(el[0], el[1] - 62, 16, 16, (210, 240, 255), 5)    # taş
         for s_ in (-1, 1):
             _el(k, el[0] + s_ * 80, el[1] + 40, ten, acik=False, buyuk=0.8)
+    elif poz == "mesaj":                        # telefonu iki eliyle göğüs önünde tutup mesajı okur
+        el = (cx + 20, oy + 300)
+        for s_, o in ((-1, sol), (1, sag)):
+            k.kol([o, (o[0] + s_ * 30, oy + 420), (el[0] + s_ * 60, el[1] + 50)], renk, kal)
+        k.poly([(el[0] - 60, el[1] - 110), (el[0] + 60, el[1] - 110), (el[0] + 60, el[1] + 70), (el[0] - 60, el[1] + 70)],
+               (40, 40, 48), 7, yumusak=False)
+        k.poly([(el[0] - 46, el[1] - 96), (el[0] + 46, el[1] - 96), (el[0] + 46, el[1] + 56), (el[0] - 46, el[1] + 56)],
+               (150, 200, 240), 0, yumusak=False)                  # parlayan ekran
+        for i in range(3):
+            k.cizgi([(el[0] - 32, el[1] - 70 + i * 34), (el[0] + 32 - i * 14, el[1] - 70 + i * 34)], 7, (250, 250, 250))
+        for s_ in (-1, 1):
+            _el(k, el[0] + s_ * 62, el[1] + 40, ten, acik=False, buyuk=0.8)
     elif poz == "cene":
         k.kol(yan(sol, -1), renk, kal)
         el = (cx + 60, hy + 250)
@@ -1795,8 +1807,8 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         if "kar" in yer.split("|")[1:] and yer.split("|")[0] in DIS_YER and not (t.get("atki") or t.get("esarp")
                                                                                   or t.get("duvak")):
             t = dict(t, atki=True)                     # karda herkes atkı takar
-        if poz in ("saat", "yuzuk"):
-            goz_ = 4                                   # saate / yüzüğe bakar
+        if poz in ("saat", "yuzuk", "mesaj"):
+            goz_ = 4                                   # saate / yüzüğe / telefona bakar
         ank = karakter_anahtar(t, p.get("ifade", "normal"), ag, 0 if kirp else goz_, poz)
         bob = math.sin((tt + faz) * 2.4) * 7 * olc
         ifd = p.get("ifade", "normal")
@@ -2668,7 +2680,7 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
                 c = cek[-1] if kart else next((c for c in cek if c["bas"] <= tt < c["son"]), cek[-1])
                 s = b["sahneler"][c["sahne"]]
                 kim = s.get("konusan") if s.get("replik") else None
-                poz = HAREKET_POZ.get(str(s.get("hareket") or ""))
+                poz = HAREKET_POZ.get(str(s.get("hareket") or "")) or sahne_pozu(s)
                 hedef = kim or (c["kisiler"][0]["id"] if c["kisiler"] else None)
                 kis = [{"tr": dict(trf[x["id"]], yarali=True) if x.get("yarali") else trf[x["id"]],
                         "ifade": x.get("ifade", "normal"), "x": x.get("x", 0), "yatakta": x.get("yatakta"),
@@ -2744,6 +2756,15 @@ def eski_sahne(s: dict, kar_ids: list) -> dict:
     return s
 
 
+def sahne_pozu(s: dict) -> str | None:
+    """Hareketi olmayan sahnede de olaya uyan duruş: mesaj gelince telefona bakar, arama gelince telefon kulakta."""
+    if isinstance(s.get("mesaj"), dict):
+        return "mesaj"
+    if isinstance(s.get("arama"), dict):
+        return "telefon"
+    return None
+
+
 class Kareler:
     """hikaye_kafa.bolum_video için kare kaynağı (Blender'ın yerine): al(f) -> BGR kare. Ses, yazılar, kart orada."""
     sinema = True
@@ -2795,7 +2816,7 @@ class Kareler:
             c = next((c for c in cek if c["bas"] <= tt < c["son"]), cek[-1])
         s = self.b["sahneler"][c["sahne"]]
         kim = s.get("konusan") if s.get("konusan") in self.trf else None
-        poz = HAREKET_POZ.get(str(s.get("hareket") or ""))
+        poz = HAREKET_POZ.get(str(s.get("hareket") or "")) or sahne_pozu(s)
         hedef = kim or (c["kisiler"][0]["id"] if c["kisiler"] else None)
         kis = [{"tr": dict(self.trf[x["id"]], yarali=True) if x.get("yarali") else self.trf[x["id"]],
                 "ifade": x.get("ifade", "normal"), "x": x.get("x", 0), "yatakta": x.get("yatakta"),
