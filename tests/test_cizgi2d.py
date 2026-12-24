@@ -262,3 +262,15 @@ def test_kivircik_sac_farkli():
     a = np.asarray(c.ciz(c.tarif("ZEY", {"cinsiyet": "kadin", "sac_tip": "kivircik"}), "normal"))
     b = np.asarray(c.ciz(c.tarif("ZEY", {"cinsiyet": "kadin", "sac_tip": "uzun"}), "normal"))
     assert (a[..., 3] != b[..., 3]).sum() > 2000
+
+
+def test_yeni_mekanda_ilk_cekim_uzaktan():
+    from klipci import cizgi2d as c
+    b = {"sahneler": [{"metin": "bir", "yer": "ev", "kisiler": [{"id": "A"}]},
+                      {"metin": "iki", "yer": "sokak", "kisiler": [{"id": "A"}]}]}
+    cek = c._cekimler(b, [0.0, 4.0, 8.0], {"A"})
+    assert not any(x["uzak"] for x in cek if x["sahne"] == 0)
+    assert cek[[x["sahne"] for x in cek].index(1)]["uzak"]
+    t = c.tarif("A", {})
+    assert (c.kare("sokak", [{"tr": t}], 1.0, False, None, 0, 3, uzak=True) !=
+            c.kare("sokak", [{"tr": t}], 1.0, False, None, 0, 3)).any()

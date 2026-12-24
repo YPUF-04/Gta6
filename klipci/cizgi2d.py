@@ -1018,7 +1018,9 @@ def _yuruyen(no: int, gece: bool = False):
         d.ellipse((44, 20, 116, 100), fill=ten + (255,), outline=C, width=5)
         d.chord((42, 16, 118, 70), 180, 360, fill=(50, 35, 28, 255))
         a = cv2.GaussianBlur(np.asarray(im), (0, 0), 2.5)
-        out.append(a)
+        a = cv2.resize(a, None, fx=0.95, fy=0.95, interpolation=cv2.INTER_AREA)
+        al = a[..., 3:4].astype(np.float32) / 255
+        out.append(((a[..., 2::-1] * al).astype(np.float32), (1 - al).astype(np.float32)))   # hazır karıştırma
     return out
 
 
@@ -1033,21 +1035,16 @@ def yuruyenler_ciz(img, tt: float, tohum: int, gece: bool = False, zemin: int = 
         x = (tt * hz + j * 610 + tohum * 97) % span - 150
         if yon < 0:
             x = W - x
-        spr = _yuruyen(no, gece)[int(tt * 4 + j) % 2]
+        renk, ters = _yuruyen(no, gece)[int(tt * 4 + j) % 2]
         if yon < 0:
-            spr = spr[:, ::-1]
-        olc = 0.95
-        h, w = spr.shape[:2]
-        x0, y0 = int(x - w / 2), int(zemin - h * olc + math.sin(tt * 8 + j) * 3)
-        import cv2
-        p = cv2.resize(spr, None, fx=olc, fy=olc, interpolation=cv2.INTER_AREA)
-        h, w = p.shape[:2]
+            renk, ters = renk[:, ::-1], ters[:, ::-1]
+        h, w = renk.shape[:2]
+        x0, y0 = int(x - w / 2), int(zemin - h + math.sin(tt * 8 + j) * 3)
         sx0, dx0, dx1 = max(0, -x0), max(0, x0), min(W, x0 + w)
-        if dx1 <= dx0:
+        if dx1 <= dx0 or y0 < 0 or y0 + h > H:
             continue
-        p = p[:, sx0:sx0 + dx1 - dx0]
-        al = p[..., 3:4].astype(np.float32) / 255
-        img[y0:y0 + h, dx0:dx1] = (img[y0:y0 + h, dx0:dx1] * (1 - al) + p[..., 2::-1] * al).astype(np.uint8)
+        sl = slice(sx0, sx0 + dx1 - dx0)
+        img[y0:y0 + h, dx0:dx1] = (img[y0:y0 + h, dx0:dx1] * ters[:, sl] + renk[:, sl]).astype(np.uint8)
 
 
 def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
@@ -1274,7 +1271,8 @@ def hayvan_yapistir(img, tur: str, tt: float, x: float, alt: float, olc: float, 
 
 def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | None = None, agiz: int = 0,
          tohum: int = 0, hayvan: str | None = None, hayvan_renk: int = 0, hareket: str | None = None,
-         u: float = 0.0, hedef: str | None = None, st: float | None = None, efekt: str | None = None):
+         u: float = 0.0, hedef: str | None = None, st: float | None = None, efekt: str | None = None,
+         uzak: bool = False):
     """Bir video karesi (BGR, 1080x1920). kisiler: [{"tr": tarif, "ifade": .., "x": -1..1}].
     hareket: sahnenin hareketi (sarılma, koşma, tokat...), u: çekimin ilerlemesi 0..1, hedef: hareketi yapan."""
     import cv2
@@ -1288,8 +1286,9 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         sec = [(ana, W / 2, 1.32 if yakin == "cok" else 1.0)] if ana else []
     else:
         n = len(kisiler)
-        olc = {1: 0.9, 2: 0.8}.get(n, 0.72)
-        xs = [W / 2] if n == 1 else [W / 2 + (i - (n - 1) / 2) * (W / max(n, 1)) * 0.95 for i in range(n)]
+        olc = {1: 0.9, 2: 0.8}.get(n, 0.72) * (0.62 if uzak else 1.0)
+        xs = [W / 2] if n == 1 else [W / 2 + (i - (n - 1) / 2) * (W / max(n, 1)) * (0.62 if uzak else 0.95)
+                                     for i in range(n)]
         sira = sorted(range(n), key=lambda i: float(kisiler[i].get("x", 0) or 0))
         sec = [(kisiler[j], xs[i], olc) for i, j in enumerate(sira)]
         sec.sort(key=lambda s: 0 if s[0]["tr"]["ad"] == konusan else -1)          # konuşan önde
@@ -1307,7 +1306,7 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         yak = (0.55 if hareket == "sarilma" else 0.3) * min(1.0, u * 2.2)
         sec = [(p, W / 2 + (x - W / 2) * (1 - yak), o) for p, x, o in sec]
     for p, x, olc in sec:
-        hedef_y = (760 if olc > 1.2 else 700) if yakin else {0.9: 800, 0.8: 860}.get(olc, 920)   # kafanın yüksekliği
+        hedef_y = (760 if olc > 1.2 else 700) if yakin else (1180 if uzak else {0.9: 800, 0.8: 860}.get(olc, 920))
         t = p["tr"]
         faz = _tohum(t["ad"]) % 100 / 15
         kirp = (tt + faz) % 3.7 < 0.13
@@ -1830,11 +1829,15 @@ def _cekimler(b: dict, sahne_bas: list[float], kar_ids: set) -> list[dict]:
             esya = None
         if esya:
             kullanilan.add(esya)
+        yeni_yer = i > 0 and str(s.get("yer", "")) != str(b["sahneler"][i - 1].get("yer", "")) \
+            and not s.get("kanca_mi")
         for j in range(parca):
+            yk = (("cok" if s.get("kamera") == "cok_yakin" else True) if yakin0 else False) \
+                if j % 2 == 0 else (False if yakin0 else True)
             out.append({"bas": s0 + (s1 - s0) * j / parca, "son": s0 + (s1 - s0) * (j + 1) / parca, "sahne": i,
-                        "yakin": (("cok" if s.get("kamera") == "cok_yakin" else True) if yakin0 else False)
-                        if j % 2 == 0 else (False if yakin0 else True), "kisiler": kisiler,
-                        "esya": esya if (esya and j == 1) else None})
+                        "yakin": yk, "kisiler": kisiler, "esya": esya if (esya and j == 1) else None,
+                        # yeni mekâna geçişte ilk çekim uzaktan: izleyici nerede olduğunu görsün
+                        "uzak": bool(yeni_yer and j == 0 and not yk and parca >= 2)})
     return out
 
 
@@ -2034,7 +2037,7 @@ class Kareler:
                        str(s.get("hayvan") or "") or None, self.tohum, str(s.get("hareket") or "") or None,
                        (tt - c["bas"]) / max(0.3, c["son"] - c["bas"]), hedef,
                        tt - self.sahne_bas[c["sahne"]] if c["sahne"] < len(self.sahne_bas) else None,
-                       self.efektler.get(c["sahne"]))
+                       self.efektler.get(c["sahne"]), bool(c.get("uzak")))
         dt = tt - c["bas"]
         olc = 1.0
         if dt < 0.1 and c is not cek[0] and not kart:      # kesmede kısa vuruş
