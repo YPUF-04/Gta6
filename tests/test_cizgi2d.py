@@ -690,3 +690,11 @@ def test_sokakta_araba_gecer():
         c.araba_gecir(img, float(t), 4, False, 1740)
         kareler.append((img != 128).any())
     assert any(kareler) and not all(kareler)                        # ara sıra geçer
+
+
+def test_karda_agaclarda_kar_ve_kardan_adam():
+    from klipci import cizgi2d as c
+    a, b = c._bulanik_sahne("park|kar"), c._bulanik_sahne("park")
+    assert a[400:1000].mean() > b[400:1000].mean() + 2
+    zy = c.zemin_y("park") - 30
+    assert a[zy - 220:zy + 120, 60:240].mean() > b[zy - 220:zy + 120, 60:240].mean() + 25

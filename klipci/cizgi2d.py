@@ -1169,6 +1169,9 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
                 for _k in range(4):
                     ox, oy, r = int(rng.integers(-90, 90)), int(rng.integers(-150, 0)), int(rng.integers(90, 150))
                     d.ellipse((tx + ox - r, ty + oy - r, tx + ox + r, ty + oy + r), fill=g, outline=_kar(g, 0.7), width=5)
+                    if "kar" in ekler:                            # dallarda kar
+                        d.chord((tx + ox - r * 0.9, ty + oy - r, tx + ox + r * 0.9, ty + oy + r * 0.2), 180, 360,
+                                fill=(240, 244, 250))
             d.rectangle((0, 1450, W, H), fill=(120, 160, 75) if not gece else (50, 70, 50))
         _ozel_dis(d, yer, rng, gece, W, H, C)
     else:
@@ -1249,6 +1252,16 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
             x_ = int(rng.integers(0, W))
             y_ = int(rng.integers(zy + 20, H))
             d.ellipse((x_ - 90, y_ - 14, x_ + 90, y_ + 14), fill=(214, 222, 235))
+        if yer in ("park", "bahce", "koy", "kampus", "orman"):     # kardan adam
+            sx, sy = 150, zy + 40
+            for r_, dy_ in ((95, 0), (70, -140), (50, -250)):
+                d.ellipse((sx - r_, sy + dy_ - r_, sx + r_, sy + dy_ + r_), fill=(250, 252, 255), outline=C, width=6)
+            for dx_ in (-18, 18):
+                d.ellipse((sx + dx_ - 7, sy - 270, sx + dx_ + 7, sy - 256), fill=C)
+            d.polygon([(sx, sy - 250), (sx + 60, sy - 240), (sx, sy - 232)], fill=(240, 140, 40), outline=C)
+            d.rectangle((sx - 60, sy - 205, sx + 60, sy - 185), fill=(200, 50, 50), outline=C, width=4)   # atkı
+            for dx_ in (-1, 1):
+                d.line([(sx + dx_ * 60, sy - 150), (sx + dx_ * 150, sy - 220)], fill=(110, 70, 40), width=9)
     lambalar = []
     if gece and disari and yer not in ("plaj", "deniz", "orman", "dag", "kamp"):   # sokak lambaları
         zy = zemin_y(yer)
