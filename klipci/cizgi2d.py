@@ -1202,6 +1202,7 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         sec.sort(key=lambda s: 0 if s[0]["tr"]["ad"] == konusan else -1)          # konuşan önde
     titre = 0.0
     yildiz: list = []
+    ust_isaret: list = []
     if not yakin and len(sec) >= 2 and hareket in ("sarilma", "el_sikisma"):     # birbirine yaklaşırlar
         yak = (0.55 if hareket == "sarilma" else 0.3) * min(1.0, u * 2.2)
         sec = [(p, W / 2 + (x - W / 2) * (1 - yak), o) for p, x, o in sec]
@@ -1240,6 +1241,8 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
             titre = 1.0
             x += math.sin(tt * 70) * 22
             yildiz.append((x + (-120 if x > W / 2 else 120) * olc, hedef_y + 30 * olc, olc))
+        if hareket in ("fikir", "kalp_kirilmasi", "selfie") and yapan and st is not None:
+            ust_isaret.append((hareket, x + 40 * olc, hedef_y - 400 * olc, olc * 1.4, st))
         if hareket == "tokat" and yakin and tokat_an:
             titre = 1.0
             x += math.sin(tt * 70) * 22
@@ -1254,6 +1257,39 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
             pts.append((int(yx + r_ * math.cos(a_)), int(yy + r_ * math.sin(a_))))
         cv2.fillPoly(bg, [np.array(pts, np.int32)], (40, 200, 255), cv2.LINE_AA)
         cv2.polylines(bg, [np.array(pts, np.int32)], True, (26, 32, 52), max(3, int(7 * yo)), cv2.LINE_AA)
+    for tur, ix, iy, io, ist in ust_isaret:          # başın üstünde ampul / kırılan kalp; selfie flaşı
+        K = (26, 32, 52)
+        if tur == "fikir" and ist > 0.55:
+            yan = ist > 0.7
+            r_ = int(70 * io)
+            cv2.circle(bg, (int(ix), int(iy)), r_ + 6, K, -1, cv2.LINE_AA)
+            cv2.circle(bg, (int(ix), int(iy)), r_, (90, 235, 255) if yan else (200, 220, 225), -1, cv2.LINE_AA)
+            cv2.rectangle(bg, (int(ix - 30 * io), int(iy + r_ - 4)), (int(ix + 30 * io), int(iy + r_ + 40 * io)),
+                          (150, 150, 160), -1)
+            cv2.rectangle(bg, (int(ix - 30 * io), int(iy + r_ - 4)), (int(ix + 30 * io), int(iy + r_ + 40 * io)), K, 5)
+            if yan:
+                for j in range(8):
+                    a_ = j * math.pi / 4
+                    p0 = (int(ix + (r_ + 25) * math.cos(a_)), int(iy + (r_ + 25) * math.sin(a_)))
+                    p1 = (int(ix + (r_ + 55) * math.cos(a_)), int(iy + (r_ + 55) * math.sin(a_)))
+                    if math.sin(a_) < 0.5:
+                        cv2.line(bg, p0, p1, (60, 220, 255), max(4, int(9 * io)), cv2.LINE_AA)
+        elif tur == "kalp_kirilmasi" and ist > 0.6:
+            ac_ = max(0.0, min(1.0, (ist - 1.15) / 0.4)) * 45 * io          # iki yarım ayrılır
+            for yon in (-1, 1):
+                pts = []
+                for j in range(0, 181, 12):
+                    a_ = math.radians(j)
+                    hx = 16 * math.sin(a_) ** 3
+                    hy_ = -(13 * math.cos(a_) - 5 * math.cos(2 * a_) - 2 * math.cos(3 * a_) - math.cos(4 * a_))
+                    pts.append((ix + yon * hx * 5 * io + yon * ac_, iy + hy_ * 5 * io + ac_ * 0.4))
+                zik = [(ix + yon * ac_, iy - 25 * io + ac_ * 0.4), (ix + yon * ac_ - 15 * io, iy + 5 * io + ac_ * 0.4),
+                       (ix + yon * ac_ + 12 * io, iy + 30 * io + ac_ * 0.4)]
+                arr = np.array([(int(a), int(b_)) for a, b_ in pts + zik[::-1]], np.int32)
+                cv2.fillPoly(bg, [arr], (70, 60, 220), cv2.LINE_AA)
+                cv2.polylines(bg, [arr], True, K, max(3, int(6 * io)), cv2.LINE_AA)
+        elif tur == "selfie" and 1.25 < ist < 1.42:
+            bg = cv2.addWeighted(bg, 0.3, np.full_like(bg, 255), 0.7, 0)
     if titre and int(tt * 30) % 4 == 0:            # tokat anı: kısa beyaz çakma
         bg = cv2.addWeighted(bg, 0.65, np.full_like(bg, 255), 0.35, 0)
     if hayvan in HAYVAN_REN:                       # evcil hayvan önde, köşede oturur
