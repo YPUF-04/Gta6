@@ -382,3 +382,9 @@ def test_gece_sokakta_lamba_isigi():
     assert a[zy - 690:zy - 650, x - 20:x + 20].mean() > 150          # lamba başı parlak
     b = c._bulanik_sahne("ev|gece")
     assert b.shape == a.shape
+
+
+def test_gece_evde_duvar_lambasi_yanar():
+    from klipci import cizgi2d as c
+    a = c._bulanik_sahne("ev|gece")
+    assert a[790:810, 230:250].mean() > a[790:810, 520:560].mean() + 40

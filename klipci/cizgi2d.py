@@ -1012,6 +1012,10 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
             hx = lx + (40 if lx < W / 2 else -40)
             d.ellipse((hx - 34, ly - 52, hx + 34, ly - 10), fill=(255, 236, 170))
             lambalar.append((hx, ly - 30, zy))
+    elif gece and not disari and yer in ("ev", "salon", "otel", "yatak_odasi", "ofis", "kafe", "restoran", "saray", ""):
+        for lx in (240, 840):                        # gece duvar lambaları yanar
+            d.rounded_rectangle((lx - 26, 740, lx + 26, 860), 12, fill=(255, 230, 150), outline=C, width=6)
+            lambalar.append((lx, 800, None))
     im = im.filter(ImageFilter.GaussianBlur(4.5))
     a = np.asarray(im).astype(np.float32)
     if lambalar:                                     # lamba ışığı: başta hale, yerde sarı ışık havuzu
@@ -1019,7 +1023,8 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
         isik = np.zeros((H, W), np.float32)
         for hx, hy, zy in lambalar:
             isik += np.exp(-((xx - hx) ** 2 + (yy - hy) ** 2) / (2 * 110.0 ** 2))
-            isik += 0.6 * np.exp(-((xx - hx) ** 2 / (2 * 190.0 ** 2) + (yy - zy - 60) ** 2 / (2 * 60.0 ** 2)))
+            if zy is not None:
+                isik += 0.6 * np.exp(-((xx - hx) ** 2 / (2 * 190.0 ** 2) + (yy - zy - 60) ** 2 / (2 * 60.0 ** 2)))
         a += np.minimum(isik, 1.2)[..., None] * np.array([150, 120, 60], np.float32)
         a = np.minimum(a, 255)
     if "sis" in ekler:
