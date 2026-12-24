@@ -1199,6 +1199,16 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
             for x in range(60, W, 140):
                 d.rectangle((x, 0, x + 28, H), fill=(80, 80, 85), outline=C, width=5)
         _mekan_esyalari(d, yer, duvar, rng, gece)
+        if "tv" in ekler:                                # son dakika haberi: duvarda açık televizyon
+            d.rounded_rectangle((250, 210, 830, 590), 18, fill=(30, 30, 34), outline=C, width=10)
+            d.rectangle((280, 240, 800, 560), fill=(40, 70, 130))
+            d.ellipse((470, 300, 610, 420), fill=(225, 180, 140))          # spiker
+            d.rectangle((440, 410, 640, 560), fill=(35, 35, 45))
+            d.polygon([(520, 410), (560, 410), (540, 470)], fill=(240, 240, 240))
+            d.rectangle((280, 470, 800, 530), fill=(210, 35, 40))           # kırmızı haber bandı
+            d.rectangle((280, 530, 800, 560), fill=(245, 245, 245))
+            d.line([(440, 590), (400, 650)], fill=C, width=10)
+            d.line([(640, 590), (680, 650)], fill=C, width=10)
         if yer in ("ev", "salon", "otel", "yatak_odasi", "ofis", "kafe", "restoran", "saray", ""):
             for lx in (240, 840):                             # duvar lambası / meşale ışığı
                 d.ellipse((lx - 120, 680, lx + 120, 920), fill=_ac(duvar, 0.25))
@@ -2709,7 +2719,8 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
                     kis = [{"tr": trf[kim if kim in trf else ilk], "ifade": "normal", "x": 0, "poz": poz}]
                 hava = str(s.get("hava") or "")
                 yer_ = str(s.get("yer", "")) + ("|gece" if hava == "gece" or gece_mi(s) else "") + \
-                    (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi") else "")
+                    (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi") else "") + \
+            ("|tv" if isinstance(s.get("haber"), dict) else "")
                 if c.get("esya") and not kart:
                     img = esya_karesi(yer_, c["esya"], tt, (tt - c["bas"]) / max(0.3, c["son"] - c["bas"]),
                                       c["sahne"] + tohum0 % 7, kis[0]["tr"]["ten"])
@@ -2849,7 +2860,8 @@ class Kareler:
             kis = [{"tr": self.trf[kim or self.ilk], "ifade": "normal", "x": 0, "poz": poz}]
         hava = str(s.get("hava") or "")
         yer = str(s.get("yer", "")) + ("|gece" if hava == "gece" or gece_mi(s) else "") + \
-            (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi") else "")
+            (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi") else "") + \
+            ("|tv" if isinstance(s.get("haber"), dict) else "")
         ag = int(self.agiz[min(f, len(self.agiz) - 1)]) if not kart else 0
         if c.get("esya") and not kart:
             img = esya_karesi(yer, c["esya"], tt, (tt - c["bas"]) / max(0.3, c["son"] - c["bas"]),

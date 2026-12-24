@@ -614,3 +614,9 @@ def test_mektup_ve_foto_pozu():
     a = np.asarray(c.karakter(t, "uzgun", 0, 4, "mektup"))
     b = np.asarray(c.karakter(t, "uzgun", 0, 4, "foto"))
     assert (a != b).any()
+
+
+def test_haber_sahnesinde_duvarda_televizyon():
+    from klipci import cizgi2d as c
+    a, b = c._bulanik_sahne("ev|tv"), c._bulanik_sahne("ev")
+    assert abs(a[240:560, 280:800].astype(int) - b[240:560, 280:800]).mean() > 30
