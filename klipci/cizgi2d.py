@@ -1668,6 +1668,9 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
             hedef_x = [q[1] for q in sec if (q[0]["tr"]["ad"] == konusan) != (t["ad"] == konusan)]
             if hedef_x and abs(hedef_x[0] - x) > 40 and (t["ad"] != konusan or int((tt + faz) / 1.7) % 2 == 0):
                 goz_ = 2 if hedef_x[0] < x else 3
+        if "kar" in yer.split("|")[1:] and yer.split("|")[0] in DIS_YER and not (t.get("atki") or t.get("esarp")
+                                                                                  or t.get("duvak")):
+            t = dict(t, atki=True)                     # karda herkes atkı takar
         ank = karakter_anahtar(t, p.get("ifade", "normal"), ag, 0 if kirp else goz_, poz)
         bob = math.sin((tt + faz) * 2.4) * 7 * olc
         ifd = p.get("ifade", "normal")
@@ -1733,6 +1736,18 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         if yatak:
             yatak_arka(bg, x, hedef_y, olc, yer.split("|")[0] == "hastane")
         yapistir_hizli(bg, ank, x, alt, olc, bob)
+        if "kar" in yer.split("|")[1:] and yer.split("|")[0] in DIS_YER:      # soğukta nefes buharı
+            g_ = ((tt + faz) % 2.6) / 1.1
+            if g_ < 1:
+                kat_ = bg.copy()
+                yon_ = -1 if x < W / 2 - 60 else 1               # dışa doğru üfler (yandakinin yüzüne değil)
+                for j_ in range(4):
+                    r_ = int((26 + 20 * j_) * olc * (0.7 + g_))
+                    cv2.circle(kat_, (int(x + yon_ * (40 + 60 * j_ + 110 * g_) * olc),
+                                      int(hedef_y + bob + (170 - 30 * j_ - 50 * g_) * olc)), r_, (250, 250, 250), -1,
+                               cv2.LINE_AA)
+                a_ = 0.85 * (1 - g_) ** 0.7
+                bg = cv2.addWeighted(kat_, a_, bg, 1 - a_, 0)
         if "yagmur" in yer.split("|")[1:] and yer.split("|")[0] in DIS_YER and \
                 _tohum(t["ad"]) % 3 != 0 and not hareket:            # yağmurda çoğu kişi şemsiye tutar
             semsiye_ciz(bg, x, hedef_y + bob, olc, _SEMSIYE_REN[_tohum(t["ad"]) // 3 % len(_SEMSIYE_REN)])

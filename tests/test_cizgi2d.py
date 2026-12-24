@@ -465,3 +465,11 @@ def test_yagmurda_semsiye():
     a = c.kare("sokak|yagmur", [{"tr": t}], 1.0, False, None, 0, 3)
     b = c.kare("ev|yagmur", [{"tr": t}], 1.0, False, None, 0, 3)          # içeride şemsiye yok
     assert a.shape == b.shape
+
+
+def test_karda_atki_ve_nefes():
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    a = c.kare("park|kar", [{"tr": t}], 0.3, True, None, 0, 3)
+    b = c.kare("park|kar", [{"tr": t}], 2.0, True, None, 0, 3)          # nefes arası
+    assert abs(a.astype(int) - b).mean() > 0.5
