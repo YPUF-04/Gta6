@@ -659,3 +659,10 @@ def test_spor_ve_galeri_ayrintilari():
     ev = c._bulanik_sahne("ev")
     for y in ("spor", "galeri"):
         assert abs(c._bulanik_sahne(y)[1000:1450].astype(int) - ev[1000:1450]).mean() > 10, y
+
+
+def test_mahkeme_cezaevi_karakol_ayrintilari():
+    from klipci import cizgi2d as c
+    assert c._bulanik_sahne("mahkeme")[1180:1300].std() > 10
+    assert c._bulanik_sahne("cezaevi")[1200:1400].std() > 10
+    assert c._bulanik_sahne("karakol")[1100:1450, 560:1060].std() > 10

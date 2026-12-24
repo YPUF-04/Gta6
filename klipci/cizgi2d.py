@@ -1201,6 +1201,12 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
             for x in range(60, 1020, 240):
                 d.rectangle((x, 180, x + 240, 620), outline=C, width=6)
         if yer == "cezaevi":
+            d.rectangle((120, 1240, 520, 1330), fill=(150, 150, 155), outline=C, width=7)   # ranza
+            d.rectangle((120, 1200, 520, 1245), fill=(235, 235, 230), outline=C, width=5)
+            d.rectangle((640, 1260, 760, 1400), fill=(225, 225, 225), outline=C, width=6)   # lavabo
+            for i in range(4):                                # duvarda gün sayma çentikleri
+                d.line([(760 + i * 30, 500), (760 + i * 30, 600)], fill=_kar(duvar, 0.5), width=8)
+            d.line([(745, 590), (870, 510)], fill=_kar(duvar, 0.5), width=8)
             for x in range(60, W, 140):
                 d.rectangle((x, 0, x + 28, H), fill=(80, 80, 85), outline=C, width=5)
         _mekan_esyalari(d, yer, duvar, rng, gece)
@@ -1485,6 +1491,11 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
         for i, (x, y) in enumerate(((590, 260), (720, 280), (840, 255), (610, 430), (760, 420))):
             d.rectangle((x, y, x + 100, y + 140), fill=(245, 240, 225), outline=C, width=4)
             d.ellipse((x + 40, y - 6, x + 60, y + 14), fill=(210, 50, 50))
+        d.rectangle((560, 1200, 1060, 1250), fill=(110, 100, 95), outline=C, width=6)          # masa
+        d.rectangle((580, 1250, 1040, 1450), fill=(95, 90, 85), outline=C, width=6)
+        d.rounded_rectangle((640, 1090, 780, 1200), 10, fill=(40, 45, 55), outline=C, width=5)  # ekran
+        d.chord((880, 1130, 960, 1210), 180, 360, fill=(40, 90, 220), outline=C, width=4)       # tepe lambası
+        d.rectangle((880, 1170, 960, 1200), fill=(50, 50, 55), outline=C, width=4)
     elif yer in ("ev", "salon"):                                # arkada koltuk ve saksı bitkisi
         renk = (150, 70, 60) if not gece else (100, 50, 45)
         d.rounded_rectangle((90, 1100, 990, 1300), 50, fill=_kar(renk, 0.85), outline=C, width=8)   # sırt
@@ -1599,6 +1610,12 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
         d.line([(430, 270), (650, 270)], fill=(225, 185, 70), width=12)
         for x in (430, 650):
             d.chord((x - 55, 300, x + 55, 400), 0, 180, fill=(225, 185, 70), outline=C, width=5)
+        d.rectangle((640, 770, 760, 800), fill=(110, 70, 40), outline=C, width=5)    # tokmak
+        d.rounded_rectangle((620, 730, 720, 775), 12, fill=(140, 90, 50), outline=C, width=5)
+        d.line([(670, 750), (760, 690)], fill=(140, 90, 50), width=14)
+        for x in range(0, W, 220):                            # dinleyici sıraları
+            d.rectangle((x, 1250, x + 190, 1290), fill=(120, 80, 45), outline=C, width=5)
+            d.rectangle((x, 1180, x + 20, 1450), fill=(120, 80, 45), outline=C, width=4)
     elif yer == "ofis":
         d.rectangle((640, 920, 1000, 1160), fill=(40, 45, 55), outline=C, width=9)   # bilgisayar ekranı
         d.rectangle((665, 945, 975, 1135), fill=(120, 180, 220) if not gece else (80, 120, 170))
