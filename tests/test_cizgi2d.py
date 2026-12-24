@@ -396,3 +396,13 @@ def test_esarp_rengi_ve_atkuyrugu_kadin():
     assert t["esarp"] and t["esarp_renk"] == (200, 40, 40) and t["kadin"]
     assert c.tarif("ELA", {"sac_tip": "atkuyrugu"})["kadin"]
     c.karakter(t)                                                   # çizim hatasız
+
+
+def test_yazarin_aksesuarlari_cizilir():
+    import numpy as np
+    from klipci import cizgi2d as c
+    taban = {"govde": [80, 120, 180]}
+    duz = np.asarray(c.karakter(c.tarif("X", taban)))
+    for ek in ({"hamile": True}, {"onluk": [240, 240, 230]}, {"sirt_cantasi": True}, {"boyun": "fular"},
+               {"baston": True}, {"biyik": "burma"}, {"sakal": "keci"}, {"gozluk": "koseli"}):
+        assert (np.asarray(c.karakter(c.tarif("X", {**taban, **ek}))) != duz).any(), ek

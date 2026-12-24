@@ -197,6 +197,11 @@ def tarif(ad: str, k: dict) -> dict:
         "tulum": _rgb(k.get("tulum_renk"), (240, 140, 40) if k.get("yaka") == "isci" else (60, 90, 150)), "kalin": k.get("kas") == "kalin",
         "esarp": bool(k.get("esarp")), "atki": bool(k.get("atki")), "duvak": bool(k.get("duvak")),
         "esarp_renk": _rgb(k.get("esarp"), None) if isinstance(k.get("esarp"), (list, tuple)) else None,
+        "biyik_tip": str(k.get("biyik")) if str(k.get("biyik")) in ("burma", "ince") else "",
+        "keci": str(k.get("sakal")) == "keci", "fular": k.get("boyun") == "fular",
+        "onluk": _rgb(k.get("onluk"), None) if isinstance(k.get("onluk"), (list, tuple)) else
+        ((245, 245, 240) if k.get("onluk") else None),
+        "baston": bool(k.get("baston")), "sirt": bool(k.get("sirt_cantasi")), "hamile": bool(k.get("hamile")),
         "meslek": str(k.get("meslek") or ""), "no": 1000 + t % 9000,
     }
 
@@ -347,6 +352,8 @@ def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str =
         if tr["yaka"] in ("palto", "elbise"):
             k.poly([(cx - 34, by - 6), (cx + 34, by - 6), (cx + 34, by + 52), (cx - 34, by + 52)], (225, 190, 80), 6)
 
+    _aksesuar(k, tr, cx, oy, omuz)
+
     # ---- kulaklar, kafa
     for s in (-1, 1):
         k.elips(cx + s * (hrx + 6), hy + 20, 30, 46, ten)
@@ -374,6 +381,10 @@ def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str =
         k.elips(bx, by, 14, 14, (250, 232, 205), kal=3)
     _sapka(k, tr, cx, hy, hrx, hry)
     _kollar(k, tr, cx, hy, oy, omuz, poz, kol_renk, hry)
+    if tr.get("baston") and poz in ("asagi", "avuc", None):    # baston: sağ elin önünde yere iner
+        bx = cx + omuz + 95
+        k.cizgi([(bx, oy + 560), (bx + 10, SH - 10)], 24, (120, 78, 42))
+        k.cizgi(_yay(bx - 44, oy + 560, 44, 40, 180, 360, 10), 24, (120, 78, 42))
     _duygu_isareti(k, ifade, cx, hy, hrx)
     return k.bitir()
 
@@ -422,6 +433,31 @@ def _kalin_font(boy: int):
         except OSError:
             continue
     return None
+
+
+def _aksesuar(k, tr, cx, oy, omuz):
+    """Yazarın verdiği ek ayrıntılar: hamile karnı, önlük, fular, sırt çantası askıları, baston."""
+    g = tr["govde"]
+    if tr.get("hamile"):                                   # bebek karnı
+        k.elips(cx, oy + 580, omuz - 40, 180, _ac(g, 0.05), 0)
+        k.cizgi(_yay(cx, oy + 580, omuz - 40, 180, -10, 190, 16), 6)                      # karnın alt kıvrımı
+        k.cizgi(_yay(cx - 40, oy + 560, omuz - 120, 120, 200, 260, 8), 8, _ac(g, 0.3))    # hafif parlaklık
+    if tr.get("onluk"):                                    # önlük: boyun askısı + cep
+        o = tuple(tr["onluk"])
+        k.poly([(cx - 140, oy + 230), (cx + 140, oy + 230), (cx + 200, SH - 120), (cx - 200, SH - 120)], o, 6,
+               yumusak=False)
+        for sx in (-1, 1):
+            k.cizgi([(cx + sx * 130, oy + 236), (cx + sx * 70, oy + 6)], 10, _kar(o, 0.8))
+        k.poly([(cx - 70, oy + 560), (cx + 70, oy + 560), (cx + 70, oy + 660), (cx - 70, oy + 660)], _kar(o, 0.92), 5)
+    if tr.get("sirt"):                                     # sırt çantası askıları (önden)
+        for sx in (-1, 1):
+            k.poly([(cx + sx * (omuz - 110), oy + 2), (cx + sx * (omuz - 50), oy + 10), (cx + sx * (omuz - 40), oy + 380),
+                    (cx + sx * (omuz - 95), oy + 380)], (200, 70, 60), 5)
+            k.elips(cx + sx * (omuz - 68), oy + 300, 14, 10, (235, 200, 80), 3)
+    if tr.get("fular"):                                    # boyunda fular
+        f = tuple(tr["kravat"]) if tr.get("kravat") else (190, 55, 70)
+        k.poly([(cx - 100, oy - 10), (cx + 100, oy - 10), (cx + 30, oy + 60), (cx, oy + 130), (cx - 30, oy + 60)], f, 5)
+        k.elips(cx, oy + 20, 26, 20, _kar(f, 0.85), 4)
 
 
 def _meslek_detay(k, tr, cx, oy, omuz):
@@ -627,6 +663,9 @@ def _yuz(k, tr, cx, hy, ifade, agiz, goz):
             if cam:
                 k.elips(cx + s * 72, ey + 2, 56, 48, cam)
                 k.cizgi([(cx + s * 72 - 30, ey - 22), (cx + s * 72 - 10, ey - 30)], 5, (120, 120, 130))
+            elif tr["gozluk"] == "koseli":           # köşeli çerçeve
+                k.d.rounded_rectangle(((cx + s * 72 - 60) * S, (ey - 46) * S, (cx + s * 72 + 60) * S, (ey + 46) * S),
+                                      10 * S, outline=CIZGI, width=8 * S)
             else:
                 k.d.ellipse(((cx + s * 72 - 58) * S, (ey - 56) * S, (cx + s * 72 + 58) * S, (ey + 56) * S),
                             outline=CIZGI, width=7 * S)
@@ -645,7 +684,10 @@ def _yuz(k, tr, cx, hy, ifade, agiz, goz):
             k.cizgi(_yay(cx + z * 72, hy + 18, 24, 8, 20, 160, 6), 3, _kar(ten, 0.78))
     # bıyık / sakal
     my = hy + 140
-    if tr["sakal"]:
+    if tr.get("keci") and not tr["yasli"]:             # keçi sakal: sadece çenede
+        b = tr["sac"]
+        k.poly([(cx - 46, hy + 200), (cx + 46, hy + 200), (cx + 30, hy + 270), (cx, hy + 300), (cx - 30, hy + 270)], b, 5)
+    elif tr["sakal"]:
         b = tr["sac"] if tr["sac"] != SAC_REN["sari"] else _kar(tr["sac"], 0.9)
         k.poly([(cx - 160, hy + 40), (cx - 120, hy + 190), (cx - 50, hy + 290 + (70 if tr["yasli"] else 0)),
                 (cx, hy + 310 + (90 if tr["yasli"] else 0)), (cx + 50, hy + 290 + (70 if tr["yasli"] else 0)),
@@ -655,9 +697,15 @@ def _yuz(k, tr, cx, hy, ifade, agiz, goz):
                     _kar(b, 0.75) if b != SAC_REN["beyaz"] else (205, 200, 190))
     if tr["biyik"] or tr["sakal"]:
         b = tr["sac"]
+        bt = tr.get("biyik_tip", "")
         for s in (-1, 1):
-            k.poly([(cx, my - 28), (cx + s * 40, my - 40), (cx + s * 92, my - 12), (cx + s * 78, my + 6),
-                    (cx + s * 30, my - 8)], b, 5)
+            if bt == "ince":                            # ince bıyık
+                k.poly([(cx, my - 24), (cx + s * 44, my - 30), (cx + s * 80, my - 16), (cx + s * 40, my - 18)], b, 4)
+            else:
+                k.poly([(cx, my - 28), (cx + s * 40, my - 40), (cx + s * 92, my - 12), (cx + s * 78, my + 6),
+                        (cx + s * 30, my - 8)], b, 5)
+            if bt == "burma":                           # burma uçlar yukarı kıvrılır
+                k.cizgi(_yay(cx + s * 104, my - 20, 22, 22, 90 - s * 90, 270 - s * 90 + (180 if s < 0 else 0), 8), 9, b)
         my += 12
     # ağız
     if agiz or ifade in ("saskin", "korku"):
