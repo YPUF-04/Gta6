@@ -445,3 +445,10 @@ def test_istasyon_cati_asansor():
     assert abs(c._bulanik_sahne("istasyon").astype(int) - sokak).mean() > 8
     assert abs(c._bulanik_sahne("cati").astype(int) - sokak).mean() > 8
     assert abs(c._bulanik_sahne("asansor").astype(int) - ev).mean() > 8
+
+
+def test_ameliyathane_ve_dugun_ayri():
+    from klipci import cizgi2d as c
+    h, a, ev = c._bulanik_sahne("hastane"), c._bulanik_sahne("ameliyathane"), c._bulanik_sahne("ev")
+    assert abs(a.astype(int) - h).mean() > 8
+    assert abs(c._bulanik_sahne("dugun").astype(int) - ev).mean() > 8
