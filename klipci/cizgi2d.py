@@ -1536,6 +1536,12 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
                 d.line([(810, 410), (810 + 110 * math.cos(r), 410 + 110 * math.sin(r))], fill=C, width=10)
         d.rectangle((0, 980, W, 1100), fill=(120, 80, 50), outline=C, width=9)   # tezgâh
         d.rectangle((0, 900, W, 985), fill=(200, 230, 235), outline=C, width=6)
+        if yer == "banka":                                    # gişe camı bölmeleri ve sıra numarası ekranı
+            for x in range(0, W, 270):
+                d.line([(x, 640), (x, 985)], fill=C, width=8)
+            d.rectangle((0, 640, W, 900), outline=C, width=6)
+            d.rounded_rectangle((90, 240, 330, 380), 14, fill=(30, 30, 35), outline=C, width=8)
+            d.text((140, 255), "A27", fill=(255, 90, 60), font=_kalin_font(80))
         if yer == "kuyumcu":
             for x in range(60, W, 130):
                 d.ellipse((x, 920, x + 60, 975), outline=(230, 190, 60), width=10)
@@ -1561,6 +1567,18 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
             d.line([(x, 0), (x, 250)], fill=C, width=7)
             d.chord((x - 90, 220, x + 90, 360), 180, 360, fill=(230, 170, 70), outline=C, width=7)
             d.ellipse((x - 30, 270, x + 30, 330), fill=(255, 235, 170))
+        for x in (40, 790):                                   # arkada örtülü masalar, sandalyeler
+            d.rectangle((x + 10, 1180, x + 30, 1340), fill=(110, 70, 45), outline=C, width=4)
+            d.rectangle((x + 220, 1180, x + 240, 1340), fill=(110, 70, 45), outline=C, width=4)
+            d.chord((x - 20, 1090, x + 270, 1250), 180, 360, fill=(245, 245, 240), outline=C, width=6)
+            d.rectangle((x - 20, 1168, x + 270, 1200), fill=(245, 245, 240))
+            for i, dx in enumerate((60, 190)):
+                d.rounded_rectangle((x + dx - 26, 1110, x + dx + 26, 1168), 10,
+                                    fill=(250, 250, 250) if i else (180, 60, 60), outline=C, width=4)  # fincan / tabak
+        if yer == "kafe":                                     # tezgâhta kahve makinesi
+            d.rectangle((420, 1000, 660, 1160), fill=(120, 80, 50), outline=C, width=8)
+            d.rounded_rectangle((460, 840, 620, 1000), 16, fill=(190, 190, 195), outline=C, width=7)
+            d.rectangle((500, 960, 580, 990), fill=(60, 60, 65))
     elif yer == "sinema":
         d.rectangle((60, 160, 1020, 760), fill=(235, 235, 245) if not gece else (200, 205, 220), outline=C, width=12)
         for x in (0, 960):

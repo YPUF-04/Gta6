@@ -633,3 +633,10 @@ def test_okulda_siralar():
     from klipci import cizgi2d as c
     a = c._bulanik_sahne("okul")
     assert a.shape == (1920, 1080, 3) and a[1230:1300].std() > 10
+
+
+def test_kafe_restoran_banka_ayrintilari():
+    from klipci import cizgi2d as c
+    assert abs(c._bulanik_sahne("kafe").astype(int) - c._bulanik_sahne("restoran")).mean() > 5
+    b = c._bulanik_sahne("banka")
+    assert b[250:380, 100:320].mean() < 120                      # sıra numarası ekranı koyu
