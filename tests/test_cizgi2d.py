@@ -679,3 +679,14 @@ def test_sokakta_dukkan_tenteleri():
     from klipci import cizgi2d as c
     a = c._bulanik_sahne("sokak")
     assert a[1380:1470].std() > 15
+
+
+def test_sokakta_araba_gecer():
+    import numpy as np
+    from klipci import cizgi2d as c
+    kareler = []
+    for t in np.arange(0, 9, 0.3):
+        img = np.full((1920, 1080, 3), 128, np.uint8)
+        c.araba_gecir(img, float(t), 4, False, 1740)
+        kareler.append((img != 128).any())
+    assert any(kareler) and not all(kareler)                        # ara sıra geçer

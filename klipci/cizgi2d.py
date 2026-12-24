@@ -1954,6 +1954,8 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         su_halkalari(bg, tt, zemin_y(yer))
     if yer0 in DIS_YER and not set(_ek) & {"gece", "yagmur", "kar", "sis"} and not yakin:
         kuslar_ciz(bg, tt, tohum, yer0 == "plaj")
+    if yer0 in ("sokak", "yol") and not yakin:
+        araba_gecir(bg, tt, tohum, "gece" in _ek, zemin_y(yer0))
     titre = 0.0
     damla: list = []
     buhar: list = []
@@ -2435,6 +2437,48 @@ def semsiye_ciz(img, x: float, hy: float, olc: float, renk) -> None:
                  max(2, int(5 * olc)), cv2.LINE_AA)
     cv2.polylines(img, [poly], True, K, max(3, int(8 * olc)), cv2.LINE_AA)
     cv2.circle(img, (cx, int(cy - r * 0.55)), max(3, int(12 * olc)), K, -1, cv2.LINE_AA)
+
+
+@lru_cache(maxsize=8)
+def _araba(renk_no: int, gece: bool):
+    """Yandan çizgi film araba (RGBA 520x240), hazır karıştırma dizileriyle."""
+    k = Kalem(520, 240)
+    r = [(210, 60, 60), (60, 120, 200), (240, 190, 60), (90, 170, 100), (240, 240, 235), (60, 60, 70)][renk_no % 6]
+    if gece:
+        r = _kar(r, 0.6)
+    k.poly([(30, 170), (40, 110), (130, 100), (190, 40), (360, 40), (430, 100), (500, 115), (505, 170)], r)
+    for x0, x1 in ((205, 285), (300, 375)):
+        k.poly([(x0, 55), (x1, 55), (x1 + (40 if x1 > 300 else 0), 100), (x0 - 10, 100)], (175, 215, 235), 6,
+               yumusak=False)
+    k.elips(490, 135, 14, 10, (255, 240, 170) if gece else (250, 250, 240), 4)
+    for x in (130, 400):
+        k.elips(x, 175, 46, 46, (40, 40, 45))
+        k.elips(x, 175, 20, 20, (180, 180, 185), 0)
+    a = np.asarray(k.bitir()).astype(np.float32) / 255
+    al = a[..., 3:4]
+    return (a[..., 2::-1] * al * 255).astype(np.float32), (1 - al).astype(np.float32)
+
+
+def araba_gecir(img, tt: float, tohum: int, gece: bool, zemin: int) -> None:
+    """Arkadan ara sıra soldan sağa (ya da tersi) geçen bir araba: sokak canlı görünsün."""
+    per = 7.0 + (tohum % 3)
+    g = ((tt + tohum * 1.7) % per) / 2.2                  # 2.2 sn'de ekranı geçer, sonra bir süre yok
+    if g >= 1:
+        return
+    renk, ters = _araba(tohum % 6, gece)
+    sag = tohum % 2 == 0
+    if not sag:
+        renk, ters = renk[:, ::-1], ters[:, ::-1]
+    h, w = renk.shape[:2]
+    H, W = img.shape[:2]
+    x0 = int(-w + (W + w) * g) if sag else int(W - (W + w) * g)
+    y0 = int(zemin - h + 30)
+    sx0, dx0 = max(0, -x0), max(0, x0)
+    dx1 = min(W, x0 + w)
+    if dx1 <= dx0 or y0 < 0 or y0 + h > H:
+        return
+    bolge = img[y0:y0 + h, dx0:dx1].astype(np.float32)
+    img[y0:y0 + h, dx0:dx1] = (bolge * ters[:, sx0:sx0 + dx1 - dx0] + renk[:, sx0:sx0 + dx1 - dx0]).astype(np.uint8)
 
 
 def kuslar_ciz(img, tt: float, tohum: int, marti: bool = False) -> None:
