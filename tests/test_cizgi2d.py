@@ -626,3 +626,10 @@ def test_ic_seste_dusunme_pozu():
     from klipci import cizgi2d as c
     assert c.sahne_pozu({"ic_ses": "Keşke sormasaydım"}) == "cene"
     assert c.sahne_pozu({"ic_ses": "x", "replik": "Merhaba"}) is None
+
+
+def test_okulda_siralar():
+    import numpy as np
+    from klipci import cizgi2d as c
+    a = c._bulanik_sahne("okul")
+    assert a.shape == (1920, 1080, 3) and a[1230:1300].std() > 10

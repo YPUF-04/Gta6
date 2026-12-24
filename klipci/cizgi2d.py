@@ -1187,6 +1187,11 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
                 d.rectangle((px + 22, 342, px + 238, 538), fill=(120, 150, 110))
                 d.ellipse((px + 90, 380, px + 170, 460), fill=(240, 200, 120), outline=C, width=5)
         if yer == "okul":
+            for x in range(-40, W, 300):                      # arkada sıra sıra öğrenci masaları
+                d.rectangle((x, 1240, x + 240, 1290), fill=(190, 140, 90), outline=C, width=6)
+                d.rectangle((x + 20, 1290, x + 40, 1450), fill=(120, 120, 125))
+                d.rectangle((x + 200, 1290, x + 220, 1450), fill=(120, 120, 125))
+                d.rounded_rectangle((x + 60, 1150, x + 180, 1250), 14, fill=(60, 110, 170), outline=C, width=5)
             d.rectangle((80, 250, 1000, 820), fill=(50, 90, 70), outline=C, width=14)
             for _ in range(5):
                 y = int(rng.integers(320, 760))
