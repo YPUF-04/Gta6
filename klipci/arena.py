@@ -804,6 +804,8 @@ class Dovus:
                 p = self._rastgele_nokta()
             else:
                 p = o["p"] + np.array([self.rnd.uniform(-80, 80), self.rnd.uniform(-80, 80)])
+                if self.ani:    # ani ölümde rakibin gideceği yere düşer (gecikmeli vuruş hep boşa gitmesin)
+                    p = p + o["v"] * o["hiz"] * s.get("gecikme", 0.9) * 0.35
             self.alan.append({"p": self._kirp(p), "r": s.get("r", 150), "gecikme": s.get("gecikme", 0.9),
                               "hasar": s.get("hasar", 10), "sahip": i, "tur": "gecikmeli",
                               "sekil": s.get("sekil", "bomba"), "etki": s.get("etki", ""), "yas": 0.0})
