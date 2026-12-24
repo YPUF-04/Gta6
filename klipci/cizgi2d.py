@@ -212,8 +212,12 @@ def _metinden_karakter(m: str) -> dict:
         if kel in t:
             k["sac_tip"] = tip
             break
-    if any(w in t for w in ("headscarf", "hijab", "başörtü", "tesettür")):
-        k["esarp"] = True
+    for w in ("headscarf", "hijab", "başörtü", "tesettür", "scarf"):
+        i = t.find(w)
+        if i >= 0:
+            once = t[max(0, i - 16):i]                 # "white headscarf" -> beyaz
+            k["esarp"] = next((list(r) for kel, r in _RENK_KEL if kel in once), True)
+            break
     if "sunglasses" in t or "güneş gözlü" in t:
         k["gozluk"] = "gunes"
     elif "glasses" in t or "gözlük" in t:
@@ -638,7 +642,7 @@ def _kiyafet(k, tr, cx, oy, omuz):
         k.poly([(cx + 60, oy + 40), (cx + 130, oy + 40), (cx + 120, oy + 230), (cx + 60, oy + 230)], ak, 6)
 
 
-_ESARP_REN = [(150, 40, 60), (60, 90, 140), (110, 70, 130), (70, 120, 100), (190, 150, 110), (40, 40, 50)]
+_ESARP_REN = [(150, 40, 60), (60, 90, 140), (110, 70, 130), (70, 120, 100), (40, 130, 140), (40, 40, 50)]  # saça benzemez
 
 
 def _sac_on(k, tr, cx, hy, hrx, hry):
@@ -2585,12 +2589,49 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
                              for s in b["sahneler"])[:500]}
 
 
+_ESKI_YER = [("cafeteria", "restoran"), ("kitchen", "mutfak"), ("classroom", "okul"), ("school", "okul"),
+             ("hospital", "hastane"), ("office", "ofis"), ("bank", "banka"), ("street", "sokak"), ("park", "park"),
+             ("bedroom", "yatak_odasi"), ("living room", "ev"), ("apartment", "ev"), ("house", "ev"), ("home", "ev"),
+             ("cafe", "kafe"), ("restaurant", "restoran"), ("market", "market"), ("airport", "havaalani"),
+             ("court", "mahkeme"), ("wedding", "dugun"), ("beach", "plaj"), ("village", "koy"), ("bus", "otobus"),
+             ("prison", "cezaevi"), ("police", "karakol"), ("mansion", "malikane"), ("hotel", "otel"),
+             ("rooftop", "cati"), ("forest", "orman"), ("station", "istasyon"), ("gate", "sokak")]
+_ESKI_IFADE = [("crying", "aglama"), ("tears", "aglama"), ("angry", "kizgin"), ("furious", "kizgin"),
+               ("shocked", "saskin"), ("surprised", "saskin"), ("stunned", "saskin"), ("laughing", "kahkaha"),
+               ("smiling", "mutlu"), ("happy", "mutlu"), ("smirk", "sinsi"), ("scared", "korku"), ("afraid", "korku"),
+               ("sad", "uzgun"), ("tired", "uzgun"), ("thinking", "dusunceli"), ("serious", "ciddi"),
+               ("sleeping", "uyku"), ("embarrass", "utangac")]
+
+
+def eski_sahne(s: dict, kar_ids: list) -> dict:
+    """Eski (Blender dönemi) sahnede sadece "gorsel" yazısı var: mekân, kişiler ve yüz ifadesi yazıdan çıkarılır.
+    Yeni biçimdeki sahne olduğu gibi döner."""
+    if s.get("kisiler") or not s.get("gorsel"):
+        return s
+    g = " " + str(s["gorsel"]).lower() + " "
+    s = dict(s)
+    if not s.get("yer"):
+        s["yer"] = next((y for kel, y in _ESKI_YER if kel in g), "ev")
+    if not s.get("hava") and any(w in g for w in (" night", " dark ", " dawn", "moonlight")):
+        s["hava"] = "gece"
+    if not s.get("hava") and " rain" in g:
+        s["hava"] = "yagmur"
+    ifade = next((i for kel, i in _ESKI_IFADE if kel in g), "normal")
+    ad_g = str(s["gorsel"])
+    bulunan = sorted(((ad_g.find(a), a) for a in kar_ids if a and ad_g.find(a) >= 0))[:3]
+    n = len(bulunan)
+    s["kisiler"] = [{"id": a, "ifade": ifade if j == 0 else "normal", "x": (0 if n == 1 else -1 + 2 * j / (n - 1))}
+                    for j, (_i, a) in enumerate(bulunan)]
+    return s
+
+
 class Kareler:
     """hikaye_kafa.bolum_video için kare kaynağı (Blender'ın yerine): al(f) -> BGR kare. Ses, yazılar, kart orada."""
     sinema = True
 
     def __init__(self, h: dict, b: dict, parcalar: list, sahne_bas: list, kart_bas: float, sure: float, kopru, fps: int):
         from . import hikaye as hk
+        b = {**b, "sahneler": [eski_sahne(s_, list((h.get("karakterler") or {}).keys())) for s_ in b["sahneler"]]}
         self.h, self.b, self.fps, self.kart_bas = h, b, fps, kart_bas
         self.sahne_bas = list(sahne_bas)
         self.efektler: dict = {}          # hikaye_kafa'daki ses efekti seçimiyle aynı (yazı sesle birlikte çıksın)

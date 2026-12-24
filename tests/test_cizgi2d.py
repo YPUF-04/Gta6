@@ -526,3 +526,15 @@ def test_eski_hikaye_duz_yazi_karakter():
     y = c.tarif("DEDE", "an old man with white hair and a grey coat")
     assert y["yasli"]
     c.karakter(t)
+
+
+def test_eski_sahne_yazisindan_mekan_ve_kisiler():
+    from klipci import cizgi2d as c
+    s = c.eski_sahne({"gorsel": "ANNE packing a lunch box in a tiny kitchen at dawn, EMIR crying behind her"},
+                     ["EMIR", "ANNE", "KAAN"])
+    assert s["yer"] == "mutfak" and s["hava"] == "gece"
+    assert [k["id"] for k in s["kisiler"]] == ["ANNE", "EMIR"] and s["kisiler"][0]["ifade"] == "aglama"
+    yeni = {"yer": "ofis", "kisiler": [{"id": "A"}]}
+    assert c.eski_sahne(yeni, ["A"]) is yeni
+    t = c.tarif("ANNE", "a kind woman with a light blue uniform and a white headscarf")
+    assert t["esarp_renk"] == (235, 235, 230)
