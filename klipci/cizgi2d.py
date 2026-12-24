@@ -1383,8 +1383,8 @@ def _yuruyen(no: int, gece: bool = False):
     return out
 
 
-def yuruyenler_ciz(img, tt: float, tohum: int, gece: bool = False, zemin: int = 1470) -> None:
-    """Uzakta yürüyüp geçen 2 kişi (sahne canlı görünsün)."""
+def yuruyenler_ciz(img, tt: float, tohum: int, gece: bool = False, zemin: int = 1470, yagmur: bool = False) -> None:
+    """Uzakta yürüyüp geçen 2 kişi (sahne canlı görünsün). Yağmurda şemsiyeleriyle."""
     H, W = img.shape[:2]
     for j in range(2):
         no = (tohum + j * 3) % 7
@@ -1404,6 +1404,9 @@ def yuruyenler_ciz(img, tt: float, tohum: int, gece: bool = False, zemin: int = 
             continue
         sl = slice(sx0, sx0 + dx1 - dx0)
         img[y0:y0 + h, dx0:dx1] = (img[y0:y0 + h, dx0:dx1] * ters[:, sl] + renk[:, sl]).astype(np.uint8)
+        if yagmur:
+            semsiye_ciz(img, x - 40 * h / 400 * yon, y0 + 0.26 * h, h / 1550,
+                        _SEMSIYE_REN[(no + j) % len(_SEMSIYE_REN)])
 
 
 def _ozel_dis(d, yer: str, rng, gece: bool, W: int, H: int, C) -> None:
@@ -2011,7 +2014,7 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         sec.sort(key=lambda s: 0 if s[0]["tr"]["ad"] == konusan else -1)          # konuşan önde
     yer0, *_ek = yer.split("|")
     if yer0 in YURUYEN_YER and not ("gece" in _ek and yer0 in ("park", "kampus", "plaj")):
-        yuruyenler_ciz(bg, tt, tohum % 50, "gece" in _ek, zemin_y(yer0))
+        yuruyenler_ciz(bg, tt, tohum % 50, "gece" in _ek, zemin_y(yer0), "yagmur" in _ek and yer0 in DIS_YER)
     if "yagmur" in yer.split("|")[1:] and yer.split("|")[0] in DIS_YER:
         su_halkalari(bg, tt, zemin_y(yer))
     if yer0 in DIS_YER and not set(_ek) & {"gece", "yagmur", "kar", "sis"} and not yakin:

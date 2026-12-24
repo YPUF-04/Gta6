@@ -741,3 +741,13 @@ def test_malikane_somine_kuyumcu_vitrin():
     assert m[1300:1440, 780:900, 2].mean() > 180                    # BGR: kırmızı kanal, ateş
     k = c._bulanik_sahne("kuyumcu")
     assert k[1150:1440].mean() < 100                                # koyu kadife
+
+
+def test_yagmurda_yuruyenler_semsiyeli():
+    import numpy as np
+    from klipci import cizgi2d as c
+    a = np.full((1920, 1080, 3), 128, np.uint8)
+    b = a.copy()
+    c.yuruyenler_ciz(a, 0.0, 3, False, 1740, True)
+    c.yuruyenler_ciz(b, 0.0, 3, False, 1740, False)
+    assert (a != 128).sum() > (b != 128).sum()
