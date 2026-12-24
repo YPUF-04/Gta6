@@ -1733,6 +1733,9 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         if yatak:
             yatak_arka(bg, x, hedef_y, olc, yer.split("|")[0] == "hastane")
         yapistir_hizli(bg, ank, x, alt, olc, bob)
+        if "yagmur" in yer.split("|")[1:] and yer.split("|")[0] in DIS_YER and \
+                _tohum(t["ad"]) % 3 != 0 and not hareket:            # yağmurda çoğu kişi şemsiye tutar
+            semsiye_ciz(bg, x, hedef_y + bob, olc, _SEMSIYE_REN[_tohum(t["ad"]) // 3 % len(_SEMSIYE_REN)])
         if yatak:
             yatak_on(bg, x, hedef_y, olc, yer.split("|")[0] == "hastane", tt)
     for dx_, dy_, do_, g_ in damla:                  # düşen gözyaşı
@@ -1985,6 +1988,36 @@ def yatak_on(img, x: float, hy: float, olc: float, hastane: bool, tt: float) -> 
     for dx in (-0.45, 0.1, 0.5):                                 # kumaş kıvrımları
         cv2.line(img, (int(x + dx * 420 * olc), int(yb + 140 * olc)),
                  (int(x + (dx + 0.08) * 420 * olc), int(yb + 380 * olc)), K, max(2, int(4 * olc)), cv2.LINE_AA)
+
+
+_SEMSIYE_REN = [(215, 50, 55), (40, 110, 200), (245, 190, 40), (40, 40, 48), (60, 160, 90), (150, 70, 170)]
+
+
+def semsiye_ciz(img, x: float, hy: float, olc: float, renk) -> None:
+    """Başın üstünde açık şemsiye; sap yandan ele iner."""
+    import cv2
+    K = (40, 34, 30)
+    cx, cy = int(x + 120 * olc), int(hy - 300 * olc)
+    r = int(420 * olc)
+    hx = cx + int(190 * olc)                                # sap başın yanından aşağı iner, yüzü kapatmaz
+    renk = tuple(int(v) for v in renk[::-1])                # RGB -> BGR
+    pts = [(cx + r * math.cos(a), cy - r * 0.55 * math.sin(a)) for a in np.linspace(0, math.pi, 25)]
+    alt = []
+    for i in range(6):                                      # alt kenar dalgalı (6 dilim)
+        x0, x1 = cx + r - 2 * r * i / 6, cx + r - 2 * r * (i + 1) / 6
+        for u in np.linspace(0, 1, 6)[1:]:
+            alt.append((x0 + (x1 - x0) * u, cy + math.sin(u * math.pi) * 26 * olc))
+    poly = np.array(pts + alt, np.int32)
+    cv2.line(img, (hx, cy), (hx, int(hy + 420 * olc)), K, max(4, int(14 * olc)), cv2.LINE_AA)
+    cv2.ellipse(img, (hx - int(26 * olc), int(hy + 420 * olc)), (int(26 * olc), int(26 * olc)), 0, 0, 180,
+                K, max(4, int(14 * olc)), cv2.LINE_AA)
+    cv2.fillPoly(img, [poly], renk, cv2.LINE_AA)
+    for i in range(1, 6):                                   # dilim çizgileri
+        bx = cx + r - 2 * r * i / 6
+        cv2.line(img, (cx, int(cy - r * 0.55)), (int(bx), cy), tuple(int(v * 0.75) for v in renk),
+                 max(2, int(5 * olc)), cv2.LINE_AA)
+    cv2.polylines(img, [poly], True, K, max(3, int(8 * olc)), cv2.LINE_AA)
+    cv2.circle(img, (cx, int(cy - r * 0.55)), max(3, int(12 * olc)), K, -1, cv2.LINE_AA)
 
 
 def su_halkalari(img, tt: float, zemin: int) -> None:

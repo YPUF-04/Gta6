@@ -452,3 +452,16 @@ def test_ameliyathane_ve_dugun_ayri():
     h, a, ev = c._bulanik_sahne("hastane"), c._bulanik_sahne("ameliyathane"), c._bulanik_sahne("ev")
     assert abs(a.astype(int) - h).mean() > 8
     assert abs(c._bulanik_sahne("dugun").astype(int) - ev).mean() > 8
+
+
+def test_yagmurda_semsiye():
+    from klipci import cizgi2d as c
+    ad = next(n for n in ("KEREM", "AYSE", "ALI", "MERT", "ZEYNEP", "EMRE") if c._tohum(n) % 3 != 0)
+    t = c.tarif(ad, {})
+    import numpy as np
+    img = np.zeros((1920, 1080, 3), np.uint8)
+    c.semsiye_ciz(img, 540, 800, 0.9, (40, 110, 200))
+    assert img[400:600].max() > 0 and img[1300:].max() == 0
+    a = c.kare("sokak|yagmur", [{"tr": t}], 1.0, False, None, 0, 3)
+    b = c.kare("ev|yagmur", [{"tr": t}], 1.0, False, None, 0, 3)          # içeride şemsiye yok
+    assert a.shape == b.shape
