@@ -1271,6 +1271,7 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
     if yer0 in YURUYEN_YER and not ("gece" in _ek and yer0 in ("park", "kampus", "plaj")):
         yuruyenler_ciz(bg, tt, tohum % 50, "gece" in _ek, zemin_y(yer0))
     titre = 0.0
+    buhar: list = []
     unlem: list = []
     parilti: list = []
     yildiz: list = []
@@ -1289,6 +1290,16 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
             poz = "avuc" if int((tt + faz) / 2.2) % 2 == 0 else "asagi"
         ank = karakter_anahtar(t, p.get("ifade", "normal"), ag, 0 if kirp else 1, poz)
         bob = math.sin((tt + faz) * 2.4) * 7 * olc
+        ifd = p.get("ifade", "normal")
+        if ifd == "korku":                                    # korkudan titrer
+            x += math.sin(tt * 47 + faz) * 5 * olc
+            bob = math.sin(tt * 39) * 3 * olc
+        elif ifd == "kahkaha":                                # gülerken zıplar
+            bob = -abs(math.sin(tt * 9)) * 18 * olc
+        elif ifd == "uyku":                                   # uykuda yavaş nefes
+            bob = math.sin(tt * 1.3) * 10 * olc
+        elif ifd == "kizgin" and (tt + faz) % 2.2 < 0.9:      # öfkeden kafadan buhar
+            buhar.append((x, hedef_y - 40 * olc, olc, ((tt + faz) % 2.2) / 0.9))
         kafa_y = 660 if t["cocuk"] else 600
         alt = hedef_y + (SH - kafa_y) * olc
         yapan = hedef is None or t["ad"] == hedef
@@ -1328,6 +1339,15 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         if t["cocuk"] and not yakin and any(not q[0]["tr"]["cocuk"] for q in sec):
             olc = olc * 0.8                        # yetişkinlerin yanında çocuk daha küçük (ayakları aynı yerde)
         yapistir_hizli(bg, ank, x, alt, olc, bob)
+    for bx_, by_, bo, g_ in buhar:                   # iki yandan yükselen buhar bulutları
+        kat = bg.copy()
+        for yon in (-1, 1):
+            for k_ in range(3):
+                r_ = int((40 + 22 * k_) * bo * (0.6 + 0.6 * g_))
+                cx_ = int(bx_ + yon * (235 + 55 * k_ + 70 * g_) * bo)
+                cy_ = int(by_ - (70 * k_ + 160 * g_) * bo)
+                cv2.circle(kat, (cx_, cy_), r_, (245, 245, 245), -1, cv2.LINE_AA)
+        bg = cv2.addWeighted(kat, 0.85 * (1 - g_ * 0.7), bg, 1 - 0.85 * (1 - g_ * 0.7), 0)
     for px_, py_, po, g_ in parilti:                 # dört köşeli parıltı: büyüyüp söner
         if not 0 <= g_ <= 1:
             continue

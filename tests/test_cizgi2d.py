@@ -217,3 +217,12 @@ def test_sinsi_ve_asik_parilti():
         a = c.kare("ev", [{"tr": t, "ifade": ifade}], 1.0, True, "KEREM", 0, 3, None, 0, None, 0.5, None, 0.1)
         b = c.kare("ev", [{"tr": t, "ifade": ifade}], 1.0, True, "KEREM", 0, 3, None, 0, None, 0.5, None, st)
         assert (a != b).any(), ifade
+
+
+def test_beden_dili_ifadeye_gore():
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    for ifade in ("korku", "kahkaha", "kizgin"):
+        a = c.kare("ev", [{"tr": t, "ifade": ifade}], 0.2, True, "KEREM", 0, 3)
+        b = c.kare("ev", [{"tr": t, "ifade": ifade}], 0.55, True, "KEREM", 0, 3)
+        assert (a != b).any(), ifade
