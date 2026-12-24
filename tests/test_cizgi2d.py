@@ -306,3 +306,10 @@ def test_yagmurda_su_halkalari():
     img = np.zeros((1920, 1080, 3), np.uint8)
     c.su_halkalari(img, 1.0, 1700)
     assert img[:1690].max() == 0 and img[1700:].max() > 0       # sadece zeminde
+
+
+def test_karda_zemin_beyaz():
+    from klipci import cizgi2d as c
+    a = c._bulanik_sahne("park|kar")
+    b = c._bulanik_sahne("park")
+    assert a[1800:].mean() > b[1800:].mean() + 40

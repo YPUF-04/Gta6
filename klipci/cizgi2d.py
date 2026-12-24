@@ -944,6 +944,13 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
             d.line([(x, 1450), (x - 60, H)], fill=_kar(duvar, 0.45), width=4)
     if yer in KALABALIK_YER and not (gece and yer in ("park", "kampus")):
         _arka_insanlar(d, rng, zemin_y(yer), gece)
+    if "kar" in ekler and disari:                    # karlı zemin: yer beyaz, hafif mavi gölgeli
+        zy = zemin_y(yer) - 30
+        d.rectangle((0, zy, W, H), fill=(236, 240, 246))
+        for _ in range(14):
+            x_ = int(rng.integers(0, W))
+            y_ = int(rng.integers(zy + 20, H))
+            d.ellipse((x_ - 90, y_ - 14, x_ + 90, y_ + 14), fill=(214, 222, 235))
     im = im.filter(ImageFilter.GaussianBlur(4.5))
     a = np.asarray(im).astype(np.float32)
     if "sis" in ekler:
