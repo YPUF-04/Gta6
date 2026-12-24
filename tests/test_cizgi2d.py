@@ -673,3 +673,9 @@ def test_park_orman_market_ayrintilari():
     assert c._bulanik_sahne("park")[1290:1440, 180:760].std() > 8
     assert abs(c._bulanik_sahne("orman").astype(int) - c._bulanik_sahne("park")).mean() > 5
     assert c._bulanik_sahne("market")[1240:1440, 740:1060].std() > 8
+
+
+def test_sokakta_dukkan_tenteleri():
+    from klipci import cizgi2d as c
+    a = c._bulanik_sahne("sokak")
+    assert a[1380:1470].std() > 15

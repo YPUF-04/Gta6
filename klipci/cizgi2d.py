@@ -1144,6 +1144,19 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
                         yan = rng.random() < (.55 if gece else .25)
                         d.rounded_rectangle((wx, wy, wx + 46, wy + 74), 18, fill=(255, 215, 120) if yan
                                             else (80, 100, 130), outline=C, width=4)
+                if yer == "sokak" and h > 800 and rng.random() < 0.6:     # zemin katta dükkan: tente ve vitrin
+                    tr_ = [(200, 60, 60), (60, 120, 190), (60, 150, 90), (230, 160, 40)][int(rng.integers(0, 4))]
+                    ay, cam = 1470, (255, 220, 140) if gece else (170, 210, 230)
+                    d.rectangle((x + 16, ay, x + w - 16, 1700), fill=cam, outline=C, width=6)
+                    d.line([(x + w // 2, ay), (x + w // 2, 1700)], fill=C, width=5)
+                    for j_ in range(0, w, 40):
+                        d.polygon([(x + j_, ay - 90), (x + j_ + 40, ay - 90), (x + j_ + 50, ay), (x + j_ + 10, ay)],
+                                  fill=tr_ if (j_ // 40) % 2 == 0 else (245, 240, 230), outline=C)
+                    d.rounded_rectangle((x + 20, ay - 160, x + w - 20, ay - 100), 8, fill=(245, 230, 190), outline=C,
+                                        width=5)
+                    for j_ in range(3):                           # tabelada yazı yerine kısa çizgiler
+                        d.line([(x + 40 + j_ * (w - 80) // 3, ay - 130), (x + 40 + (j_ + 1) * (w - 80) // 3 - 14, ay - 130)],
+                               fill=tr_, width=10)
                 x += w + int(rng.integers(0, 16))
             d.rectangle((0, 1700, W, H), fill=(150, 130, 110) if not gece else (70, 60, 70))
         else:
