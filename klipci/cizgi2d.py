@@ -1181,7 +1181,7 @@ def hayvan_yapistir(img, tur: str, tt: float, x: float, alt: float, olc: float, 
 
 def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | None = None, agiz: int = 0,
          tohum: int = 0, hayvan: str | None = None, hayvan_renk: int = 0, hareket: str | None = None,
-         u: float = 0.0, hedef: str | None = None):
+         u: float = 0.0, hedef: str | None = None, st: float | None = None):
     """Bir video karesi (BGR, 1080x1920). kisiler: [{"tr": tarif, "ifade": .., "x": -1..1}].
     hareket: sahnenin hareketi (sarılma, koşma, tokat...), u: çekimin ilerlemesi 0..1, hedef: hareketi yapan."""
     import cv2
@@ -1231,14 +1231,16 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
                 bob += math.sin(tt * 13) * 12 * olc
             elif hareket == "diz_cokme":
                 alt += 260 * olc * min(1.0, u * 3)
-            elif hareket == "bayilma" and u > 0.45:                 # yere yığılır
-                alt += min(1.0, (u - 0.45) / 0.3) ** 2 * 900 * olc
+            elif hareket == "bayilma" and (st > 0.85 if st is not None else u > 0.45):   # yere yığılır (1.2'de düşer)
+                g_ = (st - 0.85) / 0.35 if st is not None else (u - 0.45) / 0.3
+                alt += min(1.0, g_) ** 2 * 900 * olc
                 ank = karakter_anahtar(t, "uzgun", 0, 0, "asagi")         # gözler kapalı
-        if hareket == "tokat" and not yapan and 0.35 < u < 0.6:   # tokadı yiyen sarsılır
+        tokat_an = (1.35 < st < 1.75) if st is not None else (0.35 < u < 0.6)   # ses efektiyle aynı an
+        if hareket == "tokat" and not yapan and tokat_an:   # tokadı yiyen sarsılır
             titre = 1.0
             x += math.sin(tt * 70) * 22
             yildiz.append((x + (-120 if x > W / 2 else 120) * olc, hedef_y + 30 * olc, olc))
-        if hareket == "tokat" and yakin and 0.35 < u < 0.6:
+        if hareket == "tokat" and yakin and tokat_an:
             titre = 1.0
             x += math.sin(tt * 70) * 22
         if t["cocuk"] and not yakin and any(not q[0]["tr"]["cocuk"] for q in sec):
@@ -1685,6 +1687,7 @@ class Kareler:
     def __init__(self, h: dict, b: dict, parcalar: list, sahne_bas: list, kart_bas: float, sure: float, kopru, fps: int):
         from . import hikaye as hk
         self.h, self.b, self.fps, self.kart_bas = h, b, fps, kart_bas
+        self.sahne_bas = list(sahne_bas)
         self.trf = {ad: tarif(ad, k) for ad, k in (h.get("karakterler") or {}).items()}
         self.ilk = next(iter(self.trf), None)
         sr = hk.SR
@@ -1733,7 +1736,8 @@ class Kareler:
         else:
             img = kare(yer, kis, tt, c["yakin"], kim, ag, c["sahne"] + self.tohum,
                        str(s.get("hayvan") or "") or None, self.tohum, str(s.get("hareket") or "") or None,
-                       (tt - c["bas"]) / max(0.3, c["son"] - c["bas"]), hedef)
+                       (tt - c["bas"]) / max(0.3, c["son"] - c["bas"]), hedef,
+                       tt - self.sahne_bas[c["sahne"]] if c["sahne"] < len(self.sahne_bas) else None)
         dt = tt - c["bas"]
         if dt < 0.1 and c is not cek[0] and not kart:      # kesmede kısa vuruş
             m = cv2.getRotationMatrix2D((W / 2, H / 2), 0, 1 + 0.04 * (1 - dt / 0.1))
