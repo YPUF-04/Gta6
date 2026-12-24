@@ -546,3 +546,15 @@ def test_kosarken_hiz_cizgileri():
     a = c.kare("sokak", [{"tr": t, "x": 1}], 1, False, None, 0, 3, hareket="kosma", u=0.5)
     b = c.kare("sokak", [{"tr": t, "x": 1}], 1, False, None, 0, 3, hareket="gitme", u=0.5)
     assert (a != b).any()
+
+
+def test_sarilma_ve_el_sikisma_temasi():
+    import numpy as np
+    from klipci import cizgi2d as c
+    img = np.zeros((1920, 1080, 3), np.uint8)
+    a, b = c.tarif("A", {}), c.tarif("B", {})
+    c.temas_ciz(img, "sarilma", (400, 860, 0.8, a), (680, 860, 0.8, b), 1.0)
+    assert img.max() > 0
+    img2 = np.zeros_like(img)
+    c.temas_ciz(img2, "el_sikisma", (400, 860, 0.8, a), (680, 860, 0.8, b), 1.0)
+    assert img2[1250:1400, 480:600].max() > 0

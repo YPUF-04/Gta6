@@ -1738,8 +1738,9 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
     yildiz: list = []
     ust_isaret: list = []
     if not yakin and len(sec) >= 2 and hareket in ("sarilma", "el_sikisma"):     # birbirine yaklaşırlar
-        yak = (0.55 if hareket == "sarilma" else 0.3) * min(1.0, u * 2.2)
+        yak = (0.55 if hareket == "sarilma" else 0.1) * min(1.0, u * 2.2)
         sec = [(p, W / 2 + (x - W / 2) * (1 - yak), o) for p, x, o in sec]
+    temas = []                                     # sarılma / el sıkışma: çizimden sonra kol ve eller eklenir
     for p, x, olc in sec:
         hedef_y = (760 if olc > 1.2 else 700) if yakin else (1180 if uzak else {0.9: 800, 0.8: 860}.get(olc, 920))
         t = p["tr"]
@@ -1747,6 +1748,8 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         kirp = (tt + faz) % 3.7 < 0.13
         ag = agiz if t["ad"] == konusan else 0
         poz = p.get("poz")
+        if not yakin and len(sec) >= 2 and hareket in ("sarilma", "el_sikisma") and u > 0.3:
+            poz = "asagi"                           # temas anında el sallamaz, kollar aşağıda (temas ayrıca çizilir)
         if not poz and t["ad"] == konusan and p.get("ifade", "normal") in ("normal", "ciddi", "sinsi", "uzgun"):
             poz = "avuc" if int((tt + faz) / 2.2) % 2 == 0 else "asagi"
         elif not poz and st is not None and KOL_POZ.get(p.get("ifade", "")) in ("yanak", "selam") and \
@@ -1834,6 +1837,7 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         if yatak:
             yatak_arka(bg, x, hedef_y, olc, yer.split("|")[0] == "hastane")
         yapistir_hizli(bg, ank, x, alt, olc, bob)
+        temas.append((x, hedef_y + bob, olc, t))
         if "kar" in yer.split("|")[1:] and yer.split("|")[0] in DIS_YER:      # soğukta nefes buharı
             g_ = ((tt + faz) % 2.6) / 1.1
             if g_ < 1:
@@ -1851,6 +1855,8 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
             semsiye_ciz(bg, x, hedef_y + bob, olc, _SEMSIYE_REN[_tohum(t["ad"]) // 3 % len(_SEMSIYE_REN)])
         if yatak:
             yatak_on(bg, x, hedef_y, olc, yer.split("|")[0] == "hastane", tt)
+    if len(temas) >= 2 and not yakin and hareket in ("sarilma", "el_sikisma") and u > 0.3:
+        temas_ciz(bg, hareket, temas[0], temas[1], tt)
     for dx_, dy_, do_, g_ in damla:                  # düşen gözyaşı
         r_ = int(16 * do_)
         c_ = (int(dx_), int(dy_))
@@ -2106,6 +2112,44 @@ def yatak_on(img, x: float, hy: float, olc: float, hastane: bool, tt: float) -> 
 
 
 _SEMSIYE_REN = [(215, 50, 55), (40, 110, 200), (245, 190, 40), (40, 40, 48), (60, 160, 90), (150, 70, 170)]
+
+
+def temas_ciz(img, hareket: str, arka, on, tt: float) -> None:
+    """Sarılma: arkadaki kişinin kolu öndekinin sırtına dolanır, üstte kalp. El sıkışma: ortada sıkışan eller."""
+    import cv2
+    K = (40, 34, 30)
+    (xa, ya, oa, ta), (xo, yo, oo, to) = arka, on
+    bgr = lambda c: (int(c[2]), int(c[1]), int(c[0]))          # noqa: E731
+    if hareket == "sarilma":
+        y_ = int(yo + 360 * oo)
+        yon = 1 if xo > xa else -1
+        pts = np.array([(xa + yon * 150 * oa, y_ - 20 * oo), (xo - yon * 40 * oo, y_ + 30 * oo),
+                        (xo + yon * 130 * oo, y_ + 10 * oo)], np.int32)
+        cv2.polylines(img, [pts], False, K, int(96 * oo), cv2.LINE_AA)
+        cv2.polylines(img, [pts], False, bgr(ta["govde"]), int(80 * oo), cv2.LINE_AA)
+        cv2.ellipse(img, tuple(pts[-1]), (int(46 * oo), int(40 * oo)), 0, 0, 360, K, -1, cv2.LINE_AA)
+        cv2.ellipse(img, tuple(pts[-1]), (int(40 * oo), int(34 * oo)), 0, 0, 360, bgr(ta["ten"]), -1, cv2.LINE_AA)
+        hx, hy = int((xa + xo) / 2), int(min(ya, yo) - 330 * oo - 20 * math.sin(tt * 3))
+        r = int(44 * oo * (1 + 0.08 * math.sin(tt * 8)))
+        for dx in (-1, 1):
+            cv2.circle(img, (hx + dx * r // 2, hy), r // 2 + 4, K, -1, cv2.LINE_AA)
+        cv2.fillPoly(img, [np.array([(hx - r - 4, hy + 4), (hx + r + 4, hy + 4), (hx, hy + r + 14)], np.int32)], K,
+                     cv2.LINE_AA)
+        for dx in (-1, 1):
+            cv2.circle(img, (hx + dx * r // 2, hy), r // 2, (90, 70, 235), -1, cv2.LINE_AA)
+        cv2.fillPoly(img, [np.array([(hx - r, hy + 4), (hx + r, hy + 4), (hx, hy + r + 6)], np.int32)], (90, 70, 235),
+                     cv2.LINE_AA)
+    else:
+        mx = int((xa + xo) / 2)
+        my = int((ya + yo) / 2 + 560 * oo + math.sin(tt * 14) * 12 * oo)        # el sallanır
+        for (x_, y_, o_, t_) in (arka, on):
+            yon = 1 if mx > x_ else -1
+            bas = (int(x_ + yon * 200 * o_), int(y_ + 380 * o_))
+            cv2.line(img, bas, (mx - yon * 30, my), K, int(80 * o_), cv2.LINE_AA)
+            cv2.line(img, bas, (mx - yon * 30, my), bgr(t_["govde"]), int(64 * o_), cv2.LINE_AA)
+        for (x_, y_, o_, t_), dx in ((arka, -14), (on, 14)):
+            cv2.ellipse(img, (mx + dx, my), (int(52 * o_), int(36 * o_)), 0, 0, 360, K, -1, cv2.LINE_AA)
+            cv2.ellipse(img, (mx + dx, my), (int(46 * o_), int(30 * o_)), 0, 0, 360, bgr(t_["ten"]), -1, cv2.LINE_AA)
 
 
 def semsiye_ciz(img, x: float, hy: float, olc: float, renk) -> None:
