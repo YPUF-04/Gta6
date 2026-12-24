@@ -406,3 +406,16 @@ def test_yazarin_aksesuarlari_cizilir():
     for ek in ({"hamile": True}, {"onluk": [240, 240, 230]}, {"sirt_cantasi": True}, {"boyun": "fular"},
                {"baston": True}, {"biyik": "burma"}, {"sakal": "keci"}, {"gozluk": "koseli"}):
         assert (np.asarray(c.karakter(c.tarif("X", {**taban, **ek}))) != duz).any(), ek
+
+
+def test_sapkalar_birbirinden_farkli():
+    import numpy as np
+    from klipci import cizgi2d as c
+    g = {}
+    for h in ("bere", "kask", "baret", "kep", "kasket", "melon"):
+        g[h] = np.asarray(c.karakter(c.tarif("H", {"sapka": h, "sapka_renk": [90, 60, 50]})))
+    for a in g:
+        for b in g:
+            if a < b:
+                assert (g[a] != g[b]).mean() > 0.002, (a, b)
+    assert c.tarif("H", {"sac_tip": "kisa"})["sac_tip"] == "kisa"

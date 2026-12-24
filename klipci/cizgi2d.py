@@ -586,7 +586,8 @@ def _sac_on(k, tr, cx, hy, hrx, hry):
         on = [(cx + hrx + 12, hy + 40), (cx + hrx - 30, hy - 110), (cx + 40, hy - 150), (cx - 60, hy - 120),
               (cx - hrx + 20, hy - 80), (cx - hrx - 12, hy + 40)]
     else:
-        stil = 2 if tr["sac_tip"] in ("kivircik", "afro") else _tohum(tr["ad"].split("_")[0]) % 3
+        stil = 2 if tr["sac_tip"] in ("kivircik", "afro") else _tohum(tr["ad"].split("_")[0]) % \
+            (2 if tr["sac_tip"] == "kisa" else 3)          # "kısa" düz taranmış olur, kirpi değil
         z = 1 if stil == 0 else -1
         if stil < 2:                               # yana taranmış perçem
             on = [(cx + z * (hrx + 10), hy - 20), (cx + z * (hrx - 6), hy - 100), (cx + z * (hrx - 60), hy - 150),
@@ -769,12 +770,25 @@ def _sapka(k, tr, cx, hy, hrx, hry):
                _kar(r, 0.7), 6)
         if s != "kep":
             k.elips(cx, ust - 5, 20, 22, (225, 190, 70), 5)
-    elif s in ("bere",):
-        k.poly(_yay(cx, ust + 60, hrx + 22, 130, 180, 360, 16), r)
-        k.poly([(cx - hrx - 24, ust + 40), (cx + hrx + 24, ust + 40), (cx + hrx + 24, ust + 90), (cx - hrx - 24, ust + 90)],
-               _kar(r, 0.8), 6)
-    elif s in ("kask", "baret"):
+    elif s in ("bere",):                              # bere: yana yatık, kenarsız yumuşak disk + tepede düğme
+        pts = []
+        for i in range(24):
+            a = 2 * math.pi * i / 24
+            x_, y_ = (hrx + 40) * math.cos(a), 62 * math.sin(a)
+            c_, s_ = math.cos(math.radians(-9)), math.sin(math.radians(-9))
+            pts.append((cx + 28 + x_ * c_ - y_ * s_, ust + 52 + x_ * s_ + y_ * c_))
+        k.poly(pts, r)
+        k.cizgi(_yay(cx + 28, ust + 60, hrx + 20, 40, 20, 160, 10), 5, _kar(r, 0.7))
+        k.elips(cx + 40, ust - 12, 12, 16, _kar(r, 0.8), 4)
+    elif s == "kask":                                 # kask: başı yanlara kadar saran kubbe, ortada şerit
+        k.poly(_yay(cx, ust + 110, hrx + 34, 175, 180, 360, 18) + [(cx + hrx + 34, ust + 170), (cx - hrx - 34, ust + 170)],
+               r)
+        k.cizgi([(cx, ust - 62), (cx, ust + 60)], 26, _ac(r, 0.45))
+        k.poly([(cx - hrx - 34, ust + 110), (cx + hrx + 34, ust + 110), (cx + hrx + 34, ust + 150),
+                (cx - hrx - 34, ust + 150)], _kar(r, 0.75), 5, yumusak=False)
+    elif s == "baret":                                # baret: kubbe + sırt + önde geniş siper
         k.poly(_yay(cx, ust + 70, hrx + 26, 140, 180, 360, 16), r)
+        k.cizgi([(cx, ust - 66), (cx, ust + 60)], 18, _kar(r, 0.82))
         k.poly([(cx - hrx - 50, ust + 60), (cx + hrx + 50, ust + 60), (cx + hrx + 50, ust + 85), (cx - hrx - 50, ust + 85)],
                _kar(r, 0.8), 6)
     elif s == "asci":
