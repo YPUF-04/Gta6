@@ -761,3 +761,9 @@ def test_karda_yuruyenler_bereli():
     c.yuruyenler_ciz(a, 0.0, 3, False, 1740, False, True)
     c.yuruyenler_ciz(b, 0.0, 3, False, 1740, False, False)
     assert (a != b).any()
+
+
+def test_pencereden_sehir_gorunur():
+    from klipci import cizgi2d as c
+    a = c._bulanik_sahne("ofis|gece")
+    assert a[700:950, 100:400].std() > 8

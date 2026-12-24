@@ -1195,6 +1195,20 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
             wx = 80 if yer in ("banka", "ofis", "karakol") else int(rng.choice([80, 640]))   # sağda kasa / grafik / pano
             dis = (30, 40, 80) if gece else (170, 210, 230)
             kemerli_pencere(wx, 200, 340, 760, dis)
+            ufuk = 650                                         # camdan görünen uzak binalar
+            bx = wx + 14
+            while bx < wx + 330:
+                bw = int(rng.integers(40, 80))
+                bh = int(rng.integers(120, 300))
+                d.rectangle((bx, ufuk + 300 - bh, min(bx + bw, wx + 330), 950),
+                            fill=(40, 45, 75) if gece else (150, 170, 190))
+                if gece:                                       # yanan pencereler
+                    for yy in range(ufuk + 320 - bh, 940, 30):
+                        for xx in range(bx + 8, min(bx + bw, wx + 330) - 10, 20):
+                            if rng.random() < 0.4:
+                                d.rectangle((xx, yy, xx + 8, yy + 12), fill=(255, 220, 130))
+                bx += bw + 4
+            d.line([(wx + 170, 210), (wx + 170, 960)], fill=C, width=7)
             if gece:
                 d.ellipse((wx + 200, 300, wx + 280, 380), fill=(250, 240, 210))
             px = 700 if wx < 500 else 110
