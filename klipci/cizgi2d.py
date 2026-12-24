@@ -1853,23 +1853,31 @@ def esya_ciz(ad: str, ten: tuple = (222, 168, 125)):
     return k.bitir()
 
 
+@lru_cache(maxsize=4)
+def _esya_arka(yer: str, tohum: int):
+    """Eşya ara planının flu arka planı (bir kez bulanıklaştırılır)."""
+    import cv2
+    return cv2.GaussianBlur(np.ascontiguousarray(_buyuk_arka(yer, tohum)[:1920, :1080]), (0, 0), 6)
+
+
 def esya_karesi(yer: str, ad: str, tt: float, ilerleme: float, tohum: int = 0, ten=(222, 168, 125)):
-    """Ara plan: arka plan daha flu, ortada eşya büyük; yavaşça yaklaşır."""
+    """Ara plan: arka plan daha flu, ortada eşya büyük; yavaşça yaklaşır (tek dönüşüm + tamsayı karıştırma)."""
     import cv2
     W, H = 1080, 1920
-    bg = cv2.GaussianBlur(_buyuk_arka(yer, tohum)[:H, :W], (0, 0), 6)
+    bg = _esya_arka(yer, tohum).copy()
     kar = np.asarray(esya_ciz(ad, tuple(ten)))
     olc = 1.45 + 0.15 * ilerleme
-    a = cv2.resize(kar, None, fx=olc, fy=olc, interpolation=cv2.INTER_LINEAR)
     r = math.sin(tt * 1.5) * 2.0
-    m = cv2.getRotationMatrix2D((a.shape[1] / 2, a.shape[0] / 2), r, 1.0)
-    a = cv2.warpAffine(a, m, (a.shape[1], a.shape[0]), borderValue=(0, 0, 0, 0))
-    x0, y0 = int(W / 2 - a.shape[1] / 2), int(H * 0.42 - a.shape[0] / 2 + math.sin(tt * 2) * 8)
-    sx0, sy0 = max(0, -x0), max(0, -y0)
-    dx0, dy0, dx1, dy1 = max(0, x0), max(0, y0), min(W, x0 + a.shape[1]), min(H, y0 + a.shape[0])
-    p = a[sy0:sy0 + dy1 - dy0, sx0:sx0 + dx1 - dx0]
-    al = p[..., 3:4].astype(np.float32) / 255
-    bg[dy0:dy1, dx0:dx1] = (bg[dy0:dy1, dx0:dx1] * (1 - al) + p[..., 2::-1] * al).astype(np.uint8)
+    m = cv2.getRotationMatrix2D((kar.shape[1] / 2, kar.shape[0] / 2), r, olc)
+    m[0, 2] += W / 2 - kar.shape[1] / 2
+    m[1, 2] += H * 0.42 + math.sin(tt * 2) * 8 - kar.shape[0] / 2
+    a = cv2.warpAffine(kar, m, (W, H), flags=cv2.INTER_LINEAR, borderValue=(0, 0, 0, 0))
+    ys = np.nonzero(a[..., 3].max(1))[0]                      # eşyanın kapladığı satırlar
+    y0, y1 = (int(ys.min()), int(ys.max()) + 1) if len(ys) else (0, 0)
+    p = a[y0:y1]
+    al = p[..., 3:4].astype(np.uint16)
+    al += al > 127
+    bg[y0:y1] = ((bg[y0:y1].astype(np.uint16) * (256 - al) + p[..., 2::-1].astype(np.uint16) * al) >> 8).astype(np.uint8)
     return bg
 
 
