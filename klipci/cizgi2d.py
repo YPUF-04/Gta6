@@ -287,6 +287,12 @@ def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str =
     if tr["duvak"]:
         k.poly([(cx - hrx + 20, hy - hry + 30), (cx + hrx - 20, hy - hry + 30), (cx + hrx + 150, hy + 520),
                 (cx + hrx + 60, hy + 640), (cx - hrx - 60, hy + 640), (cx - hrx - 150, hy + 520)], (246, 246, 250), 6)
+    # ---- başörtüsünün arkası: başı sarar, boyundan omuzlara iner
+    if tr["esarp"]:
+        er = _ESARP_REN[_tohum(tr["ad"]) % len(_ESARP_REN)]
+        k.poly(_yay(cx, hy + 10, hrx + 48, hry + 52, 180, 360, 22) +
+               [(cx + hrx + 60, hy + 200), (cx + hrx + 110, oy + 90), (cx - hrx - 110, oy + 90),
+                (cx - hrx - 60, hy + 200)], er, KAL)
     # ---- arkadaki saç (uzun saç) ve kapüşon
     if tr["sac_tip"] == "afro" and not tr["esarp"]:
         k.elips(cx, hy - 70, hrx + 90, hry + 50, tr["sac"])
@@ -458,13 +464,17 @@ def _kiyafet(k, tr, cx, oy, omuz):
         k.poly([(cx + 60, oy + 40), (cx + 130, oy + 40), (cx + 120, oy + 230), (cx + 60, oy + 230)], ak, 6)
 
 
+_ESARP_REN = [(150, 40, 60), (60, 90, 140), (110, 70, 130), (70, 120, 100), (190, 150, 110), (40, 40, 50)]
+
+
 def _sac_on(k, tr, cx, hy, hrx, hry):
     s = tr["sac"]
-    if tr["esarp"]:
-        r = (150, 40, 60)
-        k.poly(_yay(cx, hy + 10, hrx + 45, hry + 50, 180, 360, 22) + [(cx + hrx + 50, hy + 150),
-               (cx + hrx - 10, hy + 40), (cx, hy - hry + 50), (cx - hrx + 10, hy + 40), (cx - hrx - 50, hy + 150)],
-               r, KAL)
+    if tr["esarp"]:                                  # önü: yüzü çerçeveler, kaşları kapatmaz
+        r = _ESARP_REN[_tohum(tr["ad"]) % len(_ESARP_REN)]
+        ic = _yay(cx, hy + 20, hrx - 16, hry - 28, 0, -180, 22)          # yüz kenarını izleyen iç çizgi
+        k.poly(_yay(cx, hy + 10, hrx + 45, hry + 50, 180, 360, 22) + [(cx + hrx + 50, hy + 160)] +
+               [(cx + hrx - 10, hy + 150)] + ic + [(cx - hrx + 10, hy + 150), (cx - hrx - 50, hy + 160)], r, KAL)
+        k.cizgi(_yay(cx, hy + 20, hrx - 6, hry - 18, 200, 340, 12), 5, _kar(r, 0.75))      # kıvrım çizgisi
         return
     if tr["kel"]:
         for z in (-1, 1):

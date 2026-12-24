@@ -244,3 +244,13 @@ def test_gelin_duvagi_yuzu_kapatmaz():
     yuz = a[560:640, 440:560]                        # yanaklar/burun bölgesi tamamen opak ten rengi olmalı
     assert (yuz[..., 3] == 255).all()
     assert abs(int(yuz[..., 0].mean()) - t["ten"][0]) < 60
+
+
+def test_basortusu_kaslari_kapatmaz():
+    import numpy as np
+    from klipci import cizgi2d as c
+    t = c.tarif("ZEYNEP", {"cinsiyet": "kadin", "esarp": True})
+    a = np.asarray(c.ciz(t, "normal"))
+    kas = a[480:520, 400:600, :3].reshape(-1, 3)       # kaş hizası: başörtüsü rengi değil, ten/kaş olmalı
+    er = np.array(c._ESARP_REN[c._tohum("ZEYNEP") % len(c._ESARP_REN)])
+    assert (np.abs(kas.astype(int) - er).sum(1) > 40).mean() > 0.9
