@@ -483,3 +483,15 @@ def test_gokte_kuslar_ucar():
     c.kuslar_ciz(a, 0.5, 3)
     c.kuslar_ciz(b, 1.5, 3)
     assert (a != 128).any() and (a != b).any() and (a[700:] == 128).all()
+
+
+def test_sis_gorunur_ve_kayar():
+    import numpy as np
+    from klipci import cizgi2d as c
+    a = np.full((1920, 1080, 3), 40, np.uint8)
+    b = a.copy()
+    c.sis_ciz(a, 0.0)
+    c.sis_ciz(b, 3.0)
+    assert a[1200:].mean() > 45 and (a[:1000] == 40).all() and (a != b).any()
+    s = c._bulanik_sahne("park|sis")
+    assert s[:300].mean() > c._bulanik_sahne("park")[:300].mean()

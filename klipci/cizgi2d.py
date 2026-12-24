@@ -944,7 +944,7 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
             d.ellipse((700, 120, 940, 360), fill=(250, 240, 210))
             d.ellipse((740, 170, 790, 210), fill=(230, 220, 190))
         else:
-            if "yagmur" in ekler or "kar" in ekler:      # kapalı, gri gökyüzü
+            if "yagmur" in ekler or "kar" in ekler or "sis" in ekler:      # kapalı, gri gökyüzü
                 dikey((150, 155, 165), (215, 215, 215), 0, 1300)
             elif aksam:
                 dikey((230, 130, 90), (250, 200, 120), 0, 1300)
@@ -1098,8 +1098,9 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
                 isik += 0.6 * np.exp(-((xx - hx) ** 2 / (2 * 190.0 ** 2) + (yy - zy - 60) ** 2 / (2 * 60.0 ** 2)))
         a += np.minimum(isik, 1.2)[..., None] * np.array([150, 120, 60], np.float32)
         a = np.minimum(a, 255)
-    if "sis" in ekler:
-        a = a * 0.65 + np.array([225, 225, 230], np.float32) * 0.35
+    if "sis" in ekler:                               # sis: uzak yukarısı daha çok kaybolur
+        g = np.linspace(0.62, 0.38, H, dtype=np.float32)[:, None, None]
+        a = a * (1 - g) + np.array([222, 224, 228], np.float32) * g
     if "yagmur" in ekler or "kar" in ekler:
         a *= np.array([0.85, 0.9, 1.0], np.float32)
     r = np.random.default_rng(3)
@@ -1853,6 +1854,8 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
     ekler = yer.split("|")[1:]
     if "yagmur" in ekler or "kar" in ekler:
         hava_ciz(bg, "kar" if "kar" in ekler else "yagmur", tt)
+    if "sis" in ekler and not yakin:               # önden süzülen sis bantları
+        sis_ciz(bg, tt)
     if hareket in ("kutlama", "dans") or efekt == "alkis":     # konfeti yağar
         konfeti_ciz(bg, tt, tohum)
     ses_yazi = SES_YAZI.get(efekt or "")
@@ -2059,6 +2062,31 @@ def kuslar_ciz(img, tt: float, tohum: int, marti: bool = False) -> None:
         cv2.polylines(img, [pts], False, (40, 34, 30) if marti else renk, 6 if marti else 5, cv2.LINE_AA)
         if marti:
             cv2.polylines(img, [pts], False, renk, 3, cv2.LINE_AA)
+
+
+@lru_cache(maxsize=1)
+def _sis_bandi():
+    import cv2
+    H, W = 1920, 2160
+    m = np.zeros((H, W), np.float32)
+    rng = np.random.default_rng(5)
+    for _ in range(14):
+        cv2.ellipse(m, (int(rng.uniform(0, W)), int(rng.uniform(1150, 1900))), (int(rng.uniform(260, 520)), 70), 0, 0,
+                    360, float(rng.uniform(0.35, 0.6)), -1)
+    m = cv2.GaussianBlur(m, (0, 0), 45)
+    m = (np.minimum(m, 0.55)[1000:] * 256).astype(np.uint16)          # sadece alt kısım (y >= 1000)
+    m = np.concatenate([m, m], axis=1)                                   # kaydırma için iki kat genişlik
+    return m[..., None], (256 - m)[..., None], (m[..., None].astype(np.uint32) * 228).astype(np.uint32)
+
+
+def sis_ciz(img, tt: float) -> None:
+    """Karakterlerin önünden yavaşça kayan sis bantları (alt yarıda, tamsayı karıştırma)."""
+    m, ters, renkli = _sis_bandi()
+    H, W = img.shape[:2]
+    kay = int(tt * 40) % 2160
+    sl = slice(2160 - kay, 2160 - kay + W) if kay else slice(0, W)
+    alt = img[1000:]
+    alt[:] = ((alt.astype(np.uint32) * ters[:, sl] + renkli[:, sl]) >> 8).astype(np.uint8)
 
 
 def su_halkalari(img, tt: float, zemin: int) -> None:
