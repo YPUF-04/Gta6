@@ -176,8 +176,76 @@ def _kafa_noktalari(cx, cy, rx, ry, cocuk=False):
             (cx - rx * k, cy + ry * 0.82), (cx - rx * 0.98, cy + ry * 0.30), (cx - rx, cy - ry * 0.35)]
 
 
+_RENK_KEL = [("navy", (30, 40, 90)), ("lacivert", (30, 40, 90)), ("light blue", (150, 190, 225)),
+             ("açık mavi", (150, 190, 225)), ("blue", (50, 90, 170)), ("mavi", (50, 90, 170)), ("red", (190, 45, 45)),
+             ("kırmızı", (190, 45, 45)), ("green", (60, 120, 70)), ("yeşil", (60, 120, 70)), ("grey", (120, 120, 125)),
+             ("gray", (120, 120, 125)), ("gri", (120, 120, 125)), ("black", (35, 35, 40)), ("siyah", (35, 35, 40)),
+             ("brown", (120, 80, 50)), ("kahverengi", (120, 80, 50)), ("white", (235, 235, 230)), ("beyaz", (235, 235, 230)),
+             ("yellow", (230, 190, 50)), ("sarı", (230, 190, 50)), ("pink", (225, 140, 170)), ("pembe", (225, 140, 170)),
+             ("purple", (120, 70, 150)), ("mor", (120, 70, 150)), ("orange", (235, 130, 40)), ("turuncu", (235, 130, 40))]
+
+
+def _metinden_karakter(m: str) -> dict:
+    """Eski (Blender dönemi) hikâyelerde karakter düz yazı tarifti: anahtar kelimelerden çizim alanları çıkarılır."""
+    t = " " + str(m).lower().replace("İ", "i") + " "
+    k: dict = {}
+    if any(w in t for w in (" woman", " girl", " lady", " mother", " grandmother", " kadın", " kız", " anne", " teyze")):
+        k["cinsiyet"] = "kadin"
+    import re
+    yas_ = re.search(r"(\d{1,2})[ -]years?[ -]old|(\d{1,2}) yaşında", t)
+    n_ = int(yas_.group(1) or yas_.group(2)) if yas_ else None
+    if n_ is not None:
+        k["yas"] = "cocuk" if n_ < 13 else "yasli" if n_ >= 60 else "genc"
+    elif any(w in t for w in (" old man", " old woman", " old lady", " elderly", " grand", " yaşlı", " dede", " nine",
+                                " 60s", " 70s", " 80s")):
+        k["yas"] = "yasli"
+    elif any(w in t for w in (" child", " kid ", " little ", " çocuk")):
+        k["yas"] = "cocuk"
+    for kel, sac in (("blond", "sari"), ("sarışın", "sari"), ("red hair", "kizil"), ("ginger", "kizil"),
+                     ("white hair", "beyaz"), ("grey hair", "gri"), ("gray hair", "gri"), ("black hair", "siyah"),
+                     ("siyah saç", "siyah"), ("brown hair", "kahve")):
+        if kel in t:
+            k["sac"] = sac
+            break
+    for kel, tip in (("curly", "kivircik"), ("kıvırcık", "kivircik"), ("bald", "kel"), ("ponytail", "atkuyrugu"),
+                     ("bun", "topuz"), ("long hair", "uzun"), ("short", "kisa")):
+        if kel in t:
+            k["sac_tip"] = tip
+            break
+    if any(w in t for w in ("headscarf", "hijab", "başörtü", "tesettür")):
+        k["esarp"] = True
+    if "sunglasses" in t or "güneş gözlü" in t:
+        k["gozluk"] = "gunes"
+    elif "glasses" in t or "gözlük" in t:
+        k["gozluk"] = "normal"
+    if "mustache" in t or "moustache" in t or "bıyık" in t:
+        k["biyik"] = True
+    if "beard" in t or "sakal" in t:
+        k["sakal"] = True
+    if any(w in t for w in ("suit", "blazer", "takım elbise", "ceket")):
+        k["yaka"] = "takim"
+    elif any(w in t for w in ("dress", "elbise")):
+        k["yaka"] = "elbise"
+    elif "hoodie" in t or "kapüşon" in t:
+        k["yaka"] = "kapusonlu"
+    elif "coat" in t or "palto" in t:
+        k["yaka"] = "palto"
+    elif "apron" in t or "önlük" in t:
+        k["onluk"] = True
+    if "tie" in t.split() or "kravat" in t:
+        k["boyun"] = "kravat"
+    for kel, renk in _RENK_KEL:                       # ilk geçen renk kıyafetin rengi
+        i = t.find(kel)
+        if i >= 0 and not any(t[i:i + 30].find(x) >= 0 for x in (" hair", " eyes", " saç", " göz")):
+            k["govde"] = list(renk)
+            break
+    return k
+
+
 def tarif(ad: str, k: dict) -> dict:
     """Karakter verisinden çizim tarifi (her sahnede aynı: tohum adından gelir; HASAN ile HASAN_ZENGIN aynı yüz)."""
+    if not isinstance(k, dict):
+        k = _metinden_karakter(str(k or ""))
     t = _tohum(str(k.get("ikiz") or ad).split("_")[0])     # ikizler aynı yüzü taşır (ten, göz, saç)
     kadin = str(k.get("cinsiyet", "")).lower() in ("kadin", "kadın", "female", "woman") or \
         str(k.get("sac_tip", "")) in ("topuz", "uzun", "at_kuyrugu", "atkuyrugu") or bool(k.get("esarp")) or bool(k.get("duvak"))

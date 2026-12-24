@@ -515,3 +515,14 @@ def test_olcekli_onbellek_bellek_siniri(monkeypatch):
     assert c._OLCEKLI_BAYT[0] == sum(v[0].nbytes + v[1].nbytes for v in c._OLCEKLI.values())
     c._OLCEKLI.clear()
     c._OLCEKLI_BAYT[0] = 0
+
+
+def test_eski_hikaye_duz_yazi_karakter():
+    from klipci import cizgi2d as c
+    t = c.tarif("ANNE", "a tired kind Turkish woman in her 40s with a light blue cleaning uniform and a white headscarf")
+    assert t["kadin"] and t["esarp"] and not t["yasli"]
+    e = c.tarif("EMIR", "a 16 year old Turkish boy with short messy black hair, wearing a navy blue school blazer")
+    assert not e["yasli"] and not e["cocuk"] and e["yaka"] == "takim"
+    y = c.tarif("DEDE", "an old man with white hair and a grey coat")
+    assert y["yasli"]
+    c.karakter(t)
