@@ -252,8 +252,12 @@ def _olcekli(anahtar, olcek: float):
         a = np.asarray(_karakter_anahtardan(anahtar))
         w, h = int(a.shape[1] * olcek), int(a.shape[0] * olcek)
         a = cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA if olcek < 1 else cv2.INTER_LINEAR)
+        H0, W0 = a.shape[:2]
+        dolu = np.argwhere(a[..., 3] > 0)                                  # boş kenarları at: daha az piksel karışır
+        (ya, xa), (yb, xb) = (dolu.min(0), dolu.max(0) + 1) if len(dolu) else ((0, 0), (1, 1))
+        a = a[ya:yb, xa:xb]
         al = a[..., 3:4].astype(np.uint16) + (a[..., 3:4] > 127)          # 0..256
-        v = ((a[..., 2::-1].astype(np.uint16) * al), (256 - al).astype(np.uint16))
+        v = ((a[..., 2::-1].astype(np.uint16) * al), (256 - al).astype(np.uint16), int(xa), int(ya), W0, H0)
         if len(_OLCEKLI) > 96:
             _OLCEKLI.pop(next(iter(_OLCEKLI)))
         _OLCEKLI[k] = v
@@ -1195,9 +1199,9 @@ def yapistir(img, kar, x_merkez: float, alt: float, olcek: float, bob: float = 0
 
 
 def yapistir_hizli(img, anahtar, x_merkez: float, alt: float, olcek: float, bob: float = 0.0):
-    pm, ters = _olcekli(anahtar, olcek)
+    pm, ters, ox, oy, w0, h0 = _olcekli(anahtar, olcek)
     h, w = pm.shape[:2]
-    x0, y0 = int(x_merkez - w / 2), int(alt - h + bob)
+    x0, y0 = int(x_merkez - w0 / 2) + ox, int(alt - h0 + bob) + oy
     H, W = img.shape[:2]
     sx0, sy0 = max(0, -x0), max(0, -y0)
     dx0, dy0 = max(0, x0), max(0, y0)
@@ -1883,7 +1887,7 @@ def son_isle(img):
         cizgi.eskit(np.zeros((h, w, 3), np.uint8))
         carp = np.broadcast_to(cizgi.eskit._m * hk._alt_golge()[:h], (h, w, 3))
         m = _SON[(h, w)] = np.clip(carp * 256, 0, 256).astype(np.uint16)       # en çok 256: taşma olmasın
-    return ((img.astype(np.uint16) * m) >> 8).clip(0, 255).astype(np.uint8)
+    return ((img.astype(np.uint16) * m) >> 8).astype(np.uint8)      # m <= 256: taşma olmaz, kırpmaya gerek yok
 
 def _cekimler(b: dict, sahne_bas: list[float], kar_ids: set) -> list[dict]:
     """Her sahneyi 1.4 sn'den kısa olmayan çekimlere böl, geniş/yakın sırayla (örnek videodaki hızlı kesmeler)."""
