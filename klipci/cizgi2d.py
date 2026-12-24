@@ -1269,6 +1269,30 @@ def hayvan_yapistir(img, tur: str, tt: float, x: float, alt: float, olc: float, 
     img[dy0:dy1, dx0:dx1] = (img[dy0:dy1, dx0:dx1] * (1 - al) + p[..., 2::-1] * al).astype(np.uint8)
 
 
+@lru_cache(maxsize=2)
+def _konfeti(n: int = 90):
+    r = np.random.default_rng(11)
+    return r.uniform(0, 1, (n, 5)).astype(np.float32)
+
+
+KONFETI_REN = [(60, 60, 230), (60, 200, 250), (230, 140, 50), (90, 200, 90), (200, 80, 200), (250, 250, 250)]
+
+
+def konfeti_ciz(img, tt: float, tohum: int = 0) -> None:
+    """Renkli kâğıt parçaları sallanarak düşer (kutlama, alkış)."""
+    import cv2
+    H, W = img.shape[:2]
+    for i, (x0, y0, hz, faz, b) in enumerate(_konfeti()):
+        y = (y0 * H + tt * (260 + 220 * hz)) % (H + 80) - 40
+        x = (x0 * W + math.sin(tt * 3 + faz * 6) * 40) % W
+        a = tt * (4 + 6 * b) + faz * 6
+        w_, h_ = 14 + 10 * b, 7 + 4 * b
+        ca, sa = math.cos(a), math.sin(a) * abs(math.sin(tt * 5 + faz * 9))
+        pts = np.array([(x + dx * ca - dy * sa, y + dx * sa + dy * ca)
+                        for dx, dy in ((-w_, -h_), (w_, -h_), (w_, h_), (-w_, h_))], np.int32)
+        cv2.fillPoly(img, [pts], KONFETI_REN[(i + tohum) % len(KONFETI_REN)], cv2.LINE_AA)
+
+
 def telefon_bolunmus(yer: str, kisiler: list[dict], tt: float, konusan: str | None, agiz: int, tohum: int):
     """Telefon konuşması: ekran ikiye bölünür, iki taraf da elinde telefonla yakın planda (dram videolarındaki gibi)."""
     import cv2
@@ -1483,6 +1507,8 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
     ekler = yer.split("|")[1:]
     if "yagmur" in ekler or "kar" in ekler:
         hava_ciz(bg, "kar" if "kar" in ekler else "yagmur", tt)
+    if hareket in ("kutlama", "dans") or efekt == "alkis":     # konfeti yağar
+        konfeti_ciz(bg, tt, tohum)
     ses_yazi = SES_YAZI.get(efekt or "")
     if ses_yazi and st is not None and 0.05 < st < 1.05:          # çizgi film ses yazısı (TAK TAK, DIRIN...)
         yz = ses_yazi[0 if _DIL[0] == "tr" else 1]
