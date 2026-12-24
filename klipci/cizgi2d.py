@@ -1641,6 +1641,8 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         yuruyenler_ciz(bg, tt, tohum % 50, "gece" in _ek, zemin_y(yer0))
     if "yagmur" in yer.split("|")[1:] and yer.split("|")[0] in DIS_YER:
         su_halkalari(bg, tt, zemin_y(yer))
+    if yer0 in DIS_YER and not set(_ek) & {"gece", "yagmur", "kar", "sis"} and not yakin:
+        kuslar_ciz(bg, tt, tohum, yer0 == "plaj")
     titre = 0.0
     damla: list = []
     buhar: list = []
@@ -2033,6 +2035,28 @@ def semsiye_ciz(img, x: float, hy: float, olc: float, renk) -> None:
                  max(2, int(5 * olc)), cv2.LINE_AA)
     cv2.polylines(img, [poly], True, K, max(3, int(8 * olc)), cv2.LINE_AA)
     cv2.circle(img, (cx, int(cy - r * 0.55)), max(3, int(12 * olc)), K, -1, cv2.LINE_AA)
+
+
+def kuslar_ciz(img, tt: float, tohum: int, marti: bool = False) -> None:
+    """Gökyüzünde kanat çırparak geçen birkaç kuş (plajda martı). Sahneye canlılık katar, dikkati çekmez."""
+    import cv2
+    H, W = img.shape[:2]
+    rng = np.random.default_rng(1000 + tohum)
+    renk = (245, 245, 245) if marti else (60, 55, 55)
+    for j in range(int(rng.integers(2, 5))):
+        hiz = float(rng.uniform(70, 130))
+        yon = 1 if rng.random() < 0.5 else -1
+        x0, y0 = float(rng.uniform(0, W)), float(rng.uniform(140, 620))
+        x = (x0 + yon * hiz * tt) % (W + 200) - 100
+        y = y0 + math.sin(tt * 1.3 + j) * 14
+        b = float(rng.uniform(16, 26))
+        kan = math.sin(tt * float(rng.uniform(9, 13)) + j * 2.1)          # kanat çırpma
+        uc = -b * 0.5 * kan
+        pts = np.array([(x - b, y + uc), (x - b * 0.45, y - b * 0.25 - abs(kan) * 4), (x, y),
+                        (x + b * 0.45, y - b * 0.25 - abs(kan) * 4), (x + b, y + uc)], np.int32)
+        cv2.polylines(img, [pts], False, (40, 34, 30) if marti else renk, 6 if marti else 5, cv2.LINE_AA)
+        if marti:
+            cv2.polylines(img, [pts], False, renk, 3, cv2.LINE_AA)
 
 
 def su_halkalari(img, tt: float, zemin: int) -> None:

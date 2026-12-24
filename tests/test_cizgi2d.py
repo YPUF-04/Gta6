@@ -473,3 +473,13 @@ def test_karda_atki_ve_nefes():
     a = c.kare("park|kar", [{"tr": t}], 0.3, True, None, 0, 3)
     b = c.kare("park|kar", [{"tr": t}], 2.0, True, None, 0, 3)          # nefes arası
     assert abs(a.astype(int) - b).mean() > 0.5
+
+
+def test_gokte_kuslar_ucar():
+    import numpy as np
+    from klipci import cizgi2d as c
+    a = np.full((1920, 1080, 3), 128, np.uint8)
+    b = a.copy()
+    c.kuslar_ciz(a, 0.5, 3)
+    c.kuslar_ciz(b, 1.5, 3)
+    assert (a != 128).any() and (a != b).any() and (a[700:] == 128).all()
