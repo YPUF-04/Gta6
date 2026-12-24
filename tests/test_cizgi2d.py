@@ -130,3 +130,14 @@ def test_yasli_sac_beyaz_cocuk_kucuk():
     tek = c.kare("park", [{"tr": co}], 0.5, False, None, 0, 0)
     ikili = c.kare("park", [{"tr": co, "x": -1}, {"tr": ye, "x": 1}], 0.5, False, None, 0, 0)
     assert tek.shape == ikili.shape
+
+
+def test_duygu_isaretleri_ve_arka_insanlar():
+    import numpy as np
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    norm = np.asarray(c.ciz(t, "normal"))
+    for ifade in ("korku", "kizgin", "asik", "uyku"):
+        assert np.asarray(c.ciz(t, ifade)).shape == norm.shape
+    assert "sokak" in c.KALABALIK_YER and "cezaevi" not in c.KALABALIK_YER
+    assert c._bulanik_sahne("sokak").shape == (1920, 1080, 3)

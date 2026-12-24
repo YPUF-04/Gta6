@@ -347,7 +347,43 @@ def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str =
         k.elips(bx, by, 14, 14, (250, 232, 205), kal=3)
     _sapka(k, tr, cx, hy, hrx, hry)
     _kollar(k, tr, cx, hy, oy, omuz, poz, kol_renk, hry)
+    _duygu_isareti(k, ifade, cx, hy, hrx)
     return k.bitir()
+
+
+def _duygu_isareti(k, ifade: str, cx: float, hy: float, hrx: float) -> None:
+    """Çizgi film duygu işaretleri: korkuda ter damlası, öfkede alında damar, aşıkta kalpler, uykuda Zzz."""
+    if ifade in ("korku", "saskin"):
+        x, y = cx + hrx - 5, hy - 150
+        k.poly([(x, y - 70), (x + 34, y), (x + 30, y + 30), (x, y + 44), (x - 30, y + 30), (x - 34, y)],
+               (150, 205, 245), 6)
+        k.elips(x - 10, y + 10, 8, 12, (235, 248, 255), kal=0)
+    elif ifade == "kizgin":
+        x, y = cx + 150, hy - 215
+        for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):   # dört kıvrık parça: çizgi filmdeki damar işareti
+            k.cizgi([(x + sx * 16, y + sy * 62), (x + sx * 26, y + sy * 26), (x + sx * 62, y + sy * 16)], 24)
+            k.cizgi([(x + sx * 16, y + sy * 62), (x + sx * 26, y + sy * 26), (x + sx * 62, y + sy * 16)], 14,
+                    (225, 45, 45))
+    elif ifade == "asik":
+        for x, y, b in ((cx + hrx + 20, hy - 230, 1.0), (cx + hrx - 50, hy - 310, 0.7)):
+            k.poly([(x, y + 40 * b), (x - 45 * b, y), (x - 40 * b, y - 30 * b), (x - 18 * b, y - 38 * b), (x, y - 20 * b),
+                    (x + 18 * b, y - 38 * b), (x + 40 * b, y - 30 * b), (x + 45 * b, y)], (230, 70, 100), 6)
+    elif ifade == "uyku":
+        from PIL import ImageFont
+        f = None
+        for ad in ("seguibl.ttf", "C:/Windows/Fonts/seguibl.ttf", "DejaVuSans-Bold.ttf",
+                   "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
+            try:
+                f = ImageFont.truetype(ad, 1)
+                break
+            except OSError:
+                continue
+        for i, (dx, dy, boy) in enumerate(((cx + hrx - 10, hy - 200, 60), (cx + hrx + 50, hy - 270, 75),
+                                           (cx + hrx + 115, hy - 350, 90))):
+            if f is None:
+                break
+            ff = f.font_variant(size=int(boy * S))
+            k.d.text((dx * S, dy * S), "Z", font=ff, fill=(90, 110, 190), stroke_width=int(6 * S), stroke_fill=CIZGI)
 
 
 def _kiyafet(k, tr, cx, oy, omuz):
@@ -880,6 +916,8 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
         d.rectangle((0, 1450, W, H), fill=_kar(duvar, 0.55))
         for x in range(0, W, 180):
             d.line([(x, 1450), (x - 60, H)], fill=_kar(duvar, 0.45), width=4)
+    if yer in KALABALIK_YER and not (gece and yer in ("park", "kampus")):
+        _arka_insanlar(d, rng, 1470 if disari else 1455, gece)
     im = im.filter(ImageFilter.GaussianBlur(4.5))
     a = np.asarray(im).astype(np.float32)
     if "sis" in ekler:
@@ -892,6 +930,31 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
     ince = cv2.GaussianBlur(r.normal(0, 1, (H, W)).astype(np.float32), (0, 0), 1.0)
     a *= (1 + 0.05 * kaba + 0.02 * orta + 0.012 * ince)[..., None]       # suluboya lekeleri, kağıt
     return np.clip(a, 0, 255).astype(np.uint8)[:, :, ::-1]
+
+
+KALABALIK_YER = ("sokak", "park", "kampus", "istasyon", "havaalani", "market", "kafe", "restoran", "metro", "plaj",
+                 "dugun", "okul", "hastane", "banka", "galeri", "spor")
+
+
+def _arka_insanlar(d, rng, zemin: int, gece: bool = False) -> None:
+    """Arkada uzakta duran 3-5 kişi (sade siluet, flu kalır): mekân boş görünmesin."""
+    C = (70, 45, 35)
+    renk = [(150, 70, 70), (70, 100, 150), (90, 130, 90), (170, 140, 80), (120, 90, 140), (80, 80, 90)]
+    n = int(rng.integers(3, 6))
+    xs = sorted(float(x) for x in rng.uniform(40, 1040, n))
+    for x in xs:
+        boy = float(rng.uniform(300, 390))
+        olc = boy / 360
+        g = renk[int(rng.integers(0, len(renk)))]
+        if gece:
+            g = tuple(int(v * 0.6) for v in g)
+        ten = [(225, 180, 140), (190, 140, 100), (140, 95, 65)][int(rng.integers(0, 3))]
+        y0 = zemin - boy
+        d.rounded_rectangle((x - 48 * olc, y0 + 95 * olc, x + 48 * olc, zemin), int(30 * olc), fill=g,
+                            outline=C, width=5)
+        d.ellipse((x - 40 * olc, y0, x + 40 * olc, y0 + 88 * olc), fill=ten, outline=C, width=5)
+        d.chord((x - 42 * olc, y0 - 4 * olc, x + 42 * olc, y0 + 60 * olc), 180, 360,
+                fill=[(60, 40, 30), (30, 25, 25), (150, 110, 60)][int(rng.integers(0, 3))])
 
 
 def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
