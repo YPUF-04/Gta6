@@ -431,6 +431,9 @@ class Dovus:
         if not self.ani and self.t >= self.ani_t:
             self.ani = True
             self.olay.append((self.t, "ani", 0, -1))
+        if self.ani and not getattr(self, "_ani3", False) and self.t - self.ani_t >= 9 and self.kazanan is None:
+            self._ani3 = True
+            self.olay.append((self.t, "ani3", 0, -1))
         self.zaman_dur = max(0.0, self.zaman_dur - dt)
         if self.kazanan is not None:
             return

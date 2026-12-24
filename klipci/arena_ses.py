@@ -567,7 +567,7 @@ def miks(olaylar, sure: float, konusmalar: list[tuple[float, np.ndarray]], tohum
         elif tur.startswith("mermi_") or tur.startswith("alan_") or tur in ("klon", "karga_vur", "dil"):
             ad = _MERMI_SES.get(tur[6:], "yumruk") if tur.startswith("mermi_") else _OLAY_SES.get(tur)
         else:
-            ad = _OLAY_SES.get(tur, "yumruk" if tur not in ("ani", "zar", "kopya", "evre", "zehir", "diken", "iyi") else None)
+            ad = _OLAY_SES.get(tur, "yumruk" if tur not in ("ani", "ani3", "zar", "kopya", "evre", "zehir", "diken", "iyi") else None)
         if tur == "temas" and isinstance(deger, (int, float)) and deger >= 9:
             ad = "smash"
         if not ad:

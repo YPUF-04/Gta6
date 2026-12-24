@@ -43,7 +43,7 @@ TR_CEVIRI = {
     "WHO WILL WIN?": "KİM KAZANIR?", "WHO WINS THIS?": "BUNU KİM KAZANIR?", "WHO SHOULD FIGHT NEXT? COMMENT BELOW!":
     "SIRADA KİM DÖVÜŞSÜN? YORUMA YAZ!", "WHO SHOULD FIGHT NEXT?": "SIRADA KİM DÖVÜŞSÜN?",
     "WRITE IT IN THE COMMENTS": "YORUMLARA YAZ", "WHO WINS? VOTE IN THE COMMENTS": "SENCE KİM KAZANIR? YORUMA YAZ", "OR": "YA DA", "POWER UP!": "GÜÇLENDİ!", "TIME STOP!": "ZAMAN DURDU!",
-    "SUDDEN DEATH: DMG x2": "ANİ ÖLÜM: HASAR x2", "NAME WRITTEN!": "İSMİ YAZILDI!", "COPIED!": "KOPYALANDI!",
+    "SUDDEN DEATH: DMG x2": "ANİ ÖLÜM: HASAR x2", "DAMAGE x3!": "HASAR x3!", "NAME WRITTEN!": "İSMİ YAZILDI!", "COPIED!": "KOPYALANDI!",
     "THUNDER STRIKE!": "GÖKTEN YILDIRIM!", "BATMOBILE!": "BATMOBİL!", "FORGED!": "DÖVÜLDÜ!", "CRIT!": "KRİTİK!",
     "HUMAN FORM: x1.6 DMG": "İNSAN HALİ: x1.6 HASAR", "PUNCH BOX": "YUMRUK KUTUSU", "FART BOMB": "OSURUK BOMBASI",
     "HARLEY TIME": "HARLEY ZAMANI", "LAUGHING GAS": "GÜLME GAZI", "CAKE BOMB": "PASTA BOMBASI", "CARD STORM": "KART FIRTINASI",
@@ -3259,6 +3259,8 @@ def _olay_yazilari(olaylar, adlar, sure, ks=None):
             out.append((t, t + 1.8, f"{adlar[i]}: ULTIMATE!", (60, 220, 255), 1640))
         elif tur == "ani":
             out.append((t, t + 2.2, "SUDDEN DEATH: DMG x2", (60, 60, 255), 1640))
+        elif tur == "ani3":
+            out.append((t, t + 1.8, "DAMAGE x3!", (40, 40, 255), 1640))
         elif tur == "defter":
             out.append((t, t + 1.2, "NAME WRITTEN!", (60, 60, 255), 1640))
         elif tur == "kopya":
@@ -3321,7 +3323,7 @@ def _ses_eski(olaylar, sure, konusmalar) -> np.ndarray:
             ekle(t, guc)
         elif tur == "zaman":
             ekle(t, dur)
-        elif tur not in ("atis", "ani", "isinlan", "zar", "kopya"):
+        elif tur not in ("atis", "ani", "ani3", "isinlan", "zar", "kopya"):
             ekle(t, vurus, 0.8)
     for t, yol in konusmalar:
         try:
@@ -3465,6 +3467,8 @@ def _spiker_plani(olaylar, adlar, ks, bitis, kazanan_ad) -> list[tuple[float, st
             cumle = _L("Dolphin attack!", "Yunus saldırısı!")
         elif tur == "ani":
             cumle = _L("Sudden death! Double damage!", "Ani ölüm! Hasar iki katı!")
+        elif tur == "ani3":
+            cumle = _L("Triple damage now!", "Hasar artık üç katı!")
         elif tur == "dalga":
             cumle = _L("Kamehameha!", "Kamehameha!")
         elif tur == "yalvar":
