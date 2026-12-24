@@ -1272,6 +1272,7 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         yuruyenler_ciz(bg, tt, tohum % 50, "gece" in _ek, zemin_y(yer0))
     titre = 0.0
     unlem: list = []
+    parilti: list = []
     yildiz: list = []
     ust_isaret: list = []
     if not yakin and len(sec) >= 2 and hareket in ("sarilma", "el_sikisma"):     # birbirine yaklaşırlar
@@ -1312,6 +1313,11 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
             titre = 1.0
             x += math.sin(tt * 70) * 22
             yildiz.append((x + (-120 if x > W / 2 else 120) * olc, hedef_y + 30 * olc, olc))
+        if p.get("ifade") == "sinsi" and st is not None and 0.5 < st < 0.95:    # "parıltı" sesiyle gözde ışıltı
+            parilti.append((x + 72 * olc * (1.0 if yakin else 0.95), hedef_y - 40 * olc, olc, (st - 0.5) / 0.45))
+        if p.get("ifade") == "asik" and st is not None and 0.35 < st < 1.0:
+            for k_, (dx_, dy_) in enumerate(((-290, -160), (290, -40), (-270, 110))):
+                parilti.append((x + dx_ * olc, hedef_y + dy_ * olc, olc * 0.8, min(1.0, (st - 0.35 - k_ * 0.1) / 0.5)))
         if p.get("ifade") == "saskin" and st is not None and 0.5 < st < 1.7:     # "boing" sesiyle "!" fırlar
             unlem.append((x + 170 * olc, hedef_y - 250 * olc, olc, st))
         if hareket in ("fikir", "kalp_kirilmasi", "selfie") and yapan and st is not None:
@@ -1322,6 +1328,19 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         if t["cocuk"] and not yakin and any(not q[0]["tr"]["cocuk"] for q in sec):
             olc = olc * 0.8                        # yetişkinlerin yanında çocuk daha küçük (ayakları aynı yerde)
         yapistir_hizli(bg, ank, x, alt, olc, bob)
+    for px_, py_, po, g_ in parilti:                 # dört köşeli parıltı: büyüyüp söner
+        if not 0 <= g_ <= 1:
+            continue
+        r_ = 60 * po * math.sin(g_ * math.pi)
+        if r_ < 3:
+            continue
+        pts = []
+        for j in range(8):
+            a_ = j * math.pi / 4
+            rr = r_ if j % 2 == 0 else r_ * 0.22
+            pts.append((int(px_ + rr * math.cos(a_)), int(py_ + rr * math.sin(a_))))
+        cv2.fillPoly(bg, [np.array(pts, np.int32)], (250, 255, 255), cv2.LINE_AA)
+        cv2.polylines(bg, [np.array(pts, np.int32)], True, (90, 200, 245), max(2, int(4 * po)), cv2.LINE_AA)
     for ux, uy, uo, ust_ in unlem:                   # şaşkınlık ünlemi: büyüyerek gelir, hafif sallanır
         g_ = min(1.0, (ust_ - 0.5) / 0.12)
         sk = 1.6 * uo * (0.6 + 0.5 * g_) * (1 + 0.05 * math.sin(tt * 20))

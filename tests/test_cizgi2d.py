@@ -208,3 +208,12 @@ def test_saskinlikta_unlem_korkuda_ter():
     b = c.kare("ev", [{"tr": t, "ifade": "saskin"}], 1.0, True, "KEREM", 0, 3, None, 0, None, 0.5, None, 0.9)
     assert (a != b).any()
     assert (np.asarray(c.ciz(t, "korku")) != np.asarray(c.ciz(t, "normal"))).any()
+
+
+def test_sinsi_ve_asik_parilti():
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    for ifade, st in (("sinsi", 0.72), ("asik", 0.7)):
+        a = c.kare("ev", [{"tr": t, "ifade": ifade}], 1.0, True, "KEREM", 0, 3, None, 0, None, 0.5, None, 0.1)
+        b = c.kare("ev", [{"tr": t, "ifade": ifade}], 1.0, True, "KEREM", 0, 3, None, 0, None, 0.5, None, st)
+        assert (a != b).any(), ifade
