@@ -1385,6 +1385,9 @@ NESNE_ESYA = {"para": "para", "telefon": "telefon", "zarf": "mektup", "mektup": 
               "kalem": "kalem"}     # hikaye yazarının "nesne" alanı
 
 
+HAREKET_ESYA = {"saat_bakma": "saat", "teklif": "yuzuk"}     # bu hareketlerde eşya yakın planı gelir
+
+
 def esya_bul(metin: str) -> str | None:
     m = f" {str(metin).lower()} "
     for ad, kel in ESYA_KELIME.items():
@@ -1575,7 +1578,7 @@ def _cekimler(b: dict, sahne_bas: list[float], kar_ids: set) -> list[dict]:
         kisiler = [x for x in s.get("kisiler") or [] if x.get("id") in kar_ids]
         parca = max(1, min(3, int((s1 - s0) / 1.4)))
         yakin0 = s.get("kamera") in ("yakin", "cok_yakin")
-        nes = NESNE_ESYA.get(str(s.get("nesne") or ""))
+        nes = NESNE_ESYA.get(str(s.get("nesne") or "")) or HAREKET_ESYA.get(str(s.get("hareket") or ""))
         esya = (nes or esya_bul(f'{s.get("metin", "")} {s.get("metin_en", "")}')) if parca >= 2 else None
         if esya in kullanilan or len(kullanilan) >= 2 or s.get("kanca_mi"):
             esya = None
@@ -1775,7 +1778,12 @@ class Kareler:
                        (tt - c["bas"]) / max(0.3, c["son"] - c["bas"]), hedef,
                        tt - self.sahne_bas[c["sahne"]] if c["sahne"] < len(self.sahne_bas) else None)
         dt = tt - c["bas"]
+        olc = 1.0
         if dt < 0.1 and c is not cek[0] and not kart:      # kesmede kısa vuruş
-            m = cv2.getRotationMatrix2D((W / 2, H / 2), 0, 1 + 0.04 * (1 - dt / 0.1))
+            olc = 1 + 0.04 * (1 - dt / 0.1)
+        elif c["yakin"] and not kart and not c.get("esya"):  # yakın planda kamera yavaşça yüze yaklaşır
+            olc = 1 + 0.07 * min(1.0, dt / max(0.5, c["son"] - c["bas"]))
+        if olc > 1.001:
+            m = cv2.getRotationMatrix2D((W / 2, H * 0.4), 0, olc)
             img = cv2.warpAffine(img, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         return son_isle(img)

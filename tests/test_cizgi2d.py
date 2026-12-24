@@ -151,3 +151,13 @@ def test_hareketler_kareyi_degistiriyor():
     for h, u in (("sarilma", 0.9), ("kosma", 0.8), ("tokat", 0.45), ("bayilma", 0.7), ("dans", 0.5),
                  ("diz_cokme", 0.6), ("gitme", 0.9)):
         assert (c.kare("ev", k, 1.0, False, None, 0, 0, None, 0, h, u, "KEREM") != duz).any(), h
+
+
+def test_saat_bakma_ve_teklif_esya_plani():
+    from klipci import cizgi2d as c
+    b = {"sahneler": [{"metin": "bir", "kisiler": [{"id": "A"}]},
+                      {"metin": "Uzun uzun bekledi ve sonunda", "hareket": "saat_bakma", "kisiler": [{"id": "A"}]},
+                      {"metin": "Diz çöktü ve sordu", "hareket": "teklif", "kisiler": [{"id": "A"}]}]}
+    cek = c._cekimler(b, [0.0, 2.0, 6.0, 10.0], {"A"})
+    esyalar = [x.get("esya") for x in cek if x.get("esya")]
+    assert "saat" in esyalar and "yuzuk" in esyalar
