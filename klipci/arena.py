@@ -67,11 +67,16 @@ def kadro(seri: str | None = None) -> dict[str, dict]:
 
 
 # ================================================================ simülasyon
+ANI_KOVALA = 1.6       # ani ölümde rakibe dönme hızı (rad/sn), 6 sn'de bu değere çıkar
 PENCERE_HASAR = 0.22   # 0.4 sn'de en çok bu kadar can gider (ani "canı varken öldü" kopmaları olmasın)
 FFA_CAN = 1.0     # Yusuf: 4'lü kapışma 60-80 sn de olabilir (369'daki %70 geri alındı)
 
 
 class Dovus:
+    def _ani_kat(self) -> float:
+        """Ani ölüm: hasar x2, uzadıkça x3 (maç süreye kalmasın)."""
+        return 2.0 if self.t - self.ani_t < 9 else 3.0
+
     def __init__(self, a: dict, b: dict, rnd: random.Random, can_a=None, can_b=None, kayit=True, ani_t=44.0, ekler=None):
         self.rnd, self.kayit, self.ani_t = rnd, kayit, ani_t
         self.gorsel = random.Random(7)   # sadece görsel rastgelelik: kayıtlı/kayıtsız simülasyon AYNI sonucu versin
@@ -205,7 +210,7 @@ class Dovus:
                 self.yazi.append([d["p"][0], d["p"][1] - d["r"] - 14, "MISS", self.t, "iyi"])
             return 0.0
         s = self.f[kaynak] if kaynak is not None else None
-        m = miktar * HASAR_KAT * (2 if self.ani else 1)
+        m = miktar * HASAR_KAT * (self._ani_kat() if self.ani else 1)
         if s is not None:
             m *= self.carpan(s)
             sp_ = s["k"].get("pasif", {})
@@ -566,6 +571,8 @@ class Dovus:
                 a_ = math.atan2(d["v"][1], d["v"][0]) + math.sin(self.t * 3.1 + i) * 2.2 * dt
                 d["v"] = np.array([math.cos(a_), math.sin(a_)])
             kov = d["k"].get("kovala", 0.0)
+            if self.ani:        # ani ölümde toplar birbirine yönelir: maç süreye kalmasın, nakavtla bitsin
+                kov = max(kov, ANI_KOVALA * min(1.0, (self.t - self.ani_t) / 6.0))
             if kov:
                 hd = o["p"] - d["p"]
                 ha, va = math.atan2(hd[1], hd[0]), math.atan2(d["v"][1], d["v"][0])
