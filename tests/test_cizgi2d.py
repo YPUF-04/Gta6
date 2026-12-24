@@ -358,3 +358,17 @@ def test_saskin_eller_bir_sure_sonra_iner():
     a = c.kare("ev", k, 0.5, True, None, 0, 3, st=0.5)
     b = c.kare("ev", k, 0.5, True, None, 0, 3, st=3.0)
     assert abs(a[1300:1700].astype(int) - b[1300:1700]).mean() > 3
+
+
+def test_dinleyen_konusana_bakar():
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    sag = c.karakter(t, "normal", 0, 3)
+    duz = c.karakter(t, "normal", 0, 1)
+    import numpy as np
+    assert (np.asarray(sag) != np.asarray(duz)).any()
+    b = c.tarif("AYSE", {"cinsiyet": "kadin"})
+    k = [{"tr": t, "x": -1}, {"tr": b, "x": 1}]
+    a1 = c.kare("ev", k, 0.3, False, "AYSE", 0, 3, st=3)
+    a2 = c.kare("ev", k, 0.3, False, None, 0, 3, st=3)
+    assert (a1 != a2).any()

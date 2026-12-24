@@ -583,7 +583,7 @@ def _yuz(k, tr, cx, hy, ifade, agiz, goz):
     kas_r = SAC_REN["siyah"] if tr["sac"] == SAC_REN["beyaz"] and not tr["yasli"] else _kar(tr["sac"], 0.8)
     if tr["yasli"]:
         kas_r = (215, 212, 205) if tr["sac"] in (SAC_REN["beyaz"], SAC_REN["gri"]) else kas_r
-    bak = {"sinsi": 14, "dusunceli": -10}.get(ifade, 0)
+    bak = {"sinsi": 14, "dusunceli": -10}.get(ifade, 0) + {2: -13, 3: 13}.get(goz, 0)   # 2/3: sola/sağa bakar
     asagi_bak = 12 if orj in ("utangac", "aglama") else 0
     for s in (-1, 1):
         x = cx + s * 72
@@ -1418,7 +1418,12 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         elif not poz and st is not None and KOL_POZ.get(p.get("ifade", "")) in ("yanak", "selam") and \
                 st > 1.8 + (faz % 0.6):                       # ilk tepkiden sonra eller iner (sürekli el sallamaz)
             poz = ("avuc" if int((tt + faz) / 2.2) % 2 == 0 else "asagi") if t["ad"] == konusan else "asagi"
-        ank = karakter_anahtar(t, p.get("ifade", "normal"), ag, 0 if kirp else 1, poz)
+        goz_ = 1                                       # iki kişi varsa konuşana (konuşan da karşısındakine) bakar
+        if len(sec) > 1 and konusan and p.get("ifade", "normal") not in ("sinsi", "dusunceli", "uyku", "kahkaha"):
+            hedef_x = [q[1] for q in sec if (q[0]["tr"]["ad"] == konusan) != (t["ad"] == konusan)]
+            if hedef_x and abs(hedef_x[0] - x) > 40 and (t["ad"] != konusan or int((tt + faz) / 1.7) % 2 == 0):
+                goz_ = 2 if hedef_x[0] < x else 3
+        ank = karakter_anahtar(t, p.get("ifade", "normal"), ag, 0 if kirp else goz_, poz)
         bob = math.sin((tt + faz) * 2.4) * 7 * olc
         ifd = p.get("ifade", "normal")
         if ifd == "korku":                                    # korkudan titrer
