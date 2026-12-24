@@ -1875,14 +1875,25 @@ def denge_ayarla(seri: str, tur: int = 6, mac: int = 14, tohum: int = 1, paralel
     for it in range(tur):
         kaz = {i: [] for i in ids}
         isler = []
-        for i in ids:
-            for j in range(mac):
-                b = rnd.choice([x for x in ids if x != i])
-                x, y = (i, b) if j % 2 else (b, i)
-                isler.append((i, x, y, {**kd[x], "dayan": dayan[x]}, {**kd[y], "dayan": dayan[y]}, rnd.randrange(10 ** 9)))
+        if mac <= 0:            # herkes herkesle (her turda taraflar değişir): rastgele eşleşmeden çok daha az gürültü
+            for n, (x, y) in enumerate((a_, b_) for a_ in ids for b_ in ids if a_ < b_):
+                if (n + it) % 2:
+                    x, y = y, x
+                isler.append((x, x, y, {**kd[x], "dayan": dayan[x]}, {**kd[y], "dayan": dayan[y]}, rnd.randrange(10 ** 9)))
+        else:
+            for i in ids:
+                for j in range(mac):
+                    b = rnd.choice([x for x in ids if x != i])
+                    x, y = (i, b) if j % 2 else (b, i)
+                    isler.append((i, x, y, {**kd[x], "dayan": dayan[x]}, {**kd[y], "dayan": dayan[y]},
+                                  rnd.randrange(10 ** 9)))
         sonuc = (havuz.map(_denge_mac, isler, chunksize=8) if havuz else map(_denge_mac, isler))
         for (i, x, y, *_), z in zip(isler, sonuc):
-            kaz[i].append(1.0 if (x, y)[z] == i else 0.0)
+            if mac <= 0:
+                kaz[x].append(1.0 if z == 0 else 0.0)
+                kaz[y].append(1.0 if z == 1 else 0.0)
+            else:
+                kaz[i].append(1.0 if (x, y)[z] == i else 0.0)
         for i in ids:
             oran = sum(kaz[i]) / len(kaz[i])
             dayan[i] = float(min(3.0, max(0.35, dayan[i] * (1 + 0.7 * (0.5 - oran)))))
