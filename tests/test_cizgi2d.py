@@ -751,3 +751,13 @@ def test_yagmurda_yuruyenler_semsiyeli():
     c.yuruyenler_ciz(a, 0.0, 3, False, 1740, True)
     c.yuruyenler_ciz(b, 0.0, 3, False, 1740, False)
     assert (a != 128).sum() > (b != 128).sum()
+
+
+def test_karda_yuruyenler_bereli():
+    import numpy as np
+    from klipci import cizgi2d as c
+    a = np.full((1920, 1080, 3), 128, np.uint8)
+    b = a.copy()
+    c.yuruyenler_ciz(a, 0.0, 3, False, 1740, False, True)
+    c.yuruyenler_ciz(b, 0.0, 3, False, 1740, False, False)
+    assert (a != b).any()

@@ -1249,6 +1249,11 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
     if "kar" in ekler and disari:                    # karlı zemin: yer beyaz, hafif mavi gölgeli
         zy = zemin_y(yer) - 30
         d.rectangle((0, zy, W, H), fill=(236, 240, 246))
+        ix = int(rng.integers(100, 400))                  # karda bir çift ayak izi çizgisi
+        for i in range(10):
+            fx = ix + i * 70
+            fy = zy + 80 + (i % 2) * 34 + i * 6
+            d.ellipse((fx - 14, fy - 8, fx + 14, fy + 8), fill=(200, 210, 225))
         for _ in range(14):
             x_ = int(rng.integers(0, W))
             y_ = int(rng.integers(zy + 20, H))
@@ -1383,7 +1388,8 @@ def _yuruyen(no: int, gece: bool = False):
     return out
 
 
-def yuruyenler_ciz(img, tt: float, tohum: int, gece: bool = False, zemin: int = 1470, yagmur: bool = False) -> None:
+def yuruyenler_ciz(img, tt: float, tohum: int, gece: bool = False, zemin: int = 1470, yagmur: bool = False,
+                   kar: bool = False) -> None:
     """Uzakta yürüyüp geçen 2 kişi (sahne canlı görünsün). Yağmurda şemsiyeleriyle."""
     H, W = img.shape[:2]
     for j in range(2):
@@ -1404,6 +1410,12 @@ def yuruyenler_ciz(img, tt: float, tohum: int, gece: bool = False, zemin: int = 
             continue
         sl = slice(sx0, sx0 + dx1 - dx0)
         img[y0:y0 + h, dx0:dx1] = (img[y0:y0 + h, dx0:dx1] * ters[:, sl] + renk[:, sl]).astype(np.uint8)
+        if kar:                                       # karda bere
+            import cv2
+            bx, by, bo = int(x), int(y0 + 0.02 * h), h / 400
+            cv2.ellipse(img, (bx, by + int(14 * bo)), (int(34 * bo), int(26 * bo)), 0, 180, 360, (60, 50, 200), -1,
+                        cv2.LINE_AA)
+            cv2.circle(img, (bx, by - int(14 * bo)), max(3, int(9 * bo)), (245, 245, 245), -1, cv2.LINE_AA)
         if yagmur:
             semsiye_ciz(img, x - 40 * h / 400 * yon, y0 + 0.26 * h, h / 1550,
                         _SEMSIYE_REN[(no + j) % len(_SEMSIYE_REN)])
@@ -2014,7 +2026,8 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         sec.sort(key=lambda s: 0 if s[0]["tr"]["ad"] == konusan else -1)          # konuşan önde
     yer0, *_ek = yer.split("|")
     if yer0 in YURUYEN_YER and not ("gece" in _ek and yer0 in ("park", "kampus", "plaj")):
-        yuruyenler_ciz(bg, tt, tohum % 50, "gece" in _ek, zemin_y(yer0), "yagmur" in _ek and yer0 in DIS_YER)
+        yuruyenler_ciz(bg, tt, tohum % 50, "gece" in _ek, zemin_y(yer0), "yagmur" in _ek and yer0 in DIS_YER,
+                       "kar" in _ek and yer0 in DIS_YER)
     if "yagmur" in yer.split("|")[1:] and yer.split("|")[0] in DIS_YER:
         su_halkalari(bg, tt, zemin_y(yer))
     if yer0 in DIS_YER and not set(_ek) & {"gece", "yagmur", "kar", "sis"} and not yakin:
