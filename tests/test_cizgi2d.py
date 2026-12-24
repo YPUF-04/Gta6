@@ -437,3 +437,11 @@ def test_tasit_ve_ozel_ic_mekanlar():
         assert abs(c._bulanik_sahne(y).astype(int) - ev).mean() > 8, y
     m = c._bulanik_sahne("malikane")                                     # tavanda avize
     assert abs(m[100:320, 380:700].astype(int) - ev[100:320, 380:700]).mean() > 8
+
+
+def test_istasyon_cati_asansor():
+    from klipci import cizgi2d as c
+    sokak, ev = c._bulanik_sahne("sokak"), c._bulanik_sahne("ev")
+    assert abs(c._bulanik_sahne("istasyon").astype(int) - sokak).mean() > 8
+    assert abs(c._bulanik_sahne("cati").astype(int) - sokak).mean() > 8
+    assert abs(c._bulanik_sahne("asansor").astype(int) - ev).mean() > 8

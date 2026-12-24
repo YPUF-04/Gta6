@@ -1248,6 +1248,23 @@ def _ozel_dis(d, yer: str, rng, gece: bool, W: int, H: int, C) -> None:
             d.line([(x, 1100), (x, 1700)], fill=k_((150, 150, 160)), width=10)
         for y in range(1100, 1700, 150):
             d.line([(40, y), (520, y)], fill=k_((150, 150, 160)), width=10)
+    elif yer == "istasyon":                                   # peronda bekleyen tren, sarı güvenlik çizgisi
+        d.rectangle((0, 1180, W, 1680), fill=k_((200, 60, 55)), outline=C, width=9)
+        d.rectangle((0, 1590, W, 1640), fill=k_((240, 235, 225)))
+        for x in range(40, W, 210):
+            d.rounded_rectangle((x, 1250, x + 160, 1440), 20, fill=(255, 215, 120) if gece else (150, 190, 215),
+                                outline=C, width=7)
+        d.rectangle((0, 1690, W, H), fill=k_((165, 160, 150)))
+        d.rectangle((0, 1695, W, 1720), fill=(240, 205, 50))
+    elif yer == "cati":                                       # çatı: korkuluk, su deposu, anten
+        d.rectangle((60, 1080, 300, 1380), fill=k_((150, 120, 90)), outline=C, width=8)
+        for x in (90, 270):
+            d.line([(x, 1380), (x - 10, 1640)], fill=C, width=12)
+        d.line([(880, 1640), (880, 980)], fill=C, width=8)
+        for y, w in ((1020, 120), (1080, 90), (1140, 60)):
+            d.line([(880 - w, y), (880 + w, y)], fill=C, width=6)
+        d.rectangle((0, 1640, W, H), fill=k_((120, 115, 115)))
+        d.rectangle((0, 1600, W, 1650), fill=k_((175, 165, 150)), outline=C, width=6)
     elif yer == "yol":                                        # asfalt ve kesik çizgi
         d.rectangle((0, 1700, W, H), fill=k_((90, 90, 95)))
         for x in range(0, W, 200):
@@ -1301,6 +1318,15 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
         for i, (x, y) in enumerate(((590, 260), (720, 280), (840, 255), (610, 430), (760, 420))):
             d.rectangle((x, y, x + 100, y + 140), fill=(245, 240, 225), outline=C, width=4)
             d.ellipse((x + 40, y - 6, x + 60, y + 14), fill=(210, 50, 50))
+    elif yer == "asansor":                                      # kat göstergesi ve düğme paneli
+        d.rectangle((420, 120, 660, 230), fill=(30, 30, 35), outline=C, width=8)
+        d.text((500, 135), "5", fill=(255, 90, 60), font=_kalin_font(80))
+        d.rectangle((860, 520, 990, 980), fill=(190, 190, 195), outline=C, width=7)
+        for i in range(6):
+            for j in range(2):
+                d.ellipse((885 + j * 56, 550 + i * 70, 925 + j * 56, 590 + i * 70), fill=(235, 235, 230), outline=C,
+                          width=4)
+        d.line([(540, 260), (540, 1450)], fill=_kar(duvar, 0.6), width=8)
     elif yer in ("malikane", "otel", "saray"):                  # tavanda avize
         d.line([(540, 0), (540, 120)], fill=C, width=6)
         d.ellipse((400, 110, 680, 220), fill=(235, 200, 110), outline=C, width=7)
