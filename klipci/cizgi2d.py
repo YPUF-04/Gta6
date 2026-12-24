@@ -1485,6 +1485,30 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
         for i, (x, y) in enumerate(((590, 260), (720, 280), (840, 255), (610, 430), (760, 420))):
             d.rectangle((x, y, x + 100, y + 140), fill=(245, 240, 225), outline=C, width=4)
             d.ellipse((x + 40, y - 6, x + 60, y + 14), fill=(210, 50, 50))
+    elif yer in ("ev", "salon"):                                # arkada koltuk ve saksı bitkisi
+        renk = (150, 70, 60) if not gece else (100, 50, 45)
+        d.rounded_rectangle((90, 1100, 990, 1300), 50, fill=_kar(renk, 0.85), outline=C, width=8)   # sırt
+        d.rounded_rectangle((60, 1230, 1020, 1420), 40, fill=renk, outline=C, width=8)            # oturak
+        for x in (60, 900):
+            d.rounded_rectangle((x - 20, 1160, x + 140, 1430), 40, fill=_kar(renk, 0.92), outline=C, width=8)
+        for x in (330, 560):
+            d.rounded_rectangle((x, 1140, x + 190, 1260), 30, fill=(235, 200, 110), outline=C, width=6)  # yastıklar
+        d.rectangle((960, 860, 1060, 1000), fill=(190, 110, 70), outline=C, width=6)                # saksı
+        for a in (-60, -25, 10, 45):
+            r = math.radians(a - 90)
+            d.ellipse((1010 + 120 * math.cos(r) - 40, 860 + 140 * math.sin(r) - 70,
+                       1010 + 120 * math.cos(r) + 40, 860 + 140 * math.sin(r) + 70), fill=(80, 150, 80), outline=C,
+                      width=5)
+    elif yer == "yatak_odasi":                                  # arkada gardırop ve komodinde gece lambası
+        d.rectangle((40, 600, 330, 1450), fill=(170, 120, 80), outline=C, width=9)
+        d.line([(185, 600), (185, 1450)], fill=C, width=6)
+        for x in (160, 210):
+            d.ellipse((x - 10, 1000, x + 10, 1020), fill=(230, 200, 90), outline=C, width=3)
+        d.rectangle((830, 1180, 1040, 1450), fill=(160, 110, 75), outline=C, width=8)
+        d.line([(835, 1310), (1035, 1310)], fill=C, width=5)
+        d.rectangle((920, 1080, 950, 1180), fill=(90, 90, 95))
+        d.polygon([(860, 1080), (1010, 1080), (980, 980), (890, 980)], fill=(255, 225, 150) if gece else (240, 220, 180),
+                  outline=C)
     elif yer == "asansor":                                      # kat göstergesi ve düğme paneli
         d.rectangle((420, 120, 660, 230), fill=(30, 30, 35), outline=C, width=8)
         d.text((500, 135), "5", fill=(255, 90, 60), font=_kalin_font(80))

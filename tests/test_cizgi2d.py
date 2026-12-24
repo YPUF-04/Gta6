@@ -640,3 +640,8 @@ def test_kafe_restoran_banka_ayrintilari():
     assert abs(c._bulanik_sahne("kafe").astype(int) - c._bulanik_sahne("restoran")).mean() > 5
     b = c._bulanik_sahne("banka")
     assert b[250:380, 100:320].mean() < 120                      # sıra numarası ekranı koyu
+
+
+def test_ev_ve_yatak_odasi_ayri():
+    from klipci import cizgi2d as c
+    assert abs(c._bulanik_sahne("ev").astype(int) - c._bulanik_sahne("yatak_odasi")).mean() > 8
