@@ -324,3 +324,11 @@ def test_yatakta_battaniye_ciziliyor():
     u = c.kare("sokak", [{"tr": t, "yatakta": True}], 1.0, False, None, 0, 3)     # sokakta yatak yok
     v = c.kare("sokak", [{"tr": t}], 1.0, False, None, 0, 3)
     assert (u == v).all()
+
+
+def test_ikizler_ayni_yuz():
+    from klipci import cizgi2d as c
+    a = c.tarif("ELIF", {"cinsiyet": "kadin"})
+    for ad in ("ZEYNEP", "DERYA", "MERVE", "AYLIN", "SEDA", "NUR"):
+        b = c.tarif(ad, {"cinsiyet": "kadin", "ikiz": "ELIF"})
+        assert (b["ten"], b["goz"], b["sac"]) == (a["ten"], a["goz"], a["sac"]) and b["ad"] == ad

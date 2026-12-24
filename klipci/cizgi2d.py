@@ -176,7 +176,7 @@ def _kafa_noktalari(cx, cy, rx, ry, cocuk=False):
 
 def tarif(ad: str, k: dict) -> dict:
     """Karakter verisinden çizim tarifi (her sahnede aynı: tohum adından gelir; HASAN ile HASAN_ZENGIN aynı yüz)."""
-    t = _tohum(str(ad).split("_")[0])
+    t = _tohum(str(k.get("ikiz") or ad).split("_")[0])     # ikizler aynı yüzü taşır (ten, göz, saç)
     kadin = str(k.get("cinsiyet", "")).lower() in ("kadin", "kadın", "female", "woman") or \
         str(k.get("sac_tip", "")) in ("topuz", "uzun", "at_kuyrugu") or bool(k.get("esarp")) or bool(k.get("duvak"))
     yas = str(k.get("yas", "")).lower()
