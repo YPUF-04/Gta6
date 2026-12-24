@@ -645,3 +645,10 @@ def test_kafe_restoran_banka_ayrintilari():
 def test_ev_ve_yatak_odasi_ayri():
     from klipci import cizgi2d as c
     assert abs(c._bulanik_sahne("ev").astype(int) - c._bulanik_sahne("yatak_odasi")).mean() > 8
+
+
+def test_ofis_otel_mutfak_sinema_havaalani_ayrintilari():
+    from klipci import cizgi2d as c
+    ev = c._bulanik_sahne("ev")
+    for y in ("ofis", "otel", "mutfak", "sinema", "havaalani"):
+        assert abs(c._bulanik_sahne(y)[1000:1450].astype(int) - ev[1000:1450]).mean() > 10, y

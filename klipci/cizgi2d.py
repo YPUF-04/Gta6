@@ -1509,6 +1509,25 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
         d.rectangle((920, 1080, 950, 1180), fill=(90, 90, 95))
         d.polygon([(860, 1080), (1010, 1080), (980, 980), (890, 980)], fill=(255, 225, 150) if gece else (240, 220, 180),
                   outline=C)
+    elif yer == "mutfak":                                       # tezgâh, ocak ve buzdolabı
+        d.rectangle((0, 1150, 760, 1450), fill=(200, 170, 130), outline=C, width=8)
+        d.rectangle((0, 1120, 760, 1160), fill=(235, 230, 220), outline=C, width=6)
+        d.rectangle((260, 1060, 520, 1125), fill=(60, 60, 65), outline=C, width=6)              # ocak
+        for x in (310, 450):
+            d.ellipse((x - 30, 1075, x + 30, 1105), outline=(200, 80, 50), width=6)
+        d.rounded_rectangle((800, 620, 1060, 1450), 24, fill=(230, 235, 240), outline=C, width=9)  # buzdolabı
+        d.line([(800, 900), (1060, 900)], fill=C, width=7)
+        for y in (760, 1000):
+            d.rectangle((830, y, 850, y + 90), fill=(150, 150, 160))
+    elif yer == "otel":                                         # resepsiyon tezgâhı, zil ve anahtar dolabı
+        d.rectangle((60, 1080, 1020, 1300), fill=(120, 75, 45), outline=C, width=9)
+        d.rectangle((60, 1060, 1020, 1090), fill=(200, 160, 90), outline=C, width=5)
+        d.chord((480, 1010, 580, 1080), 180, 360, fill=(230, 195, 80), outline=C, width=5)
+        d.rectangle((100, 640, 420, 920), fill=(150, 100, 60), outline=C, width=8)
+        for i in range(12):
+            x, y = 125 + (i % 4) * 75, 665 + (i // 4) * 85
+            d.rectangle((x, y, x + 55, y + 65), outline=C, width=3)
+            d.ellipse((x + 20, y + 20, x + 36, y + 36), fill=(230, 195, 80))
     elif yer == "asansor":                                      # kat göstergesi ve düğme paneli
         d.rectangle((420, 120, 660, 230), fill=(30, 30, 35), outline=C, width=8)
         d.text((500, 135), "5", fill=(255, 90, 60), font=_kalin_font(80))
@@ -1586,6 +1605,17 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
         d.rectangle((660, 220, 1000, 520), fill=(245, 245, 240), outline=C, width=9)  # grafik
         pts = [(690, 480), (760, 420), (820, 450), (890, 330), (960, 260)]
         d.line(pts, fill=(200, 60, 60), width=12)
+        d.rectangle((40, 1230, 560, 1270), fill=(150, 110, 70), outline=C, width=6)
+        for x in (60, 520):
+            d.rectangle((x, 1270, x + 22, 1450), fill=(120, 120, 125))
+        d.rounded_rectangle((180, 1100, 300, 1230), 10, fill=(40, 45, 55), outline=C, width=5)
+        d.rectangle((400, 1180, 460, 1230), fill=(240, 240, 235), outline=C, width=3)
+        d.rectangle((920, 1250, 1010, 1450), fill=(190, 110, 70), outline=C, width=6)
+        for a in (-50, -15, 20, 55):
+            r = math.radians(a - 90)
+            d.ellipse((965 + 110 * math.cos(r) - 34, 1250 + 150 * math.sin(r) - 70,
+                       965 + 110 * math.cos(r) + 34, 1250 + 150 * math.sin(r) + 70), fill=(70, 140, 75), outline=C,
+                      width=5)
     elif yer in ("restoran", "kafe"):
         for x in (180, 540, 900):                             # sarkan lambalar
             d.line([(x, 0), (x, 250)], fill=C, width=7)
@@ -1607,7 +1637,18 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
         d.rectangle((60, 160, 1020, 760), fill=(235, 235, 245) if not gece else (200, 205, 220), outline=C, width=12)
         for x in (0, 960):
             d.rectangle((x, 120, x + 120, 900), fill=(150, 30, 40), outline=C, width=8)
+        for sira, y in enumerate((1180, 1300)):                # koltuk sırtları
+            for x in range(-60 + sira * 70, W, 150):
+                d.rounded_rectangle((x, y, x + 130, y + 150), 30, fill=(170, 40, 50), outline=C, width=6)
     elif yer == "havaalani":
+        d.rectangle((0, 760, W, 1120), fill=(150, 200, 235) if not gece else (30, 40, 80), outline=C, width=10)
+        for x in range(0, W, 270):                             # büyük cam ve dışarıda uçak
+            d.line([(x, 760), (x, 1120)], fill=C, width=8)
+        d.rounded_rectangle((300, 950, 820, 1030), 40, fill=(240, 240, 245), outline=C, width=6)
+        d.polygon([(480, 990), (640, 990), (560, 1100)], fill=(225, 225, 230), outline=C)
+        d.polygon([(760, 960), (820, 960), (840, 880)], fill=(60, 110, 200), outline=C)
+        for x in range(360, 760, 50):
+            d.ellipse((x, 975, x + 18, 993), fill=(60, 80, 110))
         d.rectangle((80, 200, 1000, 640), fill=(30, 35, 45), outline=C, width=10)    # kalkış ekranı
         for y in range(250, 600, 70):
             d.rectangle((120, y, 520, y + 40), fill=(240, 200, 70))
