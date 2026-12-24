@@ -181,3 +181,11 @@ def test_gece_ve_gun_batimi_isigi():
     aks = c.kare("ev|gun_batimi", [{"tr": t}], 1.0, True, "KEREM", 0, 3)
     assert gece.mean() < gun.mean()
     assert aks[..., 2].mean() > aks[..., 0].mean()          # turuncu ışık: kırmızı mavidan baskın
+
+
+def test_hayvan_sesinde_balon():
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    a = c.kare("ev", [{"tr": t}], 1.0, False, None, 0, 3, "kopek", 1, None, 0.5, None, 0.6)
+    b = c.kare("ev", [{"tr": t}], 1.0, False, None, 0, 3, "kopek", 1, None, 0.5, None, 0.6, "havlama")
+    assert (a != b).any()

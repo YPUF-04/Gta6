@@ -1248,7 +1248,7 @@ def hayvan_yapistir(img, tur: str, tt: float, x: float, alt: float, olc: float, 
 
 def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | None = None, agiz: int = 0,
          tohum: int = 0, hayvan: str | None = None, hayvan_renk: int = 0, hareket: str | None = None,
-         u: float = 0.0, hedef: str | None = None, st: float | None = None):
+         u: float = 0.0, hedef: str | None = None, st: float | None = None, efekt: str | None = None):
     """Bir video karesi (BGR, 1080x1920). kisiler: [{"tr": tarif, "ifade": .., "x": -1..1}].
     hareket: sahnenin hareketi (sarılma, koşma, tokat...), u: çekimin ilerlemesi 0..1, hedef: hareketi yapan."""
     import cv2
@@ -1364,8 +1364,13 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         bg = cv2.addWeighted(bg, 0.65, np.full_like(bg, 255), 0.35, 0)
     if hayvan in HAYVAN_REN:                       # evcil hayvan önde, köşede oturur
         sag = len(kisiler) != 1 or yakin
-        hayvan_yapistir(bg, hayvan, tt, W * (0.84 if sag else 0.16), H + 30, 1.0 if yakin else 0.85,
-                        hayvan_renk)
+        hx_ = W * (0.84 if sag else 0.16)
+        hayvan_yapistir(bg, hayvan, tt, hx_, H + 30, 1.0 if yakin else 0.85, hayvan_renk)
+        ses_ = {"kopek": "havlama", "kedi": "miyav"}[hayvan]
+        if efekt == ses_ and st is not None and 0.2 < st < 1.4:     # havlarken / miyavlarken balon
+            yazi_ = ("HAV!" if hayvan == "kopek" else "MİYAV!") if _DIL[0] == "tr" else \
+                ("WOOF!" if hayvan == "kopek" else "MEOW!")
+            balon_ciz(bg, yazi_, hx_ + (-120 if sag else 120), H - 640, 0.2 < st < 0.35, sola=not sag)
     ekler = yer.split("|")[1:]
     if "yagmur" in ekler or "kar" in ekler:
         hava_ciz(bg, "kar" if "kar" in ekler else "yagmur", tt)
@@ -1373,6 +1378,37 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
     if renk is not None:                           # gece mavi-koyu, gün batımı turuncu ışık: karakterler de o ışıkta
         bg = ((bg.astype(np.uint32) * renk) >> 8).clip(0, 255).astype(np.uint8)
     return bg
+
+
+_DIL = ["tr"]      # Kareler bölümün dilini buraya yazar (balon yazıları için)
+
+
+def balon_ciz(img, yazi: str, x: float, y: float, pop: bool = False, sola: bool = False) -> None:
+    """Çizgi film konuşma balonu (beyaz, kalın kenarlı, kısa kuyruklu)."""
+    import cv2
+    from PIL import Image, ImageDraw
+    f = yazi_font(int(78 * (1.15 if pop else 1.0)))
+    tw = int(f.getlength(yazi)) + 60
+    th = 130
+    im = Image.new("RGBA", (tw + 40, th + 70), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse((10, 10, tw + 30, th + 10), fill=(255, 255, 255, 255), outline=(52, 32, 26, 255), width=9)
+    k_ = -1 if sola else 1                       # kuyruk konuşana doğru
+    cx_ = (tw + 40) // 2
+    d.polygon([(cx_ - k_ * 20, th - 4), (cx_ + k_ * 45, th + 60), (cx_ + k_ * 30, th - 10)], fill=(255, 255, 255, 255))
+    d.line([(cx_ - k_ * 20, th + 2), (cx_ + k_ * 45, th + 60), (cx_ + k_ * 32, th + 6)], fill=(52, 32, 26, 255), width=9)
+    d.text(((tw + 40) / 2, (th + 20) / 2), yazi, font=f, fill=(40, 40, 50, 255), anchor="mm")
+    a = np.asarray(im)
+    H, W = img.shape[:2]
+    h, w = a.shape[:2]
+    x0, y0 = int(x - w / 2), int(y - h / 2)
+    sx0, sy0 = max(0, -x0), max(0, -y0)
+    dx0, dy0, dx1, dy1 = max(0, x0), max(0, y0), min(W, x0 + w), min(H, y0 + h)
+    if dx1 <= dx0 or dy1 <= dy0:
+        return
+    p = a[sy0:sy0 + dy1 - dy0, sx0:sx0 + dx1 - dx0]
+    al = p[..., 3:4].astype(np.float32) / 255
+    img[dy0:dy1, dx0:dx1] = (img[dy0:dy1, dx0:dx1] * (1 - al) + p[..., 2::-1] * al).astype(np.uint8)
 
 
 _ISIK = {k: np.array(v, np.uint32) for k, v in {"gece": (242, 212, 198), "gun_batimi": (212, 238, 262),
@@ -1853,7 +1889,8 @@ class Kareler:
             img = kare(yer, kis, tt, c["yakin"], kim, ag, c["sahne"] + self.tohum,
                        str(s.get("hayvan") or "") or None, self.tohum, str(s.get("hareket") or "") or None,
                        (tt - c["bas"]) / max(0.3, c["son"] - c["bas"]), hedef,
-                       tt - self.sahne_bas[c["sahne"]] if c["sahne"] < len(self.sahne_bas) else None)
+                       tt - self.sahne_bas[c["sahne"]] if c["sahne"] < len(self.sahne_bas) else None,
+                       str(s.get("efekt") or "") or None)
         dt = tt - c["bas"]
         olc = 1.0
         if dt < 0.1 and c is not cek[0] and not kart:      # kesmede kısa vuruş

@@ -2384,6 +2384,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
         sinema = False         # örnek videolar görünümü: ortada karışık harfli altyazı, bulanık geçiş, üst bant yok
         if cizgi:
             from . import cizgi2d
+            cizgi2d._DIL[0] = dil
             kareler3d = cizgi2d.Kareler(h, b, parcalar, sahne_bas, kart_bas, sure, kopru, FPS)
             sinema = True
         try:
