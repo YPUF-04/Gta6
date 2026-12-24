@@ -495,3 +495,9 @@ def test_sis_gorunur_ve_kayar():
     assert a[1200:].mean() > 45 and (a[:1000] == 40).all() and (a != b).any()
     s = c._bulanik_sahne("park|sis")
     assert s[:300].mean() > c._bulanik_sahne("park")[:300].mean()
+
+
+def test_gun_batiminda_gunes_parlar():
+    from klipci import cizgi2d as c
+    a = c._bulanik_sahne("park|gun_batimi")
+    assert a[800:920, 480:600].mean() > a[800:920, 0:80].mean() + 15

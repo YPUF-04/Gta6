@@ -1098,6 +1098,12 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
                 isik += 0.6 * np.exp(-((xx - hx) ** 2 / (2 * 190.0 ** 2) + (yy - zy - 60) ** 2 / (2 * 60.0 ** 2)))
         a += np.minimum(isik, 1.2)[..., None] * np.array([150, 120, 60], np.float32)
         a = np.minimum(a, 255)
+    if aksam and disari:                             # gün batımı: güneşin etrafında sıcak parıltı, ufukta altın ışık
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+        isik = np.exp(-((xx - 540) ** 2 + (yy - 860) ** 2) / (2 * 330.0 ** 2)) + \
+            0.35 * np.exp(-((yy - 1250) ** 2) / (2 * 140.0 ** 2))
+        a += np.minimum(isik, 1.0)[..., None] * np.array([120, 70, 10], np.float32)
+        a = np.minimum(a, 255)
     if "sis" in ekler:                               # sis: uzak yukarısı daha çok kaybolur
         g = np.linspace(0.62, 0.38, H, dtype=np.float32)[:, None, None]
         a = a * (1 - g) + np.array([222, 224, 228], np.float32) * g
