@@ -1857,6 +1857,11 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
             yatak_on(bg, x, hedef_y, olc, yer.split("|")[0] == "hastane", tt)
     if len(temas) >= 2 and not yakin and hareket in ("sarilma", "el_sikisma") and u > 0.3:
         temas_ciz(bg, hareket, temas[0], temas[1], tt)
+    if len(temas) >= 2 and not yakin and hareket == "tokat" and \
+            ((1.25 < st < 1.6) if st is not None else (0.3 < u < 0.55)):          # tokadı atan elin savruluşu
+        vuran = next((q for q in temas if hedef is None or q[3]["ad"] == hedef), temas[0])
+        yiyen = next(q for q in temas if q is not vuran)
+        tokat_kavis(bg, vuran, yiyen)
     for dx_, dy_, do_, g_ in damla:                  # düşen gözyaşı
         r_ = int(16 * do_)
         c_ = (int(dx_), int(dy_))
@@ -2150,6 +2155,33 @@ def temas_ciz(img, hareket: str, arka, on, tt: float) -> None:
         for (x_, y_, o_, t_), dx in ((arka, -14), (on, 14)):
             cv2.ellipse(img, (mx + dx, my), (int(52 * o_), int(36 * o_)), 0, 0, 360, K, -1, cv2.LINE_AA)
             cv2.ellipse(img, (mx + dx, my), (int(46 * o_), int(30 * o_)), 0, 0, 360, bgr(t_["ten"]), -1, cv2.LINE_AA)
+
+
+def tokat_kavis(img, vuran, yiyen) -> None:
+    """Tokat: vuranın omzundan yiyenin yanağına savrulan kol izi (kavisli hız çizgileri) ve yanakta açık el."""
+    import cv2
+    K = (40, 34, 30)
+    (xv, yv, ov, tv), (xy, yy, oy, ty) = vuran, yiyen
+    yon = 1 if xy > xv else -1
+    a = np.array([xv + yon * 150 * ov, yv + 330 * ov])
+    b = np.array([xy - yon * 150 * oy, yy + 120 * oy])            # yanak hizası (gözleri kapatmaz)
+    orta = (a + b) / 2 + np.array([0, -220 * ov])
+    for j, k_ in enumerate((0.0, 0.12, 0.24)):                  # üç kavisli hız çizgisi
+        pts = []
+        for u in np.linspace(0.15, 0.95, 14):
+            p = (1 - u) ** 2 * a + 2 * (1 - u) * u * orta + u ** 2 * b
+            pts.append((p[0], p[1] + (j - 1) * 34 * ov))
+        pts = np.array(pts, np.int32)
+        cv2.polylines(img, [pts], False, K, int(18 * ov), cv2.LINE_AA)
+        cv2.polylines(img, [pts], False, (250, 250, 245), int(10 * ov), cv2.LINE_AA)
+    bgr = (int(tv["ten"][2]), int(tv["ten"][1]), int(tv["ten"][0]))
+    c = (int(b[0]), int(b[1]))
+    cv2.ellipse(img, c, (int(48 * oy), int(56 * oy)), 0, 0, 360, K, -1, cv2.LINE_AA)
+    cv2.ellipse(img, c, (int(41 * oy), int(49 * oy)), 0, 0, 360, bgr, -1, cv2.LINE_AA)
+    for i in range(4):                                         # parmaklar
+        fx = int(c[0] + (-30 + 20 * i) * oy)
+        cv2.ellipse(img, (fx, int(c[1] - 56 * oy)), (int(12 * oy), int(28 * oy)), 0, 0, 360, K, -1, cv2.LINE_AA)
+        cv2.ellipse(img, (fx, int(c[1] - 56 * oy)), (int(8 * oy), int(24 * oy)), 0, 0, 360, bgr, -1, cv2.LINE_AA)
 
 
 def semsiye_ciz(img, x: float, hy: float, olc: float, renk) -> None:

@@ -558,3 +558,11 @@ def test_sarilma_ve_el_sikisma_temasi():
     img2 = np.zeros_like(img)
     c.temas_ciz(img2, "el_sikisma", (400, 860, 0.8, a), (680, 860, 0.8, b), 1.0)
     assert img2[1250:1400, 480:600].max() > 0
+
+
+def test_tokat_kavisi_ve_el():
+    import numpy as np
+    from klipci import cizgi2d as c
+    img = np.zeros((1920, 1080, 3), np.uint8)
+    c.tokat_kavis(img, (700, 860, 0.8, c.tarif("A", {})), (380, 860, 0.8, c.tarif("B", {})))
+    assert img[900:1100, 450:620].max() > 0
