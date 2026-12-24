@@ -141,3 +141,13 @@ def test_duygu_isaretleri_ve_arka_insanlar():
         assert np.asarray(c.ciz(t, ifade)).shape == norm.shape
     assert "sokak" in c.KALABALIK_YER and "cezaevi" not in c.KALABALIK_YER
     assert c._bulanik_sahne("sokak").shape == (1920, 1080, 3)
+
+
+def test_hareketler_kareyi_degistiriyor():
+    from klipci import cizgi2d as c
+    a, b = c.tarif("KEREM", {}), c.tarif("AYSE", {"cinsiyet": "kadin"})
+    k = [{"tr": a, "x": -1}, {"tr": b, "x": 1}]
+    duz = c.kare("ev", k, 1.0, False, None, 0, 0)
+    for h, u in (("sarilma", 0.9), ("kosma", 0.8), ("tokat", 0.45), ("bayilma", 0.7), ("dans", 0.5),
+                 ("diz_cokme", 0.6), ("gitme", 0.9)):
+        assert (c.kare("ev", k, 1.0, False, None, 0, 0, None, 0, h, u, "KEREM") != duz).any(), h

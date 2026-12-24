@@ -1180,8 +1180,10 @@ def hayvan_yapistir(img, tur: str, tt: float, x: float, alt: float, olc: float, 
 
 
 def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | None = None, agiz: int = 0,
-         tohum: int = 0, hayvan: str | None = None, hayvan_renk: int = 0):
-    """Bir video karesi (BGR, 1080x1920). kisiler: [{"tr": tarif, "ifade": .., "x": -1..1}]."""
+         tohum: int = 0, hayvan: str | None = None, hayvan_renk: int = 0, hareket: str | None = None,
+         u: float = 0.0, hedef: str | None = None):
+    """Bir video karesi (BGR, 1080x1920). kisiler: [{"tr": tarif, "ifade": .., "x": -1..1}].
+    hareket: sahnenin hareketi (sarılma, koşma, tokat...), u: çekimin ilerlemesi 0..1, hedef: hareketi yapan."""
     import cv2
     W, H = 1080, 1920
     b = _buyuk_arka(yer, tohum)                    # arka plan yavaşça kayar (kamera hareketi)
@@ -1198,6 +1200,11 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         sira = sorted(range(n), key=lambda i: float(kisiler[i].get("x", 0) or 0))
         sec = [(kisiler[j], xs[i], olc) for i, j in enumerate(sira)]
         sec.sort(key=lambda s: 0 if s[0]["tr"]["ad"] == konusan else -1)          # konuşan önde
+    titre = 0.0
+    yildiz: list = []
+    if not yakin and len(sec) >= 2 and hareket in ("sarilma", "el_sikisma"):     # birbirine yaklaşırlar
+        yak = (0.55 if hareket == "sarilma" else 0.3) * min(1.0, u * 2.2)
+        sec = [(p, W / 2 + (x - W / 2) * (1 - yak), o) for p, x, o in sec]
     for p, x, olc in sec:
         hedef_y = (760 if olc > 1.2 else 700) if yakin else {0.9: 800, 0.8: 860}.get(olc, 920)   # kafanın yüksekliği
         t = p["tr"]
@@ -1211,9 +1218,42 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         bob = math.sin((tt + faz) * 2.4) * 7 * olc
         kafa_y = 660 if t["cocuk"] else 600
         alt = hedef_y + (SH - kafa_y) * olc
+        yapan = hedef is None or t["ad"] == hedef
+        if hareket and yapan:
+            if hareket in ("gitme", "kosma") and u > 0.35:          # kadrajdan çıkar
+                hz = 1.6 if hareket == "kosma" else 0.9
+                x += ((u - 0.35) / 0.65) ** 1.4 * W * hz * (1 if x >= W / 2 else -1)
+                bob += math.sin(tt * (16 if hareket == "kosma" else 9)) * 14 * olc
+            elif hareket == "dans":
+                x += math.sin(tt * 6) * 45 * olc
+                bob += abs(math.sin(tt * 6)) * -25 * olc
+            elif hareket == "evet":                                 # baş sallama: hızlı aşağı yukarı
+                bob += math.sin(tt * 13) * 12 * olc
+            elif hareket == "diz_cokme":
+                alt += 260 * olc * min(1.0, u * 3)
+            elif hareket == "bayilma" and u > 0.45:                 # yere yığılır
+                alt += min(1.0, (u - 0.45) / 0.3) ** 2 * 900 * olc
+                ank = karakter_anahtar(t, "uzgun", 0, 0, "asagi")         # gözler kapalı
+        if hareket == "tokat" and not yapan and 0.35 < u < 0.6:   # tokadı yiyen sarsılır
+            titre = 1.0
+            x += math.sin(tt * 70) * 22
+            yildiz.append((x + (-120 if x > W / 2 else 120) * olc, hedef_y + 30 * olc, olc))
+        if hareket == "tokat" and yakin and 0.35 < u < 0.6:
+            titre = 1.0
+            x += math.sin(tt * 70) * 22
         if t["cocuk"] and not yakin and any(not q[0]["tr"]["cocuk"] for q in sec):
             olc = olc * 0.8                        # yetişkinlerin yanında çocuk daha küçük (ayakları aynı yerde)
         yapistir_hizli(bg, ank, x, alt, olc, bob)
+    for yx, yy, yo in yildiz:                       # tokadın yanakta patlaması
+        pts = []
+        for j in range(16):
+            r_ = (110 if j % 2 == 0 else 50) * yo
+            a_ = j * math.pi / 8 + tt * 3
+            pts.append((int(yx + r_ * math.cos(a_)), int(yy + r_ * math.sin(a_))))
+        cv2.fillPoly(bg, [np.array(pts, np.int32)], (40, 200, 255), cv2.LINE_AA)
+        cv2.polylines(bg, [np.array(pts, np.int32)], True, (26, 32, 52), max(3, int(7 * yo)), cv2.LINE_AA)
+    if titre and int(tt * 30) % 4 == 0:            # tokat anı: kısa beyaz çakma
+        bg = cv2.addWeighted(bg, 0.65, np.full_like(bg, 255), 0.35, 0)
     if hayvan in HAYVAN_REN:                       # evcil hayvan önde, köşede oturur
         sag = len(kisiler) != 1 or yakin
         hayvan_yapistir(bg, hayvan, tt, W * (0.84 if sag else 0.16), H + 30, 1.0 if yakin else 0.85,
@@ -1692,7 +1732,8 @@ class Kareler:
                               c["sahne"] + self.tohum, kis[0]["tr"]["ten"] if kis else (222, 168, 125))
         else:
             img = kare(yer, kis, tt, c["yakin"], kim, ag, c["sahne"] + self.tohum,
-                       str(s.get("hayvan") or "") or None, self.tohum)
+                       str(s.get("hayvan") or "") or None, self.tohum, str(s.get("hareket") or "") or None,
+                       (tt - c["bas"]) / max(0.3, c["son"] - c["bas"]), hedef)
         dt = tt - c["bas"]
         if dt < 0.1 and c is not cek[0] and not kart:      # kesmede kısa vuruş
             m = cv2.getRotationMatrix2D((W / 2, H / 2), 0, 1 + 0.04 * (1 - dt / 0.1))
