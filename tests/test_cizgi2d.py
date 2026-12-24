@@ -727,3 +727,9 @@ def test_kuafor_koltuk_dugun_pastasi():
     assert k[1080:1290, 180:380].mean() < k[1080:1290, 500:640].mean()          # koyu koltuk
     d = c._bulanik_sahne("dugun")
     assert d[1050:1250, 900:1020].mean() > 180                                   # beyaz pasta
+
+
+def test_hastanede_monitor_ve_cicek():
+    from klipci import cizgi2d as c
+    h = c._bulanik_sahne("hastane")
+    assert h[640:740, 740:880].mean() < 110

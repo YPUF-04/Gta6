@@ -1634,6 +1634,13 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
         for x in (60, 900):                                   # serum askısı / perde
             d.line([(x + 60, 300), (x + 60, 1450)], fill=C, width=10)
             d.rounded_rectangle((x + 20, 330, x + 100, 450), 16, fill=(215, 235, 245), outline=C, width=6)
+        d.rectangle((720, 620, 900, 760), fill=(30, 40, 45), outline=C, width=8)     # kalp monitörü
+        d.line([(735, 700), (770, 700), (785, 650), (805, 740), (820, 685), (885, 685)], fill=(90, 240, 120), width=5)
+        d.line([(810, 760), (810, 820)], fill=C, width=8)
+        d.rectangle((160, 1220, 400, 1450), fill=(235, 235, 235), outline=C, width=7)  # komodin, üstünde çiçek
+        d.rectangle((250, 1150, 310, 1220), fill=(170, 210, 230), outline=C, width=5)
+        for dx in (-30, 0, 30):
+            d.ellipse((280 + dx - 22, 1100, 280 + dx + 22, 1144), fill=(240, 120, 150), outline=C, width=4)
     elif yer == "market":
         renk = [(210, 60, 60), (240, 190, 60), (70, 130, 200), (90, 170, 90), (230, 130, 60), (200, 90, 160)]
         for y in (220, 470, 720, 970):
