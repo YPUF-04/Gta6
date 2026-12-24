@@ -290,3 +290,11 @@ def test_kutlamada_konfeti():
     a = c.kare("ev", [{"tr": t}], 1.0, False, None, 0, 3)
     b = c.kare("ev", [{"tr": t}], 1.0, False, None, 0, 3, None, 0, "kutlama", 0.5, "KEREM", 1.0)
     assert (a != b).any()
+
+
+def test_hayir_ve_omuz_silkme():
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    duz = c.kare("ev", [{"tr": t}], 1.0, False, None, 0, 3)
+    for h in ("hayir", "omuz_silkme"):
+        assert (c.kare("ev", [{"tr": t}], 1.0, False, None, 0, 3, None, 0, h, 0.5, "KEREM") != duz).any(), h

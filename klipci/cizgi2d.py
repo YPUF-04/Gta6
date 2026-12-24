@@ -1385,6 +1385,12 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
                 bob += abs(math.sin(tt * 6)) * -25 * olc
             elif hareket == "evet":                                 # baş sallama: hızlı aşağı yukarı
                 bob += math.sin(tt * 13) * 12 * olc
+            elif hareket == "hayir":                                # "hayır": sağa sola sallanır
+                x += math.sin(tt * 13) * 14 * olc
+            elif hareket == "omuz_silkme" and 0.3 < u < 0.7:        # omuz silker: kısa yukarı kalkış
+                bob -= math.sin((u - 0.3) / 0.4 * math.pi) * 28 * olc
+            elif hareket == "el_ovusturma":                         # sinsice ellerini ovuşturur: hafif öne arkaya
+                bob += math.sin(tt * 10) * 5 * olc
             elif hareket == "diz_cokme":
                 alt += 260 * olc * min(1.0, u * 3)
             elif hareket == "bayilma" and (st > 0.85 if st is not None else u > 0.45):   # yere yığılır (1.2'de düşer)
