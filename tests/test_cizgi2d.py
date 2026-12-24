@@ -501,3 +501,17 @@ def test_gun_batiminda_gunes_parlar():
     from klipci import cizgi2d as c
     a = c._bulanik_sahne("park|gun_batimi")
     assert a[800:920, 480:600].mean() > a[800:920, 0:80].mean() + 15
+
+
+def test_olcekli_onbellek_bellek_siniri(monkeypatch):
+    from klipci import cizgi2d as c
+    monkeypatch.setattr(c, "OLCEKLI_SINIR", 30 * 2 ** 20)
+    c._OLCEKLI.clear()
+    c._OLCEKLI_BAYT[0] = 0
+    t = c.tarif("KEREM", {})
+    for o in (0.5, 0.6, 0.7, 0.8, 0.9, 1.0):
+        c._olcekli(c.karakter_anahtar(t), o)
+    assert c._OLCEKLI_BAYT[0] <= 30 * 2 ** 20 or len(c._OLCEKLI) <= 4
+    assert c._OLCEKLI_BAYT[0] == sum(v[0].nbytes + v[1].nbytes for v in c._OLCEKLI.values())
+    c._OLCEKLI.clear()
+    c._OLCEKLI_BAYT[0] = 0

@@ -216,7 +216,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "telefon"}
 
 
-@lru_cache(maxsize=48)
+@lru_cache(maxsize=24)
 def _govde_cache(tarif_json: str, ifade: str, poz: str):
     import json
     return ciz(json.loads(tarif_json), ifade, 0, 1, poz)
@@ -225,7 +225,7 @@ def _govde_cache(tarif_json: str, ifade: str, poz: str):
 YAMA = (190, 230, 810, 1060)        # yüz bölgesi (ağız/göz değişince sadece burası yeniden çizilir)
 
 
-@lru_cache(maxsize=256)
+@lru_cache(maxsize=128)
 def _yama_cache(tarif_json: str, ifade: str, agiz: int, goz: int, poz: str):
     import json
     return ciz(json.loads(tarif_json), ifade, agiz, goz, poz).crop(YAMA)
@@ -250,14 +250,18 @@ def karakter(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: 
 
 
 _OLCEKLI: dict = {}
+_OLCEKLI_BAYT = [0]
+OLCEKLI_SINIR = 320 * 2 ** 20                 # küçültülmüş karakter önbelleği en çok ~320 MB (laptop belleği için)
 
 
 def _olcekli(anahtar, olcek: float):
     """Küçültülmüş karakter, karıştırmaya hazır (önbellekli): (renk*alfa, 256-alfa) uint16."""
     import cv2
     k = (anahtar, round(olcek, 3))
-    v = _OLCEKLI.get(k)
-    if v is None:
+    v = _OLCEKLI.pop(k, None)
+    if v is not None:
+        _OLCEKLI[k] = v                       # en son kullanılan sona (LRU)
+    else:
         a = np.asarray(_karakter_anahtardan(anahtar))
         w, h = int(a.shape[1] * olcek), int(a.shape[0] * olcek)
         a = cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA if olcek < 1 else cv2.INTER_LINEAR)
@@ -267,9 +271,11 @@ def _olcekli(anahtar, olcek: float):
         a = a[ya:yb, xa:xb]
         al = a[..., 3:4].astype(np.uint16) + (a[..., 3:4] > 127)          # 0..256
         v = ((a[..., 2::-1].astype(np.uint16) * al), (256 - al).astype(np.uint16), int(xa), int(ya), W0, H0)
-        if len(_OLCEKLI) > 96:
-            _OLCEKLI.pop(next(iter(_OLCEKLI)))
         _OLCEKLI[k] = v
+        _OLCEKLI_BAYT[0] += v[0].nbytes + v[1].nbytes
+        while _OLCEKLI_BAYT[0] > OLCEKLI_SINIR and len(_OLCEKLI) > 4:     # bellek sınırı: en eski kullanılanı at
+            eski = _OLCEKLI.pop(next(iter(_OLCEKLI)))
+            _OLCEKLI_BAYT[0] -= eski[0].nbytes + eski[1].nbytes
     return v
 
 
@@ -1440,7 +1446,7 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
                         fill=tuple(int(v) for v in rng.integers(70, 220, 3)))
 
 
-@lru_cache(maxsize=32)
+@lru_cache(maxsize=12)
 def arka_plan(yer: str, tohum: int = 0):
     return _bulanik_sahne(yer, tohum)
 
