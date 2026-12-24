@@ -1374,12 +1374,52 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
     ekler = yer.split("|")[1:]
     if "yagmur" in ekler or "kar" in ekler:
         hava_ciz(bg, "kar" if "kar" in ekler else "yagmur", tt)
+    ses_yazi = SES_YAZI.get(efekt or "")
+    if ses_yazi and st is not None and 0.05 < st < 1.05:          # çizgi film ses yazısı (TAK TAK, DIRIN...)
+        yz = ses_yazi[0 if _DIL[0] == "tr" else 1]
+        if efekt == "gok" and st < 0.2:
+            bg = cv2.addWeighted(bg, 0.35, np.full_like(bg, 255), 0.65, 0)
+        ses_patlamasi(bg, yz, W * 0.74, 330 if yakin else 430, 1.12 if st < 0.2 else 1.0, tt)
     renk = _ISIK.get(next((e for e in ("gece", "gun_batimi", "sis") if e in ekler), ""))
     if renk is not None:                           # gece mavi-koyu, gün batımı turuncu ışık: karakterler de o ışıkta
         bg = ((bg.astype(np.uint32) * renk) >> 8).clip(0, 255).astype(np.uint8)
     return bg
 
 
+def ses_patlamasi(img, yazi: str, x: float, y: float, olc: float = 1.0, tt: float = 0.0) -> None:
+    """Çizgi roman ses yazısı: sarı tırtıklı patlama, içinde kalın kırmızı yazı (konuşma balonu değil)."""
+    import cv2
+    from PIL import Image, ImageDraw
+    f = yazi_font(int(70 * olc))
+    tw = int(f.getlength(yazi))
+    rx, ry = tw / 2 + 70, 105 * olc
+    w, h = int(rx * 2 + 40), int(ry * 2 + 40)
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    pts = []
+    for j in range(28):
+        a = j * math.pi / 14 + 0.1 * math.sin(tt * 9)
+        r = 1.0 if j % 2 == 0 else 0.74
+        pts.append((w / 2 + rx * r * math.cos(a), h / 2 + ry * r * math.sin(a)))
+    d.polygon(pts, fill=(255, 220, 70, 255), outline=(52, 32, 26, 255), width=9)
+    d.text((w / 2, h / 2), yazi, font=f, fill=(215, 40, 40, 255), anchor="mm", stroke_width=5,
+           stroke_fill=(255, 255, 255, 255))
+    a = np.asarray(im)
+    H, W = img.shape[:2]
+    x = min(max(x, w / 2 + 10), W - w / 2 - 10)        # ekrandan taşmasın
+    x0, y0 = int(x - w / 2), int(y - h / 2)
+    sx0, sy0 = max(0, -x0), max(0, -y0)
+    dx0, dy0, dx1, dy1 = max(0, x0), max(0, y0), min(W, x0 + w), min(H, y0 + h)
+    if dx1 <= dx0 or dy1 <= dy0:
+        return
+    p = a[sy0:sy0 + dy1 - dy0, sx0:sx0 + dx1 - dx0]
+    al = p[..., 3:4].astype(np.float32) / 255
+    img[dy0:dy1, dx0:dx1] = (img[dy0:dy1, dx0:dx1] * (1 - al) + p[..., 2::-1] * al).astype(np.uint8)
+
+
+SES_YAZI = {"kapi": ("TAK TAK!", "KNOCK KNOCK!"), "telefon": ("DIRIN DIRIN!", "RING RING!"),
+            "zil": ("DİNG DONG!", "DING DONG!"), "cam": ("ŞANGIR!", "CRASH!"), "carpma": ("GÜM!", "BAM!"),
+            "gok": ("GÜRÜLTÜ!", "BOOM!"), "para": ("ŞIKIR!", "KA-CHING!")}
 _DIL = ["tr"]      # Kareler bölümün dilini buraya yazar (balon yazıları için)
 
 
@@ -1840,6 +1880,17 @@ class Kareler:
         from . import hikaye as hk
         self.h, self.b, self.fps, self.kart_bas = h, b, fps, kart_bas
         self.sahne_bas = list(sahne_bas)
+        self.efektler: dict = {}          # hikaye_kafa'daki ses efekti seçimiyle aynı (yazı sesle birlikte çıksın)
+        duyuldu: set = set()
+        for i, s_ in enumerate(b["sahneler"]):
+            ef = s_.get("efekt") or {"kosma": "adim", "kutlama": "alkis", "alkis": "alkis", "dans": "dans"}.get(
+                s_.get("hareket"))
+            if not ef and s_.get("hayvan") in ("kopek", "kedi") and s_["hayvan"] not in duyuldu:
+                ef = {"kopek": "havlama", "kedi": "miyav"}[s_["hayvan"]]
+            if s_.get("hayvan"):
+                duyuldu.add(s_["hayvan"])
+            if ef:
+                self.efektler[i] = str(ef)
         self.trf = {ad: tarif(ad, k) for ad, k in (h.get("karakterler") or {}).items()}
         self.ilk = next(iter(self.trf), None)
         sr = hk.SR
@@ -1890,7 +1941,7 @@ class Kareler:
                        str(s.get("hayvan") or "") or None, self.tohum, str(s.get("hareket") or "") or None,
                        (tt - c["bas"]) / max(0.3, c["son"] - c["bas"]), hedef,
                        tt - self.sahne_bas[c["sahne"]] if c["sahne"] < len(self.sahne_bas) else None,
-                       str(s.get("efekt") or "") or None)
+                       self.efektler.get(c["sahne"]))
         dt = tt - c["bas"]
         olc = 1.0
         if dt < 0.1 and c is not cek[0] and not kart:      # kesmede kısa vuruş

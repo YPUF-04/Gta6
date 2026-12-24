@@ -189,3 +189,12 @@ def test_hayvan_sesinde_balon():
     a = c.kare("ev", [{"tr": t}], 1.0, False, None, 0, 3, "kopek", 1, None, 0.5, None, 0.6)
     b = c.kare("ev", [{"tr": t}], 1.0, False, None, 0, 3, "kopek", 1, None, 0.5, None, 0.6, "havlama")
     assert (a != b).any()
+
+
+def test_ses_efekti_yazisi():
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    for ef in c.SES_YAZI:
+        a = c.kare("ev", [{"tr": t}], 1.0, True, "KEREM", 0, 3, None, 0, None, 0.5, None, 0.5)
+        b = c.kare("ev", [{"tr": t}], 1.0, True, "KEREM", 0, 3, None, 0, None, 0.5, None, 0.5, ef)
+        assert (a != b).any(), ef
