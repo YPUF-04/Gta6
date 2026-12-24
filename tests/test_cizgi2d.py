@@ -198,3 +198,13 @@ def test_ses_efekti_yazisi():
         a = c.kare("ev", [{"tr": t}], 1.0, True, "KEREM", 0, 3, None, 0, None, 0.5, None, 0.5)
         b = c.kare("ev", [{"tr": t}], 1.0, True, "KEREM", 0, 3, None, 0, None, 0.5, None, 0.5, ef)
         assert (a != b).any(), ef
+
+
+def test_saskinlikta_unlem_korkuda_ter():
+    import numpy as np
+    from klipci import cizgi2d as c
+    t = c.tarif("KEREM", {})
+    a = c.kare("ev", [{"tr": t, "ifade": "saskin"}], 1.0, True, "KEREM", 0, 3, None, 0, None, 0.5, None, 0.2)
+    b = c.kare("ev", [{"tr": t, "ifade": "saskin"}], 1.0, True, "KEREM", 0, 3, None, 0, None, 0.5, None, 0.9)
+    assert (a != b).any()
+    assert (np.asarray(c.ciz(t, "korku")) != np.asarray(c.ciz(t, "normal"))).any()

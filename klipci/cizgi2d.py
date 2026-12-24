@@ -353,7 +353,7 @@ def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str =
 
 def _duygu_isareti(k, ifade: str, cx: float, hy: float, hrx: float) -> None:
     """Çizgi film duygu işaretleri: korkuda ter damlası, öfkede alında damar, aşıkta kalpler, uykuda Zzz."""
-    if ifade in ("korku", "saskin"):
+    if ifade == "korku":
         x, y = cx + hrx - 5, hy - 150
         k.poly([(x, y - 70), (x + 34, y), (x + 30, y + 30), (x, y + 44), (x - 30, y + 30), (x - 34, y)],
                (150, 205, 245), 6)
@@ -1271,6 +1271,7 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
     if yer0 in YURUYEN_YER and not ("gece" in _ek and yer0 in ("park", "kampus", "plaj")):
         yuruyenler_ciz(bg, tt, tohum % 50, "gece" in _ek, zemin_y(yer0))
     titre = 0.0
+    unlem: list = []
     yildiz: list = []
     ust_isaret: list = []
     if not yakin and len(sec) >= 2 and hareket in ("sarilma", "el_sikisma"):     # birbirine yaklaşırlar
@@ -1311,6 +1312,8 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
             titre = 1.0
             x += math.sin(tt * 70) * 22
             yildiz.append((x + (-120 if x > W / 2 else 120) * olc, hedef_y + 30 * olc, olc))
+        if p.get("ifade") == "saskin" and st is not None and 0.5 < st < 1.7:     # "boing" sesiyle "!" fırlar
+            unlem.append((x + 170 * olc, hedef_y - 250 * olc, olc, st))
         if hareket in ("fikir", "kalp_kirilmasi", "selfie") and yapan and st is not None:
             ust_isaret.append((hareket, x + 40 * olc, hedef_y - 400 * olc, olc * 1.4, st))
         if hareket == "tokat" and yakin and tokat_an:
@@ -1319,6 +1322,17 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         if t["cocuk"] and not yakin and any(not q[0]["tr"]["cocuk"] for q in sec):
             olc = olc * 0.8                        # yetişkinlerin yanında çocuk daha küçük (ayakları aynı yerde)
         yapistir_hizli(bg, ank, x, alt, olc, bob)
+    for ux, uy, uo, ust_ in unlem:                   # şaşkınlık ünlemi: büyüyerek gelir, hafif sallanır
+        g_ = min(1.0, (ust_ - 0.5) / 0.12)
+        sk = 1.6 * uo * (0.6 + 0.5 * g_) * (1 + 0.05 * math.sin(tt * 20))
+        uy += -30 * g_ * uo
+        K = (26, 32, 52)
+        gov = np.array([(ux - 22 * sk, uy - 120 * sk), (ux + 22 * sk, uy - 120 * sk), (ux + 12 * sk, uy + 10 * sk),
+                        (ux - 12 * sk, uy + 10 * sk)], np.int32)
+        cv2.fillPoly(bg, [gov], (50, 50, 230), cv2.LINE_AA)
+        cv2.polylines(bg, [gov], True, K, max(3, int(7 * sk)), cv2.LINE_AA)
+        cv2.circle(bg, (int(ux), int(uy + 48 * sk)), int(17 * sk), (50, 50, 230), -1, cv2.LINE_AA)
+        cv2.circle(bg, (int(ux), int(uy + 48 * sk)), int(17 * sk), K, max(3, int(7 * sk)), cv2.LINE_AA)
     for yx, yy, yo in yildiz:                       # tokadın yanakta patlaması
         pts = []
         for j in range(16):
