@@ -388,3 +388,11 @@ def test_gece_evde_duvar_lambasi_yanar():
     from klipci import cizgi2d as c
     a = c._bulanik_sahne("ev|gece")
     assert a[790:810, 230:250].mean() > a[790:810, 520:560].mean() + 40
+
+
+def test_esarp_rengi_ve_atkuyrugu_kadin():
+    from klipci import cizgi2d as c
+    t = c.tarif("ZEHRA", {"esarp": [200, 40, 40]})
+    assert t["esarp"] and t["esarp_renk"] == (200, 40, 40) and t["kadin"]
+    assert c.tarif("ELA", {"sac_tip": "atkuyrugu"})["kadin"]
+    c.karakter(t)                                                   # çizim hatasız

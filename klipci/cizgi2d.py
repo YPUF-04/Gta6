@@ -178,7 +178,7 @@ def tarif(ad: str, k: dict) -> dict:
     """Karakter verisinden çizim tarifi (her sahnede aynı: tohum adından gelir; HASAN ile HASAN_ZENGIN aynı yüz)."""
     t = _tohum(str(k.get("ikiz") or ad).split("_")[0])     # ikizler aynı yüzü taşır (ten, göz, saç)
     kadin = str(k.get("cinsiyet", "")).lower() in ("kadin", "kadın", "female", "woman") or \
-        str(k.get("sac_tip", "")) in ("topuz", "uzun", "at_kuyrugu") or bool(k.get("esarp")) or bool(k.get("duvak"))
+        str(k.get("sac_tip", "")) in ("topuz", "uzun", "at_kuyrugu", "atkuyrugu") or bool(k.get("esarp")) or bool(k.get("duvak"))
     yas = str(k.get("yas", "")).lower()
     sac = str(k.get("sac", "") or (("beyaz" if t % 2 else "gri") if yas == "yasli" else
                                     "siyah" if t % 3 == 0 else "kahve" if t % 3 == 1 else "kumral"))
@@ -196,6 +196,7 @@ def tarif(ad: str, k: dict) -> dict:
         "sapka": str(k.get("sapka", "") or ""), "sapka_renk": _canli(_rgb(k.get("sapka_renk"), (60, 60, 70))),
         "tulum": _rgb(k.get("tulum_renk"), (240, 140, 40) if k.get("yaka") == "isci" else (60, 90, 150)), "kalin": k.get("kas") == "kalin",
         "esarp": bool(k.get("esarp")), "atki": bool(k.get("atki")), "duvak": bool(k.get("duvak")),
+        "esarp_renk": _rgb(k.get("esarp"), None) if isinstance(k.get("esarp"), (list, tuple)) else None,
         "meslek": str(k.get("meslek") or ""), "no": 1000 + t % 9000,
     }
 
@@ -294,7 +295,7 @@ def ciz(tr: dict, ifade: str = "normal", agiz: int = 0, goz: int = 1, poz: str =
                 (cx + hrx + 60, hy + 640), (cx - hrx - 60, hy + 640), (cx - hrx - 150, hy + 520)], (246, 246, 250), 6)
     # ---- başörtüsünün arkası: başı sarar, boyundan omuzlara iner
     if tr["esarp"]:
-        er = _ESARP_REN[_tohum(tr["ad"]) % len(_ESARP_REN)]
+        er = tuple(tr.get("esarp_renk") or _ESARP_REN[_tohum(tr["ad"]) % len(_ESARP_REN)])
         k.poly(_yay(cx, hy + 10, hrx + 48, hry + 52, 180, 360, 22) +
                [(cx + hrx + 60, hy + 200), (cx + hrx + 110, oy + 90), (cx - hrx - 110, oy + 90),
                 (cx - hrx - 60, hy + 200)], er, KAL)
@@ -531,7 +532,7 @@ _ESARP_REN = [(150, 40, 60), (60, 90, 140), (110, 70, 130), (70, 120, 100), (190
 def _sac_on(k, tr, cx, hy, hrx, hry):
     s = tr["sac"]
     if tr["esarp"]:                                  # önü: yüzü çerçeveler, kaşları kapatmaz
-        r = _ESARP_REN[_tohum(tr["ad"]) % len(_ESARP_REN)]
+        r = tuple(tr.get("esarp_renk") or _ESARP_REN[_tohum(tr["ad"]) % len(_ESARP_REN)])
         ic = _yay(cx, hy + 20, hrx - 16, hry - 28, 0, -180, 22)          # yüz kenarını izleyen iç çizgi
         k.poly(_yay(cx, hy + 10, hrx + 45, hry + 50, 180, 360, 22) + [(cx + hrx + 50, hy + 160)] +
                [(cx + hrx - 10, hy + 150)] + ic + [(cx - hrx + 10, hy + 150), (cx - hrx - 50, hy + 160)], r, KAL)
