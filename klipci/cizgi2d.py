@@ -1414,6 +1414,10 @@ def _ozel_dis(d, yer: str, rng, gece: bool, W: int, H: int, C) -> None:
         for y in range(1030, 1320, 70):
             for x in range(-40, W, 160):
                 d.arc((x, y, x + 120, y + 40), 200, 340, fill=k_((235, 245, 250)), width=6)
+        if gece:                                              # ayın denizdeki yansıması: titrek parlak çizgiler
+            for j, y in enumerate(range(1020, 1320, 26)):
+                w_ = 50 + (j % 3) * 30 + j * 4
+                d.line([(820 - w_ // 2, y), (820 + w_ // 2, y)], fill=(235, 230, 200), width=8)
         d.rectangle((0, 1320, W, H), fill=k_((236, 210, 150)))
         d.line([(830, 1180), (860, 1500)], fill=C, width=12)
         d.pieslice((660, 1080, 1020, 1320), 180, 360, fill=k_((230, 80, 70)), outline=C, width=8)
@@ -2475,6 +2479,9 @@ def _araba(renk_no: int, gece: bool):
         k.poly([(x0, 55), (x1, 55), (x1 + (40 if x1 > 300 else 0), 100), (x0 - 10, 100)], (175, 215, 235), 6,
                yumusak=False)
     k.elips(490, 135, 14, 10, (255, 240, 170) if gece else (250, 250, 240), 4)
+    if gece:                                               # yanan farın önündeki ışık hüzmesi
+        k.d.polygon([(500 * S, 125 * S), (520 * S, 90 * S), (520 * S, 180 * S), (500 * S, 145 * S)],
+                    fill=(255, 240, 170, 160))
     for x in (130, 400):
         k.elips(x, 175, 46, 46, (40, 40, 45))
         k.elips(x, 175, 20, 20, (180, 180, 185), 0)

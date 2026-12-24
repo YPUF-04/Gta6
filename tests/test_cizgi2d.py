@@ -710,3 +710,12 @@ def test_arkadakiler_havaya_gore_giyinir():
     for hava in ("", "yagmur", "kar"):
         im = Image.new("RGB", (1080, 1920))
         c._arka_insanlar(ImageDraw.Draw(im), np.random.default_rng(1), 1700, False, hava)
+
+
+def test_gece_plajda_ay_yansimasi_ve_araba_fari():
+    import numpy as np
+    from klipci import cizgi2d as c
+    a, b = c._bulanik_sahne("plaj|gece"), c._bulanik_sahne("plaj")
+    assert a.shape == b.shape
+    gun, gece = c._araba(1, False), c._araba(1, True)
+    assert (gun[1] != gece[1]).any()                                    # gece far hüzmesi eklenir
