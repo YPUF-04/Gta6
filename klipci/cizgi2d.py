@@ -1658,6 +1658,12 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
         for x in range(110, 1000, 150):
             d.rounded_rectangle((x, 900, x + 90, 990), 20, fill=(50, 50, 55), outline=C, width=6)
         d.rectangle((300, 220, 780, 620), fill=(200, 225, 235), outline=C, width=10)   # ayna
+        d.rectangle((70, 1170, 420, 1300), fill=(60, 60, 65), outline=C, width=7)      # koşu bandı
+        d.line([(380, 1170), (400, 1030)], fill=(120, 120, 125), width=14)
+        d.rectangle((360, 1000, 440, 1040), fill=(40, 40, 45), outline=C, width=4)
+        d.line([(640, 1180), (1000, 1180)], fill=(110, 110, 115), width=14)          # halter
+        for x in (650, 700, 940, 990):
+            d.rectangle((x - 16, 1110, x + 16, 1250), fill=(40, 40, 45), outline=C, width=4)
     elif yer == "dugun":
         for x in range(0, W, 120):                            # süs zinciri
             d.chord((x, 120, x + 120, 260), 0, 180, outline=(220, 120, 150), width=10)
@@ -1678,6 +1684,11 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
             d.rectangle((x, y, x + w, y + h), fill=(205, 165, 80), outline=C, width=9)
             d.rectangle((x + 25, y + 25, x + w - 25, y + h - 25),
                         fill=tuple(int(v) for v in rng.integers(70, 220, 3)))
+        for x in (210, 820):                                  # heykel kaidesi ve büst
+            d.rectangle((x - 70, 1150, x + 70, 1450), fill=(235, 235, 230), outline=C, width=7)
+            d.ellipse((x - 55, 1000, x + 55, 1110), fill=(215, 215, 210), outline=C, width=6)
+            d.chord((x - 70, 1080, x + 70, 1180), 180, 360, fill=(215, 215, 210), outline=C, width=6)
+        d.line([(80, 1130), (1000, 1130)], fill=(200, 60, 60), width=6)              # kordon
 
 
 @lru_cache(maxsize=12)
