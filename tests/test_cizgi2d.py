@@ -733,3 +733,11 @@ def test_hastanede_monitor_ve_cicek():
     from klipci import cizgi2d as c
     h = c._bulanik_sahne("hastane")
     assert h[640:740, 740:880].mean() < 110
+
+
+def test_malikane_somine_kuyumcu_vitrin():
+    from klipci import cizgi2d as c
+    m = c._bulanik_sahne("malikane")
+    assert m[1300:1440, 780:900, 2].mean() > 180                    # BGR: kırmızı kanal, ateş
+    k = c._bulanik_sahne("kuyumcu")
+    assert k[1150:1440].mean() < 100                                # koyu kadife

@@ -1598,11 +1598,11 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
         d.rectangle((60, 1080, 1020, 1300), fill=(120, 75, 45), outline=C, width=9)
         d.rectangle((60, 1060, 1020, 1090), fill=(200, 160, 90), outline=C, width=5)
         d.chord((480, 1010, 580, 1080), 180, 360, fill=(230, 195, 80), outline=C, width=5)
-        d.rectangle((100, 640, 420, 920), fill=(150, 100, 60), outline=C, width=8)
-        for i in range(12):
-            x, y = 125 + (i % 4) * 75, 665 + (i // 4) * 85
-            d.rectangle((x, y, x + 55, y + 65), outline=C, width=3)
-            d.ellipse((x + 20, y + 20, x + 36, y + 36), fill=(230, 195, 80))
+        for i in range(6):                                      # tezgâh önünde asılı oda anahtarları
+            x = 160 + i * 130
+            d.line([(x, 1100), (x, 1150)], fill=C, width=4)
+            d.ellipse((x - 14, 1150, x + 14, 1178), fill=(230, 195, 80), outline=C, width=4)
+            d.rectangle((x - 18, 1178, x + 18, 1220), fill=(200, 60, 60), outline=C, width=3)
     elif yer == "asansor":                                      # kat göstergesi ve düğme paneli
         d.rectangle((420, 120, 660, 230), fill=(30, 30, 35), outline=C, width=8)
         d.text((500, 135), "5", fill=(255, 90, 60), font=_kalin_font(80))
@@ -1612,7 +1612,15 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
                 d.ellipse((885 + j * 56, 550 + i * 70, 925 + j * 56, 590 + i * 70), fill=(235, 235, 230), outline=C,
                           width=4)
         d.line([(540, 260), (540, 1450)], fill=_kar(duvar, 0.6), width=8)
-    elif yer in ("malikane", "otel", "saray"):                  # tavanda avize
+    if yer in ("malikane", "saray"):                            # mermer şömine, içinde yanan ateş
+        d.rectangle((640, 1080, 1040, 1450), fill=(230, 225, 215), outline=C, width=9)
+        d.rectangle((610, 1050, 1070, 1100), fill=(240, 235, 225), outline=C, width=8)
+        d.rectangle((720, 1180, 960, 1450), fill=(40, 30, 28), outline=C, width=7)
+        for dx, h_, r in ((-60, 140, (240, 120, 40)), (0, 190, (250, 170, 50)), (60, 130, (240, 120, 40))):
+            d.polygon([(840 + dx - 45, 1440), (840 + dx + 45, 1440), (840 + dx, 1440 - h_)], fill=r)
+        d.polygon([(810, 1440), (870, 1440), (840, 1330)], fill=(255, 230, 130))
+        d.rectangle((700, 950, 780, 1050), fill=(205, 165, 80), outline=C, width=5)       # şömine üstünde çerçeve
+    if yer in ("malikane", "otel", "saray"):                    # tavanda avize
         d.line([(540, 0), (540, 120)], fill=C, width=6)
         d.ellipse((400, 110, 680, 220), fill=(235, 200, 110), outline=C, width=7)
         for x in range(420, 680, 52):
@@ -1676,6 +1684,11 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
         if yer == "kuyumcu":
             for x in range(60, W, 130):
                 d.ellipse((x, 920, x + 60, 975), outline=(230, 190, 60), width=10)
+            for x in range(110, W, 260):                          # vitrinde parıltılar
+                cx_, cy_ = x, 930
+                d.polygon([(cx_, cy_ - 22), (cx_ + 6, cy_ - 6), (cx_ + 22, cy_), (cx_ + 6, cy_ + 6), (cx_, cy_ + 22),
+                           (cx_ - 6, cy_ + 6), (cx_ - 22, cy_), (cx_ - 6, cy_ - 6)], fill=(255, 255, 240))
+            d.rectangle((0, 1100, W, 1450), fill=(70, 30, 35))       # kırmızı kadife tezgâh önü
             for x in range(40, W, 260):
                 d.rectangle((x, 220, x + 200, 700), fill=(110, 40, 45), outline=C, width=8)
                 for y in (300, 420, 540, 640):
