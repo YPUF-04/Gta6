@@ -357,3 +357,10 @@ def test_yildiz_ve_kum_alan_genisletme():
     k = ar.kadro("ozel")
     for h in ("starfall", "sandstorm"):
         assert any(s["t"] == "alan_genis" for s in k[h]["saldiri"])
+
+
+def test_magma_tutusturur():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["magma"], k["sword"], 5, True)
+    assert any(s["f"][1].get("yanma", 0) > 0 for s in kar)

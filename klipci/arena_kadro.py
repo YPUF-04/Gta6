@@ -144,6 +144,8 @@ TOPLAR = [
       "Roket fırlatır: çarptığı yerde patlar."),
     K("top", "storm", "STORM", (200, 160, 90), [A(5, 115, 1.1, "yildirim", hedef="yakin", gecikme=0.6, adet=2)],
       "Fırtına: rakibin çevresine iki yıldırım birden düşer."),
+    K("top", "magma", "MAGMA", (20, 80, 230), [T(5, bek=0.5, yak=2.5), S("iz", sekil="ates", hasar=1.2, sure=2.0, r=40, bek=0.35)],
+      "Erimiş kaya: değdiğini tutuşturur, geçtiği yer lav olur."),
     K("top", "snowball", "SNOWBALL", (250, 240, 230), [M(3, 0.75, "kartopu", 1250, etki="yavas")],
       "Seri kartopu atar, isabet eden yavaşlar."),
 ]

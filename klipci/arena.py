@@ -728,6 +728,8 @@ class Dovus:
                 s["can"] = min(s["maxcan"], s["can"] + hs * sv["emme"])
             if sv.get("zehir"):
                 o["zehir"] = min(sv.get("zehir_en", 4), o["zehir"] + sv["zehir"])
+            if sv.get("yak"):            # değdiğini tutuşturur (birkaç saniye yanar)
+                o["yanma"], o["yanma_k"] = max(o["yanma"], sv["yak"]), i
             if sv.get("dondur"):
                 o["donuk"] = max(o["donuk"], sv["dondur"])
             if sv.get("yavas"):
