@@ -1359,7 +1359,8 @@ def alan_ciz(img, z, t) -> np.ndarray:
             cv2.circle(img, (x, y), int(r * 0.25), (0, 0, 0), -1, LA)
         else:
             c = {"ates": (30, 110, 240), "asit": (60, 220, 120), "zehir": (190, 70, 170), "kum": (120, 190, 220),
-                 "su": (230, 170, 80), "boya": (200, 120, 250)}.get(sk, (30, 110, 240))
+                 "su": (230, 170, 80), "boya": (200, 120, 250), "cay": (30, 60, 160),
+                 "kar": (250, 248, 240)}.get(sk, (30, 110, 240))
             kat = img.copy()
             cv2.circle(kat, (x, y), r, c, -1, LA)
             img = cv2.addWeighted(kat, 0.33, img, 0.67, 0)
@@ -1379,6 +1380,15 @@ def minyon_ciz(img, p, r, renk, sekil, t) -> None:
         cv2.fillPoly(img, [np.array([(x, y), (x - r * 2, y - k), (x - r, y + 4)], np.int32)], (30, 20, 30), LA)
         cv2.fillPoly(img, [np.array([(x, y), (x + r * 2, y - k), (x + r, y + 4)], np.int32)], (30, 20, 30), LA)
         cv2.circle(img, (x, y), r // 2 + 2, (40, 30, 40), -1, LA)
+    elif sekil == "marti":   # martı: beyaz gövde, gri çırpan kanatlar, sarı gaga
+        k = int(math.sin(t * 16 + x * 0.05) * r * 0.9)
+        for dx in (-1, 1):
+            cv2.fillPoly(img, [np.array([(x, y), (x + dx * r * 2, y - k), (x + dx * int(r * 1.3), y + 3)], np.int32)],
+                         (175, 170, 165), LA)
+            cv2.line(img, (x + dx * int(r * 1.7), y - int(k * 0.85)), (x + dx * r * 2, y - k), (40, 40, 40), 3, LA)
+        cv2.ellipse(img, (x, y), (r, int(r * 0.7)), 0, 0, 360, (250, 250, 250), -1, LA)
+        cv2.circle(img, (x + r // 2, y - 3), 2, (20, 20, 20), -1, LA)
+        cv2.fillPoly(img, [np.array([(x + r, y - 2), (x + r + 9, y), (x + r, y + 4)], np.int32)], (40, 200, 250), LA)
     elif sekil in ("tavuk", "guvercin"):
         cv2.circle(img, (x, y), r, (245, 245, 245), -1, LA)
         cv2.circle(img, (x, y), r, (30, 30, 30), 2, LA)
@@ -2084,6 +2094,38 @@ def _karga_ciz(img, p, t, dalis):
     cv2.circle(img, (x + 15, y - 5), 10, (38, 30, 36), -1, LA)
     cv2.fillPoly(img, [np.array([(x + 22, y - 8), (x + 38, y - 4), (x + 22, y - 1)], np.int32)], (40, 180, 230), LA)
     cv2.circle(img, (x + 18, y - 8), 3, (60, 60, 255) if dalis else (60, 220, 255), -1, LA)
+
+
+def _taksi_ciz(img, p, v, t):
+    """Sarı taksi: yandan görünüş, damda TAXI tabelası, dama şeridi, tekerlekler, korna çizgileri."""
+    import cv2
+    LA = cv2.LINE_AA
+    x, y = int(p[0]), int(p[1])
+    yon = 1 if v >= 0 else -1
+    for j in range(4):                                           # egzoz dumanı
+        img = _halka(img, (x - yon * (100 + j * 24), y + 22), 10 + j * 4, (160, 160, 165), -1, 0.3 - j * 0.06)
+    gov = np.array([(x - 95, y + 30), (x - 95, y - 4), (x - 55, y - 10), (x - 30, y - 42), (x + 40, y - 42),
+                    (x + 62, y - 10), (x + 95, y - 4), (x + 95, y + 30)], np.int32)
+    if yon < 0:
+        gov[:, 0] = 2 * x - gov[:, 0]
+    cv2.fillPoly(img, [gov], (30, 200, 250), LA)
+    cv2.polylines(img, [gov], True, (20, 40, 60), 3, LA)
+    for k in range(10):                                           # dama şeridi
+        cv2.rectangle(img, (x - 90 + k * 18, y + 6), (x - 81 + k * 18, y + 14), (20, 20, 20) if k % 2 else (245, 245, 245), -1)
+    cv2.fillPoly(img, [np.array([(x - 24, y - 36), (x + 34, y - 36), (x + 50, y - 12), (x - 44, y - 12)], np.int32)],
+                 (230, 200, 160), LA)                                                    # camlar
+    cv2.line(img, (x + 4, y - 36), (x + 4, y - 12), (20, 40, 60), 3, LA)
+    cv2.rectangle(img, (x - 22, y - 62), (x + 30, y - 42), (40, 40, 40), -1)            # TAXI tabelası
+    cv2.putText(img, "TAXI", (x - 19, y - 47), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (40, 220, 255), 2, LA)
+    for u in (-58, 58):
+        cv2.circle(img, (x + u, y + 32), 17, (25, 25, 25), -1, LA)
+        cv2.circle(img, (x + u, y + 32), 7, (170, 170, 175), -1, LA)
+    cv2.circle(img, (x + yon * 90, y + 2), 7, (255, 240, 180), -1, LA)                  # far
+    if int(t * 6) % 2 == 0:                                                              # korna
+        for k in range(3):
+            cv2.line(img, (x + yon * (110 + k * 6), y - 20 + k * 14), (x + yon * (132 + k * 6), y - 30 + k * 20),
+                     (40, 40, 40), 3, LA)
+    return img
 
 
 def _araba_ciz(img, p, v, t):
@@ -2819,6 +2861,8 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
         p_, v_, t0 = y_[0], y_[1], y_[2]
         if len(y_) > 3 and y_[3] == "araba":
             img = _araba_ciz(img, p_, (v_, 0.0), t)
+        elif len(y_) > 3 and y_[3] == "taksi":
+            img = _taksi_ciz(img, p_, v_, t)
         else:
             _yunus_ciz(img, p_, v_, t, t0)
     # kısa efektler: POW!, dil darbesi, ışınlanma, kanca

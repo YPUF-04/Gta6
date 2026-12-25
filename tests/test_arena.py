@@ -225,3 +225,14 @@ def test_kartopu():
     from klipci import arena as ar
     assert "snowball" in ar.kadro("top")
     assert ar.yorum_isimleri("kar topu vs kılıç", "top") == ["snowball", "sword"]
+
+
+def test_sadece_ates_edenlere_farkli_yetenek():
+    from klipci import arena_kadro as k
+    for h in k.tum_kadro():
+        if h["seri"] in ("top", "gunluk"):
+            assert {s["t"] for s in h["saldiri"]} != {"mermi"}, h["id"]
+    taksi = [h for h in k.tum_kadro() if h["id"] == "taxi"][0]
+    assert any(s.get("arac") == "taksi" for s in taksi["saldiri"])
+    simit = [h for h in k.tum_kadro() if h["id"] == "simit"][0]
+    assert any(s.get("sekil") == "marti" for s in simit["saldiri"])

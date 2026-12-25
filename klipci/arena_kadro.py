@@ -755,21 +755,27 @@ GUNLUK = [
     K("gunluk", "beekeeper", "BEEKEEPER", (60, 200, 230), [S("klon", hasar=2, bek=1.0, en_fazla=7, boy=11, hiz=850, can=2, sekil="ari")],
       "Arı sürüsü saldırtır.",
       {"ten": 1, "maske": "ari", "sapka_renk": BEY}, takim="WORKERS"),
-    K("gunluk", "baker", "BAKER", (90, 160, 220), [M(6, 1.3, "ekmek", 1100), T(5, bek=0.5)],
-      "Sıcak somun fırlatır, yakına gelene oklava.",
+    K("gunluk", "baker", "BAKER", (90, 160, 220), [M(6, 1.3, "ekmek", 1100), T(5, bek=0.5),
+                                                     S("hucum", hasar=9, bek=5.0, yazi="FRESH BREAD!")],
+      "Sıcak somun fırlatır, yakına gelene oklava; arada oklavayla hücum eder: TAZE EKMEK!",
       {"ten": 1, "sapka": "asci", "sapka_renk": BEY, "biyik": True}, takim="SERVICE"),
-    K("gunluk", "nurse", "NURSE", (230, 230, 250), [M(5, 1.0, "igne", 1400, etki="yavas"), S("iyiles", bek=5.0, miktar=4)],
-      "Uyuşturucu iğne fırlatır (yavaşlatır), arada kendini sarar.",
+    K("gunluk", "nurse", "NURSE", (230, 230, 250), [M(5, 1.0, "igne", 1400, etki="yavas"), S("iyiles", bek=5.0, miktar=4),
+                                                       S("isin", hasar=9, bek=4.5, kalin=26, sarj=0.4, renk=(255, 255, 140))],
+      "Uyuşturucu iğne fırlatır (yavaşlatır), arada kendini sarar, ŞOK CİHAZIYLA elektrik ışını atar.",
       {"ten": 0, "sac": (40, 60, 110), "sac_tip": "uzun"}, takim="SERVICE"),
     K("gunluk", "taxi", "TAXI DRIVER", (40, 200, 240), [T(7, itme=120, bek=0.6, hizlan=0.05),
-                                                       M(3, 1.6, "ses", 900, etki="itme")],
-      "Korna sesiyle iter, gaza basıp çarpar.",
+                                                       M(3, 1.6, "ses", 900, etki="itme"),
+                                                       S("yunus", arac="taksi", bek=6.0, hasar=10, hiz=1.1)],
+      "Korna sesiyle iter, gaza basıp çarpar; arada sarı taksi arenadan geçip ezer: BEEP BEEP!",
       {"ten": 1, "sapka": "kep", "sapka_renk": (40, 200, 240), "biyik": True}, takim="SERVICE"),
-    K("gunluk", "simit", "SIMIT SELLER", (60, 120, 190), [M(5, 1.2, "simit", 1000, sayi=3, acilim=0.35)],
-      "Tepsiden üç simidi birden fırlatır.",
+    K("gunluk", "simit", "SIMIT SELLER", (60, 120, 190), [M(5, 1.2, "simit", 1000, sayi=3, acilim=0.35),
+                                                           S("klon", sekil="marti", hasar=2, bek=1.6, en_fazla=4, boy=17,
+                                                             hiz=800, can=2)],
+      "Tepsiden üç simidi birden fırlatır; simit kokusuna gelen MARTILAR rakibe saldırır.",
       {"ten": 1, "sapka": "kasket", "sapka_renk": (60, 60, 70), "biyik": True}, takim="SERVICE"),
-    K("gunluk", "tea", "TEA SELLER", (40, 60, 180), [M(6, 1.0, "cay", 1150, sayi=2, acilim=0.2), T(5, bek=0.5)],
-      "Sıcak çay bardaklarını fırlatır, tepsiyle vurur.",
+    K("gunluk", "tea", "TEA SELLER", (40, 60, 180), [M(6, 1.0, "cay", 1150, sayi=2, acilim=0.2), T(5, bek=0.5),
+                                                       S("iz", sekil="cay", hasar=1.2, sure=2.2, r=42, bek=1.1)],
+      "Sıcak çay bardaklarını fırlatır, tepsiyle vurur, yere döktüğü sıcak çay yakar.",
       {"ten": 1, "papyon": True, "biyik": True, "sac": (30, 30, 30), "sac_tip": "geri"}, takim="SERVICE"),
 ]
 
@@ -889,6 +895,40 @@ for _k in OZEL:
         _k["evreler"] = _k["evreler"][:2]
     if _k["id"] in ULTI_VAR:
         _k["ulti"] = True
+
+# ---------------------------------------------------------------- sadece ateş edenlere farklı bir tarz
+# Herkes sadece mermi atmasın: her birine kendine özgü, ateş etmeyen ikinci bir yetenek.
+FARKLI = {
+    "bow": (S("kanca", bek=3.2), "İp oku atıp duvardan duvara uçar."),
+    "crossbow": (S("ag_duvar", bek=2.5, sure=6.0, en_fazla=3, hasar=2), "Ağ kurar, değen takılır."),
+    "pistol": (S("atil", bek=2.2, menzil=300), "Takla atıp yana kaçar."),
+    "sniper": (S("bekle_isinlan", bek=3.0, bekle=0.5), "Kamufle olup kaybolur, başka yerde belirir."),
+    "grenade": (S("sicra", bek=4.5, hasar=9, r=150, sure=0.7), "Zıplayıp yere çakılır, etrafı sarsar."),
+    "fire": (S("iz", sekil="ates", hasar=1.5, sure=2.0, r=40), "Geçtiği yer alev alır."),
+    "ice": (S("buz_nefes", bek=4.5, sure=0.9, hasar=1.5), "BUZ NEFESİ: önündekini üşütüp yavaşlatır."),
+    "shrink": (S("tut_firlat", bek=5.0, hasar=8, sure=0.6), "Küçülttüğünü havaya kaldırıp duvara fırlatır."),
+    "boomerang": (T(6, itme=160, bek=0.6), "Yakına geleni sert iter."),
+    "yoyo": (S("salin", bek=2.8, hasar=5, menzil=700, sure=0.5, cek=45), "Yoyo ipiyle sallanıp üstüne iner."),
+    "shotgun": (T(6, itme=220, bek=0.8), "Dipçikle vurup uzağa savurur."),
+    "shuriken": (S("klon", hasar=3, bek=3.5, en_fazla=2, boy=14, can=2), "Gölge klonları yardıma gelir."),
+    "cannon": (A(10, 130, 3.0, "gulle"), "Gökten top güllesi yağdırır."),
+    "porcupine": (S("diken_duvar", bek=1.8, hasar=5), "Duvarlardan dikenler fırlar."),
+    "chakram": (S("kalkan", yay=1.2, donme=2.5), "Etrafında dönen disk kalkan."),
+    "rocket": (S("hucum", hasar=9, bek=4.0, yazi="LIFTOFF!"), "Roket gibi ateşlenip rakibe hücum eder."),
+    "snowball": (S("iz", sekil="kar", hasar=0.6, sure=3.0, r=55, bek=0.6, etki="yavas"), "Geçtiği yer kar tutar, basan yavaşlar."),
+    "footballer": (S("atil", bek=2.4, menzil=330), "Kayarak müdahale eder."),
+    "police": (S("zaman", bek=7.0, sure=1.2), "KELEPÇE: rakibi bir an kıpırdatmaz."),
+    "dj": (S("cekim", hasar=2, bek=4.0, r=230, sure=2.0), "Bas düşünce rakibi kendine çeker."),
+    "pizza": (S("hucum", hasar=8, bek=4.5, yazi="DELIVERY!"), "Motorla gaza basıp hücum eder."),
+    "waiter": (S("kalkan", yay=1.0, donme=2.0), "Tepsiyi kalkan yapar."),
+    "hunter": (S("mayin", hasar=8, bek=2.2, en_fazla=3), "Yere kapan kurar."),
+    "marksman": (S("duvar", bek=3.0, sure=3.5), "Siper kurup arkasına geçer."),
+}
+for _k in TOPLAR + GUNLUK:
+    f_ = FARKLI.get(_k["id"])
+    if f_:
+        _k["saldiri"] = list(_k["saldiri"]) + [f_[0]]
+        _k["tr"] = _k["tr"].rstrip() + " " + f_[1]
 
 TAKIM_AD = {"SPORTS": "TEAM SPORTS", "SHOOTERS": "SHARP SHOOTERS", "WORKERS": "HARD WORKERS", "SERVICE": "SERVICE CREW"}
 
