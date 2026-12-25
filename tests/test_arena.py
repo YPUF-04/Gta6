@@ -744,3 +744,11 @@ def test_karanlik_top():
     acik = ac._sahne(kar[max(0, int(t0 * 30) - 5)], ["darkball", "discoball"], "top")
     koyu = ac._sahne(kar[int(t0 * 30) + 30], ["darkball", "discoball"], "top")
     assert koyu[700:1400].mean() < acik[700:1400].mean() * 0.7
+
+
+def test_hakem_kart():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["referee"], k["guitarist"], 5, True)
+    assert sum(1 for o in ol if o[1] == "kart") >= 3
+    assert ar.yorum_isimleri("hakem vs gitarist", "gunluk") == ["referee", "guitarist"]
