@@ -756,6 +756,9 @@ GUNLUK = [
     K("gunluk", "baker", "BAKER", (90, 160, 220), [M(6, 1.3, "ekmek", 1100), T(5, bek=0.5)],
       "Sıcak somun fırlatır, yakına gelene oklava.",
       {"ten": 1, "sapka": "asci", "sapka_renk": BEY, "biyik": True}, takim="SERVICE"),
+    K("gunluk", "nurse", "NURSE", (230, 230, 250), [M(5, 1.0, "igne", 1400, etki="yavas"), S("iyiles", bek=5.0, miktar=4)],
+      "Uyuşturucu iğne fırlatır (yavaşlatır), arada kendini sarar.",
+      {"ten": 0, "sac": (40, 60, 110), "sac_tip": "uzun"}, takim="SERVICE"),
 ]
 
 # ---------------------------------------------------------------- imza yetenekler (her ünlünün kendine özgü)

@@ -88,7 +88,7 @@ TR_CEVIRI = {
     "FISHERMAN": "BALIKÇI", "POLICE OFFICER": "POLİS", "MECHANIC": "TAMİRCİ", "GARDENER": "BAHÇIVAN",
     "ELECTRICIAN": "ELEKTRİKÇİ", "PAINTER": "BOYACI", "DJ": "DJ", "SKATER": "KAYKAYCI", "BARBER": "BERBER",
     "MAILMAN": "POSTACI", "PIZZA GUY": "PİZZACI", "SCIENTIST": "BİLİM İNSANI", "ASTRONAUT": "ASTRONOT",
-    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI",
+    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE",
     "MAGICIAN": "SİHİRBAZ", "HUNTER": "AVCI", "MARKSMAN": "NİŞANCI", "BODYBUILDER": "VÜCUT GELİŞTİRİCİ",
     "KARATE MASTER": "KARATECİ", "SUMO": "SUMOCU", "CLOWN": "PALYAÇO", "JANITOR": "HADEMELİ",
     "TRAFFIC CONDUCTOR GUY": "TRAFİK POLİSİ", "PRIEST GUY": "RAHİP", "DRUNK GUY": "SARHOŞ", "KNIGHT GUY": "ŞÖVALYE",
@@ -1171,6 +1171,18 @@ def mermi_ciz(img, p, v, sekil, r, renk, t) -> None:
         uc = np.array([c0 + u * 44, c0 + u * 18 + v * 9, c0 + u * 18 - v * 9], np.int32)
         cv2.fillPoly(img, [uc], (120, 230, 255), LA)
         kuyruk(70, 6, (120, 230, 255))
+    elif sekil == "igne":   # şırınga: uçuş yönünde beyaz gövde, pembe ilaç, ince iğne
+        a = math.atan2(n[1], n[0])
+        u = np.array([math.cos(a), math.sin(a)])
+        v = np.array([-u[1], u[0]])
+        c0 = np.array([x, y], float)
+        govde = np.array([c0 - u * 16 + v * 5, c0 - u * 16 - v * 5, c0 + u * 8 - v * 5, c0 + u * 8 + v * 5], np.int32)
+        cv2.fillPoly(img, [govde], (245, 245, 245), LA)
+        ilac = np.array([c0 - u * 4 + v * 4, c0 - u * 4 - v * 4, c0 + u * 7 - v * 4, c0 + u * 7 + v * 4], np.int32)
+        cv2.fillPoly(img, [ilac], (190, 120, 250), LA)
+        cv2.polylines(img, [govde], True, (40, 40, 40), 2, LA)
+        cv2.line(img, tuple((c0 + u * 8).astype(int)), tuple((c0 + u * 24).astype(int)), (210, 210, 210), 2, LA)
+        cv2.line(img, tuple((c0 - u * 16 + v * 8).astype(int)), tuple((c0 - u * 16 - v * 8).astype(int)), (40, 40, 40), 3, LA)
     elif sekil == "ekmek":  # dönen somun ekmek: kahverengi uzun gövde, üstte çizikler
         a = t * 12
         u, v = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
