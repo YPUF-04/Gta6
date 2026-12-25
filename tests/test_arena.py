@@ -476,3 +476,16 @@ def test_langirt_tamponlari_seker():
     kar, ol, z, bit, c = ar.dovus(k["pinball"], k["hammer"], 5, True)
     assert any(x["tur"] == "tampon" for s in kar for x in s["alan"])
     assert any(x["tur"] == "tampon" and x["vur_t"] > 0 for s in kar for x in s["alan"])
+
+
+def test_ev_mekani_gecerli_ve_secilir():
+    from klipci import arena_ciz as ac, arena_mekan as am, arena as ar
+    assert set(ac.EV_MEKAN.values()) <= set(am.MEKANLAR)
+    tum = set(ar.kadro("top")) | set(ar.kadro("gunluk")) | set(ar.kadro("ozel"))
+    assert set(ac.EV_MEKAN) <= tum
+    gor = set()
+    for t in range(60):
+        ac._mekan_kur(t, ("ringmaster", "vulkar"))
+        gor.add(ac.ARKA)
+    assert "sirk" in gor and len(gor) > 3
+    ac._mekan_kur(0)

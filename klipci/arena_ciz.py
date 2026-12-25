@@ -4658,11 +4658,21 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
             raise RuntimeError("arena videosu kaydedilemedi")
 
 
-def _mekan_kur(tohum: int) -> None:
+# karakterin "kendi sahası": bu karakter 1v1'de dövüşürse videoların yarısında burada dövüşür
+EV_MEKAN = {"ringmaster": "sirk", "greengrocer": "pazar", "chef": "mutfak", "karate": "dojo", "ninja": "dojo",
+            "samurai": "dojo", "farmer": "ciftlik", "scientist": "laboratuvar", "astronaut": "uzay", "pirate": "gemi",
+            "footballer": "futbol", "basketball": "basket", "tennis": "tenis", "pharaoh": "piramit", "anubis": "piramit",
+            "mummy": "piramit", "kingarthur": "kale", "aquaman": "sualti", "kraken": "sualti", "poseidon": "sualti"}
+
+
+def _mekan_kur(tohum: int, ids=()) -> None:
     """Bu videonun mekanını seç; yuvarlak mekanda (yanardağ, meydan) fizik de yuvarlak olur."""
     global ARKA
     from . import arena_mekan
     ARKA = tema_sec(tohum)
+    ev = [EV_MEKAN[i] for i in ids if i in EV_MEKAN and EV_MEKAN[i] in arena_mekan.MEKANLAR]
+    if ev and ARKA != "yilbasi" and (int(tohum) // 7) % 2 == 0:
+        ARKA = ev[int(tohum) % len(ev)]
     ar.YUVARLAK = arena_mekan.yuvarlak_mu(ARKA)
 
 
@@ -4673,7 +4683,7 @@ def birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1,
     global DIL, REKOR
     DIL = dil
     REKOR = dict(rekor or {})
-    _mekan_kur(tohum)
+    _mekan_kur(tohum, (a_id, b_id))
     eski_kat = ar.HASAR_KAT
     if kisa:
         ar.HASAR_KAT = eski_kat * 1.35
