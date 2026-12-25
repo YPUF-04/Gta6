@@ -54,6 +54,28 @@ def hava_duzelt(hava) -> str:
     return _HAVA_ES.get(h) or next((v for k, v in _HAVA_ES.items() if len(k) >= 4 and k in h), "")
 
 
+_HAREKET_ES = {"kucaklama": "sarilma", "hug": "sarilma", "handshake": "el_sikisma", "run": "kosma", "kosu": "kosma",
+               "celebrate": "kutlama", "sevinc": "kutlama", "wave": "el_sallama", "selam": "el_sallama",
+               "selamlama": "el_sallama", "shrug": "omuz_silkme", "kneel": "diz_cokme", "point": "isaret_etme",
+               "isaret": "isaret_etme", "kollarini_kavusturma": "kol_kavusturma", "cross_arms": "kol_kavusturma",
+               "yuzunu_kapama": "yuz_kapama", "telefonla_konusma": "telefon_konusma", "phone_call": "telefon_konusma",
+               "slap": "tokat", "onay": "evet", "nod": "evet", "bas_sallama": "evet", "red": "hayir",
+               "reddetme": "hayir", "ayrilma": "gitme", "uzaklasma": "gitme", "leave": "gitme", "cikma": "gitme",
+               "evlenme_teklifi": "teklif", "proposal": "teklif", "faint": "bayilma", "kafasini_kasima": "kafa_kasima",
+               "alkislama": "alkis", "clap": "alkis", "idea": "fikir", "dance": "dans", "saate_bakma": "saat_bakma",
+               "kalbi_kirilma": "kalp_kirilmasi", "heartbreak": "kalp_kirilmasi", "susturma": "sus", "shush": "sus"}
+
+
+def hareket_duzelt(hareket) -> str:
+    """Yazarın "sarılmak", "kucaklama", "alkışlama" gibi yazdığı hareketi çizilen harekete çevir; yoksa boş."""
+    h = str(hareket or "").strip().lower().translate(str.maketrans("çğıöşüâî -", "cgiosuai__"))
+    if h in HAREKET:
+        return h
+    if h in _HAREKET_ES:
+        return _HAREKET_ES[h]
+    return next((x for x in HAREKET if len(x) >= 4 and h.startswith(x[:max(4, min(len(x), 5))])), "")
+
+
 def yer_duzelt(yer) -> str:
     """Yazar listede olmayan bir mekân yazdıysa ("sahil", "müze") en yakın çizilen mekâna çevir; bilinmiyorsa ev."""
     y = str(yer or "").strip().lower().translate(str.maketrans("çğıöşüâî ", "cgiosuai_"))
@@ -378,6 +400,8 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
             s.pop("damga")
         if s.get("nesne") not in (None, *NESNELER):
             s.pop("nesne")
+        if s.get("hareket") and s["hareket"] not in HAREKET:
+            s["hareket"] = hareket_duzelt(s["hareket"])
         if s.get("hareket") not in HAREKET or (s["hareket"] in ("sarilma", "el_sikisma") and len(kisiler) != 2):
             s.pop("hareket", None)
         if s.get("hareket") in ("tokat", "teklif") and len(kisiler) != 2:

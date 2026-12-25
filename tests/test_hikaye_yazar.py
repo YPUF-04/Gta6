@@ -19,3 +19,14 @@ def test_hava_duzelt():
     assert hava_duzelt("gece") == "gece"
     assert hava_duzelt("güneşli") == ""
     assert hava_duzelt(None) == ""
+
+
+def test_hareket_duzelt():
+    from klipci.hikaye_yazar import hareket_duzelt
+    assert hareket_duzelt("sarılmak") == "sarilma"
+    assert hareket_duzelt("kucaklama") == "sarilma"
+    assert hareket_duzelt("alkışlama") == "alkis"
+    assert hareket_duzelt("tokat atma") == "tokat"
+    assert hareket_duzelt("gitmek") == "gitme"
+    assert hareket_duzelt("el sallamak") == "el_sallama"
+    assert hareket_duzelt("uçmak") == ""
