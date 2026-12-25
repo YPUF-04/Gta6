@@ -1213,3 +1213,11 @@ def test_icme_selam_yumruk_hareketleri():
     tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
     for p in ("icme", "asker_selami", "yumruk_salla"):
         assert c.kare("sokak", [{"tr": tr, "ifade": "ciddi", "x": 0, "poz": p}], 1.0, True, None, 0, 1) is not None
+
+
+def test_vapur_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "vapur" in hy.YERLER and "vapur" in c.DIS_YER
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("vapur", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
+    assert len(hk._ortam("vapur", 5 * hk.SR, 3)) == 5 * hk.SR

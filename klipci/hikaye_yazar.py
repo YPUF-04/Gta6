@@ -21,7 +21,7 @@ MODELLER = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.1-flash", "gemi
             "gemini-flash-lite-latest", "gemini-2.5-flash-lite"]
 YERLER = ["sokak", "ofis", "ev", "kafe", "okul", "banka", "park", "hastane", "siper", "havaalani", "ameliyathane", "sinema",
           "otobus", "mutfak", "karakol", "ucak", "mahkeme", "dugun", "market",
-          "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi", "yol", "istasyon", "kutuphane", "eczane", "pazar", "lunapark"]
+          "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi", "yol", "istasyon", "kutuphane", "eczane", "pazar", "lunapark", "vapur"]
 _YER_ES = {"barber": "kuafor", "hairdresser": "kuafor", "barbershop": "kuafor", "jewelry_store": "kuyumcu",
            "jeweler": "kuyumcu", "train_station": "istasyon", "gar": "istasyon", "tren_istasyonu": "istasyon",
            "operating_room": "ameliyathane", "surgery": "ameliyathane", "police_station": "karakol",
@@ -32,7 +32,8 @@ _YER_ES = {"barber": "kuafor", "hairdresser": "kuafor", "barbershop": "kuafor", 
            "pastane": "kafe", "bar": "restoran", "pub": "restoran", "nightclub": "restoran", "classroom": "okul",
            "funfair": "lunapark", "fair": "lunapark", "amusement_park": "lunapark", "carnival": "lunapark",
            "theme_park": "lunapark", "bazaar": "pazar", "semt_pazari": "pazar", "pazar_yeri": "pazar", "street_market": "pazar",
-           "farmers_market": "pazar", "pharmacy": "eczane", "drugstore": "eczane", "chemist": "eczane", "sahil": "plaj", "deniz": "plaj", "beach": "plaj", "kumsal": "plaj", "hapishane": "cezaevi",
+           "farmers_market": "pazar", "pharmacy": "eczane", "drugstore": "eczane", "chemist": "eczane", "sahil": "plaj", "deniz": "plaj", "ferry": "vapur", "boat": "vapur", "tekne": "vapur",
+           "feribot": "vapur", "deniz_otobusu": "vapur", "ship_deck": "vapur", "guverte": "vapur", "beach": "plaj", "kumsal": "plaj", "hapishane": "cezaevi",
            "prison": "cezaevi", "jail": "cezaevi", "muze": "galeri", "museum": "galeri", "stadyum": "spor",
            "spor_salonu": "spor", "gym": "spor", "library": "kutuphane", "okuma_salonu": "kutuphane", "sinif": "okul",
            "universite": "okul", "school": "okul", "lokanta": "restoran", "kafeterya": "restoran", "kahve": "kafe",
@@ -254,6 +255,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
      seller, haggling, a mother shopping with her child, gossip between neighbours;
      lunapark = a funfair with a giant Ferris wheel, string lights and a cotton candy stand, best with hava gece, for a
      first date, a child lost in the crowd, a promise made at the top of the wheel;
+     vapur = the open deck of a city ferry crossing the sea, railing, seagulls, the far shore with domes and towers, for
+     a commute talk, two strangers meeting, someone feeding seagulls with simit, a goodbye on the water;
      change the place when the story moves on),
    "kamera": "yakin|genis|cok_yakin",
    "kisiler": [{{"id": "CHARACTER_ID", "ifade": one of {IFADE}, "x": 0.3}}],

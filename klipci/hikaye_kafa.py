@@ -1041,7 +1041,7 @@ def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
 
 
 DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik", "cati", "yol", "istasyon",
-              "pazar", "bahce", "kampus", "lunapark"}
+              "pazar", "bahce", "kampus", "lunapark", "vapur"}
 
 
 def _yagmur_sesi(n: int, tohum: int) -> np.ndarray:
@@ -1193,6 +1193,24 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
             if a0 + uz < n:
                 tt = np.arange(uz) / SR
                 out[a0:a0 + uz] += np.sign(np.sin(2 * np.pi * 190 * tt)) * np.sin(np.pi * tt / tt[-1]) ** 2 * 0.006
+        return out.astype(np.float32)
+    if yer == "vapur":                                # vapur: motor uğultusu + su şıpırtısı + martı + ara sıra düdük
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 40, 160) * 0.03 \
+            + _bant(rnd.standard_normal(n).astype(np.float32), 300, 2500) * 0.008 * (0.6 + 0.4 * np.sin(2 * np.pi * t / 3.1))
+        dud = rnd.uniform(2.0, 4.0)
+        if dud + 1.6 < n / SR:                         # derin vapur düdüğü
+            a0, uz = int(dud * SR), int(1.4 * SR)
+            tt = np.arange(uz) / SR
+            out[a0:a0 + uz] += (np.sin(2 * np.pi * 110 * tt) + 0.5 * np.sin(2 * np.pi * 165 * tt)) \
+                * np.minimum(1, tt / 0.15) * np.minimum(1, (tt[-1] - tt) / 0.3) * 0.03
+        for k in np.arange(rnd.uniform(1.0, 3.0), n / SR, rnd.uniform(3.0, 5.0)):
+            uz = int(0.22 * SR)
+            a0 = int(k * SR)
+            if a0 + uz >= n:
+                break
+            tt = np.arange(uz) / SR
+            faz = 2 * np.pi * np.cumsum(rnd.uniform(1100, 1500) * (1 - 0.25 * tt / tt[-1])) / SR
+            out[a0:a0 + uz] += (np.sign(np.sin(faz)) * 0.3 + np.sin(faz)) * np.sin(np.pi * tt / tt[-1]) * 0.006
         return out.astype(np.float32)
     if yer == "plaj":                                 # dalga: yavaş kabarıp kıyıya vuran hışırtı + uzakta martı
         dalga = _bant(rnd.standard_normal(n).astype(np.float32), 150, 2500)
