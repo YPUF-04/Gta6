@@ -22,6 +22,11 @@ SAC_REN = {"siyah": (40, 32, 30), "kahve": (100, 62, 36), "sari": (226, 186, 92)
            "kizil": (170, 72, 40), "gri": (150, 148, 144), "kumral": (140, 98, 60)}
 
 
+def _kayan_ort(x, k: int):
+    from .hikaye import kayan_ort
+    return kayan_ort(x, k)
+
+
 def _kar(r, oran=0.78):
     return tuple(int(c * oran) for c in r)
 
@@ -3149,7 +3154,7 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
         s0 = int(kart_bas * SR)
         ana[s0:s0 + len(kart_ses)] += kart_ses[: n - s0]
         muzik = hk._muzik(sure, tohum0 % 1_000_000)
-        konusma = np.convolve(np.abs(ana) > 0.02, np.ones(SR // 5) / (SR // 5), "same")
+        konusma = _kayan_ort(np.abs(ana) > 0.02, SR // 5)
         muzik *= 1 - 0.5 * np.clip(konusma * 3, 0, 1)
         sahne_bas = [p[0] for p in parcalar] + [kart_bas]
         for bas in sahne_bas[1:]:

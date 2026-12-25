@@ -30,6 +30,12 @@ BILDIR = None     # uygulama atar: kısa bilgi mesajı (ör. "Blender indiriliyo
 
 
 # ---------------- karakter ----------------
+
+def _kayan_ort(x, k: int):
+    from .hikaye import kayan_ort
+    return kayan_ort(x, k)
+
+
 def _kalin_cizgi(d, p0, p1, w, renk=SIYAH):
     d.line([p0, p1], fill=renk, width=int(w))
     for p in (p0, p1):
@@ -2240,7 +2246,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
             s0 = int(bas * SR)
             ana[s0:s0 + len(x)] += x[: n - s0]
         muzik = _muzik(sure, int.from_bytes(os.urandom(4), "little") % 1_000_000)   # her bölüm farklı fon
-        konusma = np.convolve(np.abs(ana) > 0.02, np.ones(SR // 5) / (SR // 5), "same")
+        konusma = _kayan_ort(np.abs(ana) > 0.02, SR // 5)
         muzik *= 1 - 0.5 * np.clip(konusma * 3, 0, 1)
         for i, s in enumerate(b["sahneler"]):
             bas = sahne_bas[i]

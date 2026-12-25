@@ -13,6 +13,11 @@ STIL = ("vintage 1930s rubber hose cartoon style, flat 2D hand-drawn animation c
         "no watermark")
 
 
+def _kayan_ort(x, k: int):
+    from .hikaye import kayan_ort
+    return kayan_ort(x, k)
+
+
 def istem_adi(istem: str) -> str:
     """İsteme bağlı dosya adı: istem değişince eski çizim kullanılmaz (önbellek sorunu olmasın)."""
     import hashlib
@@ -233,7 +238,7 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
             s0 = int(bas * SR)
             ana[s0:s0 + len(x)] += x[: n - s0]
         muzik = hk._muzik(sure, tohum0 % 1_000_000)
-        konusma = np.convolve(np.abs(ana) > 0.02, np.ones(SR // 5) / (SR // 5), "same")
+        konusma = _kayan_ort(np.abs(ana) > 0.02, SR // 5)
         muzik *= 1 - 0.5 * np.clip(konusma * 3, 0, 1)
         sahne_bas = [p[0] for p in parcalar] + [kart_bas]
         for bas in sahne_bas[1:]:

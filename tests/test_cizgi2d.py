@@ -945,3 +945,11 @@ def test_hizli_karistirma_eski_hesapla_ayni():
     assert np.abs(yeni.astype(int) - eski.astype(int)).max() <= 1
     m = c.son_isle(img)
     assert np.abs(m.astype(int) - ((img.astype(np.uint16) * c._SON[(1920, 1080)]) >> 8).astype(int)).max() <= 1
+
+
+def test_kayan_ortalama_convolve_ile_ayni():
+    import numpy as np
+    from klipci.hikaye import kayan_ort
+    x = np.random.default_rng(1).random(20000) > 0.4
+    for k in (1, 8, 9, 4800, 4801):
+        assert np.abs(kayan_ort(x, k) - np.convolve(x, np.ones(k) / k, "same")).max() < 1e-9

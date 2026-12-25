@@ -47,6 +47,15 @@ YAZI = {"tr": {"bolum": "PART", "yorum": "YORUMA A YA DA B YAZ", "karar": "SEN K
 OTO_VERI: list[Path] = []      # botun kendi yazdığı / hesaba kopyaladığı diziler (uygulama ayarlar)
 
 
+def kayan_ort(x, k: int) -> np.ndarray:
+    """np.convolve(x, np.ones(k)/k, "same") ile aynı sonuç, ama uzun pencerede yüzlerce kat hızlı (birikimli toplam)."""
+    x = np.asarray(x, np.float64)
+    n_ = len(x)
+    s_ = np.concatenate(([0.0], np.cumsum(x)))
+    n = np.arange((k - 1) // 2, (k - 1) // 2 + n_)
+    return (s_[np.minimum(n + 1, n_)] - s_[np.maximum(0, n - k + 1)]) / k
+
+
 def hikaye_oku(hid: str) -> dict:
     yol = VERI / f"{hid}.json"
     for ek in OTO_VERI:
@@ -1041,7 +1050,7 @@ def _bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", gorse
             s0 = int(bas * SR)
             anlatim[s0:s0 + len(x)] += x[: n - s0]
         muzik = _muzik(sure, tohum0)
-        konusma_var = np.convolve(np.abs(anlatim) > 0.02, np.ones(SR // 5) / (SR // 5), "same")
+        konusma_var = kayan_ort(np.abs(anlatim) > 0.02, SR // 5)
         muzik *= 1 - 0.45 * np.clip(konusma_var * 3, 0, 1)
         for bas in sahne_bas[1:]:
             s0 = max(0, int((bas - 0.18) * SR))
