@@ -242,7 +242,7 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
                sus = someone puts a finger to their lips ("shhh!"), leans in and glances around; for a secret, a
                surprise being prepared, hiding from someone, or telling another to keep quiet; give them a sinsi or
                korku face; fits a fisilti duygu;
-               dua = someone opens both hands, palms up, and prays quietly; for waiting outside an
+               dua = someone opens both hands, palms up, and prays quietly with closed eyes; for waiting outside an
                operating room, hoping for good news, a sick family member, thankfulness after a miracle; give them an
                uzgun or dusunceli face;
                kalp_kirilmasi = a red heart pops above someone's head, cracks and splits in two as they put a hand on

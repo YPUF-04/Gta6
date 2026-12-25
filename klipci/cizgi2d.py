@@ -2291,6 +2291,8 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
             t = dict(t, atki=True)                     # karda herkes atkı takar
         if poz in ("saat", "yuzuk", "mesaj", "mektup", "foto") or p.get("ifade") == "utangac":
             goz_ = 4                                   # saate / yüzüğe / telefona bakar
+        if poz == "dua" and ag == 0:
+            goz_ = 0                                   # dua ederken gözler kapalı (konuşurken açılır)
         ank = karakter_anahtar(t, p.get("ifade", "normal"), ag, 0 if kirp else goz_, poz)
         bob = math.sin((tt + faz) * 2.4) * 7 * olc
         ifd = p.get("ifade", "normal")
