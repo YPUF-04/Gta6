@@ -2548,7 +2548,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
                     tavan = max(1.0, min(1.6, (W - 40) / max(1, dmg.shape[1])))     # ekrandan taşmasın
                     gir = tavan - (tavan - 1) * (1 + 2.70158 * v ** 3 + 1.70158 * v ** 2)   # büyükten gelir, sekerek oturur
                     cik = min(1.0, max(0.0, (dt - DAMGA_SURE) / 0.4))
-                    olc = gir * (1 - 0.7 * cik) * (1 + 0.02 * math.sin(dt * 9))
+                    sigdir = min(1.0, (W - 40) / max(1, dmg.shape[1]))          # uzun damga: oturduğunda da sığsın
+                    olc = gir * sigdir * (1 - 0.7 * cik) * (1 + 0.02 * math.sin(dt * 9))
                     if olc > 0.3:
                         _yapistir(img, dmg,
                                   W / 2, (1270 if kareler3d is None else 1060) if yakin else 500, olc, -3)
