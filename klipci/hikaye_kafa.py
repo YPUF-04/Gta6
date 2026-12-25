@@ -2553,8 +2553,9 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
                     sigdir = min(1.0, (W - 40) / max(1, dmg.shape[1]))          # uzun damga: oturduğunda da sığsın
                     olc = gir * sigdir * (1 - 0.7 * cik) * (1 + 0.02 * math.sin(dt * 9))
                     if olc > 0.3:
-                        _yapistir(img, dmg,
-                                  W / 2, (1270 if kareler3d is None else 1060) if yakin else 500, olc, -3)
+                        esya_pl = bool(getattr(kareler3d, "esya_plani", False))   # eşya ara planı: eşyanın üstüne
+                        _yapistir(img, dmg, W / 2, 330 if esya_pl else
+                                  (1270 if kareler3d is None else 1060) if yakin else 500, olc, -3)
                     # yakında yüzü kapatmasın: göğse; genişte/uzakta üste
                 sayac_m = _ekran_metni(sh.get("sayac"), dil)
                 sayac_t0 = DAMGA_SURE + 0.4 if damga_m else 0.2      # damgayla üst üste binmesin

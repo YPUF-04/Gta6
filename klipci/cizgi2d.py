@@ -3322,6 +3322,7 @@ class Kareler:
         self.agiz = np.where(guc > tepe * 0.55, 2, np.where(guc > tepe * 0.18, 1, 0))
         self.cek = _cekimler(b, list(sahne_bas), set(self.trf))
         self.tohum = sum(map(ord, str(h.get("id", "")))) % 7
+        self.esya_plani = False
 
     def al(self, f: int):
         import cv2
@@ -3333,6 +3334,7 @@ class Kareler:
             c = next((c for c in reversed(cek) if not c.get("esya")), cek[-1])
         else:
             c = next((c for c in cek if c["bas"] <= tt < c["son"]), cek[-1])
+        self.esya_plani = bool(c.get("esya")) and not kart    # üst yazılar eşyanın üstüne binmesin diye
         s = self.b["sahneler"][c["sahne"]]
         kim = s.get("konusan") if s.get("konusan") in self.trf else None
         poz = HAREKET_POZ.get(str(s.get("hareket") or "")) or sahne_pozu(s)
