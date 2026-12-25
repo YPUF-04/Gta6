@@ -979,7 +979,7 @@ class Dovus:
             a = self.rnd.uniform(0, 6.28)
             self.minyon.append({"p": d["p"].copy(), "v": np.array([math.cos(a), math.sin(a)]) * s.get("hiz", 620),
                                 "r": s.get("boy", 20), "hasar": s.get("hasar", 4), "sahip": i, "bek": 0.0,
-                                "can": s.get("can", 3), "sekil": s.get("sekil", "klon")})
+                                "can": s.get("can", 3), "sekil": s.get("sekil", "klon"), "renk_i": self.rnd.randrange(5)})
 
     def _s_diken_duvar(self, i, s, st, dt):
         if st["bek"] > 0:
@@ -2027,7 +2027,8 @@ class Dovus:
                          for z in self.alan],
                 "isin": [dict(a=x["a"], b=x["b"], renk=x["renk"], kalin=x["kalin"], yas=self.t - x["t"], omur=x.get("omur", 0.25),
                               dalga=x.get("dalga", False)) for x in self.isin],
-                "minyon": [(m["p"].copy(), m["r"], m["sahip"], m["sekil"], (m["hp"] / m["maxhp"]) if m.get("tam") else None)
+                "minyon": [(m["p"].copy(), m["r"], m["sahip"], m["sekil"] + (f":{m['renk_i']}" if m["sekil"] == "balon" else ""),
+                            (m["hp"] / m["maxhp"]) if m.get("tam") else None)
                            for m in self.minyon],
                 "diken": [(dk["p"].copy(), dk["kenar"], dk["boy"], dk["renk"]) for dk in self.diken],
                 "ray": [[(r["yol"], r["t"]) for r in rr] for rr in self.ray],

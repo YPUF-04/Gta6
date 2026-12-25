@@ -1479,8 +1479,11 @@ def minyon_ciz(img, p, r, renk, sekil, t) -> None:
         if sekil == "tavuk":
             cv2.circle(img, (x, y - r), r // 3, (40, 40, 220), -1, LA)
         cv2.fillPoly(img, [np.array([(x + r, y), (x + r + 8, y + 3), (x + r, y + 6)], np.int32)], (40, 190, 250), LA)
-    elif sekil == "balon":
+    elif sekil.startswith("balon"):          # balon (renk_i varsa rengârenk)
+        if ":" in sekil:
+            renk = [(60, 60, 230), (230, 150, 40), (60, 200, 250), (90, 190, 80), (200, 90, 200)][int(sekil.split(":")[1]) % 5]
         cv2.ellipse(img, (x, y), (r, int(r * 1.2)), 0, 0, 360, renk, -1, LA)
+        cv2.ellipse(img, (x - r // 3, y - r // 2), (max(2, r // 5), max(3, r // 3)), -20, 0, 360, (255, 255, 255), -1, LA)
         cv2.line(img, (x, y + int(r * 1.2)), (x + 3, y + int(r * 2)), (60, 60, 60), 2, LA)
     elif sekil == "golge":   # gölge asker: mor-siyah, parlayan gözler
         cv2.circle(img, (x, y), r + 4, (90, 30, 60), -1, LA)
