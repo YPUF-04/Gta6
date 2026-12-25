@@ -140,3 +140,17 @@ def test_siradaki_bandi_ayni_gorunur():
     ac._siradaki_bandi(yeni, 0.3)
     assert (yeni[:1400] == img[:1400]).all()               # bant dışı hiç değişmez
     assert np.abs(yeni[1480:1630].astype(int) - img[1480:1630].astype(int)).mean() > 20
+
+
+def test_leke_izi_soluyor_ve_onbellekli():
+    import numpy as np
+    from klipci import arena_ciz as ac
+    img = np.full((1920, 1080, 3), 150, np.uint8)
+    for tur in ("catlak", "yanik"):
+        lk = {"t": 0.0, "p": (ac.AX0 + 300, ac.AY0 + 400), "r": 90, "tur": tur, "tohum": 7}
+        yeni = ac._leke_ciz(img.copy(), lk, 0.5)
+        eski = ac._leke_ciz(img.copy(), lk, 8.0)
+        fark_yeni = np.abs(yeni.astype(int) - 150).sum()
+        fark_eski = np.abs(eski.astype(int) - 150).sum()
+        assert fark_yeni > fark_eski > 0                      # iz önce belirgin, sonra solar
+        assert (ac._leke_ciz(img.copy(), lk, 0.5) == yeni).all()

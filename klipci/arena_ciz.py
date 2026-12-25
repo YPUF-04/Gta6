@@ -1917,7 +1917,6 @@ def _dalga_ciz(img, x_, t):
 def _leke_ciz(img, lk, t):
     """Zemindeki kalıcı izler: çatlak (iniş), yanık (patlama/yıldırım). Yavaşça solar."""
     import cv2
-    LA = cv2.LINE_AA
     yas = t - lk["t"]
     if yas < 0 or yas > 9:
         return img
@@ -1926,27 +1925,38 @@ def _leke_ciz(img, lk, t):
     x0, y0, x1, y1 = max(AX0, x - r - 10), max(AY0, y - r - 10), min(AX0 + AS, x + r + 10), min(AY0 + AS, y + r + 10)
     if x0 >= x1 or y0 >= y1:
         return img
-    bol = img[y0:y1, x0:x1]
-    kat = bol.copy()
-    rnd = np.random.default_rng(lk["tohum"])
     c0 = (x - x0, y - y0)
-    if lk["tur"] == "catlak":   # ince, zemine yakın renkte çatlaklar (örümcek gibi kara leke değil)
+    if lk["tur"] == "catlak":
         a *= 0.8
+    M, renk_k = _leke_katman(lk["tur"] == "catlak", int(lk["tohum"]), r, x1 - x0, y1 - y0, c0[0], c0[1])
+    aM = M * np.float32(a)                                  # iz katmanı önbellekten: her karede yeniden çizilmez
+    img[y0:y1, x0:x1] = cv2.blendLinear(np.ascontiguousarray(img[y0:y1, x0:x1]), renk_k, 1 - aM, aM)
+    return img
+
+
+@lru_cache(maxsize=256)
+def _leke_katman(catlak: bool, tohum: int, r: int, w: int, h: int, cx: int, cy: int):
+    """İzin örtü maskesi ve rengi: çatlak = ince, zemine yakın renkte örümcek çizgiler; yanık = yumuşak koyu iz."""
+    import cv2
+    LA = cv2.LINE_AA
+    m = np.zeros((h, w), np.uint8)
+    rnd = np.random.default_rng(tohum)
+    if catlak:          # ince, zemine yakın renkte çatlaklar (örümcek gibi kara leke değil)
         for _ in range(7):
             aci = rnd.uniform(0, 2 * math.pi)
-            q = np.array(c0, float) + np.array([math.cos(aci), math.sin(aci)]) * r * 0.12
+            q = np.array((cx, cy), float) + np.array([math.cos(aci), math.sin(aci)]) * r * 0.12
             for j in range(3):
                 aci += rnd.uniform(-0.45, 0.45)
                 nq = q + np.array([math.cos(aci), math.sin(aci)]) * r * rnd.uniform(0.15, 0.24)
-                cv2.line(kat, tuple(q.astype(int)), tuple(nq.astype(int)), (24, 21, 19), max(1, 3 - j), LA)
+                cv2.line(m, tuple(q.astype(int)), tuple(nq.astype(int)), 255, max(1, 3 - j), LA)
                 q = nq
-        cv2.ellipse(kat, c0, (int(r * 0.22), int(r * 0.16)), 0, 0, 360, (30, 27, 25), -1, LA)
-    else:   # yanık: yumuşak koyu iz
-        yy_, xx_ = np.mgrid[0:kat.shape[0], 0:kat.shape[1]].astype(np.float32)
-        m = np.clip(1 - np.hypot(xx_ - c0[0], yy_ - c0[1]) / max(1, r * 0.75), 0, 1) ** 1.5
-        kat = (kat.astype(np.float32) * (1 - 0.6 * m[..., None])).astype(np.uint8)
-    img[y0:y1, x0:x1] = cv2.addWeighted(kat, a, bol, 1 - a, 0)
-    return img
+        cv2.ellipse(m, (cx, cy), (int(r * 0.22), int(r * 0.16)), 0, 0, 360, 255, -1, LA)
+        renk = np.empty((h, w, 3), np.uint8)
+        renk[:] = (27, 24, 22)
+        return m.astype(np.float32) / 255, renk
+    yy_, xx_ = np.mgrid[0:h, 0:w].astype(np.float32)          # yanık: zemini koyulaştırır
+    k = np.clip(1 - np.hypot(xx_ - cx, yy_ - cy) / max(1, r * 0.75), 0, 1) ** 1.5
+    return (0.6 * k).astype(np.float32), np.zeros((h, w, 3), np.uint8)
 
 
 def _simsek_ciz(img, x, y, yas, tohum, kalin=1.0):
@@ -2946,33 +2956,47 @@ def _hap_geo(w: int, h: int, yuk: int, pad: int, K: int):
     return xx, yy, hap(pad * K * 0.75), hap(), r, cy
 
 
-def _hap_bar(img, x0, y0, x1, y1, oran, iz_oran, renk, sol) -> None:
-    """Yuvarlak uçlu can barı: koyu yarı saydam zemin, yumuşak renkli dolgu, hafif parlak üst şerit,
-    yeni yenen hasar beyaz iz olarak kalır. 2x çizilip küçültülür (kenarlar pürüzsüz)."""
+@lru_cache(maxsize=384)
+def _hap_katman(w: int, h: int, yuk: int, pad: int, sol: bool, renk: tuple, oran_q: int, iz_q: int):
+    """Can barının tek katmanı (2x çizilip küçültülür): A = saydamlık, P = önceden çarpılmış renk.
+    Sonuç = zemin * (1 - A) + P. Oranlar 1/1000 adımlı: aynı can değerinde önbellekten gelir."""
     import cv2
-    pad = 4
-    bx0, by0, bx1, by1 = x0 - pad, y0 - pad, x1 + pad, y1 + pad
-    roi = img[by0:by1, bx0:bx1]
-    h, w = roi.shape[:2]
     K = 2
-    big = cv2.resize(roi, (w * K, h * K), interpolation=cv2.INTER_LINEAR).astype(np.float32)
-    xx, yy, dis, ic, r, cy = _hap_geo(w, h, y1 - y0, pad, K)          # şekil her karede aynı: önbellekten
-    big = big * (1 - dis[..., None] * 0.55) + np.array([20, 16, 14], np.float32) * dis[..., None] * 0.55   # koyu zemin
+    xx, yy, dis, ic, r, cy = _hap_geo(w, h, yuk, pad, K)
+    oran, iz_oran = oran_q / 1000, iz_q / 1000
+    A = dis * 0.55                                                       # koyu yarı saydam zemin
+    P = np.array([20, 16, 14], np.float32) * A[..., None]
     sol_x, sag_x = pad * K, w * K - pad * K
 
     def dilim(a, b):
         lo, hi = (sol_x + (sag_x - sol_x) * a, sol_x + (sag_x - sol_x) * b) if sol else \
                  (sag_x - (sag_x - sol_x) * b, sag_x - (sag_x - sol_x) * a)
         return ((xx >= lo) & (xx <= hi)).astype(np.float32) * ic
+
+    def ekle(A, P, m, renk_):
+        return A + m - A * m, P * (1 - m[..., None]) + np.array(renk_, np.float32) * m[..., None]
     if iz_oran > oran:
-        m = dilim(oran, iz_oran)[..., None]
-        big = big * (1 - m * 0.85) + np.array([240, 240, 245], np.float32) * m * 0.85
+        A, P = ekle(A, P, dilim(oran, iz_oran) * 0.85, (240, 240, 245))
     if oran > 0:
-        m = dilim(0, oran)[..., None]
-        big = big * (1 - m) + np.array(renk, np.float32) * m
-        parlak = (m[..., 0] * (yy < cy - r * 0.15))[..., None] * 0.22    # üstte hafif parlaklık
-        big = big * (1 - parlak) + 255 * parlak
-    img[by0:by1, bx0:bx1] = cv2.resize(np.clip(big, 0, 255).astype(np.uint8), (w, h), interpolation=cv2.INTER_AREA)
+        m = dilim(0, oran)
+        A, P = ekle(A, P, m, renk)
+        A, P = ekle(A, P, m * (yy < cy - r * 0.15) * 0.22, (255, 255, 255))   # üstte hafif parlaklık
+    A = cv2.resize(A, (w, h), interpolation=cv2.INTER_AREA)
+    P = cv2.resize(P, (w, h), interpolation=cv2.INTER_AREA)
+    return 1 - A, P
+
+
+def _hap_bar(img, x0, y0, x1, y1, oran, iz_oran, renk, sol) -> None:
+    """Yuvarlak uçlu can barı: koyu yarı saydam zemin, yumuşak renkli dolgu, hafif parlak üst şerit,
+    yeni yenen hasar beyaz iz olarak kalır. 2x çizilip küçültülür (kenarlar pürüzsüz); katman önbellekten."""
+    pad = 4
+    bx0, by0, bx1, by1 = x0 - pad, y0 - pad, x1 + pad, y1 + pad
+    roi = img[by0:by1, bx0:bx1]
+    h, w = roi.shape[:2]
+    oran_q = int(round(min(1.0, max(0.0, oran)) * 1000))
+    iz_q = int(round(min(1.0, max(0.0, iz_oran)) * 1000))
+    kalan, P = _hap_katman(w, h, y1 - y0, pad, bool(sol), tuple(int(v) for v in renk), oran_q, iz_q)
+    img[by0:by1, bx0:bx1] = np.clip(roi * kalan[..., None] + P, 0, 255).astype(np.uint8)
 
 
 YETENEK_SERIDI = False   # barların altında kayan yetenek adı (kalabalık yapıyordu, kapalı)
