@@ -705,3 +705,10 @@ def test_yoga_hocasi_meditasyon():
     kar, ol, z, bit, c = ar.dovus(k["yogi"], k["dentist"], 5, True)
     assert any(o[1] == "meditasyon" for o in ol)
     assert ar.yorum_isimleri("yoga hocası vs dişçi", "gunluk") == ["yogi", "dentist"]
+
+
+def test_can_ustasi_cani():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["bellringer"], k["puppeteer"], 5, True)
+    assert any(o[1] == "can_cal" for o in ol)
