@@ -1121,11 +1121,17 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
                 d.ellipse((380, 700, 700, 1020), fill=(255, 220, 140))
             else:
                 dikey((95, 150, 200), (245, 215, 170), 0, 1300)
-            for _ in range(5 if not ("yagmur" in ekler or "kar" in ekler) else 9):    # bulutlar
+            kapali = "yagmur" in ekler or "kar" in ekler
+            for _ in range(5 if not kapali else 9):    # bulutlar
                 bx, by = int(rng.integers(-100, W)), int(rng.integers(80, 650))
-                for _k in range(5):
-                    ox, oy, r = int(rng.integers(-110, 110)), int(rng.integers(-30, 30)), int(rng.integers(55, 110))
-                    d.ellipse((bx + ox - r, by + oy - r * 0.6, bx + ox + r, by + oy + r * 0.6), fill=(250, 244, 232))
+                b_renk = ((205, 200, 200) if kapali else (250, 175, 150) if aksam else (250, 244, 232))
+                alt_renk = ((175, 172, 175) if kapali else (215, 125, 120) if aksam else (225, 222, 222))
+                parca = [(int(rng.integers(-110, 110)), int(rng.integers(-30, 30)), int(rng.integers(55, 110)))
+                         for _k in range(5)]
+                for ox, oy, r in parca:                 # bulutun gölgeli alt kenarı
+                    d.ellipse((bx + ox - r, by + oy - r * 0.6 + 14, bx + ox + r, by + oy + r * 0.6 + 14), fill=alt_renk)
+                for ox, oy, r in parca:
+                    d.ellipse((bx + ox - r, by + oy - r * 0.6, bx + ox + r, by + oy + r * 0.6), fill=b_renk)
 
     def tas_duvar(renk, y0=0, y1=H):
         d.rectangle((0, y0, W, y1), fill=renk)

@@ -884,3 +884,12 @@ def test_kadin_sac_cesitleri():
     assert len(tipler) >= 3 and "kisa" not in tipler
     assert c.tarif("AYSE", {"cinsiyet": "kadin", "esarp": [1, 2, 3]})["sac_tip"] == ""
     assert all(c.tarif(a, {"cinsiyet": "kadin"})["kadin"] for a in adlar)
+
+
+def test_gun_batiminda_bulutlar_pembe():
+    import numpy as np
+    from klipci import cizgi2d as c
+    a = np.asarray(c.arka_plan("plaj|gun_batimi", 2)).astype(int)[80:650]
+    g = np.asarray(c.arka_plan("plaj", 2)).astype(int)[80:650]
+    beyaz = lambda x: ((x.min(axis=2) > 225)).mean()
+    assert beyaz(a) < beyaz(g) * 0.5                         # gün batımında bembeyaz bulut yok
