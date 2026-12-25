@@ -4314,9 +4314,12 @@ def kalabalik_video(cikti: Path, kisiler: list[str], tohum: int, bolum: int = 1,
 def kalabalik_tohum(ks: list, tohum: int, deneme: int = 16, en_uzun: float = 60.0) -> int:
     """Seyirlik kapışma seç: 30-58 sn sürsün, elenmeler aynı anda olmasın (aralarında nefes), son ikisi çekişmeli bitsin."""
     en_iyi, puan_en = tohum, 1e9
-    for j in range(deneme):
+    sure_doldu, j = True, 0
+    while j < deneme or (sure_doldu and j < deneme * 3):     # hepsi süreye kaldıysa aramayı uzat
         t = tohum + j * 7919
+        j += 1
         _k, olay, z, bitis, canlar = ar.dovus(ks[0], ks[1], t, False, en_uzun=en_uzun, ekler=ks[2:])
+        doldu = bitis >= en_uzun + 5.9
         elim = sorted(t_ for t_, tur, _d, _i in olay if tur == "elendi")
         puan = max(0.0, canlar[z]) / max(1.0, float(ks[z].get("can", 100))) * 100
         if bitis < 30:
@@ -4328,8 +4331,10 @@ def kalabalik_tohum(ks: list, tohum: int, deneme: int = 16, en_uzun: float = 60.
                 puan += 15
         if elim and elim[0] < 12:
             puan += 20          # ilk eleme çok erken olmasın
+        if doldu:
+            puan += 300         # nakavtsız biten kapışma en son çare
         if puan < puan_en:
-            en_iyi, puan_en = t, puan
+            en_iyi, puan_en, sure_doldu = t, puan, doldu
         if puan_en <= 8:
             break
     return en_iyi
