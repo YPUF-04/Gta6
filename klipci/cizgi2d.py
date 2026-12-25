@@ -1193,6 +1193,16 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
                 d.ellipse((x - r, y - r, x + r, y + r), fill=(250, 245, 220))
             d.ellipse((700, 120, 940, 360), fill=(250, 240, 210))
             d.ellipse((740, 170, 790, 210), fill=(230, 220, 190))
+            if "fisek" in ekler:                          # yılbaşı gecesi: gökyüzünde havai fişekler
+                for fx, fy, fr, renk in ((230, 260, 150, (255, 90, 110)), (560, 520, 120, (120, 220, 255)),
+                                         (300, 760, 100, (255, 215, 90)), (880, 650, 90, (170, 255, 140))):
+                    for i in range(18):
+                        a = i * math.pi / 9
+                        x1, y1 = fx + math.cos(a) * fr * 0.25, fy + math.sin(a) * fr * 0.25
+                        x2, y2 = fx + math.cos(a) * fr, fy + math.sin(a) * fr
+                        d.line([(x1, y1), (x2, y2)], fill=renk, width=5)
+                        d.ellipse((x2 - 7, y2 - 7, x2 + 7, y2 + 7), fill=(255, 250, 230))
+                    d.ellipse((fx - 12, fy - 12, fx + 12, fy + 12), fill=(255, 250, 230))
         else:
             if "yagmur" in ekler or "kar" in ekler or "sis" in ekler:      # kapalı, gri gökyüzü
                 dikey((150, 155, 165), (215, 215, 215), 0, 1300)
@@ -2069,6 +2079,15 @@ def yazi(img, metin: str, y: int | None = None):
             hk._pil_yaz(img, [(sat, (255, 255, 255))], y - 52 + i * 104, 96, 11, font=yazi_font)
     else:
         hk._pil_yaz(img, [(metin, (255, 255, 255))], y, 96, 11, font=yazi_font)
+
+
+FISEK_KELIME = ("yılbaşı", "yilbasi", "yeni yıl", "new year", "havai fişek", "fireworks", "geri sayım", "countdown")
+
+
+def fisek_mi(s: dict) -> bool:
+    """Sahne yılbaşı gecesinden söz ediyorsa (dışarıda, gece) gökyüzüne havai fişek çizilir."""
+    metin = " ".join(str(s.get(a) or "") for a in ("metin", "metin_en", "replik", "replik_en")).lower()
+    return any(k in metin for k in FISEK_KELIME)
 
 
 def gece_mi(s: dict) -> bool:
@@ -3299,7 +3318,7 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
                 if not kis:
                     kis = [{"tr": trf[kim if kim in trf else ilk], "ifade": "normal", "x": 0, "poz": poz}]
                 hava = str(s.get("hava") or "")
-                yer_ = str(s.get("yer", "")) + ("|gece" if hava == "gece" or gece_mi(s) else "") + \
+                yer_ = str(s.get("yer", "")) + ("|gece" if hava == "gece" or gece_mi(s) else "") + ("|fisek" if fisek_mi(s) else "") + \
                     (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi") else "") + \
             ("|tv" if isinstance(s.get("haber"), dict) else "")
                 if c.get("esya") and not kart:
@@ -3444,7 +3463,7 @@ class Kareler:
         if not kis and self.ilk:
             kis = [{"tr": self.trf[kim or self.ilk], "ifade": "normal", "x": 0, "poz": poz}]
         hava = str(s.get("hava") or "")
-        yer = str(s.get("yer", "")) + ("|gece" if hava == "gece" or gece_mi(s) else "") + \
+        yer = str(s.get("yer", "")) + ("|gece" if hava == "gece" or gece_mi(s) else "") + ("|fisek" if fisek_mi(s) else "") + \
             (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi") else "") + \
             ("|tv" if isinstance(s.get("haber"), dict) else "")
         ag = int(self.agiz[min(f, len(self.agiz) - 1)]) if not kart else 0

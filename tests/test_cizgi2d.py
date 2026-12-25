@@ -1027,3 +1027,13 @@ def test_mevsim_bolumu():
     m = hy.mevsim_bolumu("HIKAYE_TR", dt.date(2026, 12, 25))
     assert "Yılbaşı" in m and "Christmas" not in m
     assert "Christmas" in hy.mevsim_bolumu("HIKAYE_EN", dt.date(2027, 1, 3))
+
+
+def test_yilbasi_gecesi_fisek():
+    import numpy as np
+    from klipci import cizgi2d as c
+    assert c.fisek_mi({"metin": "Yılbaşı gecesi sokaklar kalabalıktı."})
+    assert not c.fisek_mi({"metin": "Sıradan bir akşam."})
+    a = c.arka_plan("sokak|gece", 1).astype(np.int16)
+    b = c.arka_plan("sokak|gece|fisek", 1).astype(np.int16)
+    assert np.abs(a - b)[:900].mean() > 1
