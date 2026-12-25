@@ -174,7 +174,7 @@ def test_facebook_reels_ve_sayfa_secimi(tmp_path):
     h = httpx.Client(transport=httpx.MockTransport(isle))
     mp4 = tmp_path / "v.mp4"
     mp4.write_bytes(b"1")
-    assert paylas.Facebook("UT|GTA 6 EN", h).reels(mp4, "x") == "https://www.facebook.com/reel/V9"
+    assert paylas.Facebook("UT|GTA 6 EN", h, bekle=0).reels(mp4, "x") == "https://www.facebook.com/reel/V9"
     try:
         paylas.Facebook("UT", h).sayfa()
         assert False
