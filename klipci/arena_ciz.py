@@ -3122,11 +3122,13 @@ ETIKET = {"ag_duvar": "WEB SLINGER", "salin": "SYMBIOTE", "sicra": "LEAP SMASH",
 
 
 @lru_cache(maxsize=64)
-def _portre(kid: str, boyut: int = 150) -> np.ndarray:
+def _portre(kid: str, boyut: int = 150, form2: bool = False) -> np.ndarray:
     """Panel için yuvarlak portre (BGRA): resmi varsa yüz bölgesi, yoksa çizim kafa."""
     import cv2
     from .arena import kadro
     k = kadro().get(kid)
+    if form2 and k and k.get("gor2"):            # ikinci hal portresi
+        k = {**k, "gor": k["gor2"]}
     tuval = np.zeros((boyut, boyut, 3), np.uint8)
     c = tuple(int(v) for v in k["renk"]) if k else (120, 120, 120)
     yy, xx = np.mgrid[0:boyut, 0:boyut].astype(np.float32)
@@ -3423,7 +3425,7 @@ def _ust_panel(img, kare, adlar, seri, ust, ek=None) -> None:
         img[:] = _halka(img, (px, Y), 100, _acik(c, 0.3), -1, 0.35)
         cv2.circle(img, (px, Y), 94, (18, 15, 15), -1, LA)
         cv2.circle(img, (px, Y), 88, _acik(c, 0.15), -1, LA)
-        koy(img, _portre(k["id"], 172), px + sarsil, Y)
+        koy(img, _portre(k["id"], 172, f.get("form2", 0) > 0), px + sarsil, Y)
         if sars_k:
             img[:] = _halka(img, (px, Y), 86, (60, 60, 255), -1, 0.35)
         cv2.circle(img, (px, Y), 88, (255, 255, 255), 6, LA)
