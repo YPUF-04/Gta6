@@ -3215,6 +3215,8 @@ ESYA_KELIME = {
     "gunluk": ("günlüğ", "günlük defter", "diary", "journal"),
     "koli": ("koli", "kargo", "parcel", "delivery box"),
     "kitap": ("kitab", "kitap", "roman ", " book", "novel"),
+    "simit": ("simit", "simid", "bagel"),
+    "cay": ("çay bardağ", "bir çay", "çayını", "çayı ", "tea glass", "cup of tea"),
 }       # "bebek" kelimeyle seçilmez ("bebeğim" sevgi sözü de olur): yalnız yazar nesne=bebek derse
 
 
@@ -3222,7 +3224,7 @@ NESNE_ESYA = {"para": "para", "telefon": "telefon", "zarf": "mektup", "mektup": 
               "gunluk": "gunluk", "anahtar": "anahtar", "yuzuk": "yuzuk", "kolye": "kolye", "hediye": "hediye",
               "koli": "koli", "bebek": "bebek", "kitap": "kitap", "bilet": "bilet", "canta": "cuzdan", "fotograf": "fotograf", "cicek": "cicek",
               "pasta": "pasta", "ilac": "ilac", "valiz": "valiz", "semsiye": "semsiye", "balon": "balon",
-              "kalem": "kalem"}     # hikaye yazarının "nesne" alanı
+              "kalem": "kalem", "simit": "simit", "cay": "cay"}     # hikaye yazarının "nesne" alanı
 
 
 HAREKET_ESYA = {"saat_bakma": "saat", "teklif": "yuzuk"}     # bu hareketlerde eşya yakın planı gelir
@@ -3242,7 +3244,7 @@ def esya_ciz(ad: str, ten: tuple = (222, 168, 125)):
     k = Kalem(1000, 1000)
     c = 500
     elde = ad in ("para", "telefon", "mektup", "anahtar", "bilet", "yuzuk", "fotograf", "cicek", "ilac",
-                  "balon", "kalem", "semsiye")
+                  "balon", "kalem", "semsiye", "simit")
     if elde:                                        # tutan kol ve el (alttan)
         k.kol([(c + 120, 1080), (c + 70, 820), (c + 20, 690)], (150, 50, 50), 150)
     if ad == "para":
@@ -3254,6 +3256,26 @@ def esya_ciz(ad: str, ten: tuple = (222, 168, 125)):
             cx_, cy_ = sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4
             k.elips(cx_, cy_, 60, 60, (90, 140, 85), 6)
             k.elips(cx_, cy_, 30, 30, (200, 220, 170), 4)
+    elif ad == "simit":                             # susamlı simit: kalın halka, kızarmış kabuk, susamlar
+        k.elips(c, 470, 290, 250, (190, 115, 55), 12)
+        k.elips(c - 20, 445, 230, 190, (210, 140, 70), 0)
+        k.elips(c, 470, 115, 95, (245, 240, 230), 10)
+        k.d.ellipse(((c - 105) * S, (470 - 85) * S, (c + 105) * S, (470 + 85) * S), fill=(0, 0, 0, 0))   # delik
+        rng_ = np.random.default_rng(5)
+        for _ in range(70):
+            a_ = rng_.uniform(0, 2 * math.pi)
+            u_ = rng_.uniform(0.5, 0.92)
+            k.elips(c + math.cos(a_) * 270 * u_, 470 + math.sin(a_) * 230 * u_, 11, 7, (250, 240, 215), 0)
+    elif ad == "cay":                               # ince belli çay bardağı, tabak, şeker
+        k.elips(c, 780, 300, 70, (230, 230, 235), 10)                                   # tabak
+        k.elips(c, 770, 240, 45, (210, 60, 60), 0)
+        k.poly([(c - 150, 250), (c + 150, 250), (c + 95, 480), (c + 150, 730), (c - 150, 730), (c - 95, 480)],
+               (170, 50, 30), 10)                                                       # çay
+        k.poly([(c - 150, 250), (c + 150, 250), (c + 135, 300), (c - 135, 300)], (215, 120, 70), 0)
+        k.cizgi([(c - 120, 330), (c - 85, 470)], 12, (255, 255, 255))                   # parıltı
+        k.poly([(c + 230, 690), (c + 310, 690), (c + 310, 760), (c + 230, 760)], (250, 250, 250), 6, yumusak=False)
+        for j in range(3):
+            k.cizgi([(c - 60 + j * 60, 220), (c - 40 + j * 60, 150), (c - 60 + j * 60, 80)], 8, (235, 235, 235))
     elif ad == "telefon":
         k.poly([(c - 150, 230), (c + 150, 230), (c + 150, 780), (c - 150, 780)], (40, 40, 48), 9, yumusak=False)
         k.poly([(c - 120, 270), (c + 120, 270), (c + 120, 720), (c - 120, 720)], (150, 210, 240), 5, yumusak=False)

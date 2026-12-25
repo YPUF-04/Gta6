@@ -1235,3 +1235,11 @@ def test_besleme_hareketi():
     assert "besleme" in hy.HAREKET and hy.hareket_duzelt("feeding_birds") == "besleme"
     tr = c.tarif("A", {"ad": "Hasan", "cinsiyet": "erkek"})
     assert c.kare("vapur", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "besleme"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_simit_ve_cay_esyasi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    for e in ("simit", "cay"):
+        assert e in hy.NESNELER and c.NESNE_ESYA[e] == e
+        assert c.esya_ciz(e) is not None
+    assert c.esya_bul("Simidini martıya attı") == "simit"

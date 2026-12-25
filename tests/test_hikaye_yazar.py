@@ -76,3 +76,19 @@ def test_kamera_efekt_hayvan_duzeltilir():
                        "kamera": "close-up", "efekt": "kapı zili", "hayvan": "köpek"} for i in range(6)]}
     s = hy.bolum_duzelt(b, kar)["sahneler"][0]
     assert s["kamera"] == "yakin" and s["efekt"] == "zil" and s["hayvan"] == "kopek"
+
+
+def test_sozluklerde_celisen_tekrar_yok():
+    """Aynı anahtar iki kez farklı değerle yazılırsa ilki sessizce kaybolur."""
+    import ast
+    from collections import defaultdict
+    from pathlib import Path
+    kok = Path(__file__).resolve().parent.parent / "klipci"
+    for ad in ("hikaye_yazar.py", "cizgi2d.py", "hikaye_kafa.py", "arena_kadro.py", "arena_ciz.py", "arena.py", "arena_ses.py"):
+        for n in ast.walk(ast.parse((kok / ad).read_text(encoding="utf-8"))):
+            if isinstance(n, ast.Dict):
+                m = defaultdict(set)
+                for k, v in zip(n.keys, n.values):
+                    if isinstance(k, ast.Constant):
+                        m[k.value].add(ast.dump(v))
+                assert not [k for k, v in m.items() if len(v) > 1], (ad, n.lineno)
