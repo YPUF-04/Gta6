@@ -1096,3 +1096,10 @@ def test_yeni_ortam_sesleri():
     for y in ("hastane", "ucak", "otobus", "ofis", "siper", "pazar", "okul", "havaalani", "mutfak", "karakol", "sinema", "kutuphane"):
         o = hk._ortam(y, hk.SR * 4, 1)
         assert not np.allclose(o, taban) and abs(o).max() < 0.08
+
+
+def test_yer_esanlamlilari_genis():
+    from klipci import hikaye_yazar as hy
+    for w, y in (("barber", "kuafor"), ("train_station", "istasyon"), ("police_station", "karakol"),
+                 ("graveyard", "mezarlik"), ("elevator", "asansor"), ("classroom", "okul"), ("taxi", "yol")):
+        assert hy.yer_duzelt(w) == y
