@@ -1196,3 +1196,10 @@ def test_supurme_hareketi():
     assert len(hk._ses_efekti("supurge")) > 0
     tr = c.tarif("A", {"ad": "Fatma", "cinsiyet": "kadin"})
     assert c.kare("ofis", [{"tr": tr, "ifade": "yorgun", "x": 0, "poz": "supurme"}], 1.0, False, None, 0, 1) is not None
+
+
+def test_kapi_calma_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "kapi_calma" in hy.HAREKET and hy.hareket_duzelt("knocking") == "kapi_calma"
+    tr = c.tarif("A", {"ad": "Kemal", "cinsiyet": "erkek"})
+    assert c.kare("sokak", [{"tr": tr, "ifade": "ciddi", "x": 0, "poz": "kapi_calma"}], 1.0, True, None, 0, 1) is not None

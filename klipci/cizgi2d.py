@@ -370,7 +370,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "telefon_konusma": "telefon", "alkis": "alkis", "fikir": "fikir", "kafa_kasima": "kasima", "sus": "sus",
                "kutlama": "kutlama", "teklif": "yuzuk", "hayir": "isaret", "kalp_kirilmasi": "yuz_kapa",
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
-               "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme"}
+               "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma"}
 
 
 @lru_cache(maxsize=24)
@@ -1157,6 +1157,16 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         k.kol([sag, (sag[0] + 60, oy + 380), (el[0] + 40, el[1] + 90)], renk, kal)
         _kol([(el[0] - 20, el[1] - 40), (el[0] - 20, el[1] - 120)], ten, 32)
         _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
+    elif poz == "kapi_calma":                   # kapı çalma: yumruk yana, baş hizasında kapıya vurur
+        k.kol(yan(sol, -1), renk, kal)
+        k.poly([(cx + 400, hy - 260), (cx + 470, hy - 260), (cx + 470, oy + 900), (cx + 400, oy + 900)],
+               (140, 90, 55), 8, yumusak=False)                                   # kapının kenarı
+        k.elips(cx + 420, oy + 260, 16, 16, (220, 180, 70), 4)                     # kapı kolu
+        el = (cx + 345, hy + 80)
+        k.kol([sag, (sag[0] + 170, oy + 220), (el[0] - 40, el[1] + 60)], renk, kal)
+        _el(k, el[0], el[1], ten, acik=False)
+        for dy in (-55, 0, 55):                                                    # vuruş çizgileri
+            k.cizgi([(el[0] + 30, el[1] + dy), (el[0] + 52, el[1] + dy * 1.3)], 6, (90, 80, 80))
     elif poz == "supurme":                      # süpürme: iki elle çapraz tutulan süpürge, fırçası yerde
         ust_ = (cx - 60, oy + 200)
         alt_ = (cx + 230, oy + 760)
