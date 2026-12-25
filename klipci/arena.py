@@ -1840,16 +1840,22 @@ def yakin_tohum(a, b, tohum, deneme: int = 24, can_a=None, can_b=None, en_uzun=6
     """Kapışması YAKIN biten tohumu seç: kazananın kalan canı en az olan (ölümüne dövüş, son saniyeye kadar heyecan).
     Çok kısa biten ya da süreye kalan maçlar cezalı. kazan verilirse o tarafın kazandığı tohumlar öne alınır."""
     en_iyi, puan_en = tohum, 1e9
-    for j in range(deneme):
+    sure_doldu = True
+    j = 0
+    while j < deneme or (sure_doldu and j < deneme * 3):    # en iyisi bile süreye kaldıysa aramayı uzat
         t = tohum + j * 7919
+        j += 1
         _k, _o, z, bitis, canlar = dovus(a, b, t, False, can_a, can_b, en_uzun)
         puan = max(0.0, canlar[z]) + (1000 if kazan is not None and z != kazan else 0)
+        doldu = bitis >= en_uzun + 5.9                         # nakavt yok, süre bitti: hakem kararı
         if bitis < en_kisa:
             puan += 40 + (en_kisa - bitis) * 3
         if bitis > en_uzun:
             puan += 25 + (bitis - en_uzun) * 6     # süreye kalan maç (70+ sn) izleyiciyi yarıda kaybettirir
+        if doldu:
+            puan += 300                            # gerçek nakavtla biten her maç süreye kalandan iyidir
         if puan < puan_en:
-            en_iyi, puan_en = t, puan
+            en_iyi, puan_en, sure_doldu = t, puan, doldu
         if puan_en <= 8:
             break
     return en_iyi
