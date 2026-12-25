@@ -925,8 +925,20 @@ def _ciftlik(rnd):
     import cv2
     LA = cv2.LINE_AA
     img = np.full((H, W, 3), (70, 150, 90), np.float32) + _gurultu(rnd, H, W, 1.0, 6) + _gurultu(rnd, H, W, 25, 10)
-    cv2.rectangle(img, (W // 2 - 260, 240), (W // 2 + 260, AY0 - 90), (40, 40, 150), -1)       # ahır çatısı
-    cv2.line(img, (W // 2 - 260, (240 + AY0 - 90) // 2), (W // 2 + 260, (240 + AY0 - 90) // 2), (30, 30, 110), 8)
+    x0, x1, y0, y1 = W // 2 - 260, W // 2 + 260, 240, AY0 - 90       # ahır çatısı (yukarıdan): iki yüz, mahya
+    ym = (y0 + y1) // 2
+    img = _gol(img, x0 - 10, y0 - 4, x1 + 22, y1 + 22, 0.35, 14)
+    cv2.rectangle(img, (x0, y0), (x1, ym), (52, 52, 170), -1)                 # güneş alan yüz
+    cv2.rectangle(img, (x0, ym), (x1, y1), (34, 34, 128), -1)                 # gölgedeki yüz
+    for y in range(y0 + 22, ym - 4, 22):                                      # kiremit/oluk sıraları
+        cv2.line(img, (x0 + 6, y), (x1 - 6, y), (40, 40, 140), 2, LA)
+    for y in range(ym + 22, y1 - 4, 22):
+        cv2.line(img, (x0 + 6, y), (x1 - 6, y), (26, 26, 100), 2, LA)
+    cv2.rectangle(img, (x0, y0), (x1, y1), (225, 230, 235), 6, LA)          # beyaz saçak kenarı
+    cv2.line(img, (x0, ym), (x1, ym), (225, 230, 235), 8, LA)                 # mahya
+    cv2.rectangle(img, (x1 - 120, y0 + 18), (x1 - 80, y0 + 58), (60, 60, 70), -1)   # baca
+    cv2.circle(img, (W // 2, ym), 16, (60, 160, 210), -1, LA)                # rüzgârgülü tepesi
+    cv2.line(img, (W // 2 - 30, ym), (W // 2 + 30, ym), (40, 40, 45), 4, LA)
     for x, y in _bos_yerler(rnd, 8, ust_y=AY0 - 40, pay=110):       # saman balyaları
         img = _gol(img, x - 45, y - 45, x + 45, y + 45, 0.3, 10)
         cv2.circle(img, (int(x), int(y)), 42, (90, 190, 220), -1, LA)
