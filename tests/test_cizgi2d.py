@@ -1068,3 +1068,9 @@ def test_esneme_hareketi():
     assert hy.hareket_duzelt("yawn") == "esneme"
     tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
     assert c.kare("ofis", [{"tr": tr, "ifade": "yorgun", "x": 0, "poz": "esneme"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_esneme_sesi():
+    from klipci import hikaye_kafa as hk
+    e = hk._ses_efekti("esneme")
+    assert 0.5 * hk.SR < len(e) < 3 * hk.SR and abs(e).max() <= 0.36

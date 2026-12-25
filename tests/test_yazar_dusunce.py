@@ -1168,7 +1168,7 @@ def test_dans_hareketi():
     kok = Path(__file__).resolve().parents[1] / "klipci"
     kaynak = (kok / "blender_sahne.py").read_text(encoding="utf-8")
     assert 'elif hareket == "dans":' in kaynak and '"el_ovusturma", "dans"' in kaynak
-    assert '"dans": "dans"}' in (kok / "hikaye_kafa.py").read_text(encoding="utf-8")
+    assert '"dans": "dans",' in (kok / "hikaye_kafa.py").read_text(encoding="utf-8")
     assert "dans" in hy.HAREKET and "dans = the happy ones" in hy.SEMA
 
 

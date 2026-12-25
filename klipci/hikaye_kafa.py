@@ -1386,6 +1386,16 @@ def _ses_efekti(tur: str) -> np.ndarray:
         gum += _bant(rng.standard_normal(len(tt)).astype(np.float32), 80, 1800) * np.exp(-tt * 25) * 0.35
         tik = _bant(rng.standard_normal(len(tt)).astype(np.float32), 1500, 6000) * np.exp(-np.abs(tt - 0.13) * 90) * 0.12
         return (gum + tik).astype(np.float32)
+    if tur == "esneme":     # esneme: uzun, alçalan "haaaah" (nefesli, sesli)
+        rng = np.random.default_rng(13)
+        tt = np.arange(int(1.4 * SR)) / SR
+        zarf = np.sin(np.pi * np.clip(tt / 1.4, 0, 1)) ** 1.5
+        f = 330 - 150 * tt / 1.4
+        faz = 2 * np.pi * np.cumsum(f) / SR
+        ses = (np.sin(faz) + 0.5 * np.sin(2 * faz) + 0.25 * np.sin(3 * faz)) * 0.25
+        nefes = _bant(rng.standard_normal(len(tt)).astype(np.float32), 400, 2500) * 0.35
+        out = (ses + nefes) * zarf
+        return (out / max(1e-6, np.abs(out).max()) * 0.35).astype(np.float32)
     if tur == "fisek":      # havai fişekler: ıslık, patlama, çıtırtı (üç kez, uzaktan)
         rng = np.random.default_rng(11)
         out = np.zeros(int(3.0 * SR), np.float32)
@@ -2330,7 +2340,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
                 o[:kenar] *= np.linspace(0, 1, kenar)
                 o[-kenar:] *= np.linspace(1, 0, kenar)
                 ortam[s0:s1] += o
-            efekt = s.get("efekt") or {"kosma": "adim", "kutlama": "alkis", "alkis": "alkis", "dans": "dans"}.get(s.get("hareket"))
+            efekt = s.get("efekt") or {"kosma": "adim", "kutlama": "alkis", "alkis": "alkis", "dans": "dans",
+                                         "esneme": "esneme"}.get(s.get("hareket"))
             if not efekt and _fisekli(s):
                 efekt = "fisek"                          # yılbaşı gecesi dışarıda: havai fişek sesi
             if not efekt and s.get("hayvan") in ("kopek", "kedi") and s["hayvan"] not in hayvan_duyuldu:
