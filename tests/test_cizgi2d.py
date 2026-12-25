@@ -1339,3 +1339,11 @@ def test_kuzu_hayvani():
     assert "kuzu" in hy.HAYVAN and "mee" in hy.EFEKT
     assert len(hk._ses_efekti("mee")) > 0
     assert c.hayvan_ciz("kuzu", 0, 1).shape[2] == 4
+
+
+def test_gozyasi_silme_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "gozyasi_silme" in hy.HAREKET and c.HAREKET_POZ["gozyasi_silme"] == "gozyasi_silme"
+    assert hy.hareket_duzelt("wiping tears") == "gozyasi_silme"
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("ev", [{"tr": tr, "ifade": "aglama", "x": 0, "poz": "gozyasi_silme"}], 1.0, True, None, 0, 1) is not None

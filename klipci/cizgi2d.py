@@ -372,7 +372,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
                "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
                 "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla",
-                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme"}
+                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme"}
 
 
 @lru_cache(maxsize=24)
@@ -1278,6 +1278,16 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         _el(k, el[0], el[1], ten, acik=True, buyuk=0.85)
         for j, (dx, dy) in enumerate(((40, 60), (75, 120), (20, 150), (90, 190), (55, 230))):
             k.elips(el[0] + dx, el[1] + dy, 9, 7, (215, 160, 90), 3)               # düşen kırıntılar
+    elif poz == "gozyasi_silme":                # gözyaşı silme: sağ elde beyaz mendil gözün altında, sol kol göğsünde
+        el = (cx + 175, hy + 40)
+        k.kol([sag, (sag[0] + 110, oy + 200), (el[0] + 60, el[1] + 110)], renk, kal)
+        k.poly([(el[0] - 70, el[1] - 40), (el[0] + 30, el[1] - 55), (el[0] + 45, el[1] + 30), (el[0] - 50, el[1] + 45)],
+               (250, 250, 250), 5)                                                             # mendil
+        k.cizgi([(el[0] - 40, el[1] + 45), (el[0] - 60, el[1] + 110)], 5, (230, 230, 235))
+        _el(k, el[0] + 20, el[1] + 40, ten, acik=False, buyuk=0.8)
+        el2 = (cx - 40, oy + 250)
+        k.kol([sol, (sol[0] - 40, oy + 280), (el2[0] - 40, el2[1] + 20)], renk, kal)
+        _el(k, el2[0], el2[1], ten, acik=True, buyuk=0.8)
     elif poz == "valiz_cekme":                  # yola çıkış: sağ elde arkadan çekilen tekerlekli valiz, sol kol yanda
         k.kol(yan(sol, -1), renk, kal)
         el = (cx + 250, oy + 420)
