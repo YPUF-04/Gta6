@@ -119,7 +119,7 @@ TOPLAR = [
       "Gürz: her isabette hem UZAR hem sertleşir.", kovala=0.9),
     K("top", "club", "CLUB", (40, 90, 150), [B(95, 26, "balta", donme=0.45, bek=0.9)],
       "Dev sopa: çok yavaş ama tek vuruşta ezer.", hiz=0.9, boy=1.1),
-    K("top", "rapier", "RAPIER", (230, 230, 245), [B(160, 6, "mizrak", donme=1.3, bek=0.35)],
+    K("top", "rapier", "RAPIER", (230, 230, 245), [B(160, 8, "mizrak", donme=1.3, bek=0.35)],
       "İnce kılıç: rakibin üstüne hamle yapar.", kovala=2.3, hiz=1.15),
     K("top", "trident", "TRIDENT", (230, 200, 40), [B(200, 7, "mizrak", donme=0.7, bek=0.6), M(5, 2.6, "ok", 1100, sayi=3, acilim=0.18)],
       "Üç dişli: hem dürter hem 3 diken fırlatır."),
@@ -936,6 +936,19 @@ FARKLI = {
     "hunter": (S("mayin", hasar=8, bek=2.2, en_fazla=3), "Yere kapan kurar."),
     "marksman": (S("duvar", bek=3.0, sure=3.5), "Siper kurup arkasına geçer."),
 }
+FARKLI.update({                         # tek silahlı yakın dövüş topları: imza hareket
+    "sword": (S("hucum", hasar=8, bek=5.0, yazi="SLASH!"), "Arada güç toplayıp tek hamlede keser."),
+    "dagger": (S("bekle_isinlan", bek=3.5, bekle=0.4), "Gölgede kaybolup rakibin arkasında belirir."),
+    "spear": (S("kalkan", yay=1.0, donme=1.5), "Kalkanın arkasından mızrak sallar."),
+    "scythe": (S("cekim", hasar=2, bek=4.5, r=200, sure=1.5), "Ruhları çeker gibi rakibi tırpanına çeker."),
+    "axe": (S("sicra", bek=4.5, hasar=9, r=150, sure=0.7), "Zıplayıp baltayı yere vurur, yer sarsılır."),
+    "katana": (S("hucum", hasar=9, bek=4.5, topla=0.6, yazi="IAIDO!"), "Kılıcı kınında bekletip tek çekişte keser."),
+    "spinner": (T(5, itme=150, bek=0.6), "Dönerken çarptığını savurur."),
+    "flail": (S("tut_firlat", bek=5.0, hasar=8, sure=0.6), "Zinciriyle dolayıp duvara fırlatır."),
+    "club": (T(8, itme=220, bek=0.9), "Sopayla vurup uzağa savurur."),
+    "rapier": (S("atil", bek=1.8, menzil=300), "Hızlı hamleyle rakibe atılır."),
+    "whip": (S("dil", bek=1.8, hasar=4, menzil=220, cek=50), "Kamçıyla dolayıp kendine çeker."),
+})
 FARKLI.update({
     "golem": (A(12, 150, 3.5, "meteor", hedef="tahmin", gecikme=1.0), "Gökten GÖKTAŞI düşürür."),
     "merlin": (A(10, 140, 3.0, "meteor", hedef="tahmin", gecikme=0.9), "Büyüyle gökten GÖKTAŞI indirir."),

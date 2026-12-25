@@ -259,3 +259,10 @@ def test_goktasi_ve_ozel_cesitlilik():
         assert any(s["t"] == "alan" and s.get("sekil") == "meteor" for s in k[h]["saldiri"])
     for h in ("foresthunter", "tesla", "kraken", "achilles", "mikasa"):
         assert len(k[h]["saldiri"]) >= 2
+
+
+def test_yakin_dovus_toplarina_imza_hareket():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    for h in ("sword", "dagger", "spear", "scythe", "axe", "katana", "spinner", "flail", "club", "rapier", "whip"):
+        assert len(k[h]["saldiri"]) >= 2, h
