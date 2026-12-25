@@ -324,3 +324,11 @@ def test_kum_firtinasi():
     from klipci import arena as ar
     k = ar.kadro("ozel")
     assert {s["t"] for s in k["sandstorm"]["saldiri"]} >= {"bicak", "iz", "cekim"}
+
+
+def test_cekim_alani_karaktere_gore():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    _k, ol, z, bit, c = ar.dovus(k["sandstorm"], k["naruto"], 5, True)
+    assert any(x["sekil"] == "girdap_kum" for s in _k for x in s["alan"])
+    assert any(o[1] == "cekim" for o in ol)

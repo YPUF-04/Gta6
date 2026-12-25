@@ -910,8 +910,9 @@ class Dovus:
             return
         st["bek"] = s.get("bek", 4.0)
         self.alan.append({"p": self._rastgele_nokta(200), "r": s.get("r", 220), "hasar": s.get("hasar", 3), "sahip": i,
-                          "tur": "sureli", "sure": s.get("sure", 2.5), "tik": 0.0, "sekil": "kara_delik", "etki": "cek",
-                          "yas": 0.0})
+                          "tur": "sureli", "sure": s.get("sure", 2.5), "tik": 0.0, "sekil": s.get("sekil", "kara_delik"),
+                          "etki": "cek", "yas": 0.0})
+        self.olay.append((self.t, "cekim", 0, i))
 
     def _s_miknatis(self, i, s, st, dt):
         d, o = self.f[i], self.f[self._rk(i)]

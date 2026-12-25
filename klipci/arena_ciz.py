@@ -92,7 +92,9 @@ TR_CEVIRI = {
     "FISHERMAN": "BALIKÇI", "POLICE OFFICER": "POLİS", "MECHANIC": "TAMİRCİ", "GARDENER": "BAHÇIVAN",
     "ELECTRICIAN": "ELEKTRİKÇİ", "PAINTER": "BOYACI", "DJ": "DJ", "SKATER": "KAYKAYCI", "BARBER": "BERBER",
     "MAILMAN": "POSTACI", "PIZZA GUY": "PİZZACI", "SCIENTIST": "BİLİM İNSANI", "ASTRONAUT": "ASTRONOT",
-    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "EMBER FORM!": "KOR HALİ!", "EMBER STORM!": "KOR FIRTINASI!",
+    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
+    "TORNADO": "HORTUM", "WIND VORTEX": "RÜZGÂR GİRDABI", "SOUL PULL": "RUH ÇEKİMİ", "LIVE WIRE": "CANLI KABLO",
+    "BLACK HOLE": "KARA DELİK", "EMBER FORM!": "KOR HALİ!", "EMBER STORM!": "KOR FIRTINASI!",
     "MAGICIAN": "SİHİRBAZ", "HUNTER": "AVCI", "MARKSMAN": "NİŞANCI", "BODYBUILDER": "VÜCUT GELİŞTİRİCİ",
     "KARATE MASTER": "KARATECİ", "SUMO": "SUMOCU", "CLOWN": "PALYAÇO", "JANITOR": "HADEMELİ",
     "TRAFFIC CONDUCTOR GUY": "TRAFİK POLİSİ", "PRIEST GUY": "RAHİP", "DRUNK GUY": "SARHOŞ", "KNIGHT GUY": "ŞÖVALYE",
@@ -1375,12 +1377,23 @@ def alan_ciz(img, z, t) -> np.ndarray:
         a = max(0.0, 0.85 - z["yas"] * 1.8)
         img = cv2.addWeighted(kat, a, img, 1 - a, 0)
     elif tur == "sureli":
-        if sk == "kara_delik":
+        if sk in ("kara_delik", "girdap_kum", "hortum", "elektrik", "ses_dalga", "ruh"):
+            renkler = {"kara_delik": lambda j: (130 + j * 20, 30, 90 + j * 20),
+                       "girdap_kum": lambda j: (60 + j * 12, 140 + j * 12, 190 + j * 8),
+                       "hortum": lambda j: (190 + j * 10, 190 + j * 10, 185 + j * 10),
+                       "elektrik": lambda j: (255, 200 + j * 8, 60 + j * 20),
+                       "ses_dalga": lambda j: (220, 60 + j * 20, 200),
+                       "ruh": lambda j: (200 + j * 8, 230, 160 + j * 12)}[sk]
             for j in range(6):
-                aa = t * 3 + j
+                aa = t * (5 if sk == "hortum" else 3) + j
                 cv2.ellipse(img, (x, y), (int(r * (1 - j / 7)), int(r * (1 - j / 7))), 0, math.degrees(aa),
-                            math.degrees(aa) + 250, (130 + j * 20, 30, 90 + j * 20), 4, LA)
-            cv2.circle(img, (x, y), int(r * 0.25), (0, 0, 0), -1, LA)
+                            math.degrees(aa) + 250, renkler(j), 4, LA)
+            if sk == "kara_delik":
+                cv2.circle(img, (x, y), int(r * 0.25), (0, 0, 0), -1, LA)
+            elif sk == "elektrik":
+                _kivilcim(img, (x, y), (t * 4) % 0.3, int(t * 50) + x, (255, 230, 120), 8, int(r * 2))
+            else:
+                img = _halka(img, (x, y), r * 0.25, renkler(3), -1, 0.5)
         else:
             c = {"ates": (30, 110, 240), "asit": (60, 220, 120), "zehir": (190, 70, 170), "kum": (120, 190, 220),
                  "su": (230, 170, 80), "boya": (200, 120, 250), "cay": (30, 60, 160),
@@ -3714,7 +3727,9 @@ YETENEK_OZEL = {
     "shuriken": {"klon:cagir": "SHADOW CLONES"},
     "vampire": {"klon:cagir": "BAT SWARM"},
     "nurse": {"isin": "DEFIBRILLATOR"},
-    "sandstorm": {"cekim": "SAND VORTEX"},
+    "sandstorm": {"cekim": "SAND VORTEX"}, "dj": {"cekim": "BASS DROP"}, "tesla": {"cekim": "MAGNETIC FIELD"},
+    "storm": {"cekim": "TORNADO"}, "stormwitch": {"cekim": "WIND VORTEX"}, "scythe": {"cekim": "SOUL PULL"},
+    "electrician": {"cekim": "LIVE WIRE"}, "blackhole": {"cekim": "BLACK HOLE"},
     "taxi": {"yunus": "TAXI RUSH"}, "mailman": {"yunus": "CARGO VAN"}, "simit": {"klon:cagir": "SEAGULLS"},
 }
 SPIKER_SES = "en-US-AndrewMultilingualNeural"      # doğal, sıcak spiker sesi (abartısız)
