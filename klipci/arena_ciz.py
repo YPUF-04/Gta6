@@ -88,7 +88,7 @@ TR_CEVIRI = {
     "FISHERMAN": "BALIKÇI", "POLICE OFFICER": "POLİS", "MECHANIC": "TAMİRCİ", "GARDENER": "BAHÇIVAN",
     "ELECTRICIAN": "ELEKTRİKÇİ", "PAINTER": "BOYACI", "DJ": "DJ", "SKATER": "KAYKAYCI", "BARBER": "BERBER",
     "MAILMAN": "POSTACI", "PIZZA GUY": "PİZZACI", "SCIENTIST": "BİLİM İNSANI", "ASTRONAUT": "ASTRONOT",
-    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI",
+    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU",
     "MAGICIAN": "SİHİRBAZ", "HUNTER": "AVCI", "MARKSMAN": "NİŞANCI", "BODYBUILDER": "VÜCUT GELİŞTİRİCİ",
     "KARATE MASTER": "KARATECİ", "SUMO": "SUMOCU", "CLOWN": "PALYAÇO", "JANITOR": "HADEMELİ",
     "TRAFFIC CONDUCTOR GUY": "TRAFİK POLİSİ", "PRIEST GUY": "RAHİP", "DRUNK GUY": "SARHOŞ", "KNIGHT GUY": "ŞÖVALYE",
@@ -804,7 +804,7 @@ def _yuz_maske(img, tur, g, P, daire, elips, poly, s, kizgin) -> None:
         pass
 
 
-IKON = {"lightning": "simsek", "bomb": "bomba", "mine": "mayin", "grenade": "bomba", "fire": "alev", "ice": "kar",
+IKON = {"snowball": "kar", "lightning": "simsek", "bomb": "bomba", "mine": "mayin", "grenade": "bomba", "fire": "alev", "ice": "kar",
         "poison": "kafatasi", "acid": "damla", "magnet": "miknatis", "blackhole": "girdap", "shield": "kalkan",
         "mirror": "ayna", "clone": "klon", "bee": "ari", "giant": "yukari", "speed": "hiz", "vampire": "kalp",
         "thorns": "diken", "spikes": "diken", "conductor": "ray", "builder": "tugla", "teleport": "parilti", "dice": "zar",
@@ -1183,6 +1183,12 @@ def mermi_ciz(img, p, v, sekil, r, renk, t) -> None:
         cv2.polylines(img, [govde], True, (40, 40, 40), 2, LA)
         cv2.line(img, tuple((c0 + u * 8).astype(int)), tuple((c0 + u * 24).astype(int)), (210, 210, 210), 2, LA)
         cv2.line(img, tuple((c0 - u * 16 + v * 8).astype(int)), tuple((c0 - u * 16 - v * 8).astype(int)), (40, 40, 40), 3, LA)
+    elif sekil == "kartopu":   # kartopu: beyaz top, gölgeli alt, uçuşan kar tozu
+        kuyruk(r * 2, max(2, r // 2), (245, 245, 250))
+        cv2.circle(img, (x, y), r + 2, (120, 110, 100), -1, LA)
+        cv2.circle(img, (x, y), r, (250, 248, 245), -1, LA)
+        cv2.circle(img, (x + r // 4, y + r // 4), max(2, r // 2), (225, 215, 205), -1, LA)
+        cv2.circle(img, (x - r // 3, y - r // 3), max(1, r // 4), (255, 255, 255), -1, LA)
     elif sekil == "cay":    # ince belli çay bardağı: kırmızı çay, beyaz köpük çizgisi
         a = t * 10
         u, v = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])

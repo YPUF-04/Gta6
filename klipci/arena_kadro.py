@@ -144,6 +144,8 @@ TOPLAR = [
       "Roket fırlatır: çarptığı yerde patlar."),
     K("top", "storm", "STORM", (200, 160, 90), [A(5, 115, 1.1, "yildirim", hedef="yakin", gecikme=0.6, adet=2)],
       "Fırtına: rakibin çevresine iki yıldırım birden düşer."),
+    K("top", "snowball", "SNOWBALL", (250, 240, 230), [M(3, 0.75, "kartopu", 1250, etki="yavas")],
+      "Seri kartopu atar, isabet eden yavaşlar."),
 ]
 for _k in TOPLAR:
     _k["gor"] = {"top": True}
