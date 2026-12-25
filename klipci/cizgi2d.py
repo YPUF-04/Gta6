@@ -369,7 +369,7 @@ KOL_POZ = {"kizgin": "yumruk", "saskin": "yanak", "korku": "yanak", "mutlu": "se
 HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma": "kavustur", "yuz_kapama": "yuz_kapa",
                "telefon_konusma": "telefon", "alkis": "alkis", "fikir": "fikir", "kafa_kasima": "kasima", "sus": "sus",
                "kutlama": "kutlama", "teklif": "yuzuk", "hayir": "isaret", "kalp_kirilmasi": "yuz_kapa",
-               "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek"}
+               "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma"}
 
 
 @lru_cache(maxsize=24)
@@ -1156,6 +1156,23 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         k.kol([sag, (sag[0] + 60, oy + 380), (el[0] + 40, el[1] + 90)], renk, kal)
         _kol([(el[0] - 20, el[1] - 40), (el[0] - 20, el[1] - 120)], ten, 32)
         _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
+    elif poz == "para_sayma":                   # para sayma: iki elle göğüs önünde yelpaze gibi açılmış banknotlar
+        el = (cx + 10, oy + 300)
+        for s_, o in ((-1, sol), (1, sag)):
+            k.kol([o, (o[0] + s_ * 30, oy + 420), (el[0] + s_ * 70, el[1] + 60)], renk, kal)
+        for j, a in enumerate((-30, -15, 0, 15, 30)):
+            r_ = math.radians(a - 90)
+            u_ = (math.cos(r_), math.sin(r_))
+            v_ = (-u_[1], u_[0])
+            p0 = (el[0] + u_[0] * 20, el[1] + u_[1] * 20)
+            pts = [(p0[0] + v_[0] * s1 * 42 + u_[0] * s2 * 150, p0[1] + v_[1] * s1 * 42 + u_[1] * s2 * 150)
+                   for s1, s2 in ((-1, 0), (1, 0), (1, 1), (-1, 1))]
+            k.poly(pts, (110, 175, 105) if j % 2 == 0 else (125, 190, 120), 5, yumusak=False)
+            mx_ = (pts[0][0] + pts[2][0]) / 2
+            my_ = (pts[0][1] + pts[2][1]) / 2
+            k.elips(mx_, my_, 16, 16, (90, 150, 85), 3)
+        for s_ in (-1, 1):
+            _el(k, el[0] + s_ * 72, el[1] + 40, ten, acik=False, buyuk=0.8)
     elif poz == "yemek":                        # yemek: sol elde tabak, sağ elde ağza giden kaşık
         tab = (cx - 60, oy + 330)
         k.kol([sol, (sol[0] - 40, oy + 380), (tab[0] - 60, tab[1] + 30)], renk, kal)

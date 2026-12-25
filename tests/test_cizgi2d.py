@@ -1166,3 +1166,10 @@ def test_yemek_hareketi():
     assert "yemek" in hy.HAREKET and hy.hareket_duzelt("eating") == "yemek"
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("ev", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "yemek"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_para_sayma_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "para_sayma" in hy.HAREKET and hy.hareket_duzelt("counting money") == "para_sayma"
+    tr = c.tarif("A", {"ad": "Kemal", "cinsiyet": "erkek"})
+    assert c.kare("ofis", [{"tr": tr, "ifade": "sinsi", "x": 0, "poz": "para_sayma"}], 1.0, True, None, 0, 1) is not None
