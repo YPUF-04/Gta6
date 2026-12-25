@@ -387,7 +387,8 @@ def test_gece_sokakta_lamba_isigi():
 def test_gece_evde_duvar_lambasi_yanar():
     from klipci import cizgi2d as c
     a = c._bulanik_sahne("ev|gece")
-    assert a[790:810, 230:250].mean() > a[790:810, 520:560].mean() + 40
+    lamba = max(a[790:810, 230:250].mean(), a[790:810, 830:850].mean())     # pencerenin olmadığı yandaki lamba
+    assert lamba > a[790:810, 520:560].mean() + 40
 
 
 def test_esarp_rengi_ve_atkuyrugu_kadin():
@@ -823,3 +824,17 @@ def test_koy_minare_gokyuzune_uzanir():
     a = np.asarray(c.arka_plan("koy", 5)).astype(int)
     bant = a[780:860, 560:1000].mean(axis=2)
     assert (bant.max(axis=0) > 215).sum() >= 8          # açık renkli ince minare gövdesi
+
+
+def test_duvar_lambasi_pencereye_binmez():
+    import numpy as np
+    from klipci import cizgi2d as c
+    for yer in ("kafe", "restoran", "ev"):
+        a = np.asarray(c.arka_plan(yer, 1)).astype(int)
+        for lx in (240, 840):
+            p = a[790:810, lx - 10:lx + 10].mean(axis=(0, 1))   # RGB
+            camli = p[2] > p[0] + 15                              # pencere camı mavi
+            lamba = p[0] > 190 and p[1] > 150 and p[2] < 140
+            assert not (camli and lamba)
+            if camli:
+                continue

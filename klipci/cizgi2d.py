@@ -1195,9 +1195,11 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
             for x in range(40, W, 160):                       # duvar kağıdı deseni
                 for y in range(60, 1450, 200):
                     d.ellipse((x - 14, y - 14, x + 14, y + 14), fill=_kar(duvar, 0.9))
+        aplik_x = [240, 840]
         if yer not in ("okul", "cezaevi", "asansor", "market", "sinema", "havaalani", "mahkeme", "kuyumcu", "spor",
                        "galeri", "ucak", "otobus", "metro", "kuafor", "ameliyathane", "kutuphane"):
             wx = 80 if yer in ("banka", "ofis", "karakol") else int(rng.choice([80, 640]))   # sağda kasa / grafik / pano
+            aplik_x[:] = [lx for lx in aplik_x if not wx - 40 < lx < wx + 380]   # lamba pencerenin üstüne binmesin
             dis = (30, 40, 80) if gece else (170, 210, 230)
             kemerli_pencere(wx, 200, 340, 760, dis)
             ufuk = 650                                         # camdan görünen uzak binalar
@@ -1256,7 +1258,7 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
             d.line([(440, 590), (400, 650)], fill=C, width=10)
             d.line([(640, 590), (680, 650)], fill=C, width=10)
         if yer in ("ev", "salon", "otel", "yatak_odasi", "ofis", "kafe", "restoran", "saray", ""):
-            for lx in (240, 840):                             # duvar lambası / meşale ışığı
+            for lx in aplik_x:                                # duvar lambası / meşale ışığı
                 d.ellipse((lx - 120, 680, lx + 120, 920), fill=_ac(duvar, 0.25))
                 d.rounded_rectangle((lx - 26, 740, lx + 26, 860), 12, fill=(210, 170, 90), outline=C, width=6)
         d.rectangle((0, 1450, W, H), fill=_kar(duvar, 0.55))
@@ -1298,7 +1300,7 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
             d.ellipse((hx - 34, ly - 52, hx + 34, ly - 10), fill=(255, 236, 170))
             lambalar.append((hx, ly - 30, zy))
     elif gece and not disari and yer in ("ev", "salon", "otel", "yatak_odasi", "ofis", "kafe", "restoran", "saray", ""):
-        for lx in (240, 840):                        # gece duvar lambaları yanar
+        for lx in (aplik_x if "aplik_x" in locals() else (240, 840)):   # gece duvar lambaları yanar
             d.rounded_rectangle((lx - 26, 740, lx + 26, 860), 12, fill=(255, 230, 150), outline=C, width=6)
             lambalar.append((lx, 800, None))
     im = im.filter(ImageFilter.GaussianBlur(4.5))
