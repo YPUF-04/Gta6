@@ -1678,13 +1678,19 @@ def _cumle_harfi(m: str) -> str:
 def _soru_resmi(soru: str) -> np.ndarray:
     from PIL import Image, ImageDraw
     from .hikaye import _font
-    f = _font(80)
     satir = _satirlara_bol(soru, 20)
-    im = Image.new("RGBA", (W, 110 * len(satir) + 40), (0, 0, 0, 0))
+    boy = 80
+    f = _font(boy)
+    olc = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+    while boy > 50 and max(olc.textlength(st, font=f) for st in satir) + 20 > W - 70:   # geniş harfler taşmasın
+        boy -= 4
+        f = _font(boy)
+    ara = int(boy * 1.375)
+    im = Image.new("RGBA", (W, ara * len(satir) + 40), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     for j, st in enumerate(satir):
-        d.text((W / 2, 20 + j * 110 + 50), st, font=f, anchor="mm", fill=(255, 255, 255, 255), stroke_width=10,
-               stroke_fill=(10, 10, 18, 255))
+        d.text((W / 2, 20 + j * ara + ara // 2 - 5), st, font=f, anchor="mm", fill=(255, 255, 255, 255),
+               stroke_width=10, stroke_fill=(10, 10, 18, 255))
     return _bgra(im)
 
 

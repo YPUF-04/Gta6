@@ -953,3 +953,12 @@ def test_kayan_ortalama_convolve_ile_ayni():
     x = np.random.default_rng(1).random(20000) > 0.4
     for k in (1, 8, 9, 4800, 4801):
         assert np.abs(kayan_ort(x, k) - np.convolve(x, np.ones(k) / k, "same")).max() < 1e-9
+
+
+def test_soru_basligi_ekrandan_tasmaz():
+    import numpy as np
+    from klipci import hikaye_kafa as hk
+    for q in ("WHAT SHOULD EMIR DO?", "WWWW MMMM WWWW MMMM", "KEREM HANGİSİNİ SEÇMELİ?"):
+        a = hk._soru_resmi(q)[:, :, 3]
+        cols = np.where(a.max(axis=0) > 0)[0]
+        assert cols.min() >= 20 and cols.max() <= 1060
