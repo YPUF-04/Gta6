@@ -97,6 +97,40 @@ def nesne_duzelt(nesne) -> str:
     return next((x for x in NESNELER if len(x) >= 4 and n.startswith(x[:4])), "")
 
 
+_IFADE_ES = {"sad": "uzgun", "huzunlu": "uzgun", "mutsuz": "uzgun", "kirgin": "uzgun", "sinirli": "kizgin",
+             "ofkeli": "kizgin", "angry": "kizgin", "furious": "kizgin", "korkmus": "korku", "scared": "korku",
+             "afraid": "korku", "endiseli": "korku", "tedirgin": "korku", "sasirmis": "saskin", "sok": "saskin",
+             "shocked": "saskin", "surprised": "saskin", "sevincli": "mutlu", "gulumseyen": "mutlu", "happy": "mutlu",
+             "smiling": "mutlu", "neseli": "mutlu", "gulen": "kahkaha", "laughing": "kahkaha", "aglayan": "aglama",
+             "crying": "aglama", "gozyasi": "aglama", "utanmis": "utangac", "mahcup": "utangac", "embarrassed": "utangac",
+             "uykulu": "uyku", "uyuyan": "uyku", "sleeping": "uyku", "yorgun": "uyku", "love": "asik", "in_love": "asik",
+             "thinking": "dusunceli", "merakli": "dusunceli", "serious": "ciddi", "kararli": "ciddi", "soguk": "ciddi",
+             "smirk": "sinsi", "kurnaz": "sinsi", "neutral": "normal", "sakin": "normal"}
+_DUYGU_ES = {"gerilim": "korku", "tension": "korku", "fear": "korku", "excited": "heyecan", "sad": "uzgun",
+             "huzun": "uzgun", "dram": "uzgun", "kotu": "sinsi", "anger": "ofke", "angry": "ofke", "ofkeli": "ofke",
+             "curious": "merak", "gizem": "merak", "mystery": "merak", "shock": "sok", "surpriz": "sok",
+             "whisper": "fisilti", "happy": "mutlu", "sevinc": "mutlu", "komik": "mutlu", "funny": "mutlu"}
+
+
+def _es_bul(deger, liste, es: dict, bos: str) -> str:
+    v = str(deger or "").strip().lower().translate(str.maketrans("çğıöşüâî -", "cgiosuai__"))
+    if v in liste:
+        return v
+    if v in es:
+        return es[v]
+    return next((x for x in liste if len(x) >= 4 and v.startswith(x[:4])), bos)
+
+
+def ifade_duzelt(ifade) -> str:
+    """"sinirli", "ağlayan", "şaşırmış" gibi yazılan yüz ifadesini çizilen ifadeye çevir; bilinmiyorsa normal."""
+    return _es_bul(ifade, IFADE, _IFADE_ES, "normal")
+
+
+def duygu_duzelt(duygu) -> str:
+    """Sahnenin duygusu (müzik/ses tonu) farklı yazıldıysa listedekine çevir; bilinmiyorsa normal."""
+    return _es_bul(duygu, DUYGU, _DUYGU_ES, "normal")
+
+
 def yer_duzelt(yer) -> str:
     """Yazar listede olmayan bir mekân yazdıysa ("sahil", "müze") en yakın çizilen mekâna çevir; bilinmiyorsa ev."""
     y = str(yer or "").strip().lower().translate(str.maketrans("çğıöşüâî ", "cgiosuai_"))
@@ -391,13 +425,13 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
     for s in sahneler[:11]:
         s["yer"] = yer_duzelt(s.get("yer"))
         s["kamera"] = s.get("kamera") if s.get("kamera") in ("yakin", "genis", "cok_yakin") else "genis"
-        s["duygu"] = s.get("duygu") if s.get("duygu") in DUYGU else "normal"
+        s["duygu"] = s.get("duygu") if s.get("duygu") in DUYGU else duygu_duzelt(s.get("duygu"))
         s["metin_en"] = str(s.get("metin_en") or s["metin"])
         kisiler = [k for k in (s.get("kisiler") or []) if isinstance(k, dict) and k.get("id") in karakterler][:2]
         if not kisiler:
             kisiler = [{"id": s.get("konusan") if s.get("konusan") in karakterler else ilk}]
         for i, k in enumerate(kisiler):
-            k["ifade"] = k.get("ifade") if k.get("ifade") in IFADE else "normal"
+            k["ifade"] = k.get("ifade") if k.get("ifade") in IFADE else ifade_duzelt(k.get("ifade"))
             if k.get("yarali") is True:
                 k["yarali"] = True
             else:

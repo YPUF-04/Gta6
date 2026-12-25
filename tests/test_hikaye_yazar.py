@@ -39,3 +39,15 @@ def test_nesne_duzelt():
     assert nesne_duzelt("bavul") == "valiz"
     assert nesne_duzelt("mektuplar") == "mektup"
     assert nesne_duzelt("kılıç") == ""
+
+
+def test_ifade_ve_duygu_duzelt():
+    from klipci.hikaye_yazar import ifade_duzelt, duygu_duzelt
+    assert ifade_duzelt("sinirli") == "kizgin"
+    assert ifade_duzelt("Ağlayan") == "aglama"
+    assert ifade_duzelt("şaşırmış") == "saskin"
+    assert ifade_duzelt("kizginlik") == "kizgin"
+    assert ifade_duzelt("xyz") == "normal"
+    assert duygu_duzelt("gerilim") == "korku"
+    assert duygu_duzelt("heyecanli") == "heyecan"
+    assert duygu_duzelt(None) == "normal"
