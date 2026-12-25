@@ -94,7 +94,7 @@ TR_CEVIRI = {
     "FISHERMAN": "BALIKÇI", "POLICE OFFICER": "POLİS", "MECHANIC": "TAMİRCİ", "GARDENER": "BAHÇIVAN",
     "ELECTRICIAN": "ELEKTRİKÇİ", "PAINTER": "BOYACI", "DJ": "DJ", "SKATER": "KAYKAYCI", "BARBER": "BERBER",
     "MAILMAN": "POSTACI", "PIZZA GUY": "PİZZACI", "SCIENTIST": "BİLİM İNSANI", "ASTRONAUT": "ASTRONOT",
-    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "ICE CREAM MAN": "DONDURMACI", "BALLOON SELLER": "BALONCU", "GREENGROCER": "MANAV", "SLIME": "BALÇIK", "SWAPPER": "YER DEĞİŞTİREN", "SWAP": "YER DEĞİŞTİR", "SWAP!": "YER DEĞİŞTİ!", "SLIP!": "KAYDI!", "BALLOONS": "BALONLAR", "TEASE": "DONDURMA ŞAKASI", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
+    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "ICE CREAM MAN": "DONDURMACI", "BALLOON SELLER": "BALONCU", "GREENGROCER": "MANAV", "SLIME": "BALÇIK", "TAILOR": "TERZİ", "NEEDLE AND THREAD": "İĞNE İPLİK", "SWAPPER": "YER DEĞİŞTİREN", "SWAP": "YER DEĞİŞTİR", "SWAP!": "YER DEĞİŞTİ!", "SLIP!": "KAYDI!", "BALLOONS": "BALONLAR", "TEASE": "DONDURMA ŞAKASI", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
     "TORNADO": "HORTUM", "WIND VORTEX": "RÜZGÂR GİRDABI", "SOUL PULL": "RUH ÇEKİMİ", "LIVE WIRE": "CANLI KABLO",
     "EMBER FORM!": "KOR HALİ!", "EMBER STORM!": "KOR FIRTINASI!",
     "MAGICIAN": "SİHİRBAZ", "HUNTER": "AVCI", "MARKSMAN": "NİŞANCI", "BODYBUILDER": "VÜCUT GELİŞTİRİCİ",
@@ -1214,6 +1214,11 @@ def mermi_ciz(img, p, v, sekil, r, renk, t) -> None:
         uc = np.array([c0 + u * 44, c0 + u * 18 + v * 9, c0 + u * 18 - v * 9], np.int32)
         cv2.fillPoly(img, [uc], (120, 230, 255), LA)
         kuyruk(70, 6, (120, 230, 255))
+    elif sekil == "dikis":  # dikiş iğnesi: ince gümüş iğne, arkasında renkli iplik
+        cv2.line(img, (int(x - n[0] * 70), int(y - n[1] * 70)), (int(x - n[0] * 16), int(y - n[1] * 16)), (60, 40, 200), 5, LA)
+        cv2.line(img, (int(x - n[0] * 22), int(y - n[1] * 22)), (int(x + n[0] * 26), int(y + n[1] * 26)), (30, 30, 30), 10, LA)
+        cv2.line(img, (int(x - n[0] * 22), int(y - n[1] * 22)), (int(x + n[0] * 26), int(y + n[1] * 26)), (215, 220, 225), 5, LA)
+        cv2.circle(img, (int(x - n[0] * 16), int(y - n[1] * 16)), 3, (30, 30, 30), -1, LA)
     elif sekil == "igne":   # şırınga: uçuş yönünde beyaz gövde, pembe ilaç, ince iğne
         a = math.atan2(n[1], n[0])
         u = np.array([math.cos(a), math.sin(a)])
@@ -3055,6 +3060,13 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
                         a0 = math.degrees(t * 30) + j * 90
                         cv2.ellipse(img, (x, yy), (rr, rr), 0, a0, a0 + 70, (170, 190, 120) if zincir_ else (40, 150, 255), 10, LA)
                     img = _halka(img, (x, yy), rr, (200, 220, 160) if zincir_ else (80, 200, 255), 4, 0.8 * (1 - u))
+            elif g_["tur"] == "kanca" and k.get("id") == "tailor":     # terzi: kırmızı iplik, ucunda iğne
+                hx, hy = int(g_["hp"][0]), int(g_["hp"][1])
+                cv2.line(img, (x, yy), (hx, hy), (60, 40, 200), 6, LA)
+                a_ = math.atan2(hy - yy, hx - x)
+                ux, uy = int(hx + math.cos(a_) * 44), int(hy + math.sin(a_) * 44)
+                cv2.line(img, (hx, hy), (ux, uy), (30, 30, 30), 12, LA)
+                cv2.line(img, (hx, hy), (ux, uy), (215, 220, 225), 6, LA)
             elif g_["tur"] == "kanca" and k.get("id") == "fisherman":     # olta: ince misina, şamandıra, iğne
                 hx, hy = int(g_["hp"][0]), int(g_["hp"][1])
                 cv2.line(img, (x, yy), (hx, hy), (240, 240, 240), 3, LA)
@@ -3845,7 +3857,7 @@ YETENEK_OZEL = {
     "shuriken": {"klon:cagir": "SHADOW CLONES"},
     "vampire": {"klon:cagir": "BAT SWARM"},
     "nurse": {"isin": "DEFIBRILLATOR"},
-    "sandstorm": {"cekim": "SAND VORTEX", "alan_genis": "DESERT STORM"}, "fisherman": {"atis:kanca": "FISH HOOK", "dil": "CAUGHT ONE!"}, "dj": {"cekim": "BASS DROP"}, "tesla": {"cekim": "MAGNETIC FIELD"},
+    "sandstorm": {"cekim": "SAND VORTEX", "alan_genis": "DESERT STORM"}, "tailor": {"atis:kanca": "NEEDLE AND THREAD"}, "fisherman": {"atis:kanca": "FISH HOOK", "dil": "CAUGHT ONE!"}, "dj": {"cekim": "BASS DROP"}, "tesla": {"cekim": "MAGNETIC FIELD"},
     "storm": {"cekim": "TORNADO"}, "stormwitch": {"cekim": "WIND VORTEX"}, "scythe": {"cekim": "SOUL PULL"},
     "electrician": {"cekim": "LIVE WIRE"},
     "pistol": {"kacis": "DIVE IN"},

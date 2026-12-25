@@ -429,3 +429,11 @@ def test_yer_degistiren_rakiple_yer_degistirir():
     kar, ol, z, bit, c = ar.dovus(k["swapper"], k["sword"], 7, True)
     assert any(o[1] == "isinlan" and o[3] == 0 for o in ol)
     assert ar.yorum_isimleri("balçık vs yer değiştiren", "top") == ["slime", "swapper"]
+
+
+def test_terzi_igne_ve_iplik():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["tailor"], k["chef"], 5, True)
+    assert any(m[2] == "dikis" for s in kar for m in s["mermi"])
+    assert ar.yorum_isimleri("terzi vs aşçı", "gunluk")[0] == "tailor"
