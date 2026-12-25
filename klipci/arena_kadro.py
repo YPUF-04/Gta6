@@ -759,6 +759,10 @@ GUNLUK = [
     K("gunluk", "nurse", "NURSE", (230, 230, 250), [M(5, 1.0, "igne", 1400, etki="yavas"), S("iyiles", bek=5.0, miktar=4)],
       "Uyuşturucu iğne fırlatır (yavaşlatır), arada kendini sarar.",
       {"ten": 0, "sac": (40, 60, 110), "sac_tip": "uzun"}, takim="SERVICE"),
+    K("gunluk", "taxi", "TAXI DRIVER", (40, 200, 240), [T(7, itme=120, bek=0.6, hizlan=0.05),
+                                                       M(3, 1.6, "ses", 900, etki="itme")],
+      "Korna sesiyle iter, gaza basıp çarpar.",
+      {"ten": 1, "sapka": "kep", "sapka_renk": (40, 200, 240), "biyik": True}, takim="SERVICE"),
 ]
 
 # ---------------------------------------------------------------- imza yetenekler (her ünlünün kendine özgü)
