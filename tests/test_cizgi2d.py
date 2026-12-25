@@ -1300,3 +1300,11 @@ def test_futbol_topu_nesnesi():
     assert hy.nesne_duzelt("toplanti") != "futbol_topu"
     assert c.esya_bul("Futbol topunu kaptı") == "futbol_topu"
     assert c.esya_ciz("futbol_topu") is not None
+
+
+def test_futbolcu_meslegi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "futbolcu" in hy.MESLEK_KIYAFET
+    k = {"ad": "Emre", "cinsiyet": "erkek", "meslek": "futbolcu", **hy.MESLEK_KIYAFET["futbolcu"]}
+    tr = c.tarif("A", k)
+    assert c.kare("stadyum", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None

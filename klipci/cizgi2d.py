@@ -637,6 +637,16 @@ def _meslek_detay(k, tr, cx, oy, omuz):
             yazi = str(tr.get("no", 1234))
             w = k.d.textlength(yazi, font=f)
             k.d.text(((cx * S) - w / 2, (oy + 308) * S), yazi, font=f, fill=CIZGI)
+    elif m == "futbolcu":                                 # forma: beyaz yaka şeridi, omuz bantları, göğüste numara
+        k.elips(cx, oy + 5, 90, 26, (245, 245, 245), 5)
+        for s_ in (-1, 1):
+            k.cizgi([(cx + s_ * 120, oy + 20), (cx + s_ * 200, oy + 120)], 18, (245, 245, 245))
+        f = _kalin_font(int(110 * S))
+        if f is not None:
+            yazi = str(7 + (tr.get("no", 1234) % 4) * 3)
+            w = k.d.textlength(yazi, font=f)
+            k.d.text(((cx * S) - w / 2, (oy + 200) * S), yazi, font=f, fill=(250, 250, 250), stroke_width=int(5 * S),
+                     stroke_fill=CIZGI)
     elif m == "pilot":                                    # altın kanat rozeti + kol şeritleri
         bx, by = cx + 120, oy + 150
         k.poly([(bx - 70, by), (bx - 20, by - 18), (bx, by + 6), (bx + 20, by - 18), (bx + 70, by), (bx + 18, by + 24),
