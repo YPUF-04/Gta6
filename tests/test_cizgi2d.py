@@ -1323,3 +1323,12 @@ def test_valiz_cekme_hareketi():
     assert hy.hareket_duzelt("pulling suitcase") == "valiz_cekme"
     tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
     assert c.kare("havaalani", [{"tr": tr, "ifade": "uzgun", "x": 0, "poz": "valiz_cekme"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_durak_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "durak" in hy.YERLER and "durak" in c.DIS_YER and "durak" in hk.DIS_YERLER
+    assert hy.yer_duzelt("bus stop") == "durak"
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("durak|yagmur", [{"tr": tr, "ifade": "uzgun", "x": 0}], 1.0, True, None, 0, 1) is not None
+    assert len(hk._ortam("durak", 3 * hk.SR, 2)) == 3 * hk.SR

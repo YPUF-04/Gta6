@@ -1041,7 +1041,7 @@ def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
 
 
 DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik", "cati", "yol", "istasyon",
-              "pazar", "bahce", "kampus", "lunapark", "vapur", "kayak", "stadyum"}
+              "pazar", "bahce", "kampus", "lunapark", "vapur", "kayak", "stadyum", "durak"}
 
 
 def _yagmur_sesi(n: int, tohum: int) -> np.ndarray:
@@ -1071,7 +1071,7 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
     rnd = np.random.default_rng(tohum)
     t = np.arange(n) / SR
     oda = _bant(rnd.standard_normal(n).astype(np.float32), 80, 900) * 0.010
-    if yer == "sokak":
+    if yer in ("sokak", "durak"):
         out = _bant(rnd.standard_normal(n).astype(np.float32), 40, 300) * 0.035 + oda
         for k in np.arange(rnd.uniform(1, 4), n / SR, rnd.uniform(5, 8)):      # geçen arabalar
             s0, uz = int(k * SR), int(2.5 * SR)
