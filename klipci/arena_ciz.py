@@ -3593,9 +3593,26 @@ def _spiker_plani(olaylar, adlar, ks, bitis, kazanan_ad, kareler=None) -> list[t
             cumle = None                       # aynı cümle bir maçta bir kez ("Yunus saldırısı!" x5 olmasın)
         if cumle and (not satirlar or t - satirlar[-1][0] > 4.0):
             satirlar.append((t + 0.1, cumle))
+    mekan = MEKAN_SOZ.get(ARKA)
+    if mekan and bitis > 12 and not any(t_ < 4.5 for t_, _c in satirlar):
+        satirlar.insert(0, (0.8, _L(*mekan)))          # özel mekânlarda maç başında spiker yeri anar
     satirlar.append((bitis + 0.25, _L(f"K.O.! {baslik(kazanan_ad)} wins!", f"Nakavt! {baslik(kazanan_ad)} kazandı!")))
     satirlar.append((bitis + 2.0, _L("Who should fight next? Comment below!", "Sırada kim dövüşsün? Yoruma yaz!")))
     return satirlar
+
+
+MEKAN_SOZ = {"yilbasi": ("A New Year's battle on the ice!", "Buz pistinde yılbaşı kapışması!"),
+             "yanardag": ("They fight inside a volcano!", "Yanardağın içinde kapışıyorlar!"),
+             "uzay": ("A fight in outer space!", "Uzayda kapışma!"),
+             "sualti": ("An underwater battle!", "Su altında savaş!"),
+             "mars": ("A battle on Mars!", "Mars'ta savaş!"),
+             "buzgolu": ("On the frozen lake!", "Donmuş gölün üstünde!"),
+             "gemi": ("On a pirate ship!", "Korsan gemisinde kapışma!"),
+             "piramit": ("Battle at the pyramids!", "Piramitlerin dibinde savaş!"),
+             "kale": ("A castle battle!", "Kale savaşı başladı!"),
+             "bulut": ("Above the clouds!", "Bulutların üstünde kapışma!"),
+             "lunapark": ("A fight at the fair!", "Lunaparkta kapışma!"),
+             "satranc": ("On a giant chess board!", "Dev satranç tahtasında!")}
 
 
 def _zaman_esle(n_sim: int, olaylar, bitis, ko_kurban_p=None, giris=GIRIS_SURE):

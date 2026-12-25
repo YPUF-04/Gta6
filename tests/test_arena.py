@@ -197,3 +197,16 @@ def test_yilbasi_sadece_doneminde():
     kis = dt.date(2026, 12, 28)
     assert all(am.sec(t, yaz) != "yilbasi" for t in range(200))
     assert sum(am.sec(t, kis) == "yilbasi" for t in range(300)) == 100
+
+
+def test_spiker_mekani_anar():
+    from klipci import arena_ciz as ac
+    eski, dil = ac.ARKA, ac.DIL
+    try:
+        ac.ARKA, ac.DIL = "yilbasi", "tr"
+        p = ac._spiker_plani([], ("SWORD", "ICE"), None, 30.0, "SWORD")
+        assert p[0] == (0.8, "Buz pistinde yılbaşı kapışması!")
+        ac.ARKA = "ring"
+        assert not any("yılbaşı" in c for _t, c in ac._spiker_plani([], ("SWORD", "ICE"), None, 30.0, "SWORD"))
+    finally:
+        ac.ARKA, ac.DIL = eski, dil
