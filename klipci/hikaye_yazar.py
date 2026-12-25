@@ -131,8 +131,8 @@ def nesne_duzelt(nesne) -> str:
 
 
 _IFADE_ES = {"sleepy": "uyku", "asleep": "uyku", "shy": "utangac", "evil": "sinsi", "sneaky": "sinsi",
-             "worried": "korku", "nervous": "korku", "excited": "mutlu", "proud": "mutlu", "confused": "saskin",
-             "bored": "yorgun", "tired": "yorgun", "exhausted": "yorgun", "bitkin": "yorgun", "halsiz": "yorgun", "sad": "uzgun", "huzunlu": "uzgun", "mutsuz": "uzgun", "kirgin": "uzgun", "sinirli": "kizgin",
+             "worried": "korku", "nervous": "korku", "excited": "mutlu", "confused": "saskin",
+             "proud": "gurur", "gururlu": "gurur", "pride": "gurur", "bored": "yorgun", "tired": "yorgun", "exhausted": "yorgun", "bitkin": "yorgun", "halsiz": "yorgun", "sad": "uzgun", "huzunlu": "uzgun", "mutsuz": "uzgun", "kirgin": "uzgun", "sinirli": "kizgin",
              "ofkeli": "kizgin", "angry": "kizgin", "furious": "kizgin", "korkmus": "korku", "scared": "korku",
              "afraid": "korku", "endiseli": "korku", "tedirgin": "korku", "sasirmis": "saskin", "sok": "saskin",
              "shocked": "saskin", "surprised": "saskin", "sevincli": "mutlu", "gulumseyen": "mutlu", "happy": "mutlu",
@@ -212,7 +212,7 @@ def yer_duzelt(yer) -> str:
 
 
 IFADE = ["normal", "saskin", "uzgun", "mutlu", "sinsi", "dusunceli", "ciddi", "kizgin", "korku",
-         "aglama", "utangac", "kahkaha", "uyku", "asik", "yorgun"]
+         "aglama", "utangac", "kahkaha", "uyku", "asik", "yorgun", "gurur"]
 DUYGU = ["normal", "korku", "heyecan", "uzgun", "sinsi", "ofke", "merak", "sok", "fisilti", "mutlu"]
 NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "anahtar", "yuzuk", "hediye",
             "fotograf", "bilet", "ilac", "cicek", "pasta", "gunluk", "kolye", "balon", "koli", "bebek", "semsiye", "valiz", "kitap", "simit", "cay"]
@@ -434,6 +434,7 @@ CRAFT (what makes viewers watch to the end and comment):
   floating Z's) for someone sleeping, best with "yatakta": true, and that person does not speak; "asik" (heart eyes,
   floating hearts) only when someone is openly smitten, at a love-at-first-sight or proposal moment, once per story;
   "yorgun" (heavy half-closed eyes, eye bags) for someone worn out after a night shift, a long day or no sleep;
+  "gurur" (proud: eyes closed in a content smile) for a parent at a graduation, a soldier saluting, a hard-won success;
   vary faces between scenes.
 - Avoid overused endings: it was a dream, a sudden heart attack, a random stranger saves everyone.
 - The A/B question is a real dilemma (loyalty vs. money, truth vs. safety, revenge vs. forgiveness), never an obvious
@@ -722,7 +723,7 @@ HAREKET_YUZ = {"yuz_kapama": ("aglama", "uzgun", "utangac"), "tokat": ("kizgin",
                "para_sayma": ("sinsi", "mutlu"), "yemek": ("mutlu", "normal", "uzgun", "yorgun"),
                "kitap_okuma": ("dusunceli", "normal", "saskin"), "yazma": ("ciddi", "uzgun", "dusunceli", "aglama"),
                "supurme": ("yorgun", "normal", "uzgun"), "kapi_calma": ("ciddi", "korku", "normal", "kizgin"),
-               "icme": ("normal", "mutlu", "dusunceli", "yorgun"), "asker_selami": ("ciddi", "uzgun", "normal"),
+               "icme": ("normal", "mutlu", "dusunceli", "yorgun"), "asker_selami": ("ciddi", "uzgun", "normal", "gurur"),
                "yumruk_salla": ("kizgin",), "besleme": ("mutlu", "normal", "uzgun", "dusunceli")}
 
 

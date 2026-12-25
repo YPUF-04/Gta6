@@ -1243,3 +1243,10 @@ def test_simit_ve_cay_esyasi():
         assert e in hy.NESNELER and c.NESNE_ESYA[e] == e
         assert c.esya_ciz(e) is not None
     assert c.esya_bul("Simidini martıya attı") == "simit"
+
+
+def test_gurur_ifadesi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "gurur" in hy.IFADE
+    tr = c.tarif("A", {"ad": "Fatma", "cinsiyet": "kadin"})
+    assert c.kare("okul", [{"tr": tr, "ifade": "gurur", "x": 0}], 1.0, False, None, 0, 1) is not None

@@ -798,8 +798,9 @@ def _sac_on(k, tr, cx, hy, hrx, hry):
 def _yuz(k, tr, cx, hy, ifade, agiz, goz):
     ten = tr["ten"]
     orj = ifade
-    ifade = {"aglama": "uzgun", "utangac": "mutlu", "kahkaha": "mutlu", "uyku": "normal", "asik": "mutlu"}.get(ifade, ifade)
-    if orj in ("uyku", "kahkaha"):
+    ifade = {"aglama": "uzgun", "utangac": "mutlu", "kahkaha": "mutlu", "uyku": "normal", "asik": "mutlu",
+             "gurur": "mutlu"}.get(ifade, ifade)
+    if orj in ("uyku", "kahkaha", "gurur"):
         goz = 0
     if orj == "kahkaha":
         agiz = 2
@@ -833,7 +834,7 @@ def _yuz(k, tr, cx, hy, ifade, agiz, goz):
             if tr["kadin"] and ifade != "yorgun":
                 for i in (-1, 0, 1):
                     k.cizgi([(x + s * (30 + i * 10), ey - 46 + abs(i) * 6), (x + s * (42 + i * 14), ey - 66)], 4)
-        elif orj == "kahkaha":                    # gülmekten kısılmış gözler (^ ^)
+        elif orj in ("kahkaha", "gurur"):         # gülmekten / gururdan kısılmış gözler (^ ^)
             k.cizgi(_yay(x, ey + 10, 36, 24, 200, 340, 10), 8)
         else:
             k.cizgi(_yay(x, ey - 4, 40, 18, 10, 170, 10), 6)
