@@ -1250,3 +1250,12 @@ def test_gurur_ifadesi():
     assert "gurur" in hy.IFADE
     tr = c.tarif("A", {"ad": "Fatma", "cinsiyet": "kadin"})
     assert c.kare("okul", [{"tr": tr, "ifade": "gurur", "x": 0}], 1.0, False, None, 0, 1) is not None
+
+
+def test_kayak_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "kayak" in hy.YERLER and "kayak" in c.DIS_YER and "kayak" in hk.DIS_YERLER
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("kayak", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
+    assert len(hk._ortam("kayak", 5 * hk.SR, 3)) == 5 * hk.SR
+    assert hy.yer_duzelt("ski resort") == "kayak" and hy.yer_duzelt("uzay gemisi") != "vapur"

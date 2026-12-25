@@ -1041,7 +1041,7 @@ def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
 
 
 DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik", "cati", "yol", "istasyon",
-              "pazar", "bahce", "kampus", "lunapark", "vapur"}
+              "pazar", "bahce", "kampus", "lunapark", "vapur", "kayak"}
 
 
 def _yagmur_sesi(n: int, tohum: int) -> np.ndarray:
@@ -1193,6 +1193,16 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
             if a0 + uz < n:
                 tt = np.arange(uz) / SR
                 out[a0:a0 + uz] += np.sign(np.sin(2 * np.pi * 190 * tt)) * np.sin(np.pi * tt / tt[-1]) ** 2 * 0.006
+        return out.astype(np.float32)
+    if yer == "kayak":                                # kayak merkezi: dağ rüzgârı + uzaktan teleferik + kar üstünde kayan kayaklar
+        ruz = _bant(rnd.standard_normal(n).astype(np.float32), 150, 900)
+        out = ruz * (0.5 + 0.5 * np.sin(2 * np.pi * t / 5.3 + rnd.uniform(0, 6)) ** 2) * 0.02
+        out += np.sin(2 * np.pi * 70 * t) * 0.002 + oda * 0.5          # teleferik motoru
+        for k in np.arange(rnd.uniform(1.0, 3.0), n / SR, rnd.uniform(4.0, 7.0)):    # geçen kayakçı: şşşşt
+            a0, uz = int(k * SR), int(1.2 * SR)
+            if a0 + uz < n:
+                kay = _bant(rnd.standard_normal(uz).astype(np.float32), 1500, 6000)
+                out[a0:a0 + uz] += kay * np.sin(np.linspace(0, np.pi, uz)) ** 2 * 0.02
         return out.astype(np.float32)
     if yer == "vapur":                                # vapur: motor uğultusu + su şıpırtısı + martı + ara sıra düdük
         out = _bant(rnd.standard_normal(n).astype(np.float32), 40, 160) * 0.03 \
