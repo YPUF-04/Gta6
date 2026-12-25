@@ -1089,6 +1089,41 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                     tt = np.arange(uz) / SR
                     out[s0:s0 + uz] += np.sin(2 * np.pi * rnd.uniform(2500, 4200) * tt) * np.exp(-tt * 40) * 0.012
         return out.astype(np.float32)
+    if yer in ("hastane", "ameliyathane"):            # hasta monitörü: saniyede bir yumuşak "bip"
+        out = oda.copy()
+        bip = np.sin(2 * np.pi * 1000 * np.arange(int(0.12 * SR)) / SR) * np.hanning(int(0.12 * SR)) * 0.018
+        for k in np.arange(rnd.uniform(0.2, 0.9), n / SR, 1.05):
+            s0 = int(k * SR)
+            if s0 + len(bip) < n:
+                out[s0:s0 + len(bip)] += bip
+        return out.astype(np.float32)
+    if yer in ("ucak", "otobus"):                     # uçak kabini / otobüs: sürekli alçak motor uğultusu
+        ug = _bant(rnd.standard_normal(n).astype(np.float32), 40, 350 if yer == "ucak" else 220)
+        out = ug * (0.04 if yer == "ucak" else 0.03) + oda
+        if yer == "otobus":                           # ara ara yol tümseği
+            for k in np.arange(rnd.uniform(1, 3), n / SR, rnd.uniform(4, 7)):
+                s0, uz = int(k * SR), int(0.3 * SR)
+                if s0 + uz < n:
+                    tt = np.arange(uz) / SR
+                    out[s0:s0 + uz] += np.sin(2 * np.pi * 70 * tt) * np.exp(-tt * 14) * 0.05
+        return out.astype(np.float32)
+    if yer == "ofis":                                 # ofis: klima uğultusu + ara ara klavye tıkırtısı
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 60, 500) * 0.012 + oda
+        for k in np.arange(rnd.uniform(0.5, 2), n / SR, rnd.uniform(2.5, 4.5)):
+            for j in range(int(rnd.integers(4, 9))):
+                a0, uz = int((k + j * rnd.uniform(0.08, 0.16)) * SR), int(0.02 * SR)
+                if a0 + uz < n:
+                    out[a0:a0 + uz] += _bant(rnd.standard_normal(uz).astype(np.float32), 1500, 6000) \
+                        * np.exp(-np.arange(uz) / uz * 6) * 0.01
+        return out.astype(np.float32)
+    if yer == "siper":                                # siper: uzakta boğuk top atışları
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 30, 200) * 0.02 + oda
+        for k in np.arange(rnd.uniform(1, 3), n / SR, rnd.uniform(4, 7)):
+            s0, uz = int(k * SR), int(1.6 * SR)
+            if s0 + uz < n:
+                tt = np.arange(uz) / SR
+                out[s0:s0 + uz] += _bant(rnd.standard_normal(uz).astype(np.float32), 25, 160) * np.exp(-tt * 3) * 0.06
+        return out.astype(np.float32)
     if yer == "insaat":                               # şantiye: uzakta uğultu + ara ara çekiç tıkırtısı, matkap vızıltısı
         out = _bant(rnd.standard_normal(n).astype(np.float32), 40, 400) * 0.022 + oda
         for k in np.arange(rnd.uniform(0.5, 2.0), n / SR, rnd.uniform(2.5, 4.5)):

@@ -1087,3 +1087,12 @@ def test_pazar_mekani():
     assert "pazar" in hy.YERLER and hy.yer_duzelt("bazaar") == "pazar"
     assert "pazar" in c.DIS_YER and "pazar" in c.KALABALIK_YER
     assert c.arka_plan("pazar", 1).shape[0] > 1000
+
+
+def test_yeni_ortam_sesleri():
+    import numpy as np
+    from klipci import hikaye_kafa as hk
+    taban = hk._ortam("zzz", hk.SR * 4, 1)
+    for y in ("hastane", "ucak", "otobus", "ofis", "siper", "pazar"):
+        o = hk._ortam(y, hk.SR * 4, 1)
+        assert not np.allclose(o, taban) and abs(o).max() < 0.08
