@@ -94,7 +94,7 @@ TR_CEVIRI = {
     "FISHERMAN": "BALIKÇI", "POLICE OFFICER": "POLİS", "MECHANIC": "TAMİRCİ", "GARDENER": "BAHÇIVAN",
     "ELECTRICIAN": "ELEKTRİKÇİ", "PAINTER": "BOYACI", "DJ": "DJ", "SKATER": "KAYKAYCI", "BARBER": "BERBER",
     "MAILMAN": "POSTACI", "PIZZA GUY": "PİZZACI", "SCIENTIST": "BİLİM İNSANI", "ASTRONAUT": "ASTRONOT",
-    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "ICE CREAM MAN": "DONDURMACI", "BALLOON SELLER": "BALONCU", "GREENGROCER": "MANAV", "SLIP!": "KAYDI!", "BALLOONS": "BALONLAR", "TEASE": "DONDURMA ŞAKASI", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
+    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "ICE CREAM MAN": "DONDURMACI", "BALLOON SELLER": "BALONCU", "GREENGROCER": "MANAV", "SLIME": "BALÇIK", "SLIP!": "KAYDI!", "BALLOONS": "BALONLAR", "TEASE": "DONDURMA ŞAKASI", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
     "TORNADO": "HORTUM", "WIND VORTEX": "RÜZGÂR GİRDABI", "SOUL PULL": "RUH ÇEKİMİ", "LIVE WIRE": "CANLI KABLO",
     "EMBER FORM!": "KOR HALİ!", "EMBER STORM!": "KOR FIRTINASI!",
     "MAGICIAN": "SİHİRBAZ", "HUNTER": "AVCI", "MARKSMAN": "NİŞANCI", "BODYBUILDER": "VÜCUT GELİŞTİRİCİ",
@@ -824,7 +824,7 @@ def _yuz_maske(img, tur, g, P, daire, elips, poly, s, kizgin) -> None:
         pass
 
 
-IKON = {"snowball": "kar", "magma": "alev", "anchor": "capa", "hook": "kanca", "ricochet": "hiz", "ghost": "hayalet", "splitter": "klon", "lightning": "simsek", "bomb": "bomba", "mine": "mayin", "grenade": "bomba", "fire": "alev", "ice": "kar",
+IKON = {"snowball": "kar", "slime": "damla", "magma": "alev", "anchor": "capa", "hook": "kanca", "ricochet": "hiz", "ghost": "hayalet", "splitter": "klon", "lightning": "simsek", "bomb": "bomba", "mine": "mayin", "grenade": "bomba", "fire": "alev", "ice": "kar",
         "poison": "kafatasi", "acid": "damla", "magnet": "miknatis", "blackhole": "girdap", "shield": "kalkan",
         "mirror": "ayna", "clone": "klon", "bee": "ari", "giant": "yukari", "speed": "hiz", "vampire": "kalp",
         "thorns": "diken", "spikes": "diken", "conductor": "ray", "builder": "tugla", "teleport": "parilti", "dice": "zar",
@@ -1101,6 +1101,13 @@ def mermi_ciz(img, p, v, sekil, r, renk, t) -> None:
 
     def kuyruk(uz, kal, c):
         cv2.line(img, (int(x - n[0] * uz), int(y - n[1] * uz)), (x, y), c, kal, LA)
+    if sekil == "balcik":        # yapışkan balçık damlası: arkasında ince damlalar
+        for k_ in (1, 2):
+            cv2.circle(img, (int(x - n[0] * 14 * k_), int(y - n[1] * 14 * k_)), max(2, r // 2 - k_ * 2), (60, 170, 90), -1, LA)
+        cv2.circle(img, (x, y), r + 2, (30, 90, 40), -1, LA)
+        cv2.circle(img, (x, y), r, (80, 200, 110), -1, LA)
+        cv2.circle(img, (x - r // 3, y - r // 3), max(2, r // 4), (200, 255, 210), -1, LA)
+        return
     if sekil == "ok":
         kuyruk(46, 6, (40, 70, 110))
         cv2.fillPoly(img, [np.array([(x + int(n[0] * 12), y + int(n[1] * 12)), (x - int(n[1] * 8), y + int(n[0] * 8)),
@@ -1459,7 +1466,7 @@ def alan_ciz(img, z, t) -> np.ndarray:
         else:
             c = {"ates": (30, 110, 240), "asit": (60, 220, 120), "zehir": (190, 70, 170), "kum": (120, 190, 220),
                  "su": (230, 170, 80), "boya": (200, 120, 250), "cay": (30, 60, 160),
-                 "kar": (250, 248, 240), "bal": (40, 180, 240)}.get(sk, (30, 110, 240))
+                 "kar": (250, 248, 240), "bal": (40, 180, 240), "balcik": (80, 200, 110)}.get(sk, (30, 110, 240))
             kat = img.copy()
             cv2.circle(kat, (x, y), r, c, -1, LA)
             img = cv2.addWeighted(kat, 0.33, img, 0.67, 0)

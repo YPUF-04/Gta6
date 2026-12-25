@@ -159,6 +159,10 @@ TOPLAR = [
                                                       S("klon", tam=True, hazirlik=0.3, klon_can=14, hasar=4, adet=2,
                                                         en_fazla=2, esik=0.5, yazi="SPLIT!")],
       "Bölünen top: canı yarıya inince ikiye bölünür, iki küçük kopyası da saldırır."),
+    K("top", "slime", "SLIME", (80, 200, 110), [M(3, 1.0, "balcik", 900, etki="yavas", boy=12),
+                                              S("iz", sekil="balcik", hasar=0.8, sure=2.6, r=46, bek=0.3, etki="yavas"),
+                                              T(5, bek=0.5)],
+      "Balçık topu: yapışkan balçık fırlatır, geçtiği yer yapış yapış olur; basan yavaşlar."),
     K("top", "snowball", "SNOWBALL", (250, 240, 230), [M(3, 0.75, "kartopu", 1250, etki="yavas")],
       "Seri kartopu atar, isabet eden yavaşlar."),
 ]
