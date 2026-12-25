@@ -1228,3 +1228,10 @@ def test_marti_hayvani():
     assert "marti" in hy.HAYVAN and "marti" in hy.EFEKT
     assert len(hk._ses_efekti("marti")) > 0
     assert c.hayvan_ciz("marti", 0, 0).shape[2] == 4
+
+
+def test_besleme_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "besleme" in hy.HAREKET and hy.hareket_duzelt("feeding_birds") == "besleme"
+    tr = c.tarif("A", {"ad": "Hasan", "cinsiyet": "erkek"})
+    assert c.kare("vapur", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "besleme"}], 1.0, True, None, 0, 1) is not None

@@ -371,7 +371,8 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "kutlama": "kutlama", "teklif": "yuzuk", "hayir": "isaret", "kalp_kirilmasi": "yuz_kapa",
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
                "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
-                "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla"}
+                "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla",
+                "besleme": "besleme"}
 
 
 @lru_cache(maxsize=24)
@@ -1253,6 +1254,19 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
             k.cizgi([(el[0] - 85 + j * 25, el[1] - 135), (el[0] - 75 + j * 25, el[1] - 185), (el[0] - 87 + j * 25, el[1] - 235)],
                     5, (235, 235, 235))
         _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
+    elif poz == "besleme":                      # kuş besleme: sol elde yarım simit, sağ el öne uzanıp kırıntı atar
+        sim = (cx - 150, oy + 330)
+        k.kol([sol, (sol[0] - 40, oy + 380), (sim[0] - 10, sim[1] + 50)], renk, kal)
+        k.elips(sim[0], sim[1] - 30, 70, 56, (200, 130, 60), 9)                    # simit
+        k.elips(sim[0], sim[1] - 30, 26, 20, (250, 245, 235), 0)
+        for dx, dy in ((-40, -60), (0, -78), (40, -60), (-55, -20), (52, -24)):
+            k.elips(sim[0] + dx, sim[1] + dy, 6, 4, (245, 240, 230), 0)              # susamlar
+        _el(k, sim[0], sim[1], ten, acik=False, buyuk=0.85)
+        el = (cx + 260, oy + 300)
+        k.kol([sag, (sag[0] + 120, oy + 260), (el[0] - 30, el[1] - 10)], renk, kal)
+        _el(k, el[0], el[1], ten, acik=True, buyuk=0.85)
+        for j, (dx, dy) in enumerate(((40, 60), (75, 120), (20, 150), (90, 190), (55, 230))):
+            k.elips(el[0] + dx, el[1] + dy, 9, 7, (215, 160, 90), 3)               # düşen kırıntılar
     elif poz == "asker_selami":                 # asker selamı: sağ el kaşın üstünde, sol kol yanda dimdik
         k.kol(yan(sol, -1), renk, kal)
         el = (cx + 120, hy - 125)
