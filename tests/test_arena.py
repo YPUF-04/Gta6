@@ -312,3 +312,9 @@ def test_iki_tutan_birbirini_kilitlemez():
     k = ar.kadro("ozel")
     _k, ol, z, bit, c = ar.dovus(k["scarletwitch"], k["harrypotter"], 5, False, en_uzun=66.0)
     assert bit < 71.9
+
+
+def test_ikinci_hareket_adlari():
+    from klipci import arena_ciz as ac
+    assert ac.YETENEK_OZEL["police"]["zaman"] == "HANDCUFFS"
+    assert ac.TR_CEVIRI["HANDCUFFS"] == "KELEPÇE"
