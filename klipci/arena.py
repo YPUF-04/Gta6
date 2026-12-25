@@ -1099,6 +1099,20 @@ class Dovus:
         self._fx("yazi", p=o["p"].copy(), yazi=s.get("yazi", "FLASH!"))
         self.olay.append((self.t, "flas", 0, i))
 
+    def _s_tampon(self, i, s, st, dt):
+        """Langırt tamponları: arenaya yuvarlak tamponlar kurar; rakip değince tampon onu hızla geri fırlatır."""
+        if st["bek"] > 0:
+            return
+        st["bek"] = s.get("bek", 5.0)
+        eski = [z for z in self.alan if z["tur"] == "tampon" and z["sahip"] == i]
+        for z in eski[: max(0, len(eski) + s.get("adet", 2) - s.get("en_fazla", 4))]:
+            z["sure"] = 0.0
+        for _ in range(s.get("adet", 2)):
+            self.alan.append({"p": self._rastgele_nokta(120), "r": s.get("r", 46), "hasar": s.get("hasar", 4), "sahip": i,
+                              "tur": "tampon", "sekil": "tampon", "sure": s.get("sure", 9.0), "tik": 0.0, "yas": 0.0,
+                              "vur_t": -9.0})
+        self.olay.append((self.t, "kacis", 0, i))
+
     def _arenada(self, p, pay=40):
         p = np.array(p, float)
         if YUVARLAK:
@@ -1928,6 +1942,20 @@ class Dovus:
                     self.olay.append((self.t, "patlama", 0, z["sahip"]))
                     continue
                 kalan.append(z)
+            elif z["tur"] == "tampon":   # langırt tamponu: değen rakip hızla geri seker
+                z["sure"] -= dt
+                z["tik"] -= dt
+                if z["sure"] <= 0:
+                    continue
+                if mes < z["r"] + o["r"] and z["tik"] <= 0 and not self._havada(o):
+                    z["tik"], z["vur_t"] = 0.4, self.t
+                    n_ = self._yon(z["p"], o["p"])
+                    o["v"] = n_
+                    o["p"] = self._kirp(z["p"] + n_ * (z["r"] + o["r"] + 2), o["r"])
+                    o["kos"] = max(o["kos"], 0.45)
+                    self.hasar(self._yakin(z["p"], z["sahip"]), z["hasar"], "temas", z["sahip"])
+                    self._fx("yazi", p=o["p"].copy(), yazi="BOING!")
+                kalan.append(z)
             elif z["tur"] == "tuzak":    # Joker'in yumruk kutusu: rakip yaklaşınca yaylı eldiven fırlar
                 z["sure"] -= dt
                 if mes < z["r"] + o["r"] and not self._havada(o):
@@ -2100,7 +2128,8 @@ class Dovus:
                                   "sayac": st["sayac"], "gor": st.get("gor")} for st in d["durum"]]} for j, d in enumerate(self.f)],
                 "mermi": [(m["p"].copy(), m["v"].copy(), m["sekil"], m["r"], m["renk"]) for m in self.mermi],
                 "alan": [dict(p=z["p"].copy(), r=z["r"], tur=z["tur"], sekil=z.get("sekil", ""), yas=z["yas"],
-                              gecikme=z.get("gecikme", 0), renk=z.get("renk"), sure=z.get("sure", 0), ad=z.get("ad", ""))
+                              gecikme=z.get("gecikme", 0), renk=z.get("renk"), sure=z.get("sure", 0), ad=z.get("ad", ""),
+                              vur_t=z.get("vur_t", -9.0))
                          for z in self.alan],
                 "isin": [dict(a=x["a"], b=x["b"], renk=x["renk"], kalin=x["kalin"], yas=self.t - x["t"], omur=x.get("omur", 0.25),
                               dalga=x.get("dalga", False)) for x in self.isin],
@@ -2329,7 +2358,7 @@ _TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",),
              "thunderhammer": ("thor",), "darthvader": ("dart vader",), "kingkong": ("kral kong",),
              "scarletwitch": ("kızıl cadı",), "taxi": ("taksi", "taxi"), "tea": ("çay", "çaycı abi"),
              "simit": ("simit",), "baker": ("ekmekçi",), "nurse": ("hemşire hanım",),
-             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"),
+             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"),
              "vulkar": ("vulkar", "vulkan"), "chainwarden": ("zincir bekçisi", "zincir"),
              "starfall": ("yıldız yağdıran", "starfall"), "sandstorm": ("kum fırtınası", "sandstorm"),
              "ghost": ("hayalet", "ghost"), "splitter": ("bölünen",), "ricochet": ("seken top", "seken"),

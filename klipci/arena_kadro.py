@@ -167,6 +167,8 @@ TOPLAR = [
       "Yer değiştiren top: rakiple bir anda yer değiştirir, rakip şaşırıp sersemler."),
     K("top", "tether", "TETHER", (120, 120, 130), [T(6, bek=0.45), S("tasma", boy=230, sure=3.5, hasar=1.5, bek=4.5)],
       "Zincirli top: rakibe zincir takar, rakip birkaç saniye kaçamaz; zincir gerildikçe geri çekilir."),
+    K("top", "pinball", "PINBALL", (200, 200, 210), [T(6, bek=0.45), S("tampon", adet=2, en_fazla=4, r=46, hasar=4, bek=5.0)],
+      "Langırt topu: arenaya tampon kurar; rakip tampona değince hızla geri fırlar, top da onu karşılar."),
     K("top", "snowball", "SNOWBALL", (250, 240, 230), [M(3, 0.75, "kartopu", 1250, etki="yavas")],
       "Seri kartopu atar, isabet eden yavaşlar."),
 ]

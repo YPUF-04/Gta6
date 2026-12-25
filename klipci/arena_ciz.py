@@ -94,7 +94,7 @@ TR_CEVIRI = {
     "FISHERMAN": "BALIKÇI", "POLICE OFFICER": "POLİS", "MECHANIC": "TAMİRCİ", "GARDENER": "BAHÇIVAN",
     "ELECTRICIAN": "ELEKTRİKÇİ", "PAINTER": "BOYACI", "DJ": "DJ", "SKATER": "KAYKAYCI", "BARBER": "BERBER",
     "MAILMAN": "POSTACI", "PIZZA GUY": "PİZZACI", "SCIENTIST": "BİLİM İNSANI", "ASTRONAUT": "ASTRONOT",
-    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "ICE CREAM MAN": "DONDURMACI", "BALLOON SELLER": "BALONCU", "GREENGROCER": "MANAV", "SLIME": "BALÇIK", "PHOTOGRAPHER": "FOTOĞRAFÇI", "RINGMASTER": "SİRK MÜDÜRÜ", "WHIP CRACK": "KAMÇI", "JUGGLING BALLS": "JONGLÖR TOPLARI", "TA-DA!": "TA-DAA!", "MAGIC SWAP": "SİHİRLİ YER DEĞİŞTİRME", "CAMERA FLASH": "FLAŞ", "FLASH!": "FLAŞ!", "SAY CHEESE!": "GÜLÜMSE!", "TETHER": "ZİNCİRLİ", "CHAIN BIND": "ZİNCİRLE BAĞLA", "CHAINED!": "BAĞLANDI!", "TAILOR": "TERZİ", "NEEDLE AND THREAD": "İĞNE İPLİK", "SWAPPER": "YER DEĞİŞTİREN", "SWAP": "YER DEĞİŞTİR", "SWAP!": "YER DEĞİŞTİ!", "SLIP!": "KAYDI!", "BALLOONS": "BALONLAR", "TEASE": "DONDURMA ŞAKASI", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
+    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "ICE CREAM MAN": "DONDURMACI", "BALLOON SELLER": "BALONCU", "GREENGROCER": "MANAV", "SLIME": "BALÇIK", "PHOTOGRAPHER": "FOTOĞRAFÇI", "PINBALL": "LANGIRT", "BUMPERS": "TAMPONLAR", "RINGMASTER": "SİRK MÜDÜRÜ", "WHIP CRACK": "KAMÇI", "JUGGLING BALLS": "JONGLÖR TOPLARI", "TA-DA!": "TA-DAA!", "MAGIC SWAP": "SİHİRLİ YER DEĞİŞTİRME", "CAMERA FLASH": "FLAŞ", "FLASH!": "FLAŞ!", "SAY CHEESE!": "GÜLÜMSE!", "TETHER": "ZİNCİRLİ", "CHAIN BIND": "ZİNCİRLE BAĞLA", "CHAINED!": "BAĞLANDI!", "TAILOR": "TERZİ", "NEEDLE AND THREAD": "İĞNE İPLİK", "SWAPPER": "YER DEĞİŞTİREN", "SWAP": "YER DEĞİŞTİR", "SWAP!": "YER DEĞİŞTİ!", "SLIP!": "KAYDI!", "BALLOONS": "BALONLAR", "TEASE": "DONDURMA ŞAKASI", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
     "TORNADO": "HORTUM", "WIND VORTEX": "RÜZGÂR GİRDABI", "SOUL PULL": "RUH ÇEKİMİ", "LIVE WIRE": "CANLI KABLO",
     "EMBER FORM!": "KOR HALİ!", "EMBER STORM!": "KOR FIRTINASI!",
     "MAGICIAN": "SİHİRBAZ", "HUNTER": "AVCI", "MARKSMAN": "NİŞANCI", "BODYBUILDER": "VÜCUT GELİŞTİRİCİ",
@@ -824,7 +824,7 @@ def _yuz_maske(img, tur, g, P, daire, elips, poly, s, kizgin) -> None:
         pass
 
 
-IKON = {"snowball": "kar", "slime": "damla", "swapper": "parilti", "tether": "kanca", "magma": "alev", "anchor": "capa", "hook": "kanca", "ricochet": "hiz", "ghost": "hayalet", "splitter": "klon", "lightning": "simsek", "bomb": "bomba", "mine": "mayin", "grenade": "bomba", "fire": "alev", "ice": "kar",
+IKON = {"snowball": "kar", "slime": "damla", "swapper": "parilti", "tether": "kanca", "pinball": "hiz", "magma": "alev", "anchor": "capa", "hook": "kanca", "ricochet": "hiz", "ghost": "hayalet", "splitter": "klon", "lightning": "simsek", "bomb": "bomba", "mine": "mayin", "grenade": "bomba", "fire": "alev", "ice": "kar",
         "poison": "kafatasi", "acid": "damla", "magnet": "miknatis", "blackhole": "girdap", "shield": "kalkan",
         "mirror": "ayna", "clone": "klon", "bee": "ari", "giant": "yukari", "speed": "hiz", "vampire": "kalp",
         "thorns": "diken", "spikes": "diken", "conductor": "ray", "builder": "tugla", "teleport": "parilti", "dice": "zar",
@@ -1357,6 +1357,16 @@ def alan_ciz(img, z, t) -> np.ndarray:
     LA = cv2.LINE_AA
     x, y, r = int(z["p"][0]), int(z["p"][1]), int(z["r"])
     sk, tur = z["sekil"], z["tur"]
+    if tur == "tampon":      # langırt tamponu: kırmızı halka, beyaz kapak; vurulunca parlar ve şişer
+        vur = max(0.0, 1 - (t - z.get("vur_t", -9.0)) / 0.25)
+        rr = int(r * (1 + 0.25 * vur))
+        img = _halka(img, (x, y), rr + 14, (60, 220, 255), -1, 0.25 + 0.5 * vur)
+        cv2.circle(img, (x, y + 6), rr, (20, 20, 30), -1, LA)
+        cv2.circle(img, (x, y), rr, (50, 50, 220), -1, LA)
+        cv2.circle(img, (x, y), int(rr * 0.62), (245, 245, 250), -1, LA)
+        cv2.circle(img, (x, y), int(rr * 0.25), (50, 200, 250) if vur > 0 else (60, 60, 230), -1, LA)
+        cv2.circle(img, (x, y), rr, (20, 20, 30), 4, LA)
+        return img
     if tur == "tuzak":       # Joker'in yumruk kutusu (kurulu)
         cv2.rectangle(img, (x - 24, y - 24), (x + 24, y + 24), (120, 50, 130), -1)
         cv2.rectangle(img, (x - 24, y - 24), (x + 24, y + 24), (60, 200, 60), 3)
@@ -3293,7 +3303,7 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
     return img
 
 
-ETIKET = {"flas": "CAMERA FLASH", "tasma": "CHAIN BIND", "yer_degis": "SWAP", "ag_duvar": "WEB SLINGER", "salin": "SYMBIOTE", "sicra": "LEAP SMASH", "karga": "RAVENS", "kanca": "GRAPPLE",
+ETIKET = {"tampon": "BUMPERS", "flas": "CAMERA FLASH", "tasma": "CHAIN BIND", "yer_degis": "SWAP", "ag_duvar": "WEB SLINGER", "salin": "SYMBIOTE", "sicra": "LEAP SMASH", "karga": "RAVENS", "kanca": "GRAPPLE",
           "gok_inis": "THUNDER STRIKE", "bekle_isinlan": "BLINK", "dil": "TONGUE", "araba": "BATMOBILE", "bicak": "MELEE", "mermi": "RANGED", "ray": "RAILS + TRAIN", "alan": "AREA BLAST", "temas": "CONTACT",
           "iz": "TRAIL", "isin": "BEAM", "cekim": "GRAVITY", "miknatis": "MAGNET", "kalkan": "SHIELD", "klon": "SUMMONER",
           "diken_duvar": "WALL SPIKES", "zaman": "TIME STOP", "isinlan": "TELEPORT", "iyiles": "HEALER", "kopya": "COPYCAT",

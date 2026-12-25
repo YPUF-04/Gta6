@@ -468,3 +468,11 @@ def test_sirk_muduru_ozgun_ve_jonglor():
     kar, ol, z, bit, c = ar.dovus(k["ringmaster"], k["vulkar"], 5, True)
     assert any(m[2] == "jonglor" for s in kar for m in s["mermi"])
     assert ar.yorum_isimleri("sirk müdürü vs vulkar", "ozel") == ["ringmaster", "vulkar"]
+
+
+def test_langirt_tamponlari_seker():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["pinball"], k["hammer"], 5, True)
+    assert any(x["tur"] == "tampon" for s in kar for x in s["alan"])
+    assert any(x["tur"] == "tampon" and x["vur_t"] > 0 for s in kar for x in s["alan"])
