@@ -212,6 +212,12 @@ def sfx(ad: str) -> np.ndarray:
         x = sum(a_ * np.sin(2 * np.pi * f_ * t) for f_, a_ in ((180, 1.0), (180 * 2.38, 0.55), (180 * 3.97, 0.3), (180 * 5.4, 0.15)))
         vur = _suz(_gurultu(1.8, 91), 300, 3000) * np.exp(-t * 40) * 0.6
         return _norm(x * zarf * (1 + 0.2 * np.sin(2 * np.pi * 3 * t)) + vur, 0.75)
+    if ad == "karanlik":     # ışıklar söner: sigorta "klak" + inen elektrik vınlaması + alçak uğultu
+        t = _t(1.4)
+        klak = _suz(_gurultu(1.4, 95), 800, 5000) * np.exp(-t * 90) * 0.8
+        vin = np.sin(2 * np.pi * np.cumsum(120 * np.exp(-t * 2.5) + 40) / SR) * np.exp(-t * 2.0) * 0.6
+        ugul = _suz(_gurultu(1.4, 96), 30, 160) * np.minimum(1, t / 0.3) * np.exp(-t * 1.2) * 0.5
+        return _norm(klak + vin + ugul, 0.7)
     if ad == "boing":        # trambolin / yay: aşağıdan yukarı kayan titrek "boyoyoyng"
         t = _t(0.6)
         f = 180 + 520 * (t / 0.6) ** 0.6
@@ -355,7 +361,7 @@ _OLAY_SES = {"bicak": "kilic", "savus": "kilic", "temas": "yumruk", "isin": "laz
              "kacis": "whoosh", "araba": "araba", "duvar": "smash", "hucum": "whoosh", "alan_genis": "zaman", "tut": "dokunac", "firlat": "whoosh",
              "yalvar": "zaman", "dua": "guc", "vs_gel": "vs_gel", "vs_carp": "vs_carp", "yunus": "whoosh", "girdap": "whoosh",
              "optik": "lazer", "dalga": "patlama", "dalga_sarj": "guc", "muhur": "isinlan", "klon_ol": "isinlan", "nefes": "whoosh", "dirilis": "guc", "donus": "isinlan", "son_oyun": "isinlan", "joker": "isinlan", "ors": "kilic", "mermi_kursun": None,
-             "balta": "kilic", "yanma": None, "cekim": "whoosh", "flas": "flas", "duduk": "duduk", "kirilma": "kirilma", "kazi": "kazi", "ucak": "ucak", "bulut": "bulut", "davul": "davul", "tiktak": "tiktak", "sustur": "sustur", "disko": "lazer", "kukla": "whoosh", "pat": "patlama", "sisir": "whoosh", "meditasyon": "cansu", "can_cal": "can_cal", "kabuk": "whoosh", "akor": "akor", "trambolin": "boing", "trambolin_kur": "whoosh"}
+             "balta": "kilic", "yanma": None, "cekim": "whoosh", "flas": "flas", "duduk": "duduk", "kirilma": "kirilma", "kazi": "kazi", "ucak": "ucak", "bulut": "bulut", "davul": "davul", "tiktak": "tiktak", "sustur": "sustur", "disko": "lazer", "kukla": "whoosh", "pat": "patlama", "sisir": "whoosh", "meditasyon": "cansu", "can_cal": "can_cal", "kabuk": "whoosh", "akor": "akor", "trambolin": "boing", "trambolin_kur": "whoosh", "karanlik": "karanlik"}
 _ATIS_SES = {"kursun": "silah", "ag": "ag", "batarang": "whoosh", "mjolnir": "whoosh", "roket": "silah", "ok": "yay",
              "enerji": "lazer", "mizrak_atis": "whoosh", "zincir": "kilic", "balta": "whoosh", "kanca": "whoosh", "civi": "silah", "testere": "whoosh"}
 # mermi isabet sesi (yoksa yumruk)

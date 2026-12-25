@@ -734,3 +734,13 @@ def test_akrobat_trambolin():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["acrobat"], k["bellringer"], 5, True)
     assert any(o[1] == "trambolin_kur" for o in ol)
+
+
+def test_karanlik_top():
+    from klipci import arena as ar, arena_ciz as ac
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["darkball"], k["discoball"], 5, True)
+    t0 = [o[0] for o in ol if o[1] == "karanlik"][0]
+    acik = ac._sahne(kar[max(0, int(t0 * 30) - 5)], ["darkball", "discoball"], "top")
+    koyu = ac._sahne(kar[int(t0 * 30) + 30], ["darkball", "discoball"], "top")
+    assert koyu[700:1400].mean() < acik[700:1400].mean() * 0.7
