@@ -400,3 +400,10 @@ def test_yeni_karakterler_yorumdan_taninir():
     assert ar.yorum_isimleri("dönerci vs simitçi yapın", "gunluk") == ["doner", "simit"]
     assert ar.yorum_isimleri("vulkar ile zincir bekçisi", "ozel") == ["vulkar", "chainwarden"]
     assert ar.yorum_isimleri("hayalet vs çapa", "top") == ["ghost", "anchor"]
+
+
+def test_dondurmaci():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    assert {s["t"] for s in k["icecream"]["saldiri"]} == {"mermi", "dil"}
+    assert ar.yorum_isimleri("dondurmacı vs dönerci", "gunluk") == ["icecream", "doner"]

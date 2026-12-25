@@ -94,7 +94,7 @@ TR_CEVIRI = {
     "FISHERMAN": "BALIKÇI", "POLICE OFFICER": "POLİS", "MECHANIC": "TAMİRCİ", "GARDENER": "BAHÇIVAN",
     "ELECTRICIAN": "ELEKTRİKÇİ", "PAINTER": "BOYACI", "DJ": "DJ", "SKATER": "KAYKAYCI", "BARBER": "BERBER",
     "MAILMAN": "POSTACI", "PIZZA GUY": "PİZZACI", "SCIENTIST": "BİLİM İNSANI", "ASTRONAUT": "ASTRONOT",
-    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
+    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "ICE CREAM MAN": "DONDURMACI", "TEASE": "DONDURMA ŞAKASI", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
     "TORNADO": "HORTUM", "WIND VORTEX": "RÜZGÂR GİRDABI", "SOUL PULL": "RUH ÇEKİMİ", "LIVE WIRE": "CANLI KABLO",
     "EMBER FORM!": "KOR HALİ!", "EMBER STORM!": "KOR FIRTINASI!",
     "MAGICIAN": "SİHİRBAZ", "HUNTER": "AVCI", "MARKSMAN": "NİŞANCI", "BODYBUILDER": "VÜCUT GELİŞTİRİCİ",
@@ -471,6 +471,11 @@ def karakter_ciz(img, k: dict, x: int, y: int, r: int, evre: int = 0, goz_kapali
         if sapka == "boks":
             poly([(-56, -10), (-48, 30), (-38, 30), (-40, -10)], sr)
             poly([(56, -10), (48, 30), (38, 30), (40, -10)], sr)
+    elif sapka == "fes":                    # fes: kırmızı kesik koni, siyah püskül
+        poly([(-30, -36), (30, -36), (24, -78), (-24, -78)], sr)
+        poly([(-30, -36), (30, -36), (30, -30), (-30, -30)], _koyu(sr, 0.7))
+        cv2.line(img, P(0, -78), P(22, -60), (20, 20, 20), max(2, int(5 * s)), LA)
+        daire(24, -56, 6, (20, 20, 20))
     elif sapka in ("bant", "tac_band"):
         poly([(-50, -26), (50, -26), (50, -16), (-50, -16)], sr)
         if sapka == "bant":
@@ -1237,6 +1242,19 @@ def mermi_ciz(img, p, v, sekil, r, renk, t) -> None:
         for k_ in range(8):
             a = t * 9 + k_ * math.pi / 4 + rnd.uniform(-0.2, 0.2)
             cv2.circle(img, (int(x + 15 * math.cos(a)), int(y + 15 * math.sin(a))), 1, (200, 235, 250), -1, LA)
+    elif sekil == "dondurma":   # külah dondurma: bisküvi külah, üstünde iki top (pembe, beyaz)
+        a = t * 10
+        ca_, sa_ = math.cos(a), math.sin(a)
+
+        def Q(u_, w_):
+            return (int(x + ca_ * u_ - sa_ * w_), int(y + sa_ * u_ + ca_ * w_))
+        kul = np.array([Q(-4, -12), Q(-4, 12), Q(28, 0)], np.int32)
+        cv2.fillPoly(img, [kul], (60, 150, 215), LA)
+        cv2.polylines(img, [kul], True, (30, 60, 100), 2, LA)
+        cv2.circle(img, Q(-12, -6), 11, (200, 170, 245), -1, LA)
+        cv2.circle(img, Q(-12, 7), 11, (245, 245, 250), -1, LA)
+        cv2.circle(img, Q(-12, -6), 11, (30, 30, 30), 2, LA)
+        cv2.circle(img, Q(-12, 7), 11, (30, 30, 30), 2, LA)
     elif sekil == "durum":  # dönen dürüm: açık bej lavaş rulo, ucundan marul ve et görünür
         a = t * 14
         u = np.array([math.cos(a), math.sin(a)])
@@ -3104,7 +3122,8 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
             kid_ = kare["f"][x_["i"]]["k"].get("id", "")
             dr1, dr2, kal_ = {"whip": ((30, 60, 110), (60, 110, 170), 9), "barber": ((220, 220, 225), (250, 250, 250), 14),
                               "bats": ((40, 30, 40), (90, 80, 95), 10), "kraken": ((120, 50, 140), (190, 130, 210), 18),
-                              "chainwarden": ((60, 60, 70), (170, 180, 190), 10)}.get(kid_, ((90, 60, 200), (170, 150, 255), 16))
+                              "chainwarden": ((60, 60, 70), (170, 180, 190), 10),
+                              "icecream": ((120, 120, 130), (215, 215, 225), 8)}.get(kid_, ((90, 60, 200), (170, 150, 255), 16))
             _dokunac_ciz(img, a_, uc, t, dr1, dr2, kal_)
             cv2.circle(img, (int(uc[0]), int(uc[1])), 14, dr1, -1, LA)
         elif x_["tur"] == "isinlan" and yas < 0.45:
@@ -3768,7 +3787,7 @@ YETENEK_OZEL = {
     "vulkar": {"atis:zincir": "EMBER BLADES", "atis:balta": "FROST AXE", "atis:bumerang": "AXE RECALL",
                "hucum": "EMBER FORM", "dalga": "EMBER STORM"},
     "chainwarden": {"atis:kanca": "CHAIN HOOK", "dil": "GOTCHA!", "hucum": "CHAIN STORM"},
-    "whip": {"dil": "WHIP GRAB"}, "barber": {"dil": "TOWEL GRAB"}, "kraken": {"dil": "TENTACLE GRAB"},
+    "whip": {"dil": "WHIP GRAB"}, "icecream": {"dil": "TEASE"}, "barber": {"dil": "TOWEL GRAB"}, "kraken": {"dil": "TENTACLE GRAB"},
     "bats": {"dil": "CLAW GRAB"}, "conductor": {"hucum": "CHOO CHOO!"}, "boxer": {"hucum": "UPPERCUT"},
     "hammer": {"sicra": "HAMMER DROP"},
     "axe": {"sicra": "AXE QUAKE"},
