@@ -210,3 +210,12 @@ def test_spiker_mekani_anar():
         assert not any("yılbaşı" in c for _t, c in ac._spiker_plani([], ("SWORD", "ICE"), None, 30.0, "SWORD"))
     finally:
         ac.ARKA, ac.DIL = eski, dil
+
+
+def test_yeni_gunluk_karakterler():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    for i in ("baker", "nurse", "taxi", "simit", "tea"):
+        assert i in k
+    assert ar.yorum_isimleri("fırıncı vs çaycı yapın", "gunluk") == ["baker", "tea"]
+    assert ar.yorum_isimleri("simitçi ile taksi kapışsın", "gunluk") == ["simit", "taxi"]
