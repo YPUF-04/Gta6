@@ -1221,3 +1221,10 @@ def test_vapur_mekani():
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("vapur", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
     assert len(hk._ortam("vapur", 5 * hk.SR, 3)) == 5 * hk.SR
+
+
+def test_marti_hayvani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "marti" in hy.HAYVAN and "marti" in hy.EFEKT
+    assert len(hk._ses_efekti("marti")) > 0
+    assert c.hayvan_ciz("marti", 0, 0).shape[2] == 4
