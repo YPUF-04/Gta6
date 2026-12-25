@@ -292,3 +292,10 @@ def test_kalan_tek_yeteneklilere_ikinci_hareket():
     for h in ("stormwitch", "raijin", "gilgamesh", "mandalorian"):
         assert len({s["t"] for s in o[h]["saldiri"]}) >= 2, h
     assert any(s.get("arac") == "kargo" for s in ar.kadro("gunluk")["mailman"]["saldiri"])
+
+
+def test_yeni_yetenek_adlari_turkce():
+    from klipci import arena_ciz as ac
+    for ad in ("EMBER BLADES", "FROST AXE", "EMBER FORM", "CHAIN HOOK", "TAXI RUSH", "SEAGULLS", "WHIP GRAB"):
+        assert ac.TR_CEVIRI.get(ad), ad
+    assert ac.YETENEK_OZEL["vulkar"]["atis:balta"] == "FROST AXE"

@@ -54,7 +54,10 @@ TR_CEVIRI = {
     "SUIT OFF": "ZIRH ÇIKTI", "NEW ARMOR": "YENİ ZIRH", "HOLY PRAYER": "KUTSAL DUA", "SUPER VORTEX": "SÜPER GİRDAP",
     "ILLUSION CLONES": "İLLÜZYON KOPYALARI", "OPTIC BLAST": "GÖZ IŞINI", "WEB WALL": "AĞ DUVARI",
     "SYMBIOTE SWING": "SİMBİYOT SALINIŞI", "TONGUE LASH": "DİL KAMÇISI", "RAVEN DIVE": "KARGA DALIŞI",
-    "GRAPPLE HOOK": "KANCA", "SUMMON": "ÇAĞIR", "LAY TRACKS": "RAY DÖŞE", "TRAIN INCOMING": "TREN GELİYOR",
+    "GRAPPLE HOOK": "KANCA", "EMBER BLADES": "KOR BIÇAKLAR", "FROST AXE": "BUZ BALTASI", "AXE RECALL": "BALTA GERİ DÖNÜYOR",
+    "EMBER FORM": "KOR HALİ", "CHAIN HOOK": "ZİNCİRLİ KANCA", "GOTCHA!": "YAKALADIM!", "TAXI RUSH": "TAKSİ GELİYOR",
+    "CARGO VAN": "KARGO ARABASI", "SEAGULLS": "MARTILAR", "WHIP GRAB": "KAMÇIYLA YAKALA", "TOWEL GRAB": "HAVLUYLA YAKALA",
+    "TENTACLE GRAB": "DOKUNAÇLA YAKALA", "CLAW GRAB": "PENÇEYLE YAKALA", "UPPERCUT": "APERKAT", "BURN!": "YAN!", "FROZEN!": "DONDU!", "RETURN!": "GERİ DÖN!", "SUMMON": "ÇAĞIR", "LAY TRACKS": "RAY DÖŞE", "TRAIN INCOMING": "TREN GELİYOR",
     "TIME STOP": "ZAMANI DURDUR", "NAME WRITTEN": "İSMİ YAZILDI", "TELEPORT": "IŞINLAN", "ENERGY BEAM": "ENERJİ IŞINI",
     "FREEZE BREATH": "DONDURAN NEFES", "BEGGING...": "YALVARIYOR...", "FORGE UP": "SİLAH DÖV",
     "SUMMON CLONES": "KOPYA ÇAĞIR", "COPY POWER": "GÜÇ KOPYALA", "ROLL THE DICE": "ZAR AT", "GRAB & SLAM": "TUT VE ÇARP",
@@ -3110,7 +3113,8 @@ ETIKET = {"ag_duvar": "WEB SLINGER", "salin": "SYMBIOTE", "sicra": "LEAP SMASH",
           "gok_inis": "THUNDER STRIKE", "bekle_isinlan": "BLINK", "dil": "TONGUE", "araba": "BATMOBILE", "bicak": "MELEE", "mermi": "RANGED", "ray": "RAILS + TRAIN", "alan": "AREA BLAST", "temas": "CONTACT",
           "iz": "TRAIL", "isin": "BEAM", "cekim": "GRAVITY", "miknatis": "MAGNET", "kalkan": "SHIELD", "klon": "SUMMONER",
           "diken_duvar": "WALL SPIKES", "zaman": "TIME STOP", "isinlan": "TELEPORT", "iyiles": "HEALER", "kopya": "COPYCAT",
-          "zar": "RANDOM POWER", "duvar": "BUILDER", "mayin": "MINES", "defter": "DOOM COUNTDOWN"}
+          "zar": "RANDOM POWER", "duvar": "BUILDER", "mayin": "MINES", "defter": "DOOM COUNTDOWN",
+          "zincir_bicak": "EMBER BLADES", "balta_at": "FROST AXE", "ofke_formu": "EMBER FORM", "kanca_cek": "CHAIN HOOK"}
 
 
 @lru_cache(maxsize=64)
@@ -3654,6 +3658,12 @@ YETENEK_OZEL = {
     "aquaman": {"yunus": "DOLPHIN CALL"}, "poseidon": {"yunus": "SEA BEAST"}, "pirate": {"yunus": "SHARK ATTACK"},
     "spartan": {"hucum": "THIS IS SPARTA"}, "doombook": {"defter": "DEATH NOTE"}, "timekeeper": {"zaman": "TIME STOP"},
     "dio": {"zaman": "ZA WARUDO"}, "jotaro": {"zaman": "STAR PLATINUM: THE WORLD"},
+    "vulkar": {"atis:zincir": "EMBER BLADES", "atis:balta": "FROST AXE", "atis:bumerang": "AXE RECALL",
+               "hucum": "EMBER FORM", "dalga": "EMBER STORM"},
+    "chainwarden": {"atis:kanca": "CHAIN HOOK", "dil": "GOTCHA!"},
+    "whip": {"dil": "WHIP GRAB"}, "barber": {"dil": "TOWEL GRAB"}, "kraken": {"dil": "TENTACLE GRAB"},
+    "bats": {"dil": "CLAW GRAB"}, "conductor": {"hucum": "CHOO CHOO!"}, "boxer": {"hucum": "UPPERCUT"},
+    "taxi": {"yunus": "TAXI RUSH"}, "mailman": {"yunus": "CARGO VAN"}, "simit": {"klon:cagir": "SEAGULLS"},
 }
 SPIKER_SES = "en-US-AndrewMultilingualNeural"      # doğal, sıcak spiker sesi (abartısız)
 SPIKER_SES_TR = "tr-TR-AhmetNeural"                 # Türkçe hesaplar için doğal erkek spiker
