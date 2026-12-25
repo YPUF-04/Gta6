@@ -766,6 +766,9 @@ GUNLUK = [
     K("gunluk", "simit", "SIMIT SELLER", (60, 120, 190), [M(5, 1.2, "simit", 1000, sayi=3, acilim=0.35)],
       "Tepsiden üç simidi birden fırlatır.",
       {"ten": 1, "sapka": "kasket", "sapka_renk": (60, 60, 70), "biyik": True}, takim="SERVICE"),
+    K("gunluk", "tea", "TEA SELLER", (40, 60, 180), [M(6, 1.0, "cay", 1150, sayi=2, acilim=0.2), T(5, bek=0.5)],
+      "Sıcak çay bardaklarını fırlatır, tepsiyle vurur.",
+      {"ten": 1, "papyon": True, "biyik": True, "sac": (30, 30, 30), "sac_tip": "geri"}, takim="SERVICE"),
 ]
 
 # ---------------------------------------------------------------- imza yetenekler (her ünlünün kendine özgü)

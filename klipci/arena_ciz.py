@@ -88,7 +88,7 @@ TR_CEVIRI = {
     "FISHERMAN": "BALIKÇI", "POLICE OFFICER": "POLİS", "MECHANIC": "TAMİRCİ", "GARDENER": "BAHÇIVAN",
     "ELECTRICIAN": "ELEKTRİKÇİ", "PAINTER": "BOYACI", "DJ": "DJ", "SKATER": "KAYKAYCI", "BARBER": "BERBER",
     "MAILMAN": "POSTACI", "PIZZA GUY": "PİZZACI", "SCIENTIST": "BİLİM İNSANI", "ASTRONAUT": "ASTRONOT",
-    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ",
+    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI",
     "MAGICIAN": "SİHİRBAZ", "HUNTER": "AVCI", "MARKSMAN": "NİŞANCI", "BODYBUILDER": "VÜCUT GELİŞTİRİCİ",
     "KARATE MASTER": "KARATECİ", "SUMO": "SUMOCU", "CLOWN": "PALYAÇO", "JANITOR": "HADEMELİ",
     "TRAFFIC CONDUCTOR GUY": "TRAFİK POLİSİ", "PRIEST GUY": "RAHİP", "DRUNK GUY": "SARHOŞ", "KNIGHT GUY": "ŞÖVALYE",
@@ -1183,6 +1183,16 @@ def mermi_ciz(img, p, v, sekil, r, renk, t) -> None:
         cv2.polylines(img, [govde], True, (40, 40, 40), 2, LA)
         cv2.line(img, tuple((c0 + u * 8).astype(int)), tuple((c0 + u * 24).astype(int)), (210, 210, 210), 2, LA)
         cv2.line(img, tuple((c0 - u * 16 + v * 8).astype(int)), tuple((c0 - u * 16 - v * 8).astype(int)), (40, 40, 40), 3, LA)
+    elif sekil == "cay":    # ince belli çay bardağı: kırmızı çay, beyaz köpük çizgisi
+        a = t * 10
+        u, v = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+        c0 = np.array([x, y], float)
+        pts = np.array([c0 - u * 13 - v * 8, c0 - u * 13 + v * 8, c0 - u * 1 + v * 4, c0 + u * 13 + v * 7,
+                        c0 + u * 13 - v * 7, c0 - u * 1 - v * 4], np.int32)
+        cv2.fillPoly(img, [pts], (30, 60, 170), LA)
+        cv2.polylines(img, [pts], True, (235, 235, 240), 2, LA)
+        cv2.line(img, tuple((c0 - u * 10 - v * 7).astype(int)), tuple((c0 - u * 10 + v * 7).astype(int)),
+                 (220, 230, 245), 2, LA)
     elif sekil == "simit":  # dönen simit: kızarmış halka, susamlar
         cv2.circle(img, (x, y), 15, (30, 30, 30), 9, LA)
         cv2.circle(img, (x, y), 15, (60, 120, 200), 6, LA)
