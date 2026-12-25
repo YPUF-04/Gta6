@@ -94,7 +94,7 @@ TR_CEVIRI = {
     "FISHERMAN": "BALIKÇI", "POLICE OFFICER": "POLİS", "MECHANIC": "TAMİRCİ", "GARDENER": "BAHÇIVAN",
     "ELECTRICIAN": "ELEKTRİKÇİ", "PAINTER": "BOYACI", "DJ": "DJ", "SKATER": "KAYKAYCI", "BARBER": "BERBER",
     "MAILMAN": "POSTACI", "PIZZA GUY": "PİZZACI", "SCIENTIST": "BİLİM İNSANI", "ASTRONAUT": "ASTRONOT",
-    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "ICE CREAM MAN": "DONDURMACI", "BALLOON SELLER": "BALONCU", "GREENGROCER": "MANAV", "SLIME": "BALÇIK", "PHOTOGRAPHER": "FOTOĞRAFÇI", "PINBALL": "LANGIRT", "BUMPERS": "TAMPONLAR", "RINGMASTER": "SİRK MÜDÜRÜ", "WHIP CRACK": "KAMÇI", "JUGGLING BALLS": "JONGLÖR TOPLARI", "TA-DA!": "TA-DAA!", "MAGIC SWAP": "SİHİRLİ YER DEĞİŞTİRME", "CAMERA FLASH": "FLAŞ", "FLASH!": "FLAŞ!", "SAY CHEESE!": "GÜLÜMSE!", "TETHER": "ZİNCİRLİ", "CHAIN BIND": "ZİNCİRLE BAĞLA", "CHAINED!": "BAĞLANDI!", "TAILOR": "TERZİ", "NEEDLE AND THREAD": "İĞNE İPLİK", "SWAPPER": "YER DEĞİŞTİREN", "SWAP": "YER DEĞİŞTİR", "SWAP!": "YER DEĞİŞTİ!", "SLIP!": "KAYDI!", "BALLOONS": "BALONLAR", "TEASE": "DONDURMA ŞAKASI", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
+    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "ICE CREAM MAN": "DONDURMACI", "BALLOON SELLER": "BALONCU", "GREENGROCER": "MANAV", "SLIME": "BALÇIK", "PHOTOGRAPHER": "FOTOĞRAFÇI", "PINBALL": "LANGIRT", "SHEPHERD": "ÇOBAN", "SHEEP STAMPEDE": "KOYUN SÜRÜSÜ", "BUMPERS": "TAMPONLAR", "RINGMASTER": "SİRK MÜDÜRÜ", "WHIP CRACK": "KAMÇI", "JUGGLING BALLS": "JONGLÖR TOPLARI", "TA-DA!": "TA-DAA!", "MAGIC SWAP": "SİHİRLİ YER DEĞİŞTİRME", "CAMERA FLASH": "FLAŞ", "FLASH!": "FLAŞ!", "SAY CHEESE!": "GÜLÜMSE!", "TETHER": "ZİNCİRLİ", "CHAIN BIND": "ZİNCİRLE BAĞLA", "CHAINED!": "BAĞLANDI!", "TAILOR": "TERZİ", "NEEDLE AND THREAD": "İĞNE İPLİK", "SWAPPER": "YER DEĞİŞTİREN", "SWAP": "YER DEĞİŞTİR", "SWAP!": "YER DEĞİŞTİ!", "SLIP!": "KAYDI!", "BALLOONS": "BALONLAR", "TEASE": "DONDURMA ŞAKASI", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
     "TORNADO": "HORTUM", "WIND VORTEX": "RÜZGÂR GİRDABI", "SOUL PULL": "RUH ÇEKİMİ", "LIVE WIRE": "CANLI KABLO",
     "EMBER FORM!": "KOR HALİ!", "EMBER STORM!": "KOR FIRTINASI!",
     "MAGICIAN": "SİHİRBAZ", "HUNTER": "AVCI", "MARKSMAN": "NİŞANCI", "BODYBUILDER": "VÜCUT GELİŞTİRİCİ",
@@ -1498,6 +1498,22 @@ def minyon_ciz(img, p, r, renk, sekil, t) -> None:
     import cv2
     LA = cv2.LINE_AA
     x, y, r = int(p[0]), int(p[1]), int(r)
+    if sekil == "koyun":           # koyun: kabarık beyaz yün, siyah yüz ve bacaklar, koşarken zıplar
+        r = int(r * 1.35)
+        zip_ = int(abs(math.sin(t * 14 + x)) * 5)
+        y -= zip_
+        for dx in (-r // 2, r // 2):
+            cv2.line(img, (x + dx, y + r // 2), (x + dx, y + r + 6), (30, 30, 30), 5, LA)
+        for a_ in range(0, 360, 45):
+            cv2.circle(img, (int(x + math.cos(math.radians(a_)) * r * 0.55), int(y + math.sin(math.radians(a_)) * r * 0.45)),
+                       r // 2 + 2, (40, 40, 45), -1, LA)
+        for a_ in range(0, 360, 45):
+            cv2.circle(img, (int(x + math.cos(math.radians(a_)) * r * 0.55), int(y + math.sin(math.radians(a_)) * r * 0.45)),
+                       r // 2, (245, 245, 240), -1, LA)
+        cv2.circle(img, (x, y), r // 2 + 2, (245, 245, 240), -1, LA)
+        cv2.ellipse(img, (x - r, y - 2), (r // 2, int(r * 0.4)), 0, 0, 360, (40, 40, 45), -1, LA)
+        cv2.circle(img, (x - r - 4, y - 5), 2, (255, 255, 255), -1, LA)
+        return
     if sekil == "ari":
         cv2.ellipse(img, (x, y), (r + 3, r), 0, 0, 360, (40, 210, 250), -1, LA)
         cv2.line(img, (x - 3, y - r), (x - 3, y + r), (20, 20, 20), 3, LA)
@@ -3890,7 +3906,7 @@ YETENEK_OZEL = {
     "shuriken": {"klon:cagir": "SHADOW CLONES"},
     "vampire": {"klon:cagir": "BAT SWARM"},
     "nurse": {"isin": "DEFIBRILLATOR"},
-    "sandstorm": {"cekim": "SAND VORTEX", "alan_genis": "DESERT STORM"}, "tailor": {"atis:kanca": "NEEDLE AND THREAD"}, "ringmaster": {"dil": "WHIP CRACK", "atis:jonglor": "JUGGLING BALLS", "yer_degis": "MAGIC SWAP"}, "fisherman": {"atis:kanca": "FISH HOOK", "dil": "CAUGHT ONE!"}, "dj": {"cekim": "BASS DROP"}, "tesla": {"cekim": "MAGNETIC FIELD"},
+    "sandstorm": {"cekim": "SAND VORTEX", "alan_genis": "DESERT STORM"}, "tailor": {"atis:kanca": "NEEDLE AND THREAD"}, "shepherd": {"klon:cagir": "SHEEP STAMPEDE"}, "ringmaster": {"dil": "WHIP CRACK", "atis:jonglor": "JUGGLING BALLS", "yer_degis": "MAGIC SWAP"}, "fisherman": {"atis:kanca": "FISH HOOK", "dil": "CAUGHT ONE!"}, "dj": {"cekim": "BASS DROP"}, "tesla": {"cekim": "MAGNETIC FIELD"},
     "storm": {"cekim": "TORNADO"}, "stormwitch": {"cekim": "WIND VORTEX"}, "scythe": {"cekim": "SOUL PULL"},
     "electrician": {"cekim": "LIVE WIRE"},
     "pistol": {"kacis": "DIVE IN"},
@@ -4660,7 +4676,7 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
 
 # karakterin "kendi sahası": bu karakter 1v1'de dövüşürse videoların yarısında burada dövüşür
 EV_MEKAN = {"ringmaster": "sirk", "greengrocer": "pazar", "chef": "mutfak", "karate": "dojo", "ninja": "dojo",
-            "samurai": "dojo", "farmer": "ciftlik", "scientist": "laboratuvar", "astronaut": "uzay", "pirate": "gemi",
+            "samurai": "dojo", "farmer": "ciftlik", "shepherd": "ciftlik", "scientist": "laboratuvar", "astronaut": "uzay", "pirate": "gemi",
             "footballer": "futbol", "basketball": "basket", "tennis": "tenis", "pharaoh": "piramit", "anubis": "piramit",
             "mummy": "piramit", "kingarthur": "kale", "aquaman": "sualti", "kraken": "sualti", "poseidon": "sualti"}
 

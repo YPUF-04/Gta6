@@ -489,3 +489,11 @@ def test_ev_mekani_gecerli_ve_secilir():
         gor.add(ac.ARKA)
     assert "sirk" in gor and len(gor) > 3
     ac._mekan_kur(0)
+
+
+def test_coban_koyun_surusu():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["shepherd"], k["farmer"], 5, True)
+    assert any(m[3] == "koyun" for s in kar for m in s["minyon"])
+    assert ar.yorum_isimleri("çoban vs çiftçi", "gunluk")[0] == "shepherd"
