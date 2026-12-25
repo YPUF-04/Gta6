@@ -912,3 +912,20 @@ def test_kiyafet_ve_sapka_farkli_yazilabilir():
     assert c.tarif("ALI", {"sapka": "beyzbol şapkası"})["sapka"] == "kep"
     assert c.tarif("ALI", {"sapka": "taç"})["sapka"] == ""
     assert c.tarif("ALI", {"yaka": "polis"})["yaka"] == "polis"
+
+
+def test_hizli_yapistirma_eski_hesapla_ayni():
+    import numpy as np
+    from klipci import cizgi2d as c
+    tr = c.tarif("ALI", {})
+    an = c.karakter_anahtar(tr, "normal", 0, 1, None)
+    img = np.full((1920, 1080, 3), 120, np.uint8)
+    yeni = c.yapistir_hizli(img.copy(), an, 540, 1900, 0.8)
+    pm, ters, ox, oy, w0, h0 = c._olcekli(an, 0.8)
+    h, w = pm.shape[:2]
+    x0, y0 = int(540 - w0 / 2) + ox, int(1900 - h0) + oy
+    eski = img.copy()
+    roi = eski[y0:y0 + h, x0:x0 + w].astype(np.uint16) * ters + pm
+    eski[y0:y0 + h, x0:x0 + w] = (roi >> 8).astype(np.uint8)
+    assert np.abs(yeni.astype(int) - eski.astype(int)).max() <= 1
+    assert np.abs(yeni.astype(int) - img.astype(int)).mean() > 5        # karakter gerçekten yapıştı
