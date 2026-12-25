@@ -625,3 +625,10 @@ def test_bowlingci_top_ve_lobut():
     kar, ol, z, bit, c = ar.dovus(k["bowler"], k["pilotguy"], 5, True)
     assert any(m[2] == "bowling" for s in kar for m in s["mermi"])
     assert any(x["sekil"] == "lobut" for s in kar for x in s["alan"])
+
+
+def test_sicak_patates():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["hotpotato"], k["sword"], 5, True)
+    assert any((st.get("gor") or {}).get("tur") == "patates" for s in kar for st in s["f"][0]["durum"])

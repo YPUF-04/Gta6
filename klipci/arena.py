@@ -1184,6 +1184,43 @@ class Dovus:
                           "sure": s.get("sure", 4.0), "tik": 0.3, "hiz": s.get("hiz", 260), "yas": 0.0})
         self.olay.append((self.t, "bulut", 0, i))
 
+    def _s_patates(self, i, s, st, dt):
+        """Sıcak patates: rakibe tıkırdayan bomba yapıştırır; bomba değince karşıya geçer, süre dolunca
+        kimdeyse onda patlar."""
+        if st.get("tasiyan") is not None:
+            j = st["tasiyan"]
+            st["kalan"] -= dt
+            st["devir"] = max(0.0, st.get("devir", 0.0) - dt)
+            tas = self.f[j]
+            if st["devir"] <= 0:
+                for k_, o_ in enumerate(self.f):
+                    if k_ != j and not o_.get("elendi") and not self._havada(o_) \
+                            and float(np.linalg.norm(o_["p"] - tas["p"])) < o_["r"] + tas["r"] + 12:
+                        st["tasiyan"], st["devir"] = k_, 0.5
+                        self._fx("yazi", p=o_["p"].copy(), yazi="PASS!")
+                        self.olay.append((self.t, "kacis", 0, i))
+                        break
+            j = st["tasiyan"]
+            st["gor"] = {"tur": "patates", "j": j, "kalan": st["kalan"]}
+            if st["kalan"] <= 0 or self.f[j].get("elendi"):
+                p_ = self.f[j]["p"].copy()
+                if not self.f[j].get("elendi"):
+                    self.hasar(j, s.get("hasar", 16), "patlama", i if j != i else None)
+                self.alan.append({"p": p_, "r": 150, "gecikme": 0.0, "hasar": 0, "sahip": i, "tur": "gecikmeli",
+                                  "sekil": "bomba", "etki": "", "yas": 0.0})
+                st["tasiyan"], st["gor"] = None, None
+                st["bek"] = s.get("bek", 4.0)
+            return
+        if st["bek"] > 0:
+            return
+        j = self._rk(i)
+        o = self.f[j]
+        if self._havada(o) or float(np.linalg.norm(o["p"] - self.f[i]["p"])) > s.get("menzil", 500):
+            return
+        st.update(tasiyan=j, kalan=s.get("sure", 3.0), devir=0.6)
+        self._fx("yazi", p=o["p"].copy(), yazi="HOT POTATO!")
+        self.olay.append((self.t, "atis", "bomba", i))
+
     def _arenada(self, p, pay=40):
         p = np.array(p, float)
         if YUVARLAK:
@@ -2450,7 +2487,7 @@ _TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",),
              "thunderhammer": ("thor",), "darthvader": ("dart vader",), "kingkong": ("kral kong",),
              "scarletwitch": ("kızıl cadı",), "taxi": ("taksi", "taxi"), "tea": ("çay", "çaycı abi"),
              "simit": ("simit",), "baker": ("ekmekçi",), "nurse": ("hemşire hanım",),
-             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"), "bubble": ("köpük", "kopuk", "baloncuk"), "watchman": ("bekçi", "bekci", "mahalle bekçisi"), "ivy": ("sarmaşık", "sarmasik"), "sporewitch": ("mantar cadısı", "mantar cadisi", "mantarcı"), "glass": ("cam", "cam top"), "florist": ("çiçekçi", "cicekci"), "mole": ("köstebek", "kostebek"), "carpenter": ("marangoz",), "mechaguard": ("robot muhafız", "robot muhafiz", "robot"), "echo": ("yankı", "yanki"), "pilotguy": ("pilot",), "raincloud": ("yağmur bulutu", "bulut"), "wardrummer": ("savaş davulcusu", "davulcu"), "bowler": ("bowlingci", "bovlingci"),
+             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"), "bubble": ("köpük", "kopuk", "baloncuk"), "watchman": ("bekçi", "bekci", "mahalle bekçisi"), "ivy": ("sarmaşık", "sarmasik"), "sporewitch": ("mantar cadısı", "mantar cadisi", "mantarcı"), "glass": ("cam", "cam top"), "florist": ("çiçekçi", "cicekci"), "mole": ("köstebek", "kostebek"), "carpenter": ("marangoz",), "mechaguard": ("robot muhafız", "robot muhafiz", "robot"), "echo": ("yankı", "yanki"), "pilotguy": ("pilot",), "raincloud": ("yağmur bulutu", "bulut"), "wardrummer": ("savaş davulcusu", "davulcu"), "bowler": ("bowlingci", "bovlingci"), "hotpotato": ("sıcak patates", "sicak patates", "patates"),
              "vulkar": ("vulkar", "vulkan"), "chainwarden": ("zincir bekçisi", "zincir"),
              "starfall": ("yıldız yağdıran", "starfall"), "sandstorm": ("kum fırtınası", "sandstorm"),
              "ghost": ("hayalet", "ghost"), "splitter": ("bölünen",), "ricochet": ("seken top", "seken"),
