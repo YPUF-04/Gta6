@@ -181,6 +181,8 @@ TOPLAR = [
       "Köstebek top: yerin altına dalar, toprak tümseği rakibe doğru ilerler, tam altından fırlayıp havaya savurur."),
     K("top", "echo", "ECHO", (220, 140, 240), [T(6, bek=0.45), M(3, 1.1, "ses", 1150, boy=12)],
       "Yankı topu: her vuruşu yarım saniye sonra aynı yerde yankılanıp bir daha vurur.", pasif={"yanki": 0.5}),
+    K("top", "raincloud", "RAINCLOUD", (190, 170, 150), [S("bulut_cagir", bek=5.0, r=90, hasar=2.5, sure=4.0), T(6, bek=0.45)],
+      "Yağmur bulutu topu: rakibin tepesine peşini bırakmayan küçük bir yağmur bulutu çağırır; altında kalan ıslanır, yavaşlar."),
     K("top", "snowball", "SNOWBALL", (250, 240, 230), [M(3, 0.75, "kartopu", 1250, etki="yavas")],
       "Seri kartopu atar, isabet eden yavaşlar."),
 ]
@@ -1135,7 +1137,7 @@ for _k in TOPLAR + GUNLUK + OZEL:
         _k["tr"] = _k["tr"].rstrip() + " " + f_[1]
 
 # Yeni eklenenler: eşleşmelerde daha sık çıkar, açıklamada "YENİ SAVAŞÇI" yazar (eskiyince listeden çıkar)
-YENI = {"pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
+YENI = {"raincloud", "pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
         "doner", "icecream", "balloon", "greengrocer", "tailor", "photographer", "shepherd", "watchman"}
 for _k in TOPLAR + GUNLUK + OZEL:
     if _k["id"] in YENI:

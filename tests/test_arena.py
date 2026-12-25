@@ -597,3 +597,10 @@ def test_pilot_hava_saldirisi():
     kar, ol, z, bit, c = ar.dovus(k["pilotguy"], k["carpenter"], 5, True)
     assert any(o[1] == "ucak" for o in ol) and len(se.sfx("ucak")) > 0
     assert any(m[2] == "ucak_kagit" for s in kar for m in s["mermi"])
+
+
+def test_yagmur_bulutu_takip_eder():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["raincloud"], k["sword"], 5, True)
+    assert any(x["tur"] == "takip" for s in kar for x in s["alan"])

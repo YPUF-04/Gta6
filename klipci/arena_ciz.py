@@ -94,7 +94,7 @@ TR_CEVIRI = {
     "FISHERMAN": "BALIKÇI", "POLICE OFFICER": "POLİS", "MECHANIC": "TAMİRCİ", "GARDENER": "BAHÇIVAN",
     "ELECTRICIAN": "ELEKTRİKÇİ", "PAINTER": "BOYACI", "DJ": "DJ", "SKATER": "KAYKAYCI", "BARBER": "BERBER",
     "MAILMAN": "POSTACI", "PIZZA GUY": "PİZZACI", "SCIENTIST": "BİLİM İNSANI", "ASTRONAUT": "ASTRONOT",
-    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "ICE CREAM MAN": "DONDURMACI", "BALLOON SELLER": "BALONCU", "GREENGROCER": "MANAV", "SLIME": "BALÇIK", "PHOTOGRAPHER": "FOTOĞRAFÇI", "PINBALL": "LANGIRT", "PILOT": "PİLOT", "AIR STRIKE": "HAVA SALDIRISI", "PAPER PLANES": "KAĞIT UÇAKLAR", "ECHO": "YANKI", "CARPENTER": "MARANGOZ", "SAW BLADE": "TESTERE", "NAIL GUN": "ÇİVİ TABANCASI", "MOLE": "KÖSTEBEK", "BURROW": "YERALTI SALDIRISI", "POP!": "HOP!", "FLORIST": "ÇİÇEKÇİ", "FLOWERPOT DROP": "SAKSI DÜŞÜR", "THORNY ROSE": "DİKENLİ GÜL", "GLASS": "CAM", "SHATTER!": "PARAMPARÇA!", "IVY": "SARMAŞIK", "ROOTED!": "SARILDI!", "VINE TRAP": "SARMAŞIK TUZAĞI", "WATCHMAN": "BEKÇİ", "WHISTLE": "DÜDÜK", "PRRRT!": "DÜÜÜT!", "BUBBLE": "KÖPÜK", "BUBBLE TRAP": "KÖPÜK HAPSİ", "SHEPHERD": "ÇOBAN", "SHEEP STAMPEDE": "KOYUN SÜRÜSÜ", "BUMPERS": "TAMPONLAR", "RINGMASTER": "SİRK MÜDÜRÜ", "MECHA GUARD": "ROBOT MUHAFIZ", "TWIN ROCKETS": "ÇİFT ROKET", "LASER EYE": "LAZER GÖZ", "ENERGY SHIELD": "ENERJİ KALKANI", "SPORE WITCH": "MANTAR CADISI", "SPORE CLOUD": "SPOR BULUTU", "MUSHROOM MINES": "MANTAR TUZAĞI", "MUSHROOM SOUP": "MANTAR ÇORBASI", "EAGLE WARRIOR": "KARTAL SAVAŞÇI", "EAGLE DIVE": "KARTAL PİKESİ", "FEATHER STORM": "TÜY FIRTINASI", "WHIP CRACK": "KAMÇI", "JUGGLING BALLS": "JONGLÖR TOPLARI", "TA-DA!": "TA-DAA!", "MAGIC SWAP": "SİHİRLİ YER DEĞİŞTİRME", "CAMERA FLASH": "FLAŞ", "FLASH!": "FLAŞ!", "SAY CHEESE!": "GÜLÜMSE!", "TETHER": "ZİNCİRLİ", "CHAIN BIND": "ZİNCİRLE BAĞLA", "CHAINED!": "BAĞLANDI!", "TAILOR": "TERZİ", "NEEDLE AND THREAD": "İĞNE İPLİK", "SWAPPER": "YER DEĞİŞTİREN", "SWAP": "YER DEĞİŞTİR", "SWAP!": "YER DEĞİŞTİ!", "SLIP!": "KAYDI!", "BALLOONS": "BALONLAR", "TEASE": "DONDURMA ŞAKASI", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
+    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "ICE CREAM MAN": "DONDURMACI", "BALLOON SELLER": "BALONCU", "GREENGROCER": "MANAV", "SLIME": "BALÇIK", "PHOTOGRAPHER": "FOTOĞRAFÇI", "PINBALL": "LANGIRT", "RAINCLOUD": "YAĞMUR BULUTU", "PERSONAL RAIN": "KİŞİYE ÖZEL YAĞMUR", "PILOT": "PİLOT", "AIR STRIKE": "HAVA SALDIRISI", "PAPER PLANES": "KAĞIT UÇAKLAR", "ECHO": "YANKI", "CARPENTER": "MARANGOZ", "SAW BLADE": "TESTERE", "NAIL GUN": "ÇİVİ TABANCASI", "MOLE": "KÖSTEBEK", "BURROW": "YERALTI SALDIRISI", "POP!": "HOP!", "FLORIST": "ÇİÇEKÇİ", "FLOWERPOT DROP": "SAKSI DÜŞÜR", "THORNY ROSE": "DİKENLİ GÜL", "GLASS": "CAM", "SHATTER!": "PARAMPARÇA!", "IVY": "SARMAŞIK", "ROOTED!": "SARILDI!", "VINE TRAP": "SARMAŞIK TUZAĞI", "WATCHMAN": "BEKÇİ", "WHISTLE": "DÜDÜK", "PRRRT!": "DÜÜÜT!", "BUBBLE": "KÖPÜK", "BUBBLE TRAP": "KÖPÜK HAPSİ", "SHEPHERD": "ÇOBAN", "SHEEP STAMPEDE": "KOYUN SÜRÜSÜ", "BUMPERS": "TAMPONLAR", "RINGMASTER": "SİRK MÜDÜRÜ", "MECHA GUARD": "ROBOT MUHAFIZ", "TWIN ROCKETS": "ÇİFT ROKET", "LASER EYE": "LAZER GÖZ", "ENERGY SHIELD": "ENERJİ KALKANI", "SPORE WITCH": "MANTAR CADISI", "SPORE CLOUD": "SPOR BULUTU", "MUSHROOM MINES": "MANTAR TUZAĞI", "MUSHROOM SOUP": "MANTAR ÇORBASI", "EAGLE WARRIOR": "KARTAL SAVAŞÇI", "EAGLE DIVE": "KARTAL PİKESİ", "FEATHER STORM": "TÜY FIRTINASI", "WHIP CRACK": "KAMÇI", "JUGGLING BALLS": "JONGLÖR TOPLARI", "TA-DA!": "TA-DAA!", "MAGIC SWAP": "SİHİRLİ YER DEĞİŞTİRME", "CAMERA FLASH": "FLAŞ", "FLASH!": "FLAŞ!", "SAY CHEESE!": "GÜLÜMSE!", "TETHER": "ZİNCİRLİ", "CHAIN BIND": "ZİNCİRLE BAĞLA", "CHAINED!": "BAĞLANDI!", "TAILOR": "TERZİ", "NEEDLE AND THREAD": "İĞNE İPLİK", "SWAPPER": "YER DEĞİŞTİREN", "SWAP": "YER DEĞİŞTİR", "SWAP!": "YER DEĞİŞTİ!", "SLIP!": "KAYDI!", "BALLOONS": "BALONLAR", "TEASE": "DONDURMA ŞAKASI", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
     "TORNADO": "HORTUM", "SOUL PULL": "RUH ÇEKİMİ", "LIVE WIRE": "CANLI KABLO",
     "EMBER FORM!": "KOR HALİ!", "EMBER STORM!": "KOR FIRTINASI!",
     "MAGICIAN": "SİHİRBAZ", "HUNTER": "AVCI", "MARKSMAN": "NİŞANCI", "BODYBUILDER": "VÜCUT GELİŞTİRİCİ",
@@ -829,7 +829,7 @@ def _yuz_maske(img, tur, g, P, daire, elips, poly, s, kizgin) -> None:
         pass
 
 
-IKON = {"snowball": "kar", "slime": "damla", "swapper": "parilti", "tether": "kanca", "pinball": "hiz", "bubble": "damla", "ivy": "diken", "glass": "parilti", "echo": "hiz", "mole": "diken", "magma": "alev", "anchor": "capa", "hook": "kanca", "ricochet": "hiz", "ghost": "hayalet", "splitter": "klon", "lightning": "simsek", "bomb": "bomba", "mine": "mayin", "grenade": "bomba", "fire": "alev", "ice": "kar",
+IKON = {"snowball": "kar", "slime": "damla", "swapper": "parilti", "tether": "kanca", "pinball": "hiz", "bubble": "damla", "ivy": "diken", "glass": "parilti", "echo": "hiz", "raincloud": "damla", "mole": "diken", "magma": "alev", "anchor": "capa", "hook": "kanca", "ricochet": "hiz", "ghost": "hayalet", "splitter": "klon", "lightning": "simsek", "bomb": "bomba", "mine": "mayin", "grenade": "bomba", "fire": "alev", "ice": "kar",
         "poison": "kafatasi", "acid": "damla", "magnet": "miknatis", "blackhole": "girdap", "shield": "kalkan",
         "mirror": "ayna", "clone": "klon", "bee": "ari", "giant": "yukari", "speed": "hiz", "vampire": "kalp",
         "thorns": "diken", "spikes": "diken", "conductor": "ray", "builder": "tugla", "teleport": "parilti", "dice": "zar",
@@ -1423,6 +1423,21 @@ def alan_ciz(img, z, t) -> np.ndarray:
     LA = cv2.LINE_AA
     x, y, r = int(z["p"][0]), int(z["p"][1]), int(z["r"])
     sk, tur = z["sekil"], z["tur"]
+    if tur == "takip":       # takip eden yağmur bulutu: yerde ıslak gölge, üstte gri bulut, düşen damlalar, ara sıra şimşek
+        img = _halka(img, (x, y), r, (150, 110, 60), -1, 0.25)
+        bx, by = x, y - 150
+        for j in range(12):
+            dx = (j * 37 + int(t * 300)) % (2 * r) - r
+            dy = (j * 53 + int(t * 900)) % 140
+            cv2.line(img, (bx + dx, by + 20 + dy), (bx + dx - 4, by + 36 + dy), (230, 190, 120), 3, LA)
+        for dx, dy, rr in ((-50, 0, 42), (0, -18, 52), (50, 0, 42), (-25, 16, 40), (25, 16, 40)):
+            cv2.circle(img, (bx + dx, by + dy + 5), rr, (90, 90, 100), -1, LA)
+        for dx, dy, rr in ((-50, 0, 38), (0, -18, 48), (50, 0, 38), (-25, 16, 36), (25, 16, 36)):
+            cv2.circle(img, (bx + dx, by + dy), rr, (175, 175, 185), -1, LA)
+        if int(t * 3 + x) % 7 == 0:
+            cv2.polylines(img, [np.array([(bx, by + 30), (bx - 12, by + 70), (bx + 6, by + 70), (bx - 8, by + 120)], np.int32)],
+                          False, (120, 240, 255), 4, LA)
+        return img
     if tur == "tampon":      # langırt tamponu: kırmızı halka, beyaz kapak; vurulunca parlar ve şişer
         vur = max(0.0, 1 - (t - z.get("vur_t", -9.0)) / 0.25)
         rr = int(r * (1 + 0.25 * vur))
@@ -3478,7 +3493,7 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
     return img
 
 
-ETIKET = {"hava_saldiri": "AIR STRIKE", "kazi": "BURROW", "tampon": "BUMPERS", "flas": "CAMERA FLASH", "tasma": "CHAIN BIND", "yer_degis": "SWAP", "ag_duvar": "WEB SLINGER", "salin": "SYMBIOTE", "sicra": "LEAP SMASH", "karga": "RAVENS", "kanca": "GRAPPLE",
+ETIKET = {"bulut_cagir": "PERSONAL RAIN", "hava_saldiri": "AIR STRIKE", "kazi": "BURROW", "tampon": "BUMPERS", "flas": "CAMERA FLASH", "tasma": "CHAIN BIND", "yer_degis": "SWAP", "ag_duvar": "WEB SLINGER", "salin": "SYMBIOTE", "sicra": "LEAP SMASH", "karga": "RAVENS", "kanca": "GRAPPLE",
           "gok_inis": "THUNDER STRIKE", "bekle_isinlan": "BLINK", "dil": "TONGUE", "araba": "BATMOBILE", "bicak": "MELEE", "mermi": "RANGED", "ray": "RAILS + TRAIN", "alan": "AREA BLAST", "temas": "CONTACT",
           "iz": "TRAIL", "isin": "BEAM", "cekim": "GRAVITY", "miknatis": "MAGNET", "kalkan": "SHIELD", "klon": "SUMMONER",
           "diken_duvar": "WALL SPIKES", "zaman": "TIME STOP", "isinlan": "TELEPORT", "iyiles": "HEALER", "kopya": "COPYCAT",

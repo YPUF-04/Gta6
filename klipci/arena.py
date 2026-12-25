@@ -1173,6 +1173,17 @@ class Dovus:
                               "yas": 0.0})
         self.olay.append((self.t, "ucak", 0, i))
 
+    def _s_bulut_cagir(self, i, s, st, dt):
+        """Rakibin üstüne peşini bırakmayan küçük yağmur bulutu çağırır."""
+        if st["bek"] > 0:
+            return
+        st["bek"] = s.get("bek", 5.0)
+        o = self.f[self._rk(i)]
+        self.alan.append({"p": o["p"] + np.array([self.rnd.uniform(-200, 200), -260.0]), "r": s.get("r", 90),
+                          "hasar": s.get("hasar", 2.5), "sahip": i, "tur": "takip", "sekil": s.get("sekil", "yagmur_bulut"),
+                          "sure": s.get("sure", 4.0), "tik": 0.3, "hiz": s.get("hiz", 260), "yas": 0.0})
+        self.olay.append((self.t, "bulut", 0, i))
+
     def _arenada(self, p, pay=40):
         p = np.array(p, float)
         if YUVARLAK:
@@ -2009,6 +2020,19 @@ class Dovus:
                     self.olay.append((self.t, "patlama", 0, z["sahip"]))
                     continue
                 kalan.append(z)
+            elif z["tur"] == "takip":    # rakibi takip eden yağmur bulutu: üstünde durdukça ıslatır, yavaşlatır
+                z["sure"] -= dt
+                if z["sure"] <= 0:
+                    continue
+                fark = o["p"] - z["p"]
+                uz = float(np.linalg.norm(fark))
+                z["p"] = z["p"] + fark / max(uz, 1e-6) * min(uz, z.get("hiz", 260) * dt)
+                z["tik"] -= dt
+                if mes < z["r"] + o["r"] * 0.5 and z["tik"] <= 0:
+                    z["tik"] = 0.5
+                    self.hasar(self._yakin(z["p"], z["sahip"]), z["hasar"], "alan_" + z["sekil"], z["sahip"])
+                    o["yavas"] = max(o["yavas"], 0.6)
+                kalan.append(z)
             elif z["tur"] == "tampon":   # langırt tamponu: değen rakip hızla geri seker
                 z["sure"] -= dt
                 z["tik"] -= dt
@@ -2426,7 +2450,7 @@ _TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",),
              "thunderhammer": ("thor",), "darthvader": ("dart vader",), "kingkong": ("kral kong",),
              "scarletwitch": ("kızıl cadı",), "taxi": ("taksi", "taxi"), "tea": ("çay", "çaycı abi"),
              "simit": ("simit",), "baker": ("ekmekçi",), "nurse": ("hemşire hanım",),
-             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"), "bubble": ("köpük", "kopuk", "baloncuk"), "watchman": ("bekçi", "bekci", "mahalle bekçisi"), "ivy": ("sarmaşık", "sarmasik"), "sporewitch": ("mantar cadısı", "mantar cadisi", "mantarcı"), "glass": ("cam", "cam top"), "florist": ("çiçekçi", "cicekci"), "mole": ("köstebek", "kostebek"), "carpenter": ("marangoz",), "mechaguard": ("robot muhafız", "robot muhafiz", "robot"), "echo": ("yankı", "yanki"), "pilotguy": ("pilot",),
+             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"), "bubble": ("köpük", "kopuk", "baloncuk"), "watchman": ("bekçi", "bekci", "mahalle bekçisi"), "ivy": ("sarmaşık", "sarmasik"), "sporewitch": ("mantar cadısı", "mantar cadisi", "mantarcı"), "glass": ("cam", "cam top"), "florist": ("çiçekçi", "cicekci"), "mole": ("köstebek", "kostebek"), "carpenter": ("marangoz",), "mechaguard": ("robot muhafız", "robot muhafiz", "robot"), "echo": ("yankı", "yanki"), "pilotguy": ("pilot",), "raincloud": ("yağmur bulutu", "bulut"),
              "vulkar": ("vulkar", "vulkan"), "chainwarden": ("zincir bekçisi", "zincir"),
              "starfall": ("yıldız yağdıran", "starfall"), "sandstorm": ("kum fırtınası", "sandstorm"),
              "ghost": ("hayalet", "ghost"), "splitter": ("bölünen",), "ricochet": ("seken top", "seken"),
