@@ -52,12 +52,12 @@ ALT, BRN, LAC, CAM, TEAL = (40, 190, 240), (40, 80, 130), (120, 40, 40), (200, 2
 # ================================================================ 1) TOPLAR (sade, silahlı)
 TOPLAR = [
     K("top", "sword", "SWORD", KIR, [B(110, 9, buyu=22, en_uzun=400)], "Dönen kılıç. Her isabette kılıç UZAR.", kovala=1.0),
-    K("top", "dagger", "DAGGER", (200, 200, 120), [B(60, 5, "bicak", donme=2.2, bek=0.25, donme_artis=0.1)],
+    K("top", "dagger", "DAGGER", (200, 200, 120), [B(60, 7, "bicak", donme=2.2, bek=0.25, donme_artis=0.1)],
       "Kısa hançer; her isabette daha da hızlı döner.",
       kovala=1.6, hiz=1.15),
     K("top", "spear", "SPEAR", (40, 120, 220), [B(230, 11, "mizrak", donme=0.6, bek=0.6)], "Çok uzun, ağır dönen mızrak.", hiz=0.85),
     K("top", "scythe", "SCYTHE", (140, 40, 110), [B(170, 11, "tirpan", donme=0.9, emme=0.4)], "Tırpan: vurdukça can emer.", kovala=0.8),
-    K("top", "axe", "AXE", (200, 90, 40), [B(100, 14, "balta", donme=0.7, bek=0.7)], "Ağır balta: yavaş ama acıtır.", kovala=1.2),
+    K("top", "axe", "AXE", (200, 90, 40), [B(100, 19, "balta", donme=0.7, bek=0.7)], "Ağır balta: yavaş ama acıtır.", kovala=1.2),
     K("top", "hammer", "HAMMER", (130, 130, 170), [T(9, itme=120, bek=0.6)], "Çarpınca rakibi uçurur.", kovala=1.4, boy=1.15),
     K("top", "bow", "BOW", YES, [M(4, 1.5, "ok", 1250, artis=0.5, en_fazla=5)], "Ok atar; her isabette bir ok DAHA."),
     K("top", "crossbow", "CROSSBOW", (60, 170, 110), [M(10, 2.4, "ok", 1700, sekme=1)], "Güçlü ok, duvardan bir kez seker.",
@@ -66,7 +66,7 @@ TOPLAR = [
       "6 mermilik tabanca, sonra şarjör değiştirir."),
     K("top", "sniper", "SNIPER", (80, 150, 90), [M(18, 3.5, "kursun", 2600, boy=7)], "Nadiren ateş eder ama çok acıtır."),
     K("top", "laser", "LASER", MOR, [S("isin", hasar=24, bek=2.2, kalin=26, renk=(255, 80, 255))], "Şarj olur, lazer ışını."),
-    K("top", "lightning", "LIGHTNING", SAR, [A(12, 130, 1.6, "yildirim", hedef="yakin", gecikme=0.62)],
+    K("top", "lightning", "LIGHTNING", SAR, [A(16, 130, 1.6, "yildirim", hedef="yakin", gecikme=0.62)],
       "Rakibin yakınına uyarılı yıldırım düşer."),
     K("top", "bomb", "BOMB", TUR, [A(11, 170, 1.7, "bomba", hedef="tahmin")], "Rakibin gideceği yere bomba atar."),
     K("top", "mine", "MINE", (90, 160, 140), [S("mayin", hasar=10, bek=1.2, en_fazla=6)], "Arkasına mayın döşer."),
