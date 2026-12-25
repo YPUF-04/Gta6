@@ -30,3 +30,12 @@ def test_hareket_duzelt():
     assert hareket_duzelt("gitmek") == "gitme"
     assert hareket_duzelt("el sallamak") == "el_sallama"
     assert hareket_duzelt("uçmak") == ""
+
+
+def test_nesne_duzelt():
+    from klipci.hikaye_yazar import nesne_duzelt
+    assert nesne_duzelt("cüzdan") == "para"
+    assert nesne_duzelt("Buket") == "cicek"
+    assert nesne_duzelt("bavul") == "valiz"
+    assert nesne_duzelt("mektuplar") == "mektup"
+    assert nesne_duzelt("kılıç") == ""

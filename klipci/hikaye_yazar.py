@@ -76,6 +76,27 @@ def hareket_duzelt(hareket) -> str:
     return next((x for x in HAREKET if len(x) >= 4 and h.startswith(x[:max(4, min(len(x), 5))])), "")
 
 
+_NESNE_ES = {"cuzdan": "para", "nakit": "para", "money": "para", "cash": "para", "wallet": "para", "evrak": "sozlesme",
+             "belge": "sozlesme", "kagit": "sozlesme", "dosya": "sozlesme", "contract": "sozlesme", "document": "sozlesme",
+             "bag": "canta", "phone": "telefon", "cep_telefonu": "telefon", "pen": "kalem", "envelope": "zarf",
+             "letter": "mektup", "not": "mektup", "key": "anahtar", "ring": "yuzuk", "nisan_yuzugu": "yuzuk",
+             "gift": "hediye", "photo": "fotograf", "resim": "fotograf", "ticket": "bilet", "hap": "ilac",
+             "medicine": "ilac", "pill": "ilac", "flower": "cicek", "buket": "cicek", "gul": "cicek", "cake": "pasta",
+             "kek": "pasta", "defter": "gunluk", "diary": "gunluk", "kitap": "gunluk", "necklace": "kolye",
+             "balloon": "balon", "paket": "koli", "kargo": "koli", "kutu": "koli", "box": "koli", "doll": "bebek",
+             "oyuncak": "bebek", "umbrella": "semsiye", "bavul": "valiz", "suitcase": "valiz"}
+
+
+def nesne_duzelt(nesne) -> str:
+    """Yazarın "cüzdan", "buket", "bavul" gibi yazdığı nesneyi çizilen nesneye çevir; bilinmiyorsa boş."""
+    n = str(nesne or "").strip().lower().translate(str.maketrans("çğıöşüâî -", "cgiosuai__"))
+    if n in NESNELER:
+        return n
+    if n in _NESNE_ES:
+        return _NESNE_ES[n]
+    return next((x for x in NESNELER if len(x) >= 4 and n.startswith(x[:4])), "")
+
+
 def yer_duzelt(yer) -> str:
     """Yazar listede olmayan bir mekân yazdıysa ("sahil", "müze") en yakın çizilen mekâna çevir; bilinmiyorsa ev."""
     y = str(yer or "").strip().lower().translate(str.maketrans("çğıöşüâî ", "cgiosuai_"))
@@ -399,7 +420,11 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
         if s.get("damga") and not isinstance(s["damga"], dict):
             s.pop("damga")
         if s.get("nesne") not in (None, *NESNELER):
-            s.pop("nesne")
+            n_ = nesne_duzelt(s.get("nesne"))
+            if n_:
+                s["nesne"] = n_
+            else:
+                s.pop("nesne")
         if s.get("hareket") and s["hareket"] not in HAREKET:
             s["hareket"] = hareket_duzelt(s["hareket"])
         if s.get("hareket") not in HAREKET or (s["hareket"] in ("sarilma", "el_sikisma") and len(kisiler) != 2):
