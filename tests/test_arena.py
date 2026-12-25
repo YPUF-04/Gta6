@@ -299,3 +299,9 @@ def test_yeni_yetenek_adlari_turkce():
     for ad in ("EMBER BLADES", "FROST AXE", "EMBER FORM", "CHAIN HOOK", "TAXI RUSH", "SEAGULLS", "WHIP GRAB"):
         assert ac.TR_CEVIRI.get(ad), ad
     assert ac.YETENEK_OZEL["vulkar"]["atis:balta"] == "FROST AXE"
+
+
+def test_yildiz_yagdiran():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    assert sum(1 for s in k["starfall"]["saldiri"] if s.get("sekil") == "meteor") == 2
