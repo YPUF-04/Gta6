@@ -1282,8 +1282,8 @@ class Dovus:
     def _s_tut_firlat(self, i, s, st, dt):
         """Rakibi yakalar, havada tutar, sonra en yakın duvara fırlatır (duvar göçer, ağır hasar)."""
         d, o = self.f[i], self.f[self._rk(i)]
-        if st["bek"] > 0 or d["tut"] > 0 or self._havada(o) or o["tutan"] >= 0:
-            return
+        if st["bek"] > 0 or d["tut"] > 0 or self._havada(o) or o["tutan"] >= 0 or d["tutan"] >= 0 or o["tut"] > 0:
+            return          # tutulan biri tutamaz: ikisi aynı anda birbirini yakalarsa sonsuza kadar havada kalıyordu
         if float(np.linalg.norm(o["p"] - d["p"])) < d["r"] + o["r"] + s.get("menzil", 60):
             st["bek"] = s.get("bek", 5.0)
             d["tut"], o["tutan"] = s.get("sure", 0.6), i

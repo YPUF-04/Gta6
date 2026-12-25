@@ -305,3 +305,10 @@ def test_yildiz_yagdiran():
     from klipci import arena as ar
     k = ar.kadro("ozel")
     assert sum(1 for s in k["starfall"]["saldiri"] if s.get("sekil") == "meteor") == 2
+
+
+def test_iki_tutan_birbirini_kilitlemez():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    _k, ol, z, bit, c = ar.dovus(k["scarletwitch"], k["harrypotter"], 5, False, en_uzun=66.0)
+    assert bit < 71.9
