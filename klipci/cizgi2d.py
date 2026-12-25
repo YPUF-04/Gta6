@@ -265,7 +265,9 @@ def tarif(ad: str, k: dict) -> dict:
         "ad": ad, "kadin": kadin, "yasli": yasli, "cocuk": yas == "cocuk",
         "ten": TEN[t % len(TEN)], "goz": GOZ_REN[(t // 7) % len(GOZ_REN)],
         "sac": SAC_REN.get(sac, SAC_REN["kahve"]),
-        "sac_tip": str(k.get("sac_tip", "") or ("" if kadin or yasli or yas == "cocuk" else
+        "sac_tip": str(k.get("sac_tip", "") or ("" if yasli or yas == "cocuk" or k.get("esarp") or k.get("duvak") else
+                                                ("", "atkuyrugu", "topuz", "", "kivircik", "")[(t // 17) % 6]
+                                                if kadin else
                                                 ("", "", "kazima", "kabarik", "", "kivircik")[(t // 17) % 6])),
         "kel": str(k.get("sac_tip", "")) == "kel" or (yasli and not kadin and (t // 11) % 2 == 0
                                                       and not k.get("sac_tip")),

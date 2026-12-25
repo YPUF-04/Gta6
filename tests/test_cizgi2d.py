@@ -870,8 +870,17 @@ def test_erkek_sac_cesitleri():
     tipler = {c.tarif(a, {})["sac_tip"] for a in ("KEREM", "ALI", "MERT", "EMRE", "CAN", "BORA", "UMUT", "OSMAN",
                                                  "SELIM", "TARIK", "VOLKAN", "BURAK")}
     assert {"kazima", "kabarik"} & tipler and "" in tipler
-    assert c.tarif("AYSE", {"cinsiyet": "kadin"})["sac_tip"] == ""
+    assert c.tarif("AYSE", {"cinsiyet": "kadin"})["sac_tip"] not in ("kazima", "kabarik")
     k = np.asarray(c.karakter(c.tarif("ALI", {"sac_tip": "kabarik"})))
     d = np.asarray(c.karakter(c.tarif("ALI", {"sac_tip": "kazima"})))
     ust = lambda im: np.argmax(im[:, :, 3].max(axis=1) > 0)     # ilk dolu satır
     assert ust(k) < ust(d) - 40                                  # kabarık saç kafadan yukarı taşar
+
+
+def test_kadin_sac_cesitleri():
+    from klipci import cizgi2d as c
+    adlar = ("AYSE", "ZEYNEP", "ELIF", "MERVE", "SELIN", "DERYA", "BUSE", "ESRA", "GAMZE", "NUR", "SEDA", "HANDE")
+    tipler = {c.tarif(a, {"cinsiyet": "kadin"})["sac_tip"] for a in adlar}
+    assert len(tipler) >= 3 and "kisa" not in tipler
+    assert c.tarif("AYSE", {"cinsiyet": "kadin", "esarp": [1, 2, 3]})["sac_tip"] == ""
+    assert all(c.tarif(a, {"cinsiyet": "kadin"})["kadin"] for a in adlar)
