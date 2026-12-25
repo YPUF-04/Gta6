@@ -246,6 +246,10 @@ def _metinden_karakter(m: str) -> dict:
     return k
 
 
+_KIYAFET_REN = [(60, 100, 170), (170, 60, 60), (70, 130, 90), (200, 140, 50), (120, 80, 150), (60, 130, 140),
+                (150, 90, 60), (90, 90, 110)]      # yazar renk vermediyse: herkes gri değil, adından gelen sabit bir renk
+
+
 def tarif(ad: str, k: dict) -> dict:
     """Karakter verisinden çizim tarifi (her sahnede aynı: tohum adından gelir; HASAN ile HASAN_ZENGIN aynı yüz)."""
     if not isinstance(k, dict):
@@ -264,7 +268,7 @@ def tarif(ad: str, k: dict) -> dict:
         "kel": str(k.get("sac_tip", "")) == "kel" or (yasli and not kadin and (t // 11) % 2 == 0
                                                       and not k.get("sac_tip")),
         "biyik": bool(k.get("biyik")), "sakal": bool(k.get("sakal")) or (yasli and not kadin and (t // 13) % 3 == 0),
-        "gozluk": str(k.get("gozluk") or ""), "govde": _canli(_rgb(k.get("govde"))),
+        "gozluk": str(k.get("gozluk") or ""), "govde": _canli(_rgb(k.get("govde"), _KIYAFET_REN[(t // 5) % len(_KIYAFET_REN)])),
         "gomlek": _rgb(k.get("gomlek"), (240, 238, 230)), "yaka": str(k.get("yaka", "duz")),
         "kravat": _rgb(k.get("kravat"), None) if k.get("kravat") else None, "papyon": k.get("boyun") == "papyon",
         "sapka": str(k.get("sapka", "") or ""), "sapka_renk": _canli(_rgb(k.get("sapka_renk"), (60, 60, 70))),

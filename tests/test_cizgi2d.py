@@ -784,3 +784,11 @@ def test_utangac_kivranir():
     a = c.kare("park", [{"tr": t, "ifade": "utangac"}], 0.2, True, None, 0, 3, st=1)
     b = c.kare("park", [{"tr": t, "ifade": "utangac"}], 0.6, True, None, 0, 3, st=1)
     assert (a != b).any()
+
+
+def test_renksiz_karakterler_gri_degil_ve_farkli():
+    from klipci import cizgi2d as c
+    renkler = {c.tarif(a, {})["govde"] for a in ("KEREM", "AYSE", "ALI", "MERT", "ZEYNEP", "EMRE", "CAN", "DENIZ")}
+    assert len(renkler) >= 4
+    assert c.tarif("KEREM", {})["govde"] == c.tarif("KEREM", {})["govde"]
+    assert c.tarif("X", {"govde": [10, 200, 10]})["govde"] != c.tarif("X", {})["govde"]
