@@ -4452,6 +4452,8 @@ def _turnuva_video(cikti, kisiler, tohum, bolum, kd) -> dict:
     tum, olay_top, yazilar = [], [], []
     plan = [(0.3, _L(f"Four fighters, one winner! {', '.join(baslik(x) for x in adlar4[:3])} and {baslik(adlar4[3])}!",
                      f"Dört dövüşçü, tek kazanan! {', '.join(baslik(x) for x in adlar4[:3])} ve {baslik(adlar4[3])}!"))]
+    if ARKA in MEKAN_SOZ:
+        plan.append((6.5, _L(*MEKAN_SOZ[ARKA])))           # özel mekânı spiker ansın (giriş cümlesinden sonra)
     maclar = [(0, 1, _L("SEMI-FINAL 1", "YARI FİNAL 1")), (2, 3, _L("SEMI-FINAL 2", "YARI FİNAL 2")), None]
     finalist = []
     t0 = 0.0
