@@ -893,3 +893,12 @@ def test_gun_batiminda_bulutlar_pembe():
     g = np.asarray(c.arka_plan("plaj", 2)).astype(int)[80:650]
     beyaz = lambda x: ((x.min(axis=2) > 225)).mean()
     assert beyaz(a) < beyaz(g) * 0.5                         # gün batımında bembeyaz bulut yok
+
+
+def test_renk_ve_sac_adla_yazilabilir():
+    from klipci import cizgi2d as c
+    t = c.tarif("ALI", {"sac": "sarı", "govde": "kırmızı", "gomlek": "#ffffff"})
+    assert t["sac"] == c.SAC_REN["sari"]
+    assert t["govde"][0] > t["govde"][1] + 60                # kırmızı ceket
+    assert t["gomlek"] == (255, 255, 255)
+    assert c._sac_ad("kestane rengi") == "kumral" and c._sac_ad("pembe") == ""

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -29,12 +30,36 @@ def _ac(r, oran=0.25):
     return tuple(int(c + (255 - c) * oran) for c in r)
 
 
+_RENK_AD = {"kirmizi": (200, 50, 45), "red": (200, 50, 45), "bordo": (120, 30, 40), "maroon": (120, 30, 40),
+            "mavi": (50, 100, 190), "blue": (50, 100, 190), "lacivert": (30, 40, 90), "navy": (30, 40, 90),
+            "acik_mavi": (120, 170, 220), "turkuaz": (40, 170, 170), "teal": (40, 140, 140), "yesil": (60, 140, 70),
+            "green": (60, 140, 70), "haki": (120, 120, 70), "sari": (230, 190, 50), "yellow": (230, 190, 50),
+            "turuncu": (230, 130, 40), "orange": (230, 130, 40), "mor": (120, 70, 150), "purple": (120, 70, 150),
+            "pembe": (230, 130, 170), "pink": (230, 130, 170), "kahverengi": (120, 80, 50), "kahve": (120, 80, 50),
+            "brown": (120, 80, 50), "bej": (215, 195, 160), "beige": (215, 195, 160), "krem": (240, 230, 205),
+            "beyaz": (240, 238, 232), "white": (240, 238, 232), "siyah": (40, 40, 45), "black": (40, 40, 45),
+            "gri": (130, 130, 135), "gray": (130, 130, 135), "grey": (130, 130, 135), "fume": (80, 80, 88),
+            "altin": (210, 170, 60), "gold": (210, 170, 60), "gumus": (190, 190, 195), "silver": (190, 190, 195)}
+
+
 def _rgb(v, vars_=(120, 120, 125)):
     try:
         r, g, b = (int(x) for x in v)
         return (r, g, b)
     except (TypeError, ValueError):
-        return vars_
+        pass
+    if isinstance(v, str):                          # yazar renk adı ya da #rrggbb yazmış olabilir
+        t_ = v.strip().lower()
+        if re.fullmatch(r"#?[0-9a-f]{6}", t_):
+            t_ = t_.lstrip("#")
+            return tuple(int(t_[i:i + 2], 16) for i in (0, 2, 4))
+        t_ = t_.translate(str.maketrans("çğıöşüâî -", "cgiosuai__"))
+        if t_ in _RENK_AD:
+            return _RENK_AD[t_]
+        for k_ in sorted(_RENK_AD, key=len, reverse=True):     # "koyu_mavi", "acik_yesil_ceket"
+            if k_ in t_:
+                return _RENK_AD[k_]
+    return vars_
 
 
 def _canli(r):
@@ -250,6 +275,26 @@ _KIYAFET_REN = [(60, 100, 170), (170, 60, 60), (70, 130, 90), (200, 140, 50), (1
                 (150, 90, 60), (90, 90, 110)]      # yazar renk vermediyse: herkes gri değil, adından gelen sabit bir renk
 
 
+_SAC_ES = {"blonde": "sari", "blond": "sari", "sarisin": "sari", "black": "siyah", "brown": "kahve", "kahverengi": "kahve",
+           "koyu_kahve": "kahve", "red": "kizil", "ginger": "kizil", "white": "beyaz", "ak": "beyaz", "gray": "gri",
+           "grey": "gri", "kirlasmis": "gri", "kestane": "kumral", "acik_kahve": "kumral", "light_brown": "kumral"}
+
+
+def _sac_ad(v) -> str:
+    """Saç rengini çizilen renklerden birine çevir ("sarı", "blonde", "kestane"); bilinmiyorsa boş."""
+    t_ = str(v or "").strip().lower().translate(str.maketrans("çğıöşüâî -", "cgiosuai__"))
+    if not t_:
+        return ""
+    if t_ in SAC_REN:
+        return t_
+    if t_ in _SAC_ES:
+        return _SAC_ES[t_]
+    for x in sorted(list(SAC_REN) + list(_SAC_ES), key=len, reverse=True):     # "kestane_rengi", "koyu_kahve"
+        if len(x) >= 3 and x in t_:
+            return _SAC_ES.get(x, x)
+    return ""
+
+
 def tarif(ad: str, k: dict) -> dict:
     """Karakter verisinden çizim tarifi (her sahnede aynı: tohum adından gelir; HASAN ile HASAN_ZENGIN aynı yüz)."""
     if not isinstance(k, dict):
@@ -258,8 +303,8 @@ def tarif(ad: str, k: dict) -> dict:
     kadin = str(k.get("cinsiyet", "")).lower() in ("kadin", "kadın", "female", "woman") or \
         str(k.get("sac_tip", "")) in ("topuz", "uzun", "at_kuyrugu", "atkuyrugu") or bool(k.get("esarp")) or bool(k.get("duvak"))
     yas = str(k.get("yas", "")).lower()
-    sac = str(k.get("sac", "") or (("beyaz" if t % 2 else "gri") if yas == "yasli" else
-                                    "siyah" if t % 3 == 0 else "kahve" if t % 3 == 1 else "kumral"))
+    sac = _sac_ad(k.get("sac")) or (("beyaz" if t % 2 else "gri") if yas == "yasli" else
+                                    "siyah" if t % 3 == 0 else "kahve" if t % 3 == 1 else "kumral")
     yasli = yas == "yasli" or sac in ("beyaz", "gri")
     return {
         "ad": ad, "kadin": kadin, "yasli": yasli, "cocuk": yas == "cocuk",
