@@ -94,8 +94,8 @@ TR_CEVIRI = {
     "FISHERMAN": "BALIKÇI", "POLICE OFFICER": "POLİS", "MECHANIC": "TAMİRCİ", "GARDENER": "BAHÇIVAN",
     "ELECTRICIAN": "ELEKTRİKÇİ", "PAINTER": "BOYACI", "DJ": "DJ", "SKATER": "KAYKAYCI", "BARBER": "BERBER",
     "MAILMAN": "POSTACI", "PIZZA GUY": "PİZZACI", "SCIENTIST": "BİLİM İNSANI", "ASTRONAUT": "ASTRONOT",
-    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "ICE CREAM MAN": "DONDURMACI", "BALLOON SELLER": "BALONCU", "GREENGROCER": "MANAV", "SLIME": "BALÇIK", "PHOTOGRAPHER": "FOTOĞRAFÇI", "PINBALL": "LANGIRT", "SHEPHERD": "ÇOBAN", "SHEEP STAMPEDE": "KOYUN SÜRÜSÜ", "BUMPERS": "TAMPONLAR", "RINGMASTER": "SİRK MÜDÜRÜ", "WHIP CRACK": "KAMÇI", "JUGGLING BALLS": "JONGLÖR TOPLARI", "TA-DA!": "TA-DAA!", "MAGIC SWAP": "SİHİRLİ YER DEĞİŞTİRME", "CAMERA FLASH": "FLAŞ", "FLASH!": "FLAŞ!", "SAY CHEESE!": "GÜLÜMSE!", "TETHER": "ZİNCİRLİ", "CHAIN BIND": "ZİNCİRLE BAĞLA", "CHAINED!": "BAĞLANDI!", "TAILOR": "TERZİ", "NEEDLE AND THREAD": "İĞNE İPLİK", "SWAPPER": "YER DEĞİŞTİREN", "SWAP": "YER DEĞİŞTİR", "SWAP!": "YER DEĞİŞTİ!", "SLIP!": "KAYDI!", "BALLOONS": "BALONLAR", "TEASE": "DONDURMA ŞAKASI", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
-    "TORNADO": "HORTUM", "WIND VORTEX": "RÜZGÂR GİRDABI", "SOUL PULL": "RUH ÇEKİMİ", "LIVE WIRE": "CANLI KABLO",
+    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "ICE CREAM MAN": "DONDURMACI", "BALLOON SELLER": "BALONCU", "GREENGROCER": "MANAV", "SLIME": "BALÇIK", "PHOTOGRAPHER": "FOTOĞRAFÇI", "PINBALL": "LANGIRT", "SHEPHERD": "ÇOBAN", "SHEEP STAMPEDE": "KOYUN SÜRÜSÜ", "BUMPERS": "TAMPONLAR", "RINGMASTER": "SİRK MÜDÜRÜ", "EAGLE WARRIOR": "KARTAL SAVAŞÇI", "EAGLE DIVE": "KARTAL PİKESİ", "FEATHER STORM": "TÜY FIRTINASI", "WHIP CRACK": "KAMÇI", "JUGGLING BALLS": "JONGLÖR TOPLARI", "TA-DA!": "TA-DAA!", "MAGIC SWAP": "SİHİRLİ YER DEĞİŞTİRME", "CAMERA FLASH": "FLAŞ", "FLASH!": "FLAŞ!", "SAY CHEESE!": "GÜLÜMSE!", "TETHER": "ZİNCİRLİ", "CHAIN BIND": "ZİNCİRLE BAĞLA", "CHAINED!": "BAĞLANDI!", "TAILOR": "TERZİ", "NEEDLE AND THREAD": "İĞNE İPLİK", "SWAPPER": "YER DEĞİŞTİREN", "SWAP": "YER DEĞİŞTİR", "SWAP!": "YER DEĞİŞTİ!", "SLIP!": "KAYDI!", "BALLOONS": "BALONLAR", "TEASE": "DONDURMA ŞAKASI", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
+    "TORNADO": "HORTUM", "SOUL PULL": "RUH ÇEKİMİ", "LIVE WIRE": "CANLI KABLO",
     "EMBER FORM!": "KOR HALİ!", "EMBER STORM!": "KOR FIRTINASI!",
     "MAGICIAN": "SİHİRBAZ", "HUNTER": "AVCI", "MARKSMAN": "NİŞANCI", "BODYBUILDER": "VÜCUT GELİŞTİRİCİ",
     "KARATE MASTER": "KARATECİ", "SUMO": "SUMOCU", "CLOWN": "PALYAÇO", "JANITOR": "HADEMELİ",
@@ -1214,6 +1214,13 @@ def mermi_ciz(img, p, v, sekil, r, renk, t) -> None:
         uc = np.array([c0 + u * 44, c0 + u * 18 + v * 9, c0 + u * 18 - v * 9], np.int32)
         cv2.fillPoly(img, [uc], (120, 230, 255), LA)
         kuyruk(70, 6, (120, 230, 255))
+    elif sekil == "tuy":        # kartal tüyü: uçuş yönünde uzun, kahverengi-beyaz, ortasında sap
+        a_ = math.degrees(math.atan2(n[1], n[0]))
+        cv2.ellipse(img, (x, y), (r * 2 + 4, r // 2 + 4), a_, 0, 360, (30, 30, 30), -1, LA)
+        cv2.ellipse(img, (x, y), (r * 2 + 1, r // 2 + 1), a_, 0, 360, (70, 110, 150), -1, LA)
+        cv2.ellipse(img, (int(x + n[0] * r), int(y + n[1] * r)), (r, r // 2), a_, 0, 360, (240, 240, 245), -1, LA)
+        cv2.line(img, (int(x - n[0] * r * 2.6), int(y - n[1] * r * 2.6)), (int(x + n[0] * r * 2), int(y + n[1] * r * 2)),
+                 (230, 230, 235), 2, LA)
     elif sekil == "jonglor":  # jonglör topu: kırmızı-sarı-mavi dilimli, dönen
         a0 = int(math.degrees(t * 9)) + (x * 7) % 360
         for j_, c_ in enumerate(((50, 50, 230), (40, 210, 250), (220, 120, 40))):
@@ -3906,7 +3913,7 @@ YETENEK_OZEL = {
     "shuriken": {"klon:cagir": "SHADOW CLONES"},
     "vampire": {"klon:cagir": "BAT SWARM"},
     "nurse": {"isin": "DEFIBRILLATOR"},
-    "sandstorm": {"cekim": "SAND VORTEX", "alan_genis": "DESERT STORM"}, "tailor": {"atis:kanca": "NEEDLE AND THREAD"}, "shepherd": {"klon:cagir": "SHEEP STAMPEDE"}, "ringmaster": {"dil": "WHIP CRACK", "atis:jonglor": "JUGGLING BALLS", "yer_degis": "MAGIC SWAP"}, "fisherman": {"atis:kanca": "FISH HOOK", "dil": "CAUGHT ONE!"}, "dj": {"cekim": "BASS DROP"}, "tesla": {"cekim": "MAGNETIC FIELD"},
+    "sandstorm": {"cekim": "SAND VORTEX", "alan_genis": "DESERT STORM"}, "tailor": {"atis:kanca": "NEEDLE AND THREAD"}, "shepherd": {"klon:cagir": "SHEEP STAMPEDE"}, "eaglewarrior": {"sicra": "EAGLE DIVE", "atis:tuy": "FEATHER STORM", "cekim": "WIND VORTEX"}, "ringmaster": {"dil": "WHIP CRACK", "atis:jonglor": "JUGGLING BALLS", "yer_degis": "MAGIC SWAP"}, "fisherman": {"atis:kanca": "FISH HOOK", "dil": "CAUGHT ONE!"}, "dj": {"cekim": "BASS DROP"}, "tesla": {"cekim": "MAGNETIC FIELD"},
     "storm": {"cekim": "TORNADO"}, "stormwitch": {"cekim": "WIND VORTEX"}, "scythe": {"cekim": "SOUL PULL"},
     "electrician": {"cekim": "LIVE WIRE"},
     "pistol": {"kacis": "DIVE IN"},

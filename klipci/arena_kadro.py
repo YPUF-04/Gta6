@@ -607,6 +607,13 @@ UNLU = [
       {"ten_renk": (110, 160, 205), "sac": (90, 175, 225), "sac_tip": "uzun", "sapka": "bant", "sapka_renk": (40, 110, 200),
        "goz_renk": (40, 200, 255)},
       can=115, ozgun=True),
+    K("ozel", "eaglewarrior", "EAGLE WARRIOR", (40, 90, 150),
+      [S("sicra", bek=4.0, hasar=9, r=150, sure=0.7), M(3, 1.2, "tuy", 1250, sayi=5, acilim=0.5, boy=12),
+       S("cekim", sekil="hortum", bek=6.5, hasar=3, r=200, sure=2.0), T(5, bek=0.5)],
+      "Kartal savaşçı: göğe süzülüp rakibin üstüne pike yapar, kanatlarından keskin tüy yağdırır, "
+      "kanat çırparak rüzgâr girdabı açar.",
+      {"ten": 2, "sac": (30, 30, 35), "sac_tip": "uzun", "sapka": "kask_kanat", "sapka_renk": (40, 170, 220)},
+      can=130, ozgun=True),
     K("ozel", "ringmaster", "RINGMASTER", (40, 40, 200),
       [S("dil", hasar=6, bek=1.3, menzil=190), M(4, 1.5, "jonglor", 1000, sayi=3, acilim=0.45, boy=15),
        S("yer_degis", hasar=5, bek=4.0, sersem=0.5, yazi="TA-DA!")],

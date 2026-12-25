@@ -497,3 +497,11 @@ def test_coban_koyun_surusu():
     kar, ol, z, bit, c = ar.dovus(k["shepherd"], k["farmer"], 5, True)
     assert any(m[3] == "koyun" for s in kar for m in s["minyon"])
     assert ar.yorum_isimleri("çoban vs çiftçi", "gunluk")[0] == "shepherd"
+
+
+def test_kartal_savasci_tuy_atar():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    assert k["eaglewarrior"].get("ozgun")
+    kar, ol, z, bit, c = ar.dovus(k["eaglewarrior"], k["ringmaster"], 5, True)
+    assert any(m[2] == "tuy" for s in kar for m in s["mermi"])
