@@ -262,7 +262,7 @@ OZEL = [
     K("ozel", "achilles", "ACHILLES", (60, 140, 200), [B(140, 9, "mizrak", donme=1.1)], "Mızrak + çok kritik vuruş (ama zırhı yok).",
       {"ten": 1, "sapka": "sparta", "sapka_renk": ALT}, pasif={"kritik": 0.3}, kovala=1.0,
       evreler=E(("HERO", 0, 1.0), ("WRATH", 35, 1.5, (60, 200, 255)))),
-    K("ozel", "joan", "JOAN OF ARC", (200, 160, 80), [B(110, 12, "kilic"), S("iyiles", bek=4.0, miktar=3)],
+    K("ozel", "joan", "JOAN OF ARC", (200, 160, 80), [B(110, 14, "kilic"), S("iyiles", bek=4.0, miktar=3)],
       "Kılıç + bayrağıyla kendini iyileştirir.",
       {"ten": 0, "sac": (40, 80, 140), "sac_tip": "kisa", "zirh": True},
       evreler=E(("MAIDEN", 0, 1.0), ("SAINT", 40, 1.4, (200, 230, 255)))),
