@@ -639,3 +639,11 @@ def test_patates_tiktak_sesi():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["hotpotato"], k["sword"], 5, True)
     assert any(o[1] == "tiktak" for o in ol) and len(se.sfx("tiktak")) > 0
+
+
+def test_tas_kiran_yarik():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    assert k["stonebreaker"].get("ozgun")
+    kar, ol, z, bit, c = ar.dovus(k["stonebreaker"], k["wardrummer"], 5, True)
+    assert any(x["sekil"] == "yarik" for s in kar for x in s["alan"])
