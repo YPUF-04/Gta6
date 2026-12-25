@@ -719,3 +719,11 @@ def test_kabuk_top():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["shellball"], k["puffball"], 5, True)
     assert any(o[1] == "kabuk" for o in ol)
+
+
+def test_gitarist_akor():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    assert any(s.get("sekil") == "gitar" for s in k["guitarist"]["saldiri"])
+    kar, ol, z, bit, c = ar.dovus(k["guitarist"], k["yogi"], 5, True)
+    assert any(o[1] == "akor" for o in ol)
