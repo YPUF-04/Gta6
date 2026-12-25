@@ -617,3 +617,11 @@ def test_savas_davulcusu():
     assert k["wardrummer"].get("ozgun")
     kar, ol, z, bit, c = ar.dovus(k["wardrummer"], k["mechaguard"], 5, True)
     assert any(o[1] == "davul" for o in ol) and len(se.sfx("davul")) > 0
+
+
+def test_bowlingci_top_ve_lobut():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["bowler"], k["pilotguy"], 5, True)
+    assert any(m[2] == "bowling" for s in kar for m in s["mermi"])
+    assert any(x["sekil"] == "lobut" for s in kar for x in s["alan"])
