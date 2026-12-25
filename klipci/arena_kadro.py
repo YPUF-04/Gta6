@@ -650,7 +650,7 @@ GUNLUK = [
       {"ten": 1, "sapka": "kep", "sapka_renk": (200, 60, 60)}, takim="SPORTS"),
     K("gunluk", "chef", "CHEF", BEY, [M(5, 0.9, "bicak", 1300), T(6, bek=0.5)], "Bıçak fırlatır, tavayla vurur.",
       {"ten": 1, "sapka": "asci", "sapka_renk": BEY, "biyik": True}, takim="SERVICE"),
-    K("gunluk", "firefighter", "FIREFIGHTER", KIR, [M(1.5, 0.12, "su", 1100, etki="itme", boy=10), B(80, 8, "balta")],
+    K("gunluk", "firefighter", "FIREFIGHTER", KIR, [M(1.2, 0.2, "su", 1100, etki="itme", boy=10), B(75, 6, "balta")],
       "Hortumla iter + yangın baltası.",
       {"ten": 2, "sapka": "itfaiye", "sapka_renk": KIR, "biyik": True}, takim="WORKERS"),
     K("gunluk", "doctor", "DOCTOR", (230, 230, 230), [S("iyiles", bek=3.0, miktar=8), M(4, 1.3, "siringa", 1200, etki="zehir")],
