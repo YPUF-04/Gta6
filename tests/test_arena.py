@@ -604,3 +604,8 @@ def test_yagmur_bulutu_takip_eder():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["raincloud"], k["sword"], 5, True)
     assert any(x["tur"] == "takip" for s in kar for x in s["alan"])
+
+
+def test_bulut_sesi():
+    from klipci import arena_ses as se
+    assert len(se.sfx("bulut")) > 0 and se._OLAY_SES.get("bulut") == "bulut"
