@@ -949,6 +949,22 @@ FARKLI.update({                         # tek silahlı yakın dövüş topları:
     "rapier": (S("atil", bek=1.8, menzil=300), "Hızlı hamleyle rakibe atılır."),
     "whip": (S("dil", bek=1.8, hasar=4, menzil=220, cek=50), "Kamçıyla dolayıp kendine çeker."),
 })
+FARKLI.update({                         # tek yetenekli diğer toplar: imza hareket
+    "hammer": (S("sicra", bek=4.8, hasar=10, r=170, sure=0.8), "Havaya zıplayıp çekiçle yere iner, şok dalgası."),
+    "laser": (S("isinlan", bek=3.5, hasar=5), "Işık hızıyla ışınlanıp çarpar."),
+    "lightning": (S("atil", bek=2.6, menzil=340), "Şimşek gibi rakibe atılır."),
+    "bomb": (S("mayin", hasar=7, bek=2.4, en_fazla=3), "Yere saatli bomba bırakır."),
+    "poison": (S("iz", sekil="zehir", hasar=1.0, sure=2.5, r=40, bek=0.5, etki="zehir"), "Geçtiği yere zehir damlar."),
+    "acid": (T(3, bek=0.8), "Değdiğini eritir."),
+    "blackhole": (S("zaman", bek=8.0, sure=1.0), "Olay ufkunda rakibin zamanı durur."),
+    "giant": (S("sicra", bek=5.0, hasar=11, r=190, sure=0.9), "Zıplayıp yere çakılır, deprem."),
+    "speed": (S("bekle_isinlan", bek=3.0, bekle=0.3), "Göz açıp kapayıncaya kadar başka yerde."),
+    "vampire": (S("klon", sekil="yarasa", hasar=2, bek=3.0, en_fazla=3, boy=14), "Yarasa sürüsü çağırır."),
+    "thorns": (S("diken_duvar", bek=2.0, hasar=5), "Duvarlarda dikenler büyür."),
+    "titan": (S("tut_firlat", bek=5.0, hasar=10, sure=0.6), "Rakibi kaldırıp duvara fırlatır."),
+    "comet": (S("hucum", hasar=8, bek=4.5, yazi="IMPACT!"), "Kuyruklu yıldız gibi rakibe çarpar."),
+    "storm": (S("cekim", hasar=2, bek=4.5, r=230, sure=2.0), "Kasırga gibi rakibi içine çeker."),
+})
 FARKLI.update({
     "golem": (A(12, 150, 3.5, "meteor", hedef="tahmin", gecikme=1.0), "Gökten GÖKTAŞI düşürür."),
     "merlin": (A(10, 140, 3.0, "meteor", hedef="tahmin", gecikme=0.9), "Büyüyle gökten GÖKTAŞI indirir."),
