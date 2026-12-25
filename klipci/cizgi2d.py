@@ -1385,6 +1385,24 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
         d.rectangle((0, 1450, W, H), fill=_kar(duvar, 0.55))
         for x in range(0, W, 180):
             d.line([(x, 1450), (x - 60, H)], fill=_kar(duvar, 0.45), width=4)
+        if "fisek" in ekler and yer in ("ev", "salon", "otel", "yatak_odasi", "ofis", "kafe", "restoran", "malikane",
+                                        "mutfak", ""):
+            tx = 950                                      # yılbaşı: köşede süslü çam ve hediyeler
+            d.rectangle((tx - 22, 1420, tx + 22, 1500), fill=(110, 70, 40), outline=C, width=5)
+            for y0, y1, w_ in ((960, 1180, 150), (1080, 1320, 200), (1200, 1440, 250)):
+                d.polygon([(tx, y0), (tx - w_ // 2, y1), (tx + w_ // 2, y1)], fill=(50, 120, 60), outline=C, width=6)
+            for _ in range(14):
+                oy = int(rng.integers(1010, 1420))
+                yari = (oy - 960) * 0.5
+                ox = int(tx + rng.uniform(-0.8, 0.8) * min(yari, 120))
+                renk = tuple(int(v) for v in rng.choice([(230, 60, 60), (250, 210, 60), (70, 140, 230), (240, 240, 240)]))
+                d.ellipse((ox - 13, oy - 13, ox + 13, oy + 13), fill=renk, outline=C, width=3)
+            yp = [(tx + (38 if i % 2 == 0 else 16) * math.cos(-math.pi / 2 + i * math.pi / 5),
+                   935 + (38 if i % 2 == 0 else 16) * math.sin(-math.pi / 2 + i * math.pi / 5)) for i in range(10)]
+            d.polygon(yp, fill=(250, 210, 60), outline=C, width=4)
+            for gx, gw, renk in ((820, 90, (200, 50, 60)), (1010, 80, (60, 110, 200))):
+                d.rectangle((gx - gw // 2, 1500 - gw, gx + gw // 2, 1500), fill=renk, outline=C, width=5)
+                d.rectangle((gx - 8, 1500 - gw, gx + 8, 1500), fill=(250, 220, 90))
     if yer in KALABALIK_YER and not (gece and yer in ("park", "kampus")):
         _arka_insanlar(d, rng, zemin_y(yer), gece, "yagmur" if "yagmur" in ekler and disari else
                        "kar" if "kar" in ekler and disari else "")

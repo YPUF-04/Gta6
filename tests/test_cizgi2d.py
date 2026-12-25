@@ -1045,3 +1045,11 @@ def test_fisek_sesi():
     assert len(e) > 0 and abs(e).max() <= 0.5
     assert hk._fisekli({"yer": "sokak", "hava": "gece", "metin": "Yılbaşı gecesi geri sayım başladı"})
     assert not hk._fisekli({"yer": "ev", "hava": "gece", "metin": "Yılbaşı gecesi"})
+
+
+def test_yilbasi_ic_mekan_cami():
+    import numpy as np
+    from klipci import cizgi2d as c
+    a = c.arka_plan("ev", 2).astype(np.int16)
+    b = c.arka_plan("ev|fisek", 2).astype(np.int16)
+    assert np.abs(a - b)[900:1500, 800:1080].mean() > 10
