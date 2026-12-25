@@ -1991,6 +1991,8 @@ class Dovus:
                 return "ARROWS", f"x{int(st.get('sayi', 1))}"
             if t == "temas" and sv.get("buyu"):
                 return "SIZE", f"x{d['r'] / (R0 * d['k'].get('boy', 1.0)):.1f}"
+            if t == "temas" and sv.get("hiz_carpan"):
+                return "SPEED", f"x{d['hiz'] / (HIZ * d['k'].get('hiz', 1.0)):.1f}"
         return None
 
     def durum(self):
