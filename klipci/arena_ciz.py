@@ -4696,7 +4696,8 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
 
 # karakterin "kendi sahası": bu karakter 1v1'de dövüşürse videoların yarısında burada dövüşür
 EV_MEKAN = {"ringmaster": "sirk", "greengrocer": "pazar", "chef": "mutfak", "karate": "dojo", "ninja": "dojo",
-            "samurai": "dojo", "farmer": "ciftlik", "shepherd": "ciftlik", "scientist": "laboratuvar", "astronaut": "uzay", "pirate": "gemi",
+            "samurai": "dojo", "farmer": "ciftlik", "shepherd": "ciftlik", "eaglewarrior": "bulut", "bubble": "havuz", "photographer": "gecesehir",
+            "icecream": "plaj", "tailor": "ofis", "starfall": "uzay", "sandstorm": "col", "scientist": "laboratuvar", "astronaut": "uzay", "pirate": "gemi",
             "footballer": "futbol", "basketball": "basket", "tennis": "tenis", "pharaoh": "piramit", "anubis": "piramit",
             "mummy": "piramit", "kingarthur": "kale", "aquaman": "sualti", "kraken": "sualti", "poseidon": "sualti"}
 
