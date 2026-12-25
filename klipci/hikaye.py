@@ -1172,7 +1172,7 @@ def aciklama(sonuc: dict, dil: str = "tr") -> str:
         onceki = ("\nÖnceki bölümler profilimde, kaçırdıysan baştan izle 👆" if dil == "tr"
                   else "\nMissed the start? Earlier parts are on my profile 👆")
     if dil == "tr":
-        ek = "".join(f" #{e}" for e in (sonuc.get("etiketler") or [])[:4])
+        ek = "".join(f" #{e}" for e in (sonuc.get("etiketler") or [])[:4]) + (" #yılbaşı" if sonuc.get("yilbasi") else "")
         cagri = ("Bu dizinin son bölümüydü. Sıradaki hikaye hangisi olsun? Yorumlara A ya da B yaz 👇\n"
                  "Takip et, yeni hikaye gelince kaçırma." if son else
                  f"Yorumlara A ya da B yaz 👇 Çoğunluk ne derse PART {sonuc['bolum'] + 1} öyle devam edecek!\n"
@@ -1185,7 +1185,8 @@ def aciklama(sonuc: dict, dil: str = "tr") -> str:
              f"Comment A or B 👇 The majority decides how PART {sonuc['bolum'] + 1} goes!\n"
              f"Follow so you don't miss PART {sonuc['bolum'] + 1}.")
     return (f"{ilk}{sonuc['baslik']} | {'FINAL PART' if son else 'PART ' + str(sonuc['bolum'])} 📖\n{sonuc['soru']}\n"
-            f"🅰️ {sonuc['a']}\n🅱️ {sonuc['b']}\n{cagri}{onceki}\n\n#story #youdecide #drama #shorts")
+            f"🅰️ {sonuc['a']}\n🅱️ {sonuc['b']}\n{cagri}{onceki}\n\n#story #youdecide #drama #shorts"
+            + (" #newyear" if sonuc.get("yilbasi") else ""))
 
 
 def yt_baslik(sonuc: dict, dil: str = "tr") -> str:

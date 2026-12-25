@@ -1381,6 +1381,12 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
     return out
 
 
+def _yilbasi_bolumu(sahneler: list) -> bool:
+    """Bölüm yılbaşından söz ediyor mu (açıklamaya #yılbaşı etiketi için)."""
+    from .cizgi2d import fisek_mi
+    return any(isinstance(s, dict) and fisek_mi(s) for s in sahneler)
+
+
 def _fisekli(s: dict) -> bool:
     """Sahnede gökyüzünde havai fişek görünüyor mu (yılbaşı gecesi, dış mekân)."""
     from .cizgi2d import DIS_YER, fisek_mi, gece_mi
@@ -2784,6 +2790,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
             "soru": b["soru"], "a": b["a"], "b": b["b"], "paylasim": paylasim,
             "etiketler": (b.get("etiketler") or []) if dil == "tr" else [],
             "istek": bool(h.get("izleyici_istegi")), "son": bool(b.get("son")),
+            "yilbasi": _yilbasi_bolumu(b.get("sahneler") or []),
             # bölümün kısa özeti (yorum cevapları bölümde ne olduğunu bilsin)
             "ozet": " ".join(str(sh.get("metin_en" if dil != "tr" else "metin") or sh.get("metin") or "")
                              for sh in b["sahneler"])[:500],

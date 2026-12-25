@@ -1149,3 +1149,13 @@ def test_guvercin():
     assert len(hk._ses_efekti("cik")) > 0
     tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
     assert c.kare("park", [{"tr": tr, "ifade": "normal", "x": 0}], 1.0, False, None, 0, 1, hayvan="kus") is not None
+
+
+def test_yilbasi_hikaye_etiketi():
+    from klipci import hikaye, hikaye_kafa as hk
+    assert hk._yilbasi_bolumu([{"metin": "Yılbaşı gecesi kar yağıyordu."}])
+    assert not hk._yilbasi_bolumu([{"metin": "Sıradan bir gün."}])
+    s = {"baslik": "X", "bolum": 1, "soru": "?", "a": "a", "b": "b", "yilbasi": True}
+    assert "#yılbaşı" in hikaye.aciklama(s, "tr") and "#newyear" in hikaye.aciklama(s, "en")
+    s["yilbasi"] = False
+    assert "#yılbaşı" not in hikaye.aciklama(s, "tr")
