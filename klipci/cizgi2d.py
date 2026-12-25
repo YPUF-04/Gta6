@@ -1806,6 +1806,18 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
             d.rectangle((420, 1000, 660, 1160), fill=(120, 80, 50), outline=C, width=8)
             d.rounded_rectangle((460, 840, 620, 1000), 16, fill=(190, 190, 195), outline=C, width=7)
             d.rectangle((500, 960, 580, 990), fill=(60, 60, 65))
+        else:                                                 # restoran: kareli masa örtüsü, mum, şarap şişesi
+            for x in (40, 790):
+                for i in range(0, 290, 36):
+                    for j, y in enumerate((1168, 1184)):
+                        if (i // 36 + j) % 2 == 0:
+                            d.rectangle((x - 20 + i, y, x - 20 + min(i + 36, 290), y + 16), fill=(200, 60, 60))
+                d.rectangle((x + 120, 1080, x + 140, 1168), fill=(245, 235, 210), outline=C, width=3)    # mum
+                d.ellipse((x + 122, 1052, x + 138, 1080), fill=(255, 200, 80))
+                d.rounded_rectangle((x + 225, 1050, x + 255, 1168), 8, fill=(60, 30, 50), outline=C, width=4)
+            d.rounded_rectangle((420, 900, 660, 1100), 10, fill=(40, 45, 40), outline=(120, 80, 50), width=12)
+            for y in range(940, 1080, 34):                    # tebeşirle yazılmış menü
+                d.line([(450, y), (450 + int(rng.integers(90, 180)), y)], fill=(235, 235, 225), width=5)
     elif yer == "sinema":
         d.rectangle((60, 160, 1020, 760), fill=(235, 235, 245) if not gece else (200, 205, 220), outline=C, width=12)
         for x in (0, 960):

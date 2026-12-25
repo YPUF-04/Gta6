@@ -838,3 +838,11 @@ def test_duvar_lambasi_pencereye_binmez():
             assert not (camli and lamba)
             if camli:
                 continue
+
+
+def test_restoran_kafeden_farkli():
+    import numpy as np
+    from klipci import cizgi2d as c
+    a = np.asarray(c.arka_plan("restoran", 1)).astype(int)
+    b = np.asarray(c.arka_plan("kafe", 1)).astype(int)
+    assert np.abs(a - b)[900:1250].mean() > 8
