@@ -369,7 +369,7 @@ KOL_POZ = {"kizgin": "yumruk", "saskin": "yanak", "korku": "yanak", "mutlu": "se
 HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma": "kavustur", "yuz_kapama": "yuz_kapa",
                "telefon_konusma": "telefon", "alkis": "alkis", "fikir": "fikir", "kafa_kasima": "kasima", "sus": "sus",
                "kutlama": "kutlama", "teklif": "yuzuk", "hayir": "isaret", "kalp_kirilmasi": "yuz_kapa",
-               "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme"}
+               "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek"}
 
 
 @lru_cache(maxsize=24)
@@ -1155,6 +1155,17 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         el = (cx + 20, hy + 230)
         k.kol([sag, (sag[0] + 60, oy + 380), (el[0] + 40, el[1] + 90)], renk, kal)
         _kol([(el[0] - 20, el[1] - 40), (el[0] - 20, el[1] - 120)], ten, 32)
+        _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
+    elif poz == "yemek":                        # yemek: sol elde tabak, sağ elde ağza giden kaşık
+        tab = (cx - 60, oy + 330)
+        k.kol([sol, (sol[0] - 40, oy + 380), (tab[0] - 60, tab[1] + 30)], renk, kal)
+        k.elips(tab[0], tab[1], 130, 34, (245, 245, 240), 7)
+        k.elips(tab[0], tab[1] - 8, 85, 20, (230, 160, 70), 0)                    # tabakta yemek
+        _el(k, tab[0] - 95, tab[1] + 20, ten, acik=False, buyuk=0.8)
+        el = (cx + 70, hy + 250)
+        k.kol([sag, (sag[0] + 80, oy + 360), (el[0] + 50, el[1] + 90)], renk, kal)
+        k.cizgi([(el[0] - 10, el[1] - 10), (el[0] - 60, el[1] - 70)], 9, (190, 190, 200))       # kaşık sapı
+        k.elips(el[0] - 70, el[1] - 82, 20, 14, (200, 200, 210), 4)
         _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
     elif poz == "esneme":                       # esneme: bir el ağzın önünde, öbür kol gerinir gibi yukarı
         el = (cx + 15, hy + 265)

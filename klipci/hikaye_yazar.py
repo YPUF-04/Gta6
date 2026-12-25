@@ -64,7 +64,8 @@ def hava_duzelt(hava) -> str:
     return _HAVA_ES.get(h) or next((v for k, v in _HAVA_ES.items() if len(k) >= 4 and k in h), "")
 
 
-_HAREKET_ES = {"faint": "bayilma", "kneel": "diz_cokme", "clap": "alkis", "dance": "dans", "wave": "el_sallama",
+_HAREKET_ES = {"eat": "yemek", "eating": "yemek", "yemek_yeme": "yemek", "yemek_yemek": "yemek",
+               "dinner": "yemek", "faint": "bayilma", "kneel": "diz_cokme", "clap": "alkis", "dance": "dans", "wave": "el_sallama",
                "shake_hand": "el_sikisma", "point": "isaret_etme", "run": "kosma", "celebrate": "kutlama",
                "shake_hands": "el_sikisma", "shaking_hands": "el_sikisma", "cry": "yuz_kapama", "walk_away": "gitme", "facepalm": "yuz_kapama", "shake_head": "hayir",
                "call": "telefon_konusma", "whisper": "sus", "check_watch": "saat_bakma", "checking_watch": "saat_bakma",
@@ -213,7 +214,7 @@ KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "i
                 "kayinvalide", "kayip_evlat", "ihanet", "piyango", "ikizler"]   # izlenen dram kalıpları
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme", "isaret_etme",
            "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat", "evet", "hayir", "gitme", "teklif", "bayilma",
-           "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi", "sus", "dua", "esneme"]
+           "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi", "sus", "dua", "esneme", "yemek"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok", "cik"]
 HAYVAN = ["kopek", "kedi", "kus"]
@@ -298,6 +299,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
                uzgun or dusunceli face;
                esneme = someone yawns with a hand over the mouth and stretches the other arm; for being sleepy, bored in
                a class or meeting, a long night; give them a yorgun face;
+               yemek = someone eats from a plate with a spoon; for a family dinner, a poor family sharing one meal,
+               a date at a restaurant, someone eating alone;
                kalp_kirilmasi = a red heart pops above someone's head, cracks and splits in two as they put a hand on
                their chest and their head drops; for being dumped, cheated on, rejected, or a betrayal revealed; give
                them an uzgun or aglama face;
