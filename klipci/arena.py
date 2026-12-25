@@ -121,7 +121,8 @@ class Dovus:
              "ogren_n": 0, "kanama": 0.0, "kanama_k": 0, "kanama_t": 0.0, "vahsi": False, "girdap": 0.0, "girdap_oldu": False,
              "harley": 0.0, "harley_aci": 0.0, "harley_bek": 0.0, "donus": 0.0, "donus_k": None, "asil_saldiri": None,
              "son_oyun": False, "dirildi": False, "versiyon": 1, "insan": 0.0, "zirh_oldu": False, "zirh2": None,
-             "poz": "", "poz_t": -9.0, "tut": 0.0, "tutan": -1, "firlat_hasar": 0.0, "yalvar": 0.0, "yalvar_oldu": False}
+             "poz": "", "poz_t": -9.0, "tut": 0.0, "tutan": -1, "firlat_hasar": 0.0, "yalvar": 0.0, "yalvar_oldu": False,
+             "yanma": 0.0, "yanma_t": 0.0, "yanma_k": 0, "form2": 0.0}
         for s in d["saldiri"]:
             d["durum"].append({"bek": s.get("ilk", self.rnd.uniform(0.4, 1.2)), "aci": self.rnd.uniform(0, 6.28),
                                "uzun": float(s.get("uzun", 0)), "sayi": float(s.get("sayi", 1)),
@@ -456,6 +457,13 @@ class Dovus:
                 if d["zehir_t"] <= 0:
                     d["zehir_t"] = 1.0
                     self.hasar(i, 0.8 * d["zehir"], "zehir", self._rk(i))
+            if d["yanma"] > 0:      # yanma (kor bıçaklar): her 0.5 sn hasar
+                d["yanma"] -= dt
+                d["yanma_t"] -= dt
+                if d["yanma_t"] <= 0:
+                    d["yanma_t"] = 0.5
+                    self.hasar(i, 1.2, "yanma", d["yanma_k"])
+            d["form2"] = max(0.0, d["form2"] - dt)
             if d["kanama"] > 0:     # kanama: her 0.5 sn hasar
                 d["kanama"] -= dt
                 d["kanama_t"] -= dt
@@ -998,6 +1006,215 @@ class Dovus:
             self.tren.append({"yol": yol, "k": 0, "p": yol[0].copy(), "sahip": i, "hasar": s.get("hasar", 14),
                               "vurdu": False})
             self.olay.append((self.t, "tren", 0, i))
+
+    def _arenada(self, p, pay=40):
+        p = np.array(p, float)
+        if YUVARLAK:
+            fark = p - MERKEZ
+            uz = float(np.linalg.norm(fark))
+            sin_ = AS / 2 - pay
+            return MERKEZ + fark / max(uz, 1e-6) * min(uz, sin_)
+        return np.array([np.clip(p[0], AX0 + pay, AX0 + AS - pay), np.clip(p[1], AY0 + pay, AY0 + AS - pay)])
+
+    # ---------- VULKAR: zincirli kor bıçaklar (uzaktan yelpaze gibi savrulur, yakar)
+    def _s_zincir_bicak(self, i, s, st, dt):
+        d, o = self.f[i], self.f[self._rk(i)]
+        if st.get("akt", 0) > 0:
+            st["akt"] -= dt
+            sure = s.get("sure", 0.42)
+            u = min(1.0, 1 - st["akt"] / sure)
+            a = st["a0"] + (u - 0.5) * 2 * s.get("yay", 0.75) * st["yon"]
+            boy = s.get("menzil", 420) * math.sin(math.pi * min(1.0, u * 1.1))
+            uclar = []
+            for k_ in (-1, 1):
+                ak = a + k_ * 0.17
+                uclar.append((d["p"] + np.array([math.cos(ak), math.sin(ak)]) * (d["r"] + boy)).tolist())
+            st["gor"] = {"tur": "zincir", "uclar": uclar, "u": u}
+            if not st.get("vurdu") and not self._havada(o):
+                for uc in uclar:
+                    if self._seg(d["p"], np.array(uc), o["p"], o["r"] + 8):
+                        st["vurdu"] = True
+                        self.hasar(self._rk(i), s.get("hasar", 7), "bicak", i)
+                        o["yanma"], o["yanma_k"] = max(o["yanma"], s.get("yak", 2.5)), i
+                        o["v"] = self._yon(d["p"], o["p"])
+                        self._fx("pow", p=o["p"].copy(), yazi="BURN!")
+                        break
+            if st["akt"] <= 0:
+                st["gor"] = None
+            return
+        if st["bek"] > 0 or d["form2"] > 0:
+            return
+        if float(np.linalg.norm(o["p"] - d["p"])) > s.get("menzil", 420) + d["r"] + o["r"] + 30:
+            return
+        st["bek"] = s.get("bek", 1.4)
+        st["akt"] = s.get("sure", 0.42)
+        hd = o["p"] - d["p"]
+        st["a0"] = math.atan2(hd[1], hd[0])
+        st["yon"] = 1 if self.rnd.random() < 0.5 else -1
+        st["vurdu"] = False
+        d["atis_t"] = self.t
+        self.olay.append((self.t, "atis", "zincir", i))
+
+    # ---------- VULKAR: buz baltası (atılır, düştüğü yere saplanır, etrafı donar, geri çağrılır)
+    def _s_balta_at(self, i, s, st, dt):
+        d, o = self.f[i], self.f[self._rk(i)]
+        faz = st.get("faz")
+        if faz == "uc":
+            bp, hedef = np.array(st["bp"]), np.array(st["hedef"])
+            fark = hedef - bp
+            uz = float(np.linalg.norm(fark))
+            adim = s.get("hiz", 1300) * dt
+            if not st["vurdu"] and not self._havada(o) and float(np.linalg.norm(o["p"] - bp)) < o["r"] + 28:
+                st["vurdu"] = True
+                self.hasar(self._rk(i), s.get("hasar", 8), "balta", i)
+                o["donuk"] = max(o["donuk"], s.get("dondur", 0.5))
+                o["yavas"] = max(o["yavas"], 2.0)
+                self._fx("pow", p=o["p"].copy(), yazi="FROZEN!")
+            if uz <= adim:
+                bp = hedef
+                st["faz"], st["fz"] = "sapli", s.get("kal", 2.6)
+                self.olay.append((self.t, "patlama", 0, i))
+            else:
+                bp = bp + fark / uz * adim
+            st["bp"] = bp.tolist()
+            st["don"] = st.get("don", 0.0) + dt * 20
+        elif faz == "sapli":
+            st["fz"] -= dt
+            bp = np.array(st["bp"])
+            st["tik"] = st.get("tik", 0.0) - dt
+            if float(np.linalg.norm(o["p"] - bp)) < s.get("r", 130) + o["r"] and not self._havada(o):
+                o["yavas"] = max(o["yavas"], 0.6)
+                if st["tik"] <= 0:
+                    st["tik"] = 0.5
+                    self.hasar(self._rk(i), s.get("buz_hasar", 1.0), "alan_buz", i)
+            if st["fz"] <= 0:
+                st["faz"], st["vurdu"] = "don", False
+                self.olay.append((self.t, "atis", "bumerang", i))
+        elif faz == "don":
+            bp = np.array(st["bp"])
+            fark = d["p"] - bp
+            uz = float(np.linalg.norm(fark))
+            adim = s.get("hiz", 1300) * 1.3 * dt
+            yeni = d["p"].copy() if uz <= adim else bp + fark / uz * adim
+            if not st["vurdu"] and not self._havada(o) and self._seg(bp, yeni, o["p"], o["r"] + 24):
+                st["vurdu"] = True
+                self.hasar(self._rk(i), s.get("geri_hasar", 7), "balta", i)
+                o["donuk"] = max(o["donuk"], 0.3)
+                self._fx("pow", p=o["p"].copy(), yazi="RETURN!")
+            st["bp"] = yeni.tolist()
+            st["don"] = st.get("don", 0.0) - dt * 22
+            if uz <= adim:
+                st["faz"], st["bek"] = None, s.get("bek", 3.2)
+                d["yumruk_t"] = self.t
+        if st.get("faz"):
+            st["gor"] = {"tur": "balta", "p": list(st["bp"]), "faz": st["faz"], "a": st.get("don", 0.0),
+                         "r": s.get("r", 130), "fz": st.get("fz", 0.0)}
+            return
+        st["gor"] = None
+        if st["bek"] > 0 or d["form2"] > 0:
+            return
+        hedef = self._arenada(o["p"] + o["v"] * o["hiz"] * self.rnd.uniform(0.15, 0.4))
+        st.update(faz="uc", bp=d["p"].tolist(), hedef=hedef.tolist(), vurdu=False, don=0.0)
+        d["atis_t"] = self.t
+        self.olay.append((self.t, "atis", "balta", i))
+
+    # ---------- VULKAR: KOR HALİ (ikinci form: art arda vuruş, sonunda 360 derece savuruş)
+    def _s_ofke_formu(self, i, s, st, dt):
+        d, o = self.f[i], self.f[self._rk(i)]
+        if st.get("akt", 0) > 0:
+            st["akt"] -= dt
+            d["form2"] = max(d["form2"], st["akt"])
+            uz = float(np.linalg.norm(o["p"] - d["p"]))
+            sona = s.get("donme", 0.6)
+            if st["akt"] > sona:
+                st["gor"] = {"tur": "ofke", "faz": "seri", "u": 0.0}
+                if uz > d["r"] + o["r"] + 30:
+                    d["v"] = self._yon(d["p"], o["p"])
+                    d["kos"] = max(d["kos"], 0.12)
+                st["tik"] = st.get("tik", 0.0) - dt
+                if st["tik"] <= 0 and uz < d["r"] + o["r"] + 90 and not self._havada(o):
+                    st["tik"] = s.get("aralik", 0.24)
+                    self.hasar(self._rk(i), s.get("hasar", 3), "bicak", i)
+                    d["yumruk_t"] = self.t
+                    o["v"] = self._yon(d["p"], o["p"])
+            else:
+                st["gor"] = {"tur": "ofke", "faz": "don", "u": 1 - st["akt"] / sona}
+                d["dur"] = max(d["dur"], 0.05)
+                if not st.get("dondu"):
+                    st["dondu"] = True
+                    self.olay.append((self.t, "dalga", 0, i))
+                    for j in range(len(self.f)):
+                        if j == i or self.f[j]["elendi"] or self._havada(self.f[j]):
+                            continue
+                        q = self.f[j]
+                        if float(np.linalg.norm(q["p"] - d["p"])) < s.get("r", 270) + q["r"]:
+                            self.hasar(j, s.get("son", 12), "bicak", i)
+                            q["v"] = self._yon(d["p"], q["p"])
+                            q["kos"], q["savrul_t"] = 0.5, self.t
+                    self._fx("pow", p=d["p"].copy(), yazi="EMBER STORM!")
+            if st["akt"] <= 0:
+                st["gor"], d["form2"], d["dur"] = None, 0.0, 0.0
+            return
+        ilk = not st.get("oldu") and d["can"] < s.get("esik", 0.55) * d["maxcan"]
+        if not ilk and (not st.get("oldu") or st["bek"] > 0):
+            return
+        st["oldu"], st["dondu"], st["tik"] = True, False, 0.0
+        st["akt"] = s.get("sure", 3.0)
+        st["bek"] = s.get("bek", 10.0) + st["akt"]
+        d["form2"] = st["akt"]
+        d["evre_t"] = self.t
+        self.olay.append((self.t, "hucum", 0, i))
+        self._fx("yazi", p=d["p"].copy(), yazi="EMBER FORM!")
+
+    # ---------- ZİNCİR BEKÇİSİ: kanca atar, takılanı durdurur, kendine çeker ve vurur
+    def _s_kanca_cek(self, i, s, st, dt):
+        d, o = self.f[i], self.f[self._rk(i)]
+        faz = st.get("faz")
+        if faz == "git":
+            st["fz"] -= dt
+            hp = np.array(st["hp"]) + np.array(st["hv"]) * dt
+            st["hp"] = hp.tolist()
+            if not self._havada(o) and float(np.linalg.norm(o["p"] - hp)) < o["r"] + 20:
+                st["faz"], st["fz"], st["kim"] = "cek", s.get("cek_sure", 0.4), self._rk(i)
+                o["donuk"] = max(o["donuk"], s.get("dondur", 0.55) + s.get("cek_sure", 0.4))
+                self._fx("pow", p=o["p"].copy(), yazi="GOTCHA!")
+                self.olay.append((self.t, "dil", 0, i))
+            elif st["fz"] <= 0 or float(np.linalg.norm(hp - d["p"])) > s.get("menzil", 520):
+                st["faz"], st["fz"] = "geri", 0.25
+        elif faz == "cek":
+            st["fz"] -= dt
+            q = self.f[st["kim"]]
+            hedef = d["p"] + self._yon(d["p"], q["p"]) * (d["r"] + q["r"] + 6)
+            q["p"] = q["p"] + (hedef - q["p"]) * min(1.0, dt * 10)
+            st["hp"] = q["p"].tolist()
+            if st["fz"] <= 0:
+                self.hasar(st["kim"], s.get("hasar", 10), "temas", i)
+                q["donuk"] = 0.0
+                q["v"] = self._yon(d["p"], q["p"])
+                q["kos"], q["savrul_t"] = 0.45, self.t
+                d["yumruk_t"] = self.t
+                self._fx("pow", p=q["p"].copy(), yazi="SMASH!")
+                st["faz"], st["fz"] = None, 0.0
+        elif faz == "geri":
+            st["fz"] -= dt
+            hp = np.array(st["hp"])
+            st["hp"] = (hp + (d["p"] - hp) * min(1.0, dt * 12)).tolist()
+            if st["fz"] <= 0:
+                st["faz"] = None
+        if st.get("faz"):
+            st["gor"] = {"tur": "kanca", "hp": list(st["hp"]), "faz": st["faz"]}
+            return
+        st["gor"] = None
+        if st["bek"] > 0 or self._havada(o):
+            return
+        uz = float(np.linalg.norm(o["p"] - d["p"]))
+        if uz > s.get("menzil", 520) or uz < d["r"] + o["r"] + 40:
+            return
+        st["bek"] = s.get("bek", 3.5)
+        yon = self._yon(d["p"], o["p"] + o["v"] * o["hiz"] * 0.12)
+        st.update(faz="git", fz=0.5, hp=d["p"].tolist(), hv=(yon * s.get("hiz", 1500)).tolist())
+        d["atis_t"] = self.t
+        self.olay.append((self.t, "atis", "kanca", i))
 
     # ---------- genel: HÜCUM (güç topla -> ok gibi atıl -> dev darbe)
     def _s_hucum(self, i, s, st, dt):
@@ -1774,7 +1991,7 @@ class Dovus:
                        "gokte": d["gokte"], "hava_b": None if d["hava_b"] is None else d["hava_b"].copy(),
                        "bag": d["bag"], "dur": d["dur"], "kos": d["kos"], "yumruk_t": d["yumruk_t"], "araba": d["araba"],
                        "dokunulmaz": d["dokunulmaz"], "isinlan_t": d["isinlan_t"], "carp_t": d["carp_t"],
-                       "carp_eksen": d["carp_eksen"], "kanama": d["kanama"], "vahsi": d["vahsi"], "girdap": d["girdap"],
+                       "carp_eksen": d["carp_eksen"], "kanama": d["kanama"], "vahsi": d["vahsi"], "yanma": d["yanma"], "form2": d["form2"], "girdap": d["girdap"],
                        "harley": d["harley"], "harley_aci": d["harley_aci"], "donus_k": d["donus_k"], "versiyon": d["versiyon"], "insan": d["insan"],
                        "poz": d["poz"], "poz_t": d["poz_t"], "tut": d["tut"], "tutan": d["tutan"], "yalvar": d["yalvar"],
                        "carpan": self.carpan(d), "saldiri": d["saldiri"], "stat": self._stat(d),

@@ -236,3 +236,17 @@ def test_sadece_ates_edenlere_farkli_yetenek():
     assert any(s.get("arac") == "taksi" for s in taksi["saldiri"])
     simit = [h for h in k.tum_kadro() if h["id"] == "simit"][0]
     assert any(s.get("sekil") == "marti" for s in simit["saldiri"])
+
+
+def test_vulkar_ve_zincir_bekcisi():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    assert "vulkar" in k and "chainwarden" in k
+    turler = {s["t"] for s in k["vulkar"]["saldiri"]}
+    assert {"zincir_bicak", "balta_at", "ofke_formu"} <= turler
+    assert k["vulkar"].get("gor2")
+    kar, ol, z, bit, c = ar.dovus(k["vulkar"], k["sukuna"], ar.yakin_tohum(k["vulkar"], k["sukuna"], 5, en_uzun=66.0, en_kisa=30.0), True)
+    gorler = {st["gor"]["tur"] for s in kar for st in s["f"][0]["durum"] if st.get("gor")}
+    assert {"zincir", "balta"} <= gorler
+    kar, ol, z, bit, c = ar.dovus(k["chainwarden"], k["sukuna"], 3, True)
+    assert any(st.get("gor") and st["gor"]["tur"] == "kanca" for s in kar for st in s["f"][0]["durum"])
