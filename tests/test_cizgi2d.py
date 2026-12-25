@@ -1347,3 +1347,12 @@ def test_gozyasi_silme_hareketi():
     assert hy.hareket_duzelt("wiping tears") == "gozyasi_silme"
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("ev", [{"tr": tr, "ifade": "aglama", "x": 0, "poz": "gozyasi_silme"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_cay_bahcesi_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "cay_bahcesi" in hy.YERLER and "cay_bahcesi" in c.DIS_YER and "cay_bahcesi" in hk.DIS_YERLER
+    assert hy.yer_duzelt("tea garden") == "cay_bahcesi" and hy.yer_duzelt("kahvehane") == "cay_bahcesi"
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.kare("cay_bahcesi", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
+    assert len(hk._ortam("cay_bahcesi", 3 * hk.SR, 1)) == 3 * hk.SR

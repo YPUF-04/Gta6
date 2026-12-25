@@ -21,7 +21,7 @@ MODELLER = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.1-flash", "gemi
             "gemini-flash-lite-latest", "gemini-2.5-flash-lite"]
 YERLER = ["sokak", "ofis", "ev", "kafe", "okul", "banka", "park", "hastane", "siper", "havaalani", "ameliyathane", "sinema",
           "otobus", "mutfak", "karakol", "ucak", "mahkeme", "dugun", "market",
-          "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi", "yol", "istasyon", "kutuphane", "eczane", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak"]
+          "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi", "yol", "istasyon", "kutuphane", "eczane", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi"]
 _YER_ES = {"barber": "kuafor", "hairdresser": "kuafor", "barbershop": "kuafor", "jewelry_store": "kuyumcu",
            "jeweler": "kuyumcu", "train_station": "istasyon", "gar": "istasyon", "tren_istasyonu": "istasyon",
            "operating_room": "ameliyathane", "surgery": "ameliyathane", "police_station": "karakol",
@@ -32,7 +32,8 @@ _YER_ES = {"barber": "kuafor", "hairdresser": "kuafor", "barbershop": "kuafor", 
            "pastane": "kafe", "bar": "restoran", "pub": "restoran", "nightclub": "restoran", "classroom": "okul",
            "funfair": "lunapark", "fair": "lunapark", "amusement_park": "lunapark", "carnival": "lunapark",
            "theme_park": "lunapark", "bazaar": "pazar", "semt_pazari": "pazar", "pazar_yeri": "pazar", "street_market": "pazar",
-           "farmers_market": "pazar", "pharmacy": "eczane", "drugstore": "eczane", "chemist": "eczane", "sahil": "plaj", "deniz": "plaj", "bus_stop": "durak", "otobus_duragi": "durak", "durakta": "durak", "bus_shelter": "durak", "stadium": "stadyum", "stadyumu": "stadyum", "football_stadium": "stadyum", "tribun": "stadyum",
+           "farmers_market": "pazar", "pharmacy": "eczane", "drugstore": "eczane", "chemist": "eczane", "sahil": "plaj", "deniz": "plaj", "tea_garden": "cay_bahcesi", "cay_ocagi": "cay_bahcesi", "kahvehane": "cay_bahcesi", "kiraathane": "cay_bahcesi",
+           "tea_house": "cay_bahcesi", "bus_stop": "durak", "otobus_duragi": "durak", "durakta": "durak", "bus_shelter": "durak", "stadium": "stadyum", "stadyumu": "stadyum", "football_stadium": "stadyum", "tribun": "stadyum",
            "arena_stadium": "stadyum", "ski": "kayak", "ski_resort": "kayak", "kayak_merkezi": "kayak", "kayak_pisti": "kayak", "uludag": "kayak",
            "karli_dag": "kayak", "snowy_mountain": "kayak", "ski_slope": "kayak", "ferry": "vapur", "boat": "vapur", "tekne": "vapur",
            "feribot": "vapur", "deniz_otobusu": "vapur", "ship_deck": "vapur", "guverte": "vapur", "beach": "plaj", "kumsal": "plaj", "hapishane": "cezaevi",
@@ -258,6 +259,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
      kutuphane = a library with tall colourful bookshelves and a reading table, for studying, exams, quiet
      secrets, a first meeting between students and finding a hidden letter; eczane = a pharmacy with medicine
      shelves and a counter, for buying medicine for a sick family member, not having enough money, a kind pharmacist;
+     cay_bahcesi = an outdoor Turkish tea garden under trees with string lights, small tables and tea glasses, for
+     neighbours chatting, old friends meeting, gossip, a marriage proposal from the family, a quiet heart-to-heart;
      durak = a bus stop with a glass shelter and a bench, for waiting in the rain, a chance meeting, a missed bus, a goodbye;
      stadyum = a packed football stadium with floodlights, for match days, a big final, fans, a player's dream or comeback;
      kayak = a snowy ski resort with pine trees and a chair lift, for winter, holiday and new year stories;

@@ -1041,7 +1041,7 @@ def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
 
 
 DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik", "cati", "yol", "istasyon",
-              "pazar", "bahce", "kampus", "lunapark", "vapur", "kayak", "stadyum", "durak"}
+              "pazar", "bahce", "kampus", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi"}
 
 
 def _yagmur_sesi(n: int, tohum: int) -> np.ndarray:
@@ -1079,7 +1079,7 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                 araba = _bant(rnd.standard_normal(uz).astype(np.float32), 90, 1200)
                 out[s0:s0 + uz] += araba * np.sin(np.linspace(0, np.pi, uz)) ** 2 * 0.03
         return out
-    if yer in ("bar", "kafe", "restoran", "dugun", "market", "pazar", "eczane", "lunapark"):     # kalabalık mırıltısı
+    if yer in ("bar", "kafe", "restoran", "dugun", "market", "pazar", "eczane", "lunapark", "cay_bahcesi"):     # kalabalık mırıltısı
         mir = _bant(rnd.standard_normal(n).astype(np.float32), 250, 1100)
         guc = {"market": 0.014, "restoran": 0.022, "pazar": 0.034, "eczane": 0.008, "lunapark": 0.03}.get(yer, 0.03)
         out = mir * (0.6 + 0.4 * np.sin(2 * np.pi * 0.3 * t + rnd.uniform(0, 6))) * guc + oda
@@ -1092,7 +1092,7 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                 ton = (np.sin(2 * np.pi * f * tt) + 0.4 * np.sin(4 * np.pi * f * tt)) * np.exp(-tt * 6) * 0.006
                 s0 = int(k * SR)
                 out[s0:s0 + uz] += ton[: max(0, n - s0)]
-        if yer == "restoran":                         # ara ara çatal-bıçak / kadeh tıngırtısı
+        if yer in ("restoran", "cay_bahcesi"):        # ara ara çatal-bıçak / kadeh / çay kaşığı tıngırtısı
             for k in np.arange(rnd.uniform(0.5, 2), n / SR, rnd.uniform(1.5, 3.0)):
                 s0, uz = int(k * SR), int(0.15 * SR)
                 if s0 + uz < n:
