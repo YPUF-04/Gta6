@@ -566,3 +566,11 @@ def test_kostebek_yeraltindan_cikar():
     kar, ol, z, bit, c = ar.dovus(k["mole"], k["sword"], 5, True)
     assert any(s["f"][0].get("kazi_a") is not None for s in kar)
     assert any(o[1] == "kazi" for o in ol)
+
+
+def test_marangoz_testere_ve_civi():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["carpenter"], k["florist"], 5, True)
+    assert any(m[2] == "testere" for s in kar for m in s["mermi"])
+    assert any(m[2] == "civi" for s in kar for m in s["mermi"])
