@@ -1037,3 +1037,11 @@ def test_yilbasi_gecesi_fisek():
     a = c.arka_plan("sokak|gece", 1).astype(np.int16)
     b = c.arka_plan("sokak|gece|fisek", 1).astype(np.int16)
     assert np.abs(a - b)[:900].mean() > 1
+
+
+def test_fisek_sesi():
+    from klipci import hikaye_kafa as hk
+    e = hk._ses_efekti("fisek")
+    assert len(e) > 0 and abs(e).max() <= 0.5
+    assert hk._fisekli({"yer": "sokak", "hava": "gece", "metin": "Yılbaşı gecesi geri sayım başladı"})
+    assert not hk._fisekli({"yer": "ev", "hava": "gece", "metin": "Yılbaşı gecesi"})

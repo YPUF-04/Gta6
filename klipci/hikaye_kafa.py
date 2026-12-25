@@ -1302,6 +1302,12 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
     return out
 
 
+def _fisekli(s: dict) -> bool:
+    """Sahnede gökyüzünde havai fişek görünüyor mu (yılbaşı gecesi, dış mekân)."""
+    from .cizgi2d import DIS_YER, fisek_mi, gece_mi
+    return (str(s.get("yer", "")) in DIS_YER and (s.get("hava") == "gece" or gece_mi(s)) and fisek_mi(s))
+
+
 def _ses_efekti(tur: str) -> np.ndarray:
     if tur == "geri":       # geri sarma: hızlanan bant cızırtısı, perdesi yükselen "vıııınn"
         tt = np.arange(int(0.9 * SR)) / SR
@@ -1380,6 +1386,25 @@ def _ses_efekti(tur: str) -> np.ndarray:
         gum += _bant(rng.standard_normal(len(tt)).astype(np.float32), 80, 1800) * np.exp(-tt * 25) * 0.35
         tik = _bant(rng.standard_normal(len(tt)).astype(np.float32), 1500, 6000) * np.exp(-np.abs(tt - 0.13) * 90) * 0.12
         return (gum + tik).astype(np.float32)
+    if tur == "fisek":      # havai fişekler: ıslık, patlama, çıtırtı (üç kez, uzaktan)
+        rng = np.random.default_rng(11)
+        out = np.zeros(int(3.0 * SR), np.float32)
+        for k, (bas, ton) in enumerate(((0.0, 1.0), (0.9, 0.8), (1.6, 0.9))):
+            tt = np.arange(int(0.45 * SR)) / SR
+            islik = np.sin(2 * np.pi * (900 + 1400 * tt) * tt) * np.clip(tt / 0.05, 0, 1) * 0.06
+            s0 = int(bas * SR)
+            out[s0:s0 + len(tt)] += islik.astype(np.float32)
+            p0 = s0 + len(tt)
+            tp = np.arange(int(0.9 * SR)) / SR
+            pat = _bant(rng.standard_normal(len(tp)).astype(np.float32), 40, 900) * np.exp(-tp * 9) * 0.5 * ton
+            cit = np.zeros(len(tp), np.float32)
+            for c_ in rng.uniform(0.08, 0.8, 30):
+                c0 = int(c_ * SR)
+                uz = int(0.006 * SR)
+                cit[c0:c0 + uz] += rng.standard_normal(min(uz, len(tp) - c0)).astype(np.float32) * 0.12
+            seg = pat + cit
+            out[p0:p0 + len(seg)] += seg[: max(0, len(out) - p0)]
+        return (out / max(1e-6, np.abs(out).max()) * 0.45).astype(np.float32)
     if tur == "gok":        # gök gürültüsü: önce sert çatırtı, sonra uzun, yuvarlanan alçak gümbürtü
         rng = np.random.default_rng(9)
         tt = np.arange(int(3.2 * SR)) / SR
@@ -2306,6 +2331,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
                 o[-kenar:] *= np.linspace(1, 0, kenar)
                 ortam[s0:s1] += o
             efekt = s.get("efekt") or {"kosma": "adim", "kutlama": "alkis", "alkis": "alkis", "dans": "dans"}.get(s.get("hareket"))
+            if not efekt and _fisekli(s):
+                efekt = "fisek"                          # yılbaşı gecesi dışarıda: havai fişek sesi
             if not efekt and s.get("hayvan") in ("kopek", "kedi") and s["hayvan"] not in hayvan_duyuldu:
                 efekt = {"kopek": "havlama", "kedi": "miyav"}[s["hayvan"]]    # hayvan ilk göründüğünde sesini duyur
             if s.get("hayvan"):
