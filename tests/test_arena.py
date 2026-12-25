@@ -332,3 +332,10 @@ def test_cekim_alani_karaktere_gore():
     _k, ol, z, bit, c = ar.dovus(k["sandstorm"], k["naruto"], 5, True)
     assert any(x["sekil"] == "girdap_kum" for s in _k for x in s["alan"])
     assert any(o[1] == "cekim" for o in ol)
+
+
+def test_zincir_bekcisi_ikinci_hal():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    of = [s for s in k["chainwarden"]["saldiri"] if s["t"] == "ofke_formu"]
+    assert of and of[0]["stil"] == "zincir"

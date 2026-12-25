@@ -586,8 +586,11 @@ UNLU = [
       "Rakibin gideceği yere GÖKTAŞI düşürür, arada bütün arenaya GÖKTAŞI YAĞMURU yağdırır, yıldız tozuna dönüşüp kaybolur.",
       {"ten_renk": (150, 95, 60), "sac": (235, 230, 225), "sac_tip": "uzun", "goz_renk": (255, 255, 255)}, can=130, ozgun=True),
     K("ozel", "chainwarden", "CHAINWARDEN", (90, 110, 40),
-      [S("kanca_cek", hasar=10, bek=3.2, menzil=520), B(95, 6, "tirpan", donme=1.2)],
-      "Zincirli KANCA fırlatır: takılan kısa süre kıpırdayamaz, kendine çeker ve vurur. Yakında tırpanla keser.",
+      [S("kanca_cek", hasar=10, bek=3.2, menzil=520), B(95, 6, "tirpan", donme=1.2),
+       S("ofke_formu", esik=0.45, sure=2.6, hasar=3, son=11, bek=11.0, stil="zincir", yazi="CHAIN STORM!",
+         son_yazi="CHAIN SPIN!")],
+      "Zincirli KANCA fırlatır: takılan kısa süre kıpırdayamaz, kendine çeker ve vurur. Yakında tırpanla keser. "
+      "Canı azalınca ZİNCİR FIRTINASI: zincirleri döndürerek saldırır, sonunda etrafını biçer.",
       {"ten_renk": (150, 165, 160), "sac_tip": "kapuson", "maske": "ninja", "goz_renk": (60, 230, 255)}, can=115, ozgun=True),
     K("ozel", "kratos", "KRATOS", (40, 40, 180), [B(130, 9, "balta"), M(7, 2.2, "bumerang", 1000, geri=True, boy=18)],
       "Leviathan baltası fırlatır, geri çağırır.",

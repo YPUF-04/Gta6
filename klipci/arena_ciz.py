@@ -55,7 +55,8 @@ TR_CEVIRI = {
     "ILLUSION CLONES": "İLLÜZYON KOPYALARI", "OPTIC BLAST": "GÖZ IŞINI", "WEB WALL": "AĞ DUVARI",
     "SYMBIOTE SWING": "SİMBİYOT SALINIŞI", "TONGUE LASH": "DİL KAMÇISI", "RAVEN DIVE": "KARGA DALIŞI",
     "GRAPPLE HOOK": "KANCA", "EMBER BLADES": "KOR BIÇAKLAR", "FROST AXE": "BUZ BALTASI", "AXE RECALL": "BALTA GERİ DÖNÜYOR",
-    "EMBER FORM": "KOR HALİ", "CHAIN HOOK": "ZİNCİRLİ KANCA", "GOTCHA!": "YAKALADIM!", "TAXI RUSH": "TAKSİ GELİYOR",
+    "EMBER FORM": "KOR HALİ", "CHAIN STORM": "ZİNCİR FIRTINASI", "CHAIN STORM!": "ZİNCİR FIRTINASI!",
+    "CHAIN SPIN!": "ZİNCİR GİRDABI!", "CHAIN HOOK": "ZİNCİRLİ KANCA", "GOTCHA!": "YAKALADIM!", "TAXI RUSH": "TAKSİ GELİYOR",
     "CARGO VAN": "KARGO ARABASI", "SEAGULLS": "MARTILAR", "DIVE IN": "DALIŞ", "SLIDE TACKLE": "KAYARAK MÜDAHALE", "LUNGE": "HAMLE", "FLYING KICK": "UÇAN TEKME", "KICKFLIP": "KAYKAY ATAĞI", "BOLT DASH": "ŞİMŞEK ATILIŞI", "BLADE DASH": "KILIÇ ATILIŞI", "THUNDER DASH": "GÖK GÜRÜLTÜSÜ", "CHASE": "KOVALAMACA", "POUNCE": "SIÇRAYIŞ",
     "HAMMER DROP": "ÇEKİÇ DARBESİ", "AXE QUAKE": "BALTA DEPREMİ", "EARTHQUAKE": "DEPREM", "SUMO SLAM": "SUMO OTURUŞU", "TIMBER!": "AĞAÇ DEVRİLİYOR!", "BLAST JUMP": "PATLAMALI ZIPLAMA", "SLASH": "KESİK", "IAIDO": "TEK ÇEKİŞ", "LIFTOFF": "ATEŞLE!", "IMPACT": "ÇARPIŞMA", "DELIVERY": "SİPARİŞ GELDİ", "FRESH BREAD": "TAZE EKMEK", "SHRINK & THROW": "KÜÇÜLT VE FIRLAT", "CHAIN THROW": "ZİNCİRLE FIRLAT", "TITAN THROW": "DEV FIRLATIŞ", "BENCH PRESS": "BENCH PRESS", "HANDCUFFS": "KELEPÇE", "EVENT HORIZON": "OLAY UFKU", "LIGHT SPEED": "IŞIK HIZI", "CAMOUFLAGE": "KAMUFLAJ", "SHADOW STEP": "GÖLGE ADIMI", "BLINK": "GÖZ AÇIP KAPAYINCA", "LAG SPIKE": "LAG", "CLONE SWAP": "KLON DEĞİŞİMİ", "STARDUST": "YILDIZ TOZU", "ROPE ARROW": "İPLİ OK", "JETPACK": "JETPACK", "FROST BREATH": "BUZ NEFESİ", "SHADOW CLONES": "GÖLGE KLONLAR", "BAT SWARM": "YARASA SÜRÜSÜ", "DEFIBRILLATOR": "ŞOK CİHAZI", "WHIP GRAB": "KAMÇIYLA YAKALA", "TOWEL GRAB": "HAVLUYLA YAKALA",
     "TENTACLE GRAB": "DOKUNAÇLA YAKALA", "CLAW GRAB": "PENÇEYLE YAKALA", "UPPERCUT": "APERKAT", "BURN!": "YAN!", "FROZEN!": "DONDU!", "RETURN!": "GERİ DÖN!", "SUMMON": "ÇAĞIR", "LAY TRACKS": "RAY DÖŞE", "TRAIN INCOMING": "TREN GELİYOR",
@@ -2931,21 +2932,32 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
                     cv2.line(img, (x, yy), (bx, by), (255, 240, 200), 1, LA) if g_["faz"] == "don" else None
                 _balta_ciz(img, bx, by, 0.0 if g_["faz"] == "sapli" else g_["a"], 1.6)
             elif g_["tur"] == "ofke":      # KOR HALİ: alev halesi; sonunda 360 derece savuruş halkası
+                zincir_ = g_.get("stil") == "zincir"
                 for j in range(3):
-                    img = _halka(img, (x, yy), r + 14 + j * 10 + 5 * math.sin(t * 22 + j), (30, 90 + j * 50, 255), 5, 0.55)
+                    hc = (120 + j * 30, 140 + j * 30, 90) if zincir_ else (30, 90 + j * 50, 255)
+                    img = _halka(img, (x, yy), r + 14 + j * 10 + 5 * math.sin(t * 22 + j), hc, 5, 0.55)
                 if g_["faz"] == "don":
                     kil_a = g_["u"] * 2 * math.pi * 1.25
                 else:
                     hx_ = (o_["p"][0] - x, o_["p"][1] - yy) if o_ is not None else (1.0, 0.0)
                     kil_a = math.atan2(hx_[1], hx_[0]) + math.sin(t * 24) * 0.9
-                _kor_kilic_ciz(img, x, yy, kil_a, r)
+                if zincir_:                                    # zincir fırtınası: dönen iki zincir, uçlarında kanca
+                    for k_ in (0.0, math.pi):
+                        ua = kil_a + k_
+                        ux, uy = int(x + math.cos(ua) * r * 3.0), int(yy + math.sin(ua) * r * 3.0)
+                        cv2.line(img, (x, yy), (ux, uy), (30, 30, 30), 12, LA)
+                        cv2.line(img, (x, yy), (ux, uy), (170, 180, 190), 5, LA)
+                        cv2.circle(img, (ux, uy), 16, (200, 210, 220), -1, LA)
+                        cv2.circle(img, (ux, uy), 16, (60, 60, 70), 4, LA)
+                else:
+                    _kor_kilic_ciz(img, x, yy, kil_a, r)
                 if g_["faz"] == "don":
                     u = g_["u"]
                     rr = int(60 + 230 * u)
                     for j in range(4):
                         a0 = math.degrees(t * 30) + j * 90
-                        cv2.ellipse(img, (x, yy), (rr, rr), 0, a0, a0 + 70, (40, 150, 255), 10, LA)
-                    img = _halka(img, (x, yy), rr, (80, 200, 255), 4, 0.8 * (1 - u))
+                        cv2.ellipse(img, (x, yy), (rr, rr), 0, a0, a0 + 70, (170, 190, 120) if zincir_ else (40, 150, 255), 10, LA)
+                    img = _halka(img, (x, yy), rr, (200, 220, 160) if zincir_ else (80, 200, 255), 4, 0.8 * (1 - u))
             elif g_["tur"] == "kanca" and k.get("id") == "fisherman":     # olta: ince misina, şamandıra, iğne
                 hx, hy = int(g_["hp"][0]), int(g_["hp"][1])
                 cv2.line(img, (x, yy), (hx, hy), (240, 240, 240), 3, LA)
@@ -3701,7 +3713,7 @@ YETENEK_OZEL = {
     "dio": {"zaman": "ZA WARUDO"}, "jotaro": {"zaman": "STAR PLATINUM: THE WORLD"},
     "vulkar": {"atis:zincir": "EMBER BLADES", "atis:balta": "FROST AXE", "atis:bumerang": "AXE RECALL",
                "hucum": "EMBER FORM", "dalga": "EMBER STORM"},
-    "chainwarden": {"atis:kanca": "CHAIN HOOK", "dil": "GOTCHA!"},
+    "chainwarden": {"atis:kanca": "CHAIN HOOK", "dil": "GOTCHA!", "hucum": "CHAIN STORM"},
     "whip": {"dil": "WHIP GRAB"}, "barber": {"dil": "TOWEL GRAB"}, "kraken": {"dil": "TENTACLE GRAB"},
     "bats": {"dil": "CLAW GRAB"}, "conductor": {"hucum": "CHOO CHOO!"}, "boxer": {"hucum": "UPPERCUT"},
     "hammer": {"sicra": "HAMMER DROP"},

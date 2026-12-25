@@ -1128,7 +1128,7 @@ class Dovus:
             uz = float(np.linalg.norm(o["p"] - d["p"]))
             sona = s.get("donme", 0.6)
             if st["akt"] > sona:
-                st["gor"] = {"tur": "ofke", "faz": "seri", "u": 0.0}
+                st["gor"] = {"tur": "ofke", "faz": "seri", "u": 0.0, "stil": s.get("stil", "kor")}
                 if uz > d["r"] + o["r"] + 30:
                     d["v"] = self._yon(d["p"], o["p"])
                     d["kos"] = max(d["kos"], 0.12)
@@ -1139,7 +1139,7 @@ class Dovus:
                     d["yumruk_t"] = self.t
                     o["v"] = self._yon(d["p"], o["p"])
             else:
-                st["gor"] = {"tur": "ofke", "faz": "don", "u": 1 - st["akt"] / sona}
+                st["gor"] = {"tur": "ofke", "faz": "don", "u": 1 - st["akt"] / sona, "stil": s.get("stil", "kor")}
                 d["dur"] = max(d["dur"], 0.05)
                 if not st.get("dondu"):
                     st["dondu"] = True
@@ -1152,7 +1152,7 @@ class Dovus:
                             self.hasar(j, s.get("son", 12), "bicak", i)
                             q["v"] = self._yon(d["p"], q["p"])
                             q["kos"], q["savrul_t"] = 0.5, self.t
-                    self._fx("pow", p=d["p"].copy(), yazi="EMBER STORM!")
+                    self._fx("pow", p=d["p"].copy(), yazi=s.get("son_yazi", "EMBER STORM!"))
             if st["akt"] <= 0:
                 st["gor"], d["form2"], d["dur"] = None, 0.0, 0.0
             return
@@ -1165,7 +1165,7 @@ class Dovus:
         d["form2"] = st["akt"]
         d["evre_t"] = self.t
         self.olay.append((self.t, "hucum", 0, i))
-        self._fx("yazi", p=d["p"].copy(), yazi="EMBER FORM!")
+        self._fx("yazi", p=d["p"].copy(), yazi=s.get("yazi", "EMBER FORM!"))
 
     # ---------- ZİNCİR BEKÇİSİ: kanca atar, takılanı durdurur, kendine çeker ve vurur
     def _s_kanca_cek(self, i, s, st, dt):
