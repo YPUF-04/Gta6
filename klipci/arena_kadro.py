@@ -171,6 +171,9 @@ TOPLAR = [
       "Langırt topu: arenaya tampon kurar; rakip tampona değince hızla geri fırlar, top da onu karşılar."),
     K("top", "bubble", "BUBBLE", (240, 200, 170), [M(5, 2.6, "kopuk", 650, etki="kabarcik", hapis=0.9, boy=26), T(8, bek=0.4)],
       "Köpük topu: yavaş, kocaman sabun köpüğü üfler; değdiği rakip köpüğün içine hapsolur, kıpırdayamaz."),
+    K("top", "ivy", "IVY", (60, 160, 70), [S("mayin", sekil="sarmasik", hasar=4, bek=2.2, en_fazla=3),
+                                        M(3, 1.4, "tohum", 1100, sayi=2, acilim=0.25), T(6, bek=0.45)],
+      "Sarmaşık topu: yere sarmaşık tohumu eker; basan rakibi dallar sarıp bir süre bağlar. Tohum da fırlatır."),
     K("top", "snowball", "SNOWBALL", (250, 240, 230), [M(3, 0.75, "kartopu", 1250, etki="yavas")],
       "Seri kartopu atar, isabet eden yavaşlar."),
 ]

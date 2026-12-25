@@ -1933,11 +1933,15 @@ class Dovus:
             z["yas"] += dt
             if z["tur"] == "mayin":
                 z["kur"] -= dt
-                if z["kur"] <= 0 and mes < o["r"] + 30 and z.get("sekil") == "muz" and not self._havada(o):
+                if z["kur"] <= 0 and mes < o["r"] + 30 and z.get("sekil") in ("muz", "sarmasik") and not self._havada(o):
                     self.hasar(self._yakin(z["p"], z["sahip"]), z["hasar"], "temas", z["sahip"])   # muz kabuğu: kayar
-                    o["donuk"] = max(o["donuk"], 0.7)
+                    sarm = z.get("sekil") == "sarmasik"                                            # sarmaşık: bağlar
+                    o["donuk"] = max(o["donuk"], 0.75 if sarm else 0.7)
                     o["sars"] = max(o["sars"], 0.4)
-                    self._fx("pow", p=o["p"].copy(), yazi="SLIP!")
+                    self._fx("yazi" if sarm else "pow", p=o["p"].copy(), yazi="ROOTED!" if sarm else "SLIP!")
+                    if sarm:
+                        self.alan.append({"p": o["p"].copy(), "r": o["r"], "hasar": 0, "sahip": z["sahip"], "tur": "sureli",
+                                          "sure": 0.75, "tik": 9.0, "sekil": "sarmasik", "etki": "", "yas": 0.0})
                     self.olay.append((self.t, "kacis", 0, z["sahip"]))
                     continue
                 if z["kur"] <= 0 and mes < o["r"] + 30:
@@ -2362,7 +2366,7 @@ _TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",),
              "thunderhammer": ("thor",), "darthvader": ("dart vader",), "kingkong": ("kral kong",),
              "scarletwitch": ("kızıl cadı",), "taxi": ("taksi", "taxi"), "tea": ("çay", "çaycı abi"),
              "simit": ("simit",), "baker": ("ekmekçi",), "nurse": ("hemşire hanım",),
-             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"), "bubble": ("köpük", "kopuk", "baloncuk"), "watchman": ("bekçi", "bekci", "mahalle bekçisi"),
+             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"), "bubble": ("köpük", "kopuk", "baloncuk"), "watchman": ("bekçi", "bekci", "mahalle bekçisi"), "ivy": ("sarmaşık", "sarmasik"),
              "vulkar": ("vulkar", "vulkan"), "chainwarden": ("zincir bekçisi", "zincir"),
              "starfall": ("yıldız yağdıran", "starfall"), "sandstorm": ("kum fırtınası", "sandstorm"),
              "ghost": ("hayalet", "ghost"), "splitter": ("bölünen",), "ricochet": ("seken top", "seken"),

@@ -520,3 +520,10 @@ def test_bekci_duduk():
     kar, ol, z, bit, c = ar.dovus(k["watchman"], k["police"], 5, True)
     assert any(o[1] == "duduk" for o in ol) and len(se.sfx("duduk")) > 0
     assert ar.yorum_isimleri("bekçi vs polis", "gunluk")[0] == "watchman"
+
+
+def test_sarmasik_baglar():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["ivy"], k["sword"], 5, True)
+    assert any(x["sekil"] == "sarmasik" and x["tur"] == "sureli" for s in kar for x in s["alan"])
