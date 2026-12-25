@@ -4271,7 +4271,13 @@ def _takim_video(cikti, takim_a, takim_b, ad_a, ad_b, tohum, bolum, kd, meydan: 
         tum, olay_top, yazilar, plan = [], [], [], [(0.3, _L(f"Can {kah} beat {n_b} fighters in a row?",
                                                               f"{kah} {n_b} rakibi üst üste yenebilir mi?"))]
     else:
-        tum, olay_top, yazilar, plan = [], [], [], [(0.3, f"{ad_a.title()} versus {ad_b.title()}! Three on three!")]
+        n_a = len(sira_a)
+        sayi = {2: ("Two", "İkiye", "iki"), 3: ("Three", "Üçe", "üç"), 4: ("Four", "Dörde", "dört"), 5: ("Five", "Beşe", "beş")}
+        en_a, tr_a, _ = sayi.get(n_a, (str(n_a), f"{n_a}'e", ""))
+        en_b, _, tr_b = sayi.get(n_b, (str(n_b), "", str(n_b)))
+        tum, olay_top, yazilar, plan = [], [], [], [(0.3, _L(f"{ad_a.title()} versus {ad_b.title()}! {en_a} on {en_b.lower()}!",
+                                                              f"{baslik(ad_a)} ile {baslik(ad_b)} karşı karşıya! "
+                                                              f"{tr_a} {tr_b}!"))]
     t0 = 0.0
     j = 0
     while sira_a and sira_b:
