@@ -136,9 +136,14 @@ def koy(img, bgra, x, y, olcek=1.0, alfa=1.0, hiza="orta") -> None:
     if ax0 >= ax1 or ay0 >= ay1:
         return
     p = bgra[ay0 - y0:ay1 - y0, ax0 - x0:ax1 - x0]
+    if img.dtype == np.uint8 and p.dtype == np.uint8 and img.ndim == 3 and img.shape[2] == 3:
+        a = p[:, :, 3].astype(np.float32) * np.float32(alfa / 255.0)
+        img[ay0:ay1, ax0:ax1] = cv2.blendLinear(np.ascontiguousarray(img[ay0:ay1, ax0:ax1]),
+                                                np.ascontiguousarray(p[:, :, :3]), 1 - a, a)   # ~3 kat hızlı
+        return
     a = p[:, :, 3:4].astype(np.float32) / 255.0 * alfa
     bolge = img[ay0:ay1, ax0:ax1].astype(np.float32)
-    img[ay0:ay1, ax0:ax1] = (bolge * (1 - a) + p[:, :, :3] * a).astype(np.uint8)
+    img[ay0:ay1, ax0:ax1] = (bolge * (1 - a) + p[:, :, :3] * a).astype(img.dtype)
 
 
 # ================================================================ karakter görseli
@@ -2949,7 +2954,18 @@ def _yuvarlak_kutu_ciz(img, x0, y0, x1, y1, r, renk, kalin=-1, alfa=1.0) -> None
     """Yuvarlak köşeli kutu (dolu ya da çerçeve); alfa < 1 ise yarı saydam."""
     import cv2
     LA = cv2.LINE_AA
-    hedef = img.copy() if alfa < 1 else img
+    if alfa < 1:                       # yarı saydam: yalnız kutunun bölgesini kopyala ve karıştır (tüm kare değil)
+        pay = max(3, kalin) + 2
+        bx0, by0 = max(0, x0 - pay), max(0, y0 - pay)
+        bx1, by1 = min(img.shape[1], x1 + pay + 1), min(img.shape[0], y1 + pay + 1)
+        if bx0 >= bx1 or by0 >= by1:
+            return
+        alt = img[by0:by1, bx0:bx1]
+        ust = np.ascontiguousarray(alt)
+        _yuvarlak_kutu_ciz(ust, x0 - bx0, y0 - by0, x1 - bx0, y1 - by0, r, renk, kalin, 1.0)
+        img[by0:by1, bx0:bx1] = cv2.addWeighted(ust, alfa, alt, 1 - alfa, 0)
+        return
+    hedef = img
     if kalin < 0:
         cv2.rectangle(hedef, (x0 + r, y0), (x1 - r, y1), renk, -1, LA)
         cv2.rectangle(hedef, (x0, y0 + r), (x1, y1 - r), renk, -1, LA)
@@ -2961,8 +2977,6 @@ def _yuvarlak_kutu_ciz(img, x0, y0, x1, y1, r, renk, kalin=-1, alfa=1.0) -> None
             cv2.line(hedef, a, b, renk, kalin, LA)
         for (cx, cy), bas in (((x0 + r, y0 + r), 180), ((x1 - r, y0 + r), 270), ((x1 - r, y1 - r), 0), ((x0 + r, y1 - r), 90)):
             cv2.ellipse(hedef, (cx, cy), (r, r), 0, bas, bas + 90, renk, kalin, LA)
-    if alfa < 1:
-        img[:] = cv2.addWeighted(hedef, alfa, img, 1 - alfa, 0)
 
 
 def _siradaki_bandi(img, to) -> None:
@@ -2997,7 +3011,8 @@ def _anket_seridi(img, to, adlar, renkler, alfa=1.0) -> None:
     import cv2
     if alfa <= 0.02:
         return
-    kat = img.copy()
+    tam = alfa >= 0.999
+    kat = img if tam else img.copy()          # tam görünürken doğrudan çiz: kare kopyası ve karıştırma yok
     bas_y = yazi("WHO WINS? VOTE IN THE COMMENTS", 34, (255, 255, 255), 5, (20, 20, 30))
     # Instagram'ın alt yazı/kullanıcı adı alanının ÜSTÜNDE kalsın (en alttaki ~250 px görünmez)
     koy(kat, bas_y, W / 2, 1618, min(1.0, (W - 80) / max(1, bas_y.shape[1])))
@@ -3016,7 +3031,9 @@ def _anket_seridi(img, to, adlar, renkler, alfa=1.0) -> None:
     cv2.circle(kat, (W // 2, (hy0 + hy1) // 2), 46, (60, 200, 255), 4, cv2.LINE_AA)
     ya = yazi("OR", 30, (60, 200, 255), 4, (20, 20, 30))
     koy(kat, ya, W / 2, (hy0 + hy1) / 2, min(1.0, 74 / max(1, ya.shape[1])))
-    img[:] = cv2.addWeighted(kat, alfa, img, 1 - alfa, 0)
+    if not tam:
+        y0_, y1_ = 1560, 1780                 # şerit yalnız bu bantta: tüm kareyi karıştırma
+        img[y0_:y1_] = cv2.addWeighted(kat[y0_:y1_], alfa, img[y0_:y1_], 1 - alfa, 0)
 
 
 def _anket_seridi_cok(img, to, adlar, renkler, elendi, alfa=1.0) -> None:
@@ -3025,7 +3042,8 @@ def _anket_seridi_cok(img, to, adlar, renkler, elendi, alfa=1.0) -> None:
     import cv2
     if alfa <= 0.02:
         return
-    kat = img.copy()
+    tam = alfa >= 0.999
+    kat = img if tam else img.copy()
     bas_y = yazi("WHO WINS? VOTE IN THE COMMENTS", 32, (255, 255, 255), 5, (20, 20, 30))
     koy(kat, bas_y, W / 2, 1582, min(1.0, (W - 80) / max(1, bas_y.shape[1])))
     n = len(adlar)
@@ -3052,7 +3070,9 @@ def _anket_seridi_cok(img, to, adlar, renkler, elendi, alfa=1.0) -> None:
         koy(kat, ad_y, (x0 + x1) / 2, (y0 + y1) / 2, min(1.0, (x1 - x0 - 36) / max(1, ad_y.shape[1])))
         if dus:
             cv2.line(kat, (x0 + 24, (y0 + y1) // 2), (x1 - 24, (y0 + y1) // 2), (40, 40, 230), 6, cv2.LINE_AA)
-    img[:] = cv2.addWeighted(kat, alfa, img, 1 - alfa, 0)
+    if not tam:
+        y0_, y1_ = 1540, 1790
+        img[y0_:y1_] = cv2.addWeighted(kat[y0_:y1_], alfa, img[y0_:y1_], 1 - alfa, 0)
 
 
 def _kart_ciz(img, pts, renk_dis, renk_ic, sol, alfa=0.9) -> None:

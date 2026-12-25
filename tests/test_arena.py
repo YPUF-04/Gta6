@@ -44,3 +44,26 @@ def test_kalabalik_tohum_sureye_kalani_secmez(monkeypatch):
     monkeypatch.setattr(ar, "dovus", sahte)
     ks = [{"can": 100}, {"can": 100}, {"can": 100}]
     assert ac.kalabalik_tohum(ks, 1) == 1 + 19 * 7919
+
+
+def test_yari_saydam_kutu_ve_koy_ayni_sonuc():
+    import numpy as np, cv2
+    from klipci import arena_ciz as ac
+    rng = np.random.default_rng(2)
+    img = rng.integers(0, 255, (1920, 1080, 3)).astype(np.uint8)
+    yeni = img.copy()
+    ac._yuvarlak_kutu_ciz(yeni, 100, 1600, 500, 1700, 30, (40, 200, 90), -1, 0.4)
+    eski = img.copy()
+    kat = eski.copy()
+    ac._yuvarlak_kutu_ciz(kat, 100, 1600, 500, 1700, 30, (40, 200, 90), -1, 1.0)
+    eski = cv2.addWeighted(kat, 0.4, eski, 0.6, 0)
+    assert np.abs(yeni.astype(int) - eski.astype(int)).max() <= 1
+    y = ac.yazi("TEST", 50)
+    a = img.copy()
+    ac.koy(a, y, 540, 300, 1.0, 0.8)
+    b = img.copy()
+    h, w = y.shape[:2]
+    x0, y0 = int(540 - w / 2), int(300 - h / 2)
+    al = y[:, :, 3:4].astype(np.float32) / 255 * 0.8
+    b[y0:y0 + h, x0:x0 + w] = (b[y0:y0 + h, x0:x0 + w] * (1 - al) + y[:, :, :3] * al).astype(np.uint8)
+    assert np.abs(a.astype(int) - b.astype(int)).max() <= 1

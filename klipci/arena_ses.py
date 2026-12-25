@@ -14,6 +14,12 @@ SR = 48000
 
 
 # ================================================================ temel araçlar
+
+def _kayan_ort(x, k: int):
+    from .hikaye import kayan_ort       # uzun pencerede np.convolve'dan yüzlerce kat hızlı, sonuç aynı
+    return kayan_ort(x, k)
+
+
 def _t(sure: float) -> np.ndarray:
     return np.arange(int(sure * SR)) / SR
 
@@ -263,11 +269,11 @@ def _yanki(x: np.ndarray, oran: float = 0.22) -> np.ndarray:
 def _sinirla(x: np.ndarray, esik: float = 0.7) -> np.ndarray:
     """Yumuşak sıkıştırıcı + sınırlayıcı: patlamalar kulak tırmalamaz, sessiz yerler kaybolmaz."""
     k = int(0.01 * SR)
-    zarf = np.sqrt(np.convolve(x.astype(np.float32) ** 2, np.ones(k, np.float32) / k, mode="same")) + 1e-9
+    zarf = np.sqrt(np.maximum(0.0, _kayan_ort(x.astype(np.float32) ** 2, k))).astype(np.float32) + 1e-9
     kazanc = np.where(zarf > esik, (esik + (zarf - esik) * 0.35) / zarf, 1.0)
     # kazanç ani değişmesin (pompalama olmasın)
     kk = int(0.03 * SR)
-    kazanc = np.convolve(kazanc, np.ones(kk) / kk, mode="same")
+    kazanc = _kayan_ort(kazanc, kk)
     y = x * kazanc
     return (np.tanh(y * 1.05) * 0.95).astype(np.float32)
 
@@ -612,8 +618,7 @@ def miks(olaylar, sure: float, konusmalar: list[tuple[float, np.ndarray]], tohum
     zarf = np.abs(ses)
     k = int(0.25 * SR)
     if zarf.any():
-        cekirdek = np.ones(k, np.float32) / k
-        zarf = np.convolve(zarf, cekirdek, mode="same")
+        zarf = _kayan_ort(zarf, k).astype(np.float32)
         duck = 1 - np.clip(zarf * 6, 0, 0.65)
     else:
         duck = 1.0
