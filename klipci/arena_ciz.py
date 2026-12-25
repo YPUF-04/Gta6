@@ -4509,6 +4509,8 @@ def _kalabalik_video(cikti, kisiler, tohum, bolum) -> dict:
     elim = [(t_, i_) for t_, tur, _d, i_ in olaylar if tur == "elendi"]
     yazilar = [(0.2, 3.4, _L(f"{n} FIGHTERS|1 WINNER", f"{n} DÖVÜŞÇÜ|TEK KAZANAN"), (255, 255, 255), 1640)]
     plan = [(0.3, _L(f"{n} fighters at once! Only one survives!", f"{n} dövüşçü aynı anda! Sadece biri ayakta kalacak!"))]
+    if ARKA in MEKAN_SOZ and (not elim or elim[0][0] > 6.5):
+        plan.append((3.6, _L(*MEKAN_SOZ[ARKA])))           # özel mekânı spiker de ansın
     for j, (t_, i_) in enumerate(elim):
         kalan = n - j - 1
         if kalan >= 1:      # son elenme zaten NAKAVT anı: üstüne "X ELENDİ!" binmesin; kutlamadan önce kalksın
