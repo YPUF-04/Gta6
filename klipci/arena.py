@@ -1202,6 +1202,10 @@ class Dovus:
                         break
             j = st["tasiyan"]
             st["gor"] = {"tur": "patates", "j": j, "kalan": st["kalan"]}
+            sn = math.ceil(st["kalan"] * 2)
+            if sn != st.get("son_sn") and st["kalan"] > 0:     # her yarım saniyede "tik" (sona doğru hızlanır gibi duyulur)
+                st["son_sn"] = sn
+                self.olay.append((self.t, "tiktak", 0, i))
             if st["kalan"] <= 0 or self.f[j].get("elendi"):
                 p_ = self.f[j]["p"].copy()
                 if not self.f[j].get("elendi"):

@@ -632,3 +632,10 @@ def test_sicak_patates():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["hotpotato"], k["sword"], 5, True)
     assert any((st.get("gor") or {}).get("tur") == "patates" for s in kar for st in s["f"][0]["durum"])
+
+
+def test_patates_tiktak_sesi():
+    from klipci import arena as ar, arena_ses as se
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["hotpotato"], k["sword"], 5, True)
+    assert any(o[1] == "tiktak" for o in ol) and len(se.sfx("tiktak")) > 0
