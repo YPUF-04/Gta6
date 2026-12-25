@@ -1268,3 +1268,10 @@ def test_kartopu_hareketi():
     assert len(hk._ses_efekti("kartopu")) > 0
     tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
     assert c.kare("kayak", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "kartopu"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_tavuk_hayvani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "tavuk" in hy.HAYVAN and "gidak" in hy.EFEKT
+    assert len(hk._ses_efekti("gidak")) > 0
+    assert c.hayvan_ciz("tavuk", 0, 0).shape[2] == 4 and c.hayvan_ciz("tavuk", 1, 1).shape[2] == 4

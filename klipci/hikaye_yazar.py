@@ -228,8 +228,8 @@ HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silk
            "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi", "sus", "dua", "esneme", "yemek", "para_sayma", "kitap_okuma", "yazma", "supurme", "kapi_calma", "icme", "asker_selami",
            "yumruk_salla", "besleme", "kartopu"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis"]
-EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok", "cik", "marti"]
-HAYVAN = ["kopek", "kedi", "kus", "marti"]
+EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok", "cik", "marti", "gidak"]
+HAYVAN = ["kopek", "kedi", "kus", "marti", "tavuk"]
 _BITEN: dict[str, str] = {}      # model -> gün (bugünkü ücretsiz kotası bitti)
 
 SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
@@ -361,7 +361,7 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
             gok = a thunderclap (fits rain or a dark revelation); only when the
             scene's line really has that sound),
    "hayvan": "{'|'.join(HAYVAN)}" (optional: a pet dog or cat, or a pigeon (kus) pecking on the ground in a park or
-             square, or a seagull (marti) on a ferry, beach or seaside; shown in the scene, only if the story has one; if
+             square, or a seagull (marti) on a ferry, beach or seaside, or a chicken (tavuk) in a village yard; shown in the scene, only if the story has one; if
              a series has a pet, it is always the same animal with the same name, and it may matter to the plot),
    "gecmis": "10 YIL ÖNCE", "gecmis_en": "10 YEARS AGO"  (optional, only for a flashback scene that shows something
              that happened in the past and matters now; short time label, max 3 words; then the story returns to now),
@@ -611,7 +611,8 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
                                                          "kedisi": "kedi", "yavru_kedi": "kedi", "bird": "kus",
                                                          "pigeon": "kus", "guvercin": "kus", "kusu": "kus",
                                                          "dove": "kus", "serce": "kus", "seagull": "marti",
-                                                         "gull": "marti", "martilar": "marti"}, "")
+                                                         "gull": "marti", "martilar": "marti", "chicken": "tavuk",
+                                                         "hen": "tavuk", "horoz": "tavuk", "rooster": "tavuk", "tavugu": "tavuk"}, "")
         if s.get("hava") not in HAVA:
             h_ = hava_duzelt(s.get("hava"))
             if h_:
