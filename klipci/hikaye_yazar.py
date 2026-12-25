@@ -950,6 +950,19 @@ def kitle_bolumu(hesap: str) -> str:
     return ""
 
 
+def mevsim_bolumu(hesap: str, gun=None) -> str:
+    """Yılbaşı döneminde (20 Aralık - 7 Ocak) yazara mevsimi hatırlat: zorla değil, uyarsa."""
+    import datetime as _dt
+    gun = gun or _dt.date.today()
+    if not ((gun.month == 12 and gun.day >= 20) or (gun.month == 1 and gun.day <= 7)):
+        return ""
+    bayram = "Christmas and New Year's Eve" if hesap.upper().endswith("_EN") else "New Year's Eve (Yılbaşı)"
+    return (f"\n\nSEASON: it is {bayram} season right now. A premise around it can catch the mood of the feed "
+            "(snowy streets, a family dinner, a gift that changes everything, a lottery ticket bought on the last day, "
+            "someone alone on New Year's Eve), and scenes may use hava kar. Use it only if it fits a strong premise; "
+            "do not force it.")
+
+
 def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[str] | None = None,
                 iyi: list[str] | None = None, kotu: list[str] | None = None, turler: list[str] | None = None) -> str:
     """Yeni dizi kur + 1. bölüm. Dosya: klasor/<id>.json. Döner: dizi kimliği (olmazsa ValueError)."""
@@ -960,7 +973,7 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
         "tank, ninja, wedding, silk road, survival, rich-poor, secret identity videos and series. Pick ONE strong "
         "premise that clearly gets huge views, then REWRITE it completely in your own words with original characters "
         "(never copy). Avoid these already used titles: " + (", ".join(kullanilan[-40:]) or "-")
-        + kitle_bolumu(hesap)
+        + kitle_bolumu(hesap) + mevsim_bolumu(hesap)
         + izleyici_bolumu(istekler, iyi, kotu, turler) + son_turler_bolumu(son_turler(klasor, hesap)) + "\n\n"
         "Output ONLY one JSON object:\n"
         '{"id": "short_ascii_id", "tarz": "kafa", "dizi": {"tr": "TÜRKÇE BÜYÜK HARF AD", "en": "ENGLISH TITLE"},\n'

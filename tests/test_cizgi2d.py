@@ -1018,3 +1018,12 @@ def test_ucakta_tugla_duvar_yok():
         im = c.arka_plan("ucak", t).astype(np.float32)
         duvar = im[720:880, 100:980]
         assert duvar.std(axis=(0, 1)).mean() < 11
+
+
+def test_mevsim_bolumu():
+    import datetime as dt
+    from klipci import hikaye_yazar as hy
+    assert hy.mevsim_bolumu("HIKAYE_TR", dt.date(2027, 6, 1)) == ""
+    m = hy.mevsim_bolumu("HIKAYE_TR", dt.date(2026, 12, 25))
+    assert "Yılbaşı" in m and "Christmas" not in m
+    assert "Christmas" in hy.mevsim_bolumu("HIKAYE_EN", dt.date(2027, 1, 3))
