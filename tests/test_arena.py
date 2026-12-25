@@ -219,3 +219,9 @@ def test_yeni_gunluk_karakterler():
         assert i in k
     assert ar.yorum_isimleri("fırıncı vs çaycı yapın", "gunluk") == ["baker", "tea"]
     assert ar.yorum_isimleri("simitçi ile taksi kapışsın", "gunluk") == ["simit", "taxi"]
+
+
+def test_kartopu():
+    from klipci import arena as ar
+    assert "snowball" in ar.kadro("top")
+    assert ar.yorum_isimleri("kar topu vs kılıç", "top") == ["snowball", "sword"]

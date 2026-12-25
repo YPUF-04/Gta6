@@ -2009,7 +2009,8 @@ _TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",),
              "superman": ("süpermen", "supermen"), "batman": ("betmen", "yarasa adam"),
              "thunderhammer": ("thor",), "darthvader": ("dart vader",), "kingkong": ("kral kong",),
              "scarletwitch": ("kızıl cadı",), "taxi": ("taksi", "taxi"), "tea": ("çay", "çaycı abi"),
-             "simit": ("simit",), "baker": ("ekmekçi",), "nurse": ("hemşire hanım",)}
+             "simit": ("simit",), "baker": ("ekmekçi",), "nurse": ("hemşire hanım",),
+             "snowball": ("kar topu", "kartopu"), "ice": ("buz",)}
 
 
 def _ad_listesi(seri: str) -> list[tuple[str, str]]:
