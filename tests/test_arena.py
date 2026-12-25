@@ -582,3 +582,10 @@ def test_robot_muhafiz():
     assert k["mechaguard"].get("ozgun") and k["mechaguard"]["gor"].get("kafa") == "robot"
     kar, ol, z, bit, c = ar.dovus(k["mechaguard"], k["vulkar"], 5, True)
     assert any(m[2] == "roket" for s in kar for m in s["mermi"])
+
+
+def test_yanki_topu_yankilanir():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["echo"], k["sword"], 5, True)
+    assert any(x["sekil"] == "yanki" for s in kar for x in s["alan"])
