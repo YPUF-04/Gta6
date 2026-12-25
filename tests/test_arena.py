@@ -444,3 +444,9 @@ def test_zincirli_top_rakibi_baglar():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["tether"], k["sword"], 5, True)
     assert any((st.get("gor") or {}).get("tur") == "tasma" for s in kar for st in s["f"][0]["durum"])
+
+
+def test_mekan_sozleri_gecerli_mekan():
+    from klipci import arena_ciz as ac, arena_mekan as am
+    assert set(ac.MEKAN_SOZ) <= set(am.MEKANLAR)
+    assert all(len(v) == 2 and all(v) for v in ac.MEKAN_SOZ.values())
