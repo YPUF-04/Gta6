@@ -116,7 +116,7 @@ _NESNE_ES = {"pill": "ilac", "cake": "pasta", "balloon": "balon", "ticket": "bil
              "letter": "mektup", "not": "mektup", "key": "anahtar", "ring": "yuzuk", "nisan_yuzugu": "yuzuk",
              "gift": "hediye", "photo": "fotograf", "resim": "fotograf", "ticket": "bilet", "hap": "ilac",
              "medicine": "ilac", "pill": "ilac", "flower": "cicek", "buket": "cicek", "gul": "cicek", "cake": "pasta",
-             "kek": "pasta", "defter": "gunluk", "diary": "gunluk", "book": "kitap", "bagel": "simit", "tea": "cay", "tea_glass": "cay", "cay_bardagi": "cay", "roman": "kitap", "novel": "kitap", "necklace": "kolye",
+             "kek": "pasta", "defter": "gunluk", "diary": "gunluk", "book": "kitap", "bagel": "simit", "ball": "futbol_topu", "soccer_ball": "futbol_topu", "football": "futbol_topu", "tea": "cay", "tea_glass": "cay", "cay_bardagi": "cay", "roman": "kitap", "novel": "kitap", "necklace": "kolye",
              "balloon": "balon", "paket": "koli", "kargo": "koli", "kutu": "koli", "box": "koli", "doll": "hediye",
              "oyuncak": "hediye", "baby": "bebek", "umbrella": "semsiye", "bavul": "valiz", "suitcase": "valiz"}
 
@@ -219,7 +219,7 @@ IFADE = ["normal", "saskin", "uzgun", "mutlu", "sinsi", "dusunceli", "ciddi", "k
          "aglama", "utangac", "kahkaha", "uyku", "asik", "yorgun", "gurur"]
 DUYGU = ["normal", "korku", "heyecan", "uzgun", "sinsi", "ofke", "merak", "sok", "fisilti", "mutlu"]
 NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "anahtar", "yuzuk", "hediye",
-            "fotograf", "bilet", "ilac", "cicek", "pasta", "gunluk", "kolye", "balon", "koli", "bebek", "semsiye", "valiz", "kitap", "simit", "cay"]
+            "fotograf", "bilet", "ilac", "cicek", "pasta", "gunluk", "kolye", "balon", "koli", "bebek", "semsiye", "valiz", "kitap", "simit", "cay", "futbol_topu"]
 YATAKLI_YER = ("yatak_odasi", "hastane")      # "yatakta": true yalnız yatağı olan mekânlarda
 YATAKTA_OLMAZ = ("gitme", "kosma", "teklif", "bayilma", "diz_cokme", "kutlama", "tokat", "sarilma", "el_sikisma")
 KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "iyilik_karsiligi", "gizli_kimlik", "hayatta_kalma", "okul", "is_yeri",

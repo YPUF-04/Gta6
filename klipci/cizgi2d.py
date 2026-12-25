@@ -3309,6 +3309,7 @@ ESYA_KELIME = {
     "koli": ("koli", "kargo", "parcel", "delivery box"),
     "kitap": ("kitab", "kitap", "roman ", " book", "novel"),
     "simit": ("simit", "simid", "bagel"),
+    "futbol_topu": ("futbol topu", "topu kaptı", "topa vur", "soccer ball", "football"),
     "cay": ("çay bardağ", "bir çay", "çayını", "çayı ", "tea glass", "cup of tea"),
 }       # "bebek" kelimeyle seçilmez ("bebeğim" sevgi sözü de olur): yalnız yazar nesne=bebek derse
 
@@ -3317,7 +3318,7 @@ NESNE_ESYA = {"para": "para", "telefon": "telefon", "zarf": "mektup", "mektup": 
               "gunluk": "gunluk", "anahtar": "anahtar", "yuzuk": "yuzuk", "kolye": "kolye", "hediye": "hediye",
               "koli": "koli", "bebek": "bebek", "kitap": "kitap", "bilet": "bilet", "canta": "cuzdan", "fotograf": "fotograf", "cicek": "cicek",
               "pasta": "pasta", "ilac": "ilac", "valiz": "valiz", "semsiye": "semsiye", "balon": "balon",
-              "kalem": "kalem", "simit": "simit", "cay": "cay"}     # hikaye yazarının "nesne" alanı
+              "kalem": "kalem", "simit": "simit", "cay": "cay", "futbol_topu": "futbol_topu"}     # hikaye yazarının "nesne" alanı
 
 
 HAREKET_ESYA = {"saat_bakma": "saat", "teklif": "yuzuk"}     # bu hareketlerde eşya yakın planı gelir
@@ -3349,6 +3350,19 @@ def esya_ciz(ad: str, ten: tuple = (222, 168, 125)):
             cx_, cy_ = sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4
             k.elips(cx_, cy_, 60, 60, (90, 140, 85), 6)
             k.elips(cx_, cy_, 30, 30, (200, 220, 170), 4)
+    elif ad == "futbol_topu":                       # futbol topu: beyaz, siyah beşgenler (yakın plan, yerde)
+        k.elips(c, 860, 300, 50, (90, 90, 90), 0)                                                     # gölge
+        k.elips(c, 470, 330, 330, (250, 250, 250), 12)
+        def besgen(x0, y0, r0, a0=0.0):
+            k.poly([(x0 + r0 * math.cos(a0 + j * 2 * math.pi / 5 - math.pi / 2),
+                     y0 + r0 * math.sin(a0 + j * 2 * math.pi / 5 - math.pi / 2)) for j in range(5)], (35, 35, 40), 6,
+                   yumusak=False)
+        besgen(c, 470, 95)
+        for j in range(5):
+            a_ = j * 2 * math.pi / 5 - math.pi / 2
+            besgen(c + math.cos(a_) * 245, 470 + math.sin(a_) * 245, 75, a_ + math.pi)
+            k.cizgi([(c + math.cos(a_) * 95, 470 + math.sin(a_) * 95), (c + math.cos(a_) * 185, 470 + math.sin(a_) * 185)], 7,
+                    (60, 60, 65))
     elif ad == "simit":                             # susamlı simit: kalın halka, kızarmış kabuk, susamlar
         k.elips(c, 470, 290, 250, (190, 115, 55), 12)
         k.elips(c - 20, 445, 230, 190, (210, 140, 70), 0)

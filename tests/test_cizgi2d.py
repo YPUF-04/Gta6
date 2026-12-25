@@ -1292,3 +1292,11 @@ def test_stadyum_mekani():
     assert c.kare("stadyum", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "kutlama"}], 1.0, True, None, 0, 1) is not None
     assert len(hk._ortam("stadyum", 5 * hk.SR, 3)) == 5 * hk.SR
     assert hy.yer_duzelt("stadium") == "stadyum" and hy.yer_duzelt("macera") != "stadyum"
+
+
+def test_futbol_topu_nesnesi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "futbol_topu" in hy.NESNELER and hy.nesne_duzelt("soccer ball") == "futbol_topu"
+    assert hy.nesne_duzelt("toplanti") != "futbol_topu"
+    assert c.esya_bul("Futbol topunu kaptı") == "futbol_topu"
+    assert c.esya_ciz("futbol_topu") is not None
