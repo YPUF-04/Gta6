@@ -628,6 +628,12 @@ UNLU = [
       "kanat çırparak rüzgâr girdabı açar.",
       {"ten": 2, "sac": (30, 30, 35), "sac_tip": "uzun", "sapka": "kask_kanat", "sapka_renk": (40, 170, 220)},
       can=130, ozgun=True),
+    K("ozel", "wardrummer", "WAR DRUMMER", (40, 100, 200),
+      [S("flas", gorsel="davul", menzil=360, sersem=0.5, hasar=6, bek=2.4, yazi="DUM!"),
+       S("cekim", sekil="ses_dalga", bek=6.5, hasar=3, r=210, sure=2.0), B(115, 7, "sopa", donme=1.6), T(6, bek=0.5)],
+      "Savaş davulcusu: davuluna vurdukça şok dalgası yayılır, yakındaki sersemler; davul solosuyla rakibi ritmine çeker, "
+      "davul tokmaklarıyla döverek vurur.",
+      {"ten": 2, "sac": (30, 30, 35), "sac_tip": "uzun", "bant": (40, 100, 200), "sakal": True}, can=130, ozgun=True),
     K("ozel", "mechaguard", "MECHA GUARD", (160, 160, 170),
       [M(6, 2.0, "roket", 1000, etki="patla", sayi=2, acilim=0.35, boy=12),
        S("goz_lazer", bek=3.0, hasar=4, sure=0.55, sarj=0.35, renk=(60, 60, 255)), S("kalkan", yay=1.0, donme=1.8),

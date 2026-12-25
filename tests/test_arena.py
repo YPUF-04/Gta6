@@ -609,3 +609,11 @@ def test_yagmur_bulutu_takip_eder():
 def test_bulut_sesi():
     from klipci import arena_ses as se
     assert len(se.sfx("bulut")) > 0 and se._OLAY_SES.get("bulut") == "bulut"
+
+
+def test_savas_davulcusu():
+    from klipci import arena as ar, arena_ses as se
+    k = ar.kadro("ozel")
+    assert k["wardrummer"].get("ozgun")
+    kar, ol, z, bit, c = ar.dovus(k["wardrummer"], k["mechaguard"], 5, True)
+    assert any(o[1] == "davul" for o in ol) and len(se.sfx("davul")) > 0
