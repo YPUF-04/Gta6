@@ -603,6 +603,14 @@ class Dovus:
             r = d["r"] * (0.6 if d["kucuk"] > 0 else 1.0)
             for k in (0, 1):
                 lo, hi = (AX0 if k == 0 else AY0) + r, (AX0 if k == 0 else AY0) + AS - r
+                if (d["p"][k] < lo or d["p"][k] > hi) and d["k"].get("pasif", {}).get("hayalet") and not YUVARLAK \
+                        and d["kos"] <= 0:          # hayalet: duvardan geçip karşı duvardan çıkar
+                    once = d["p"].copy()
+                    d["p"][k] = hi - 2 if d["p"][k] < lo else lo + 2
+                    d["isinlan_t"] = self.t
+                    if self.kayit:
+                        self._fx("isinlan", a=once, b=d["p"].copy(), renk=d["k"]["renk"])
+                    continue
                 if d["p"][k] < lo or d["p"][k] > hi:
                     d["p"][k] = min(max(d["p"][k], lo), hi)
                     d["v"][k] *= -1

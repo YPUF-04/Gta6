@@ -153,6 +153,8 @@ TOPLAR = [
       "Zincirli çapasını atar: düştüğü yere saplanır, çevresi ağırlaşır, sonra geri çeker."),
     K("top", "ricochet", "RICOCHET", (60, 220, 120), [T(6, bek=0.4, hiz_carpan=True)],
       "Seken top: her duvara çarptıkça hızlanır, hızlandıkça daha sert vurur.", pasif={"sekme_hiz": 0.09}),
+    K("top", "ghost", "GHOST", (235, 225, 230), [T(7, bek=0.45), S("bekle_isinlan", bek=4.0, bekle=0.3)],
+      "Hayalet: duvarların içinden geçip karşı taraftan çıkar, arada görünmez olur.", pasif={"hayalet": True}),
     K("top", "snowball", "SNOWBALL", (250, 240, 230), [M(3, 0.75, "kartopu", 1250, etki="yavas")],
       "Seri kartopu atar, isabet eden yavaşlar."),
 ]

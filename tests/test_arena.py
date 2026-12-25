@@ -378,3 +378,10 @@ def test_seken_top_duvarda_hizlanir():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["ricochet"], k["sword"], 5, True)
     assert k["ricochet"]["pasif"]["sekme_hiz"] > 0
+
+
+def test_hayalet_duvardan_gecer():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["ghost"], k["sword"], 5, True)
+    assert any(x["tur"] == "isinlan" for s in kar for x in s.get("fx", []))

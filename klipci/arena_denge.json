@@ -235,5 +235,6 @@
  "magma": 0.56,
  "hook": 0.41,
  "anchor": 0.7,
- "ricochet": 0.778
+ "ricochet": 0.778,
+ "ghost": 0.85
 }
