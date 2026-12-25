@@ -277,6 +277,7 @@ class Dovus:
                 self.mermi.append({"p": d["p"].copy(), "v": np.array([math.cos(a_), math.sin(a_)]) * 1150, "r": 10,
                                    "hasar": pas.get("cam_hasar", 3), "sahip": i, "sekil": "cam", "etki": "", "geri": False,
                                    "sekme": 0, "omur": 0.0, "renk": d["k"]["renk"], "kaynak": {}, "s": {}})
+            self.olay.append((self.t, "kirilma", 0, i))
             if self.kayit:
                 self._fx("yazi", p=d["p"].copy(), yazi="SHATTER!")
         if pas.get("kacis") and d["kacis"] <= 0 and d["can"] > 0:   # ışınlanma değil: yana hızlı atılma

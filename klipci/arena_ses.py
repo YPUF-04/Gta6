@@ -168,6 +168,16 @@ def sfx(ad: str) -> np.ndarray:
     if ad == "hiss":         # Venom tıslaması / dil
         t = _t(0.4)
         return _norm(_suz(_gurultu(0.4, 11), 2500, 9000) * _zarf(len(t), 0.05, 5), 0.35)
+    if ad == "kirilma":      # cam kırılması: keskin çatırtı + dökülen kırıkların tiz şıngırtısı
+        t = _t(0.9)
+        crack = _suz(_gurultu(0.9, 91), 2500, 12000) * np.exp(-t * 30)
+        sing = np.zeros(len(t), np.float32)
+        rng = np.random.default_rng(93)
+        for _ in range(14):
+            t0 = rng.uniform(0.02, 0.6)
+            f = rng.uniform(3500, 8000)
+            sing += np.sin(2 * np.pi * f * (t - t0)) * np.exp(-np.maximum(0, t - t0) * 45) * (t > t0) * rng.uniform(0.2, 0.5)
+        return _norm(crack + sing, 0.75)
     if ad == "duduk":        # bekçi düdüğü: titreşen tiz "prrrrt"
         t = _t(0.7)
         f = 2900 + 120 * np.sign(np.sin(2 * np.pi * 32 * t))
@@ -296,7 +306,7 @@ _OLAY_SES = {"bicak": "kilic", "savus": "kilic", "temas": "yumruk", "isin": "laz
              "kacis": "whoosh", "araba": "araba", "duvar": "smash", "hucum": "whoosh", "alan_genis": "zaman", "tut": "dokunac", "firlat": "whoosh",
              "yalvar": "zaman", "dua": "guc", "vs_gel": "vs_gel", "vs_carp": "vs_carp", "yunus": "whoosh", "girdap": "whoosh",
              "optik": "lazer", "dalga": "patlama", "dalga_sarj": "guc", "muhur": "isinlan", "klon_ol": "isinlan", "nefes": "whoosh", "dirilis": "guc", "donus": "isinlan", "son_oyun": "isinlan", "joker": "isinlan", "ors": "kilic", "mermi_kursun": None,
-             "balta": "kilic", "yanma": None, "cekim": "whoosh", "flas": "flas", "duduk": "duduk"}
+             "balta": "kilic", "yanma": None, "cekim": "whoosh", "flas": "flas", "duduk": "duduk", "kirilma": "kirilma"}
 _ATIS_SES = {"kursun": "silah", "ag": "ag", "batarang": "whoosh", "mjolnir": "whoosh", "roket": "silah", "ok": "yay",
              "enerji": "lazer", "mizrak_atis": "whoosh", "zincir": "kilic", "balta": "whoosh", "kanca": "whoosh"}
 # mermi isabet sesi (yoksa yumruk)
