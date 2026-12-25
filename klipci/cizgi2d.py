@@ -1388,6 +1388,11 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
                 d.ellipse((380, 700, 700, 1020), fill=(255, 220, 140))
             else:
                 dikey((95, 150, 200), (245, 215, 170), 0, 1300)
+                if "gokkusagi" in ekler:                  # yağmur sonrası gökkuşağı: yedi renkli geniş yay
+                    for j, renk in enumerate(((235, 70, 70), (245, 150, 60), (250, 225, 80), (110, 200, 100),
+                                              (80, 160, 230), (90, 100, 200), (150, 90, 190))):
+                        rr = 700 - j * 34
+                        d.arc((W // 2 - rr, 900 - rr, W // 2 + rr, 900 + rr), 185, 355, fill=renk, width=36)
             kapali = "yagmur" in ekler or "kar" in ekler
             for _ in range(5 if not kapali else 9):    # bulutlar
                 bx, by = int(rng.integers(-100, W)), int(rng.integers(80, 650))
@@ -3745,7 +3750,7 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
                     kis = [{"tr": trf[kim if kim in trf else ilk], "ifade": "normal", "x": 0, "poz": poz}]
                 hava = str(s.get("hava") or "")
                 yer_ = str(s.get("yer", "")) + ("|gece" if hava == "gece" or gece_mi(s) else "") + ("|fisek" if fisek_mi(s) else "") + \
-                    (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi") else "") + \
+                    (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi", "gokkusagi") else "") + \
             ("|tv" if isinstance(s.get("haber"), dict) else "")
                 if c.get("esya") and not kart:
                     img = esya_karesi(yer_, c["esya"], tt, (tt - c["bas"]) / max(0.3, c["son"] - c["bas"]),
@@ -3890,7 +3895,7 @@ class Kareler:
             kis = [{"tr": self.trf[kim or self.ilk], "ifade": "normal", "x": 0, "poz": poz}]
         hava = str(s.get("hava") or "")
         yer = str(s.get("yer", "")) + ("|gece" if hava == "gece" or gece_mi(s) else "") + ("|fisek" if fisek_mi(s) else "") + \
-            (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi") else "") + \
+            (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi", "gokkusagi") else "") + \
             ("|tv" if isinstance(s.get("haber"), dict) else "")
         ag = int(self.agiz[min(f, len(self.agiz) - 1)]) if not kart else 0
         if c.get("esya") and not kart:

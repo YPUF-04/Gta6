@@ -53,7 +53,7 @@ _YER_ES = {"barber": "kuafor", "hairdresser": "kuafor", "barbershop": "kuafor", 
            "subway": "metro", "kitchen": "mutfak", "cemetery": "mezarlik", "kabristan": "mezarlik"}
 
 
-_HAVA_ES = {"aksam": "gun_batimi", "gunbatimi": "gun_batimi", "gun_batimi": "gun_batimi", "sunset": "gun_batimi",
+_HAVA_ES = {"rainbow": "gokkusagi", "gok_kusagi": "gokkusagi", "after_rain": "gokkusagi", "aksam": "gun_batimi", "gunbatimi": "gun_batimi", "gun_batimi": "gun_batimi", "sunset": "gun_batimi",
             "dusk": "gun_batimi", "sunrise": "gun_batimi", "safak": "gun_batimi", "night": "gece", "gece_yarisi": "gece",
             "karanlik": "gece", "rain": "yagmur", "yagmurlu": "yagmur", "saganak": "yagmur", "firtina": "yagmur",
             "storm": "yagmur", "snow": "kar", "karli": "kar", "fog": "sis", "sisli": "sis", "mist": "sis"}
@@ -229,7 +229,7 @@ HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silk
            "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat", "evet", "hayir", "gitme", "teklif", "bayilma",
            "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi", "sus", "dua", "esneme", "yemek", "para_sayma", "kitap_okuma", "yazma", "supurme", "kapi_calma", "icme", "asker_selami",
            "yumruk_salla", "besleme", "kartopu", "mum_ufleme"]
-HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis"]
+HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis", "gokkusagi"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok", "cik", "marti", "gidak"]
 HAYVAN = ["kopek", "kedi", "kus", "marti", "tavuk"]
 _BITEN: dict[str, str] = {}      # model -> gün (bugünkü ücretsiz kotası bitti)
@@ -357,7 +357,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
            windows and muffled rain on the glass, for sad or tense talks at home; keep the same weather for scenes
            that happen at the same place and time; rain fits sadness and tension, snow fits reunions and winter,
            gun_batimi (orange sunset sky) fits farewells, confessions, a last chance, a happy ending;
-           sis (thick grey fog) fits mystery, fear, someone lost or a secret about to come out),
+           sis (thick grey fog) fits mystery, fear, someone lost or a secret about to come out;
+           gokkusagi (a rainbow in a clear sky, outdoors only) fits hope after a hard time, forgiveness, a happy reunion),
    "efekt": "{'|'.join(EFEKT)}" (optional, rare: a sound heard at the start of the scene: kapi = knock at the door,
             telefon = phone rings, nefes = a sharp gasp, para = coin sound, adim = footsteps, alkis = applause,
             cam = glass breaks, ofli = a crowd's "ooh", havlama = a dog barks, miyav = a cat meows,

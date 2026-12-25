@@ -1308,3 +1308,10 @@ def test_futbolcu_meslegi():
     k = {"ad": "Emre", "cinsiyet": "erkek", "meslek": "futbolcu", **hy.MESLEK_KIYAFET["futbolcu"]}
     tr = c.tarif("A", k)
     assert c.kare("stadyum", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
+
+
+def test_gokkusagi_havasi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "gokkusagi" in hy.HAVA and hy.hava_duzelt("rainbow") == "gokkusagi"
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("sokak|gokkusagi", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
