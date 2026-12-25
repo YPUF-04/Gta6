@@ -1041,7 +1041,7 @@ def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
 
 
 DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik", "cati", "yol", "istasyon",
-              "pazar", "bahce", "kampus"}
+              "pazar", "bahce", "kampus", "lunapark"}
 
 
 def _yagmur_sesi(n: int, tohum: int) -> np.ndarray:
@@ -1079,9 +1079,9 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                 araba = _bant(rnd.standard_normal(uz).astype(np.float32), 90, 1200)
                 out[s0:s0 + uz] += araba * np.sin(np.linspace(0, np.pi, uz)) ** 2 * 0.03
         return out
-    if yer in ("bar", "kafe", "restoran", "dugun", "market", "pazar", "eczane"):     # kalabalık mırıltısı
+    if yer in ("bar", "kafe", "restoran", "dugun", "market", "pazar", "eczane", "lunapark"):     # kalabalık mırıltısı
         mir = _bant(rnd.standard_normal(n).astype(np.float32), 250, 1100)
-        guc = {"market": 0.014, "restoran": 0.022, "pazar": 0.034, "eczane": 0.008}.get(yer, 0.03)
+        guc = {"market": 0.014, "restoran": 0.022, "pazar": 0.034, "eczane": 0.008, "lunapark": 0.03}.get(yer, 0.03)
         out = mir * (0.6 + 0.4 * np.sin(2 * np.pi * 0.3 * t + rnd.uniform(0, 6))) * guc + oda
         if yer == "restoran":                         # ara ara çatal-bıçak / kadeh tıngırtısı
             for k in np.arange(rnd.uniform(0.5, 2), n / SR, rnd.uniform(1.5, 3.0)):

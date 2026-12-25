@@ -1258,8 +1258,8 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
         d.rectangle((x - 20, y + h, x + w + 20, y + h + 30), fill=(210, 190, 150), outline=C, width=6)
 
     disari = yer in ("sokak", "park", "plaj", "koy", "cati", "orman", "kampus", "mezarlik", "bahce", "yol", "istasyon",
-                     "siper", "insaat", "pazar")
-    if disari and yer in ("plaj", "siper", "koy", "pazar"):
+                     "siper", "insaat", "pazar", "lunapark")
+    if disari and yer in ("plaj", "siper", "koy", "pazar", "lunapark"):
         gok()
         _ozel_dis(d, yer, rng, gece, W, H, C)
     elif disari:
@@ -1503,7 +1503,7 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
 DUZ_DUVAR = ("eczane", "hastane", "ameliyathane", "ucak", "otobus", "metro", "asansor", "havaalani", "kuyumcu",
              "kuafor")                                  # bu iç mekânlarda taş/tuğla duvar olmaz (uçakta tuğla olmaz)
 KALABALIK_YER = ("sokak", "park", "kampus", "istasyon", "havaalani", "market", "kafe", "restoran", "metro", "plaj",
-                 "dugun", "okul", "hastane", "banka", "galeri", "spor", "kutuphane", "pazar")
+                 "dugun", "okul", "hastane", "banka", "galeri", "spor", "kutuphane", "pazar", "lunapark")
 
 
 def _arka_insanlar(d, rng, zemin: int, gece: bool = False, hava: str = "") -> None:
@@ -1538,7 +1538,7 @@ def _arka_insanlar(d, rng, zemin: int, gece: bool = False, hava: str = "") -> No
 
 
 SEHIR_YER = ("sokak", "cati", "kampus", "koy", "yol", "istasyon", "insaat")
-DIS_YER = SEHIR_YER + ("park", "plaj", "orman", "mezarlik", "bahce", "siper", "pazar")
+DIS_YER = SEHIR_YER + ("park", "plaj", "orman", "mezarlik", "bahce", "siper", "pazar", "lunapark")
 
 
 def zemin_y(yer: str) -> int:
@@ -1614,7 +1614,34 @@ def yuruyenler_ciz(img, tt: float, tohum: int, gece: bool = False, zemin: int = 
 def _ozel_dis(d, yer: str, rng, gece: bool, W: int, H: int, C) -> None:
     """Dış mekânları birbirinden ayıran ayrıntılar (plaj, köy, siper, mezarlık, inşaat, yol)."""
     k_ = (lambda c: _kar(c, 0.55)) if gece else (lambda c: c)
-    if yer == "pazar":                                        # semt pazarı: çizgili tenteli tezgâhlar, sebze meyve
+    if yer == "lunapark":                                     # lunapark: dev dönme dolap, ışık zinciri, pamuk şeker
+        mx, my, R = 760, 640, 380
+        d.ellipse((mx - R, my - R, mx + R, my + R), outline=k_((230, 230, 235)), width=14)
+        d.ellipse((mx - R + 40, my - R + 40, mx + R - 40, my + R - 40), outline=k_((200, 200, 210)), width=6)
+        for i in range(12):                                   # kollar ve kabinler
+            a = i * math.pi / 6
+            ex, ey = mx + R * math.cos(a), my + R * math.sin(a)
+            d.line([(mx, my), (ex, ey)], fill=k_((220, 220, 228)), width=6)
+            renk = [(230, 70, 70), (70, 150, 230), (250, 200, 60), (90, 190, 110)][i % 4]
+            d.rounded_rectangle((ex - 34, ey + 4, ex + 34, ey + 58), 12, fill=k_(renk), outline=C, width=5)
+            if gece:
+                d.ellipse((ex - 8, ey - 8, ex + 8, ey + 8), fill=(255, 235, 150))
+        d.ellipse((mx - 34, my - 34, mx + 34, my + 34), fill=k_((200, 60, 70)), outline=C, width=6)
+        d.polygon([(mx - 40, my), (mx - 170, 1300), (mx - 130, 1300)], fill=k_((180, 180, 190)), outline=C)
+        d.polygon([(mx + 40, my), (mx + 170, 1300), (mx + 130, 1300)], fill=k_((180, 180, 190)), outline=C)
+        for x0 in range(-20, W, 60):                          # ışık zinciri
+            yy = 230 + 30 * math.sin(x0 / 90)
+            renk = [(255, 90, 90), (255, 220, 90), (120, 220, 255), (140, 255, 150)][(x0 // 60) % 4]
+            d.ellipse((x0 - 9, yy - 9, x0 + 9, yy + 9), fill=renk if gece else k_(renk))
+        d.rectangle((60, 1100, 330, 1330), fill=k_((250, 245, 240)), outline=C, width=6)        # pamuk şeker tezgâhı
+        for j in range(5):
+            d.polygon([(60 + j * 54, 1100), (114 + j * 54, 1100), (87 + j * 54, 1040)],
+                      fill=k_((240, 120, 170) if j % 2 == 0 else (250, 250, 250)), outline=C)
+        for cx_ in (130, 200, 270):
+            d.line([(cx_, 1220), (cx_, 1160)], fill=C, width=4)
+            d.ellipse((cx_ - 26, 1120, cx_ + 26, 1170), fill=k_((250, 170, 210)), outline=C, width=3)
+        d.rectangle((0, 1330, W, H), fill=k_((165, 150, 130)))
+    elif yer == "pazar":                                        # semt pazarı: çizgili tenteli tezgâhlar, sebze meyve
         for x0 in range(-60, W, 230):                         # arkada apartmanlar
             h_ = int(rng.integers(380, 560))
             d.rectangle((x0, 1080 - h_, x0 + 210, 1080), fill=k_((205, 190, 170)), outline=C, width=5)

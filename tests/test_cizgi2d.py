@@ -1133,3 +1133,10 @@ def test_yeni_meslek_kiyafetleri():
     k = {"ad": "X", "meslek": "lawyer"}
     hy._meslek_giydir(k)
     assert k["meslek"] == "avukat" and k["yaka"] == "takim"
+
+
+def test_lunapark_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "lunapark" in hy.YERLER and hy.yer_duzelt("funfair") == "lunapark"
+    assert "lunapark" in c.DIS_YER
+    assert c.arka_plan("lunapark|gece", 1).shape[0] > 1000
