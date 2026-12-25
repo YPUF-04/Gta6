@@ -161,3 +161,16 @@ def test_turkce_super_kahraman_istekleri_taninir():
     assert istek_bul(["örümcek adam vs batman"], "ozel")[0][:2] == ("batman", "spiderman")
     assert istek_bul(["süpermen ile demir adam"], "ozel")[0][:2] == ("ironman", "superman")
     assert istek_bul(["yarasa vs arı"], "top")[0][:2] == ("bats", "bee")
+
+
+def test_kalabalik_spiker_turkce_ad_okur():
+    import inspect
+    from klipci import arena_ciz as ac
+    kaynak = inspect.getsource(ac)
+    assert "baslik_tr(adlar[" not in kaynak                 # İngilizce ad Türkçe cümlede okunmasın
+    eski = ac.DIL
+    ac.DIL = "tr"
+    try:
+        assert ac.baslik("MAILMAN") == "Postacı"
+    finally:
+        ac.DIL = eski

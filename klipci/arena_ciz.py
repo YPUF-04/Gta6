@@ -4372,7 +4372,7 @@ def _turnuva_video(cikti, kisiler, tohum, bolum, kd) -> dict:
     tr4 = [ad_cevir(x) for x in adlar4]
     tum, olay_top, yazilar = [], [], []
     plan = [(0.3, _L(f"Four fighters, one winner! {', '.join(baslik(x) for x in adlar4[:3])} and {baslik(adlar4[3])}!",
-                     f"Dört dövüşçü, tek kazanan! {', '.join(baslik_tr(x) for x in adlar4[:3])} ve {baslik_tr(adlar4[3])}!"))]
+                     f"Dört dövüşçü, tek kazanan! {', '.join(baslik(x) for x in adlar4[:3])} ve {baslik(adlar4[3])}!"))]
     maclar = [(0, 1, _L("SEMI-FINAL 1", "YARI FİNAL 1")), (2, 3, _L("SEMI-FINAL 2", "YARI FİNAL 2")), None]
     finalist = []
     t0 = 0.0
@@ -4397,12 +4397,12 @@ def _turnuva_video(cikti, kisiler, tohum, bolum, kd) -> dict:
             yazilar.append((t0 + bitis + 0.1, t0 + bitis + 9, _L(f"{adlar[kazanan]}|CHAMPION!", f"{tr4[kaz_i]}|ŞAMPİYON!"),
                             (60, 220, 255), 1600))
             plan.append((t0 + bitis + 0.3, _L(f"{baslik(adlar[kazanan])} is the champion!",
-                                              f"{baslik_tr(adlar[kazanan])} şampiyon!")))
+                                              f"{baslik(adlar[kazanan])} şampiyon!")))
         else:
             yazilar.append((t0 + bitis + 0.1, t0 + bitis + 2.0, _L(f"{adlar[kazanan]} TO THE FINAL!",
                                                                     f"{tr4[kaz_i]} FİNALDE!"), (60, 220, 255), 1600))
             plan.append((t0 + bitis + 0.3, _L(f"{baslik(adlar[kazanan])} goes to the final!",
-                                              f"{baslik_tr(adlar[kazanan])} finalde!")))
+                                              f"{baslik(adlar[kazanan])} finalde!")))
         t0 += len(kareler) / FPS
     son = len(tum) / FPS
     tum += [tum[-1]] * int(2.8 * FPS)
@@ -4478,12 +4478,12 @@ def _kalabalik_video(cikti, kisiler, tohum, bolum) -> dict:
             yazilar.append((t_ + 0.05, min(t_ + 1.9, bitis + 0.2), _L(f"{adlar[i_]} IS OUT!", f"{tr[i_]} ELENDİ!"),
                             (80, 80, 255), 1600))
         if kalan >= 2:
-            plan.append((t_ + 0.2, _L(f"{baslik(adlar[i_])} is out!", f"{baslik_tr(adlar[i_])} elendi!")))
+            plan.append((t_ + 0.2, _L(f"{baslik(adlar[i_])} is out!", f"{baslik(adlar[i_])} elendi!")))
             if kalan == 2 and t_ + 3.0 < bitis:     # final çok yakınsa "son iki" yazısı KO'ya taşmasın
                 yazilar.append((t_ + 2.0, min(t_ + 3.6, bitis), _L("FINAL TWO!", "SON İKİ!"), (60, 220, 255), 1600))
                 plan.append((t_ + 1.6, _L("Final two!", "Son iki kişi kaldı!")))
     yazilar.append((bitis + 1.2, sure + 1, _L(f"{adlar[kazanan]} WINS!", f"{tr[kazanan]} KAZANDI!"), (60, 220, 255), 1640))
-    plan.append((bitis + 0.5, _L(f"{baslik(adlar[kazanan])} wins!", f"{baslik_tr(adlar[kazanan])} kazandı!")))
+    plan.append((bitis + 0.5, _L(f"{baslik(adlar[kazanan])} wins!", f"{baslik(adlar[kazanan])} kazandı!")))
     plan.append((bitis + 2.6, _L(f"Which {n} should fight next? Comment below!",
                                   f"Sırada hangi {n} dövüşçü kapışsın? Yoruma yaz!")))
     # elenmeler ekranda patlama gibi hissettirsin (ses + kısa sarsıntı)
