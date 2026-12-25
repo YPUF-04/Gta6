@@ -799,3 +799,11 @@ def test_yakasiz_karakterler_farkli_kiyafet_giyer():
     yakalar = {c.tarif(a, {})["yaka"] for a in ("KEREM", "ALI", "MERT", "EMRE", "CAN", "DENIZ", "BORA", "UMUT")}
     assert len(yakalar) >= 3
     assert c.tarif("X", {"yaka": "palto"})["yaka"] == "palto"
+
+
+def test_kutuphane_mekani_ev_gibi_degil():
+    import numpy as np
+    from klipci import cizgi2d as c
+    a = c.arka_plan("kutuphane", 1).astype(int)
+    b = c.arka_plan("ev", 1).astype(int)
+    assert np.abs(a - b).mean() > 12
