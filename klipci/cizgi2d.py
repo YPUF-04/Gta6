@@ -372,7 +372,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
                "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
                 "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla",
-                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme"}
+                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme"}
 
 
 @lru_cache(maxsize=24)
@@ -1278,6 +1278,19 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         _el(k, el[0], el[1], ten, acik=True, buyuk=0.85)
         for j, (dx, dy) in enumerate(((40, 60), (75, 120), (20, 150), (90, 190), (55, 230))):
             k.elips(el[0] + dx, el[1] + dy, 9, 7, (215, 160, 90), 3)               # düşen kırıntılar
+    elif poz == "valiz_cekme":                  # yola çıkış: sağ elde arkadan çekilen tekerlekli valiz, sol kol yanda
+        k.kol(yan(sol, -1), renk, kal)
+        el = (cx + 250, oy + 420)
+        k.kol([sag, (sag[0] + 90, oy + 250), (el[0] - 10, el[1] - 20)], renk, kal)
+        vx, vy = cx + 330, oy + 560
+        k.cizgi([(el[0], el[1]), (vx + 10, vy - 160)], 12, (60, 60, 70))                 # çekme kolu
+        k.poly([(vx - 80, vy - 160), (vx + 110, vy - 190), (vx + 150, vy + 240), (vx - 40, vy + 270)],
+               (170, 60, 70), 7, yumusak=False)                                           # valiz gövdesi
+        for j in range(3):
+            k.cizgi([(vx - 50 + j * 60, vy - 165 - j * 9), (vx - 10 + j * 60, vy + 255 - j * 9)], 5, (140, 45, 55))
+        for dx in (-25, 115):
+            k.elips(vx + dx, vy + 270 - (dx + 25) * 0.2, 20, 20, (40, 40, 45), 5)            # tekerlekler
+        _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
     elif poz == "mum_ufleme":                   # doğum günü: iki elle tutulan pasta, yanan mumlar, üflenen hava çizgileri
         pas = (cx, oy + 330)
         for s_ in (-1, 1):

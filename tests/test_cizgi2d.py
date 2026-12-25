@@ -1315,3 +1315,11 @@ def test_gokkusagi_havasi():
     assert "gokkusagi" in hy.HAVA and hy.hava_duzelt("rainbow") == "gokkusagi"
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("sokak|gokkusagi", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
+
+
+def test_valiz_cekme_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "valiz_cekme" in hy.HAREKET and c.HAREKET_POZ["valiz_cekme"] == "valiz_cekme"
+    assert hy.hareket_duzelt("pulling suitcase") == "valiz_cekme"
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.kare("havaalani", [{"tr": tr, "ifade": "uzgun", "x": 0, "poz": "valiz_cekme"}], 1.0, True, None, 0, 1) is not None
