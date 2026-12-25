@@ -1367,7 +1367,7 @@ def alan_ciz(img, z, t) -> np.ndarray:
         else:
             c = {"ates": (30, 110, 240), "asit": (60, 220, 120), "zehir": (190, 70, 170), "kum": (120, 190, 220),
                  "su": (230, 170, 80), "boya": (200, 120, 250), "cay": (30, 60, 160),
-                 "kar": (250, 248, 240)}.get(sk, (30, 110, 240))
+                 "kar": (250, 248, 240), "bal": (40, 180, 240)}.get(sk, (30, 110, 240))
             kat = img.copy()
             cv2.circle(kat, (x, y), r, c, -1, LA)
             img = cv2.addWeighted(kat, 0.33, img, 0.67, 0)

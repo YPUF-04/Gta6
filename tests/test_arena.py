@@ -274,3 +274,11 @@ def test_tek_yetenekli_toplara_imza_hareket():
     for h in ("hammer", "laser", "lightning", "bomb", "poison", "acid", "blackhole", "giant", "speed", "vampire",
               "thorns", "titan", "comet", "storm"):
         assert len(k[h]["saldiri"]) >= 2, h
+
+
+def test_tek_yetenekli_mesleklere_ikinci_hareket():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    for h in ("boxer", "electrician", "skater", "barber", "mailman", "scientist", "lumberjack", "gamer",
+              "bodybuilder", "karate", "sumo", "beekeeper"):
+        assert len(k[h]["saldiri"]) >= 2, h
