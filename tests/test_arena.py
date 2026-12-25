@@ -84,3 +84,22 @@ def test_kart_ve_can_bari_onbellekle_ayni():
     d = img.copy()
     ac._hap_bar(d, 50, 200, 400, 230, 0.6, 0.8, (90, 210, 120), True)
     assert (c == d).all() and np.abs(c.astype(int) - 90)[200:230].mean() > 10
+
+
+def test_parilti_eski_sonuca_yakin():
+    import numpy as np, cv2
+    from klipci import arena_ciz as ac
+    img = np.full((600, 600, 3), 60, np.uint8)
+    a, b = np.array([100.0, 300.0]), np.array([500.0, 320.0])
+    yeni = img.copy()
+    ac._parilti(yeni, a, b, (40, 200, 250), 40)
+    bl = ac._bolge([a, b], 40 * 2 + 20)
+    x0, y0, x1, y1 = bl
+    m = np.zeros((y1 - y0, x1 - x0), np.uint8)
+    cv2.line(m, (int(a[0]) - x0, int(a[1]) - y0), (int(b[0]) - x0, int(b[1]) - y0), 255, 40, cv2.LINE_AA)
+    m = cv2.GaussianBlur(m, (0, 0), 40 * 0.45).astype(np.float32)[..., None] / 255 * 0.6
+    eski = img.copy()
+    bol = eski[y0:y1, x0:x1].astype(np.float32)
+    eski[y0:y1, x0:x1] = np.clip(bol * (1 - m) + np.array(ac._acik((40, 200, 250), 0.4), np.float32) * m, 0, 255)
+    assert np.abs(yeni.astype(int) - eski.astype(int)).max() <= 6
+    assert np.abs(yeni.astype(int) - 60).mean() > 3

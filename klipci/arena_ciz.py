@@ -1746,9 +1746,19 @@ def _parilti(img, a, b, renk, kalin, guc=0.6):
     x0, y0, x1, y1 = bl
     m = np.zeros((y1 - y0, x1 - x0), np.uint8)
     cv2.line(m, (int(a[0]) - x0, int(a[1]) - y0), (int(b[0]) - x0, int(b[1]) - y0), 255, int(kalin), cv2.LINE_AA)
-    m = cv2.GaussianBlur(m, (0, 0), kalin * 0.45).astype(np.float32)[..., None] / 255 * guc
-    bol = img[y0:y1, x0:x1].astype(np.float32)
-    img[y0:y1, x0:x1] = np.clip(bol * (1 - m) + np.array(_acik(renk, 0.4), np.float32) * m, 0, 255).astype(np.uint8)
+    sig = kalin * 0.45
+    h_, w_ = m.shape
+    f = 4 if sig > 6 and min(h_, w_) >= 32 else 1          # geniş yumuşak parıltı: küçükte bulanıklaştır (çok hızlı)
+    if f > 1:
+        k_ = cv2.resize(m, (max(1, w_ // f), max(1, h_ // f)), interpolation=cv2.INTER_AREA)
+        k_ = cv2.GaussianBlur(k_, (0, 0), sig / f)
+        m = cv2.resize(k_, (w_, h_), interpolation=cv2.INTER_LINEAR)
+    else:
+        m = cv2.GaussianBlur(m, (0, 0), sig)
+    a = m.astype(np.float32) * np.float32(guc / 255)
+    renk_k = np.empty((h_, w_, 3), np.uint8)
+    renk_k[:] = _acik(renk, 0.4)
+    img[y0:y1, x0:x1] = cv2.blendLinear(np.ascontiguousarray(img[y0:y1, x0:x1]), renk_k, 1 - a, a)
 
 
 def _halka(img, p, r, renk, kalin, alfa):
