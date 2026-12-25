@@ -1380,3 +1380,10 @@ def test_kopru_mekani():
     tr = c.tarif("A", {"ad": "Elif", "cinsiyet": "kadin"})
     assert c.kare("kopru", [{"tr": tr, "ifade": "uzgun", "x": 0}], 1.0, True, None, 0, 1) is not None
     assert len(hk._ortam("kopru", 3 * hk.SR, 1)) == 3 * hk.SR
+
+
+def test_ordek_hayvani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "ordek" in hy.HAYVAN and "vak" in hy.EFEKT
+    assert len(hk._ses_efekti("vak")) > 0
+    assert c.hayvan_ciz("ordek", 1, 1).shape[2] == 4
