@@ -1080,3 +1080,10 @@ def test_horlama_sesi():
     from klipci import hikaye_kafa as hk
     e = hk._ses_efekti("horlama")
     assert len(e) > 2 * hk.SR and abs(e).max() <= 0.31
+
+
+def test_pazar_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "pazar" in hy.YERLER and hy.yer_duzelt("bazaar") == "pazar"
+    assert "pazar" in c.DIS_YER and "pazar" in c.KALABALIK_YER
+    assert c.arka_plan("pazar", 1).shape[0] > 1000
