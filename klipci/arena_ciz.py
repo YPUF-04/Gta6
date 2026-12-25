@@ -88,7 +88,7 @@ TR_CEVIRI = {
     "FISHERMAN": "BALIKÇI", "POLICE OFFICER": "POLİS", "MECHANIC": "TAMİRCİ", "GARDENER": "BAHÇIVAN",
     "ELECTRICIAN": "ELEKTRİKÇİ", "PAINTER": "BOYACI", "DJ": "DJ", "SKATER": "KAYKAYCI", "BARBER": "BERBER",
     "MAILMAN": "POSTACI", "PIZZA GUY": "PİZZACI", "SCIENTIST": "BİLİM İNSANI", "ASTRONAUT": "ASTRONOT",
-    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU",
+    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI",
     "MAGICIAN": "SİHİRBAZ", "HUNTER": "AVCI", "MARKSMAN": "NİŞANCI", "BODYBUILDER": "VÜCUT GELİŞTİRİCİ",
     "KARATE MASTER": "KARATECİ", "SUMO": "SUMOCU", "CLOWN": "PALYAÇO", "JANITOR": "HADEMELİ",
     "TRAFFIC CONDUCTOR GUY": "TRAFİK POLİSİ", "PRIEST GUY": "RAHİP", "DRUNK GUY": "SARHOŞ", "KNIGHT GUY": "ŞÖVALYE",
@@ -1171,6 +1171,16 @@ def mermi_ciz(img, p, v, sekil, r, renk, t) -> None:
         uc = np.array([c0 + u * 44, c0 + u * 18 + v * 9, c0 + u * 18 - v * 9], np.int32)
         cv2.fillPoly(img, [uc], (120, 230, 255), LA)
         kuyruk(70, 6, (120, 230, 255))
+    elif sekil == "ekmek":  # dönen somun ekmek: kahverengi uzun gövde, üstte çizikler
+        a = t * 12
+        u, v = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+        c0 = np.array([x, y], float)
+        cv2.ellipse(img, (x, y), (26, 12), math.degrees(a), 0, 360, (30, 30, 30), -1, LA)
+        cv2.ellipse(img, (x, y), (24, 10), math.degrees(a), 0, 360, (70, 150, 215), -1, LA)
+        for k_ in (-1, 0, 1):
+            q = c0 + u * (k_ * 10)
+            cv2.line(img, tuple((q - v * 6 + u * 3).astype(int)), tuple((q + v * 6 - u * 3).astype(int)),
+                     (150, 215, 245), 2, LA)
     elif sekil == "sise":   # dönen yeşil bira şişesi
         a = t * 16
         u, v = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])

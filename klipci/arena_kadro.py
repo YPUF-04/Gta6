@@ -753,6 +753,9 @@ GUNLUK = [
     K("gunluk", "beekeeper", "BEEKEEPER", (60, 200, 230), [S("klon", hasar=2, bek=1.0, en_fazla=7, boy=11, hiz=850, can=2, sekil="ari")],
       "Arı sürüsü saldırtır.",
       {"ten": 1, "maske": "ari", "sapka_renk": BEY}, takim="WORKERS"),
+    K("gunluk", "baker", "BAKER", (90, 160, 220), [M(6, 1.3, "ekmek", 1100), T(5, bek=0.5)],
+      "Sıcak somun fırlatır, yakına gelene oklava.",
+      {"ten": 1, "sapka": "asci", "sapka_renk": BEY, "biyik": True}, takim="SERVICE"),
 ]
 
 # ---------------------------------------------------------------- imza yetenekler (her ünlünün kendine özgü)
