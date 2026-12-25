@@ -66,3 +66,13 @@ def test_karakter_kimligi_farkli_yazilsa_da_bulunur():
                       for i in range(6)]}
     b = hy.bolum_duzelt(b, kar)
     assert b["sahneler"][0]["kisiler"][0]["id"] == "ZEYNEP"
+
+
+def test_kamera_efekt_hayvan_duzeltilir():
+    from klipci import hikaye_yazar as hy
+    kar = {"ALI": {}}
+    b = {"soru": "Ne olacak?", "a": "Git", "b": "Kal", "soru_en": "What?", "a_en": "Go", "b_en": "Stay",
+         "sahneler": [{"metin": f"Yağmur yağdı {i}.", "metin_en": f"It rained {i}.", "kisiler": [{"id": "ALI"}],
+                       "kamera": "close-up", "efekt": "kapı zili", "hayvan": "köpek"} for i in range(6)]}
+    s = hy.bolum_duzelt(b, kar)["sahneler"][0]
+    assert s["kamera"] == "yakin" and s["efekt"] == "zil" and s["hayvan"] == "kopek"

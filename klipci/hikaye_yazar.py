@@ -112,6 +112,17 @@ _DUYGU_ES = {"gerilim": "korku", "tension": "korku", "fear": "korku", "excited":
              "whisper": "fisilti", "happy": "mutlu", "sevinc": "mutlu", "komik": "mutlu", "funny": "mutlu"}
 
 
+_KAMERA_ES = {"close": "yakin", "close_up": "yakin", "closeup": "yakin", "yakin_cekim": "yakin", "medium": "genis",
+              "wide": "genis", "genis_aci": "genis", "uzak": "genis", "extreme_close_up": "cok_yakin",
+              "cok_yakin_cekim": "cok_yakin", "detay": "cok_yakin"}
+_EFEKT_ES = {"door": "kapi", "kapi_sesi": "kapi", "kapi_carpma": "kapi", "phone": "telefon", "telefon_zili": "telefon",
+             "ringtone": "telefon", "breath": "nefes", "money": "para", "coins": "para", "steps": "adim",
+             "ayak_sesi": "adim", "footsteps": "adim", "applause": "alkis", "glass": "cam", "cam_kirilmasi": "cam",
+             "sigh": "ofli", "of": "ofli", "iç_cekme": "ofli", "ic_cekme": "ofli", "bark": "havlama", "kopek": "havlama",
+             "meow": "miyav", "kedi": "miyav", "bell": "zil", "kapi_zili": "zil", "doorbell": "zil",
+             "crash": "carpma", "carpisma": "carpma", "thunder": "gok", "gok_gurultusu": "gok", "simsek": "gok"}
+
+
 def _es_bul(deger, liste, es: dict, bos: str) -> str:
     v = str(deger or "").strip().lower().translate(str.maketrans("çğıöşüâî -", "cgiosuai__"))
     if v in liste:
@@ -441,7 +452,8 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
     onceki_hareket = None
     for s in sahneler[:11]:
         s["yer"] = yer_duzelt(s.get("yer"))
-        s["kamera"] = s.get("kamera") if s.get("kamera") in ("yakin", "genis", "cok_yakin") else "genis"
+        s["kamera"] = s.get("kamera") if s.get("kamera") in ("yakin", "genis", "cok_yakin") else \
+            _es_bul(s.get("kamera"), ("yakin", "genis", "cok_yakin"), _KAMERA_ES, "genis")
         s["duygu"] = s.get("duygu") if s.get("duygu") in DUYGU else duygu_duzelt(s.get("duygu"))
         s["metin_en"] = str(s.get("metin_en") or s["metin"])
         for k in (s.get("kisiler") or []):
@@ -494,8 +506,13 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
             s["nesne"] = "telefon"
         if s.get("hareket") == "teklif":
             s["nesne"] = "yuzuk"
+        if s.get("efekt") and s["efekt"] not in EFEKT:
+            s["efekt"] = _es_bul(s["efekt"], EFEKT, _EFEKT_ES, "")
         if s.get("efekt") not in EFEKT:
             s.pop("efekt", None)
+        if s.get("hayvan") and s["hayvan"] not in HAYVAN:
+            s["hayvan"] = _es_bul(s["hayvan"], HAYVAN, {"dog": "kopek", "kopegi": "kopek", "cat": "kedi",
+                                                         "kedisi": "kedi", "yavru_kedi": "kedi"}, "")
         if s.get("hava") not in HAVA:
             h_ = hava_duzelt(s.get("hava"))
             if h_:
