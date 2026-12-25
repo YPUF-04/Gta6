@@ -2630,7 +2630,8 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
     if hayvan in HAYVAN_REN:                       # evcil hayvan önde, köşede oturur
         sag = len(kisiler) != 1 or yakin
         hx_ = W * (0.84 if sag else 0.16)
-        hayvan_yapistir(bg, hayvan, tt, hx_, H + 30, 1.0 if yakin else 0.85, hayvan_renk)
+        hayvan_yapistir(bg, hayvan, tt, hx_, H + 30, (1.0 if yakin else 0.85) * (0.75 if hayvan == "kus" else 1.0),
+                        hayvan_renk)
         ses_ = {"kopek": "havlama", "kedi": "miyav", "kus": "cik"}[hayvan]
         if efekt == ses_ and st is not None and 0.2 < st < 1.4:     # havlarken / miyavlarken balon
             yazi_ = {"kopek": ("HAV!", "WOOF!"), "kedi": ("MİYAV!", "MEOW!"),
