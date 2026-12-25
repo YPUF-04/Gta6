@@ -647,3 +647,11 @@ def test_tas_kiran_yarik():
     assert k["stonebreaker"].get("ozgun")
     kar, ol, z, bit, c = ar.dovus(k["stonebreaker"], k["wardrummer"], 5, True)
     assert any(x["sekil"] == "yarik" for s in kar for x in s["alan"])
+
+
+def test_kutuphaneci_susturur():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["librarian"], k["pilotguy"], 5, True)
+    assert any(s["f"][1]["sus"] > 0 for s in kar)
+    assert ar.yorum_isimleri("kütüphaneci vs pilot", "gunluk") == ["librarian", "pilotguy"]

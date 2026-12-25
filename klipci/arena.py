@@ -122,7 +122,7 @@ class Dovus:
              "harley": 0.0, "harley_aci": 0.0, "harley_bek": 0.0, "donus": 0.0, "donus_k": None, "asil_saldiri": None,
              "son_oyun": False, "dirildi": False, "versiyon": 1, "insan": 0.0, "zirh_oldu": False, "zirh2": None,
              "poz": "", "poz_t": -9.0, "tut": 0.0, "tutan": -1, "firlat_hasar": 0.0, "yalvar": 0.0, "yalvar_oldu": False,
-             "yanma": 0.0, "yanma_t": 0.0, "yanma_k": 0, "form2": 0.0, "kabarcik": 0.0}
+             "yanma": 0.0, "yanma_t": 0.0, "yanma_k": 0, "form2": 0.0, "kabarcik": 0.0, "sus": 0.0}
         for s in d["saldiri"]:
             d["durum"].append({"bek": s.get("ilk", self.rnd.uniform(0.4, 1.2)), "aci": self.rnd.uniform(0, 6.28),
                                "uzun": float(s.get("uzun", 0)), "sayi": float(s.get("sayi", 1)),
@@ -485,6 +485,7 @@ class Dovus:
                     self.hasar(i, 1.2, "yanma", d["yanma_k"])
             d["form2"] = max(0.0, d["form2"] - dt)
             d["kabarcik"] = max(0.0, d["kabarcik"] - dt)
+            d["sus"] = max(0.0, d["sus"] - dt)
             if d["kanama"] > 0:     # kanama: her 0.5 sn hasar
                 d["kanama"] -= dt
                 d["kanama_t"] -= dt
@@ -713,6 +714,8 @@ class Dovus:
             for s, st in zip(d["saldiri"], d["durum"]):
                 st["bek"] -= dt
                 st["vur"] = max(0.0, st["vur"] - dt)
+                if d["sus"] > 0 and s["t"] not in ("temas", "bicak") and st.get("tasiyan") is None:
+                    continue                 # susturuldu: yalnız yakın dövüş (yetenekler kilitli)
                 getattr(self, "_s_" + s["t"], lambda *_: None)(i, s, st, dt)
         self._mermiler(dt)
         self._alanlar(dt)
@@ -1240,6 +1243,20 @@ class Dovus:
                               "yas": 0.0})
         d["poz"], d["poz_t"] = "ozel", self.t
         self.olay.append((self.t, "inis", 0, i))
+
+    def _s_sustur(self, i, s, st, dt):
+        """Kütüphaneci: "ŞŞŞŞT!" der; yakınındaki rakip bir süre hiçbir yetenek kullanamaz, yalnız yakın dövüşür."""
+        if st["bek"] > 0:
+            return
+        j = self._rk(i)
+        o = self.f[j]
+        if self._havada(o) or float(np.linalg.norm(o["p"] - self.f[i]["p"])) > s.get("menzil", 420):
+            return
+        st["bek"] = s.get("bek", 4.5)
+        o["sus"] = max(o["sus"], s.get("sure", 1.8))
+        self.hasar(j, s.get("hasar", 2), "temas", i)
+        self._fx("yazi", p=o["p"].copy(), yazi="SHHH!")
+        self.olay.append((self.t, "sustur", 0, i))
 
     def _arenada(self, p, pay=40):
         p = np.array(p, float)
@@ -2269,7 +2286,7 @@ class Dovus:
                 "kazi_a": None if d.get("kazi_a") is None or (d["inis_s"] or {}).get("t") != "kazi" else d["kazi_a"].copy(),
                        "bag": d["bag"], "dur": d["dur"], "kos": d["kos"], "yumruk_t": d["yumruk_t"], "araba": d["araba"],
                        "dokunulmaz": d["dokunulmaz"], "isinlan_t": d["isinlan_t"], "carp_t": d["carp_t"],
-                       "carp_eksen": d["carp_eksen"], "kanama": d["kanama"], "vahsi": d["vahsi"], "yanma": d["yanma"], "form2": d["form2"], "kabarcik": d["kabarcik"], "girdap": d["girdap"],
+                       "carp_eksen": d["carp_eksen"], "kanama": d["kanama"], "vahsi": d["vahsi"], "yanma": d["yanma"], "form2": d["form2"], "kabarcik": d["kabarcik"], "sus": d["sus"], "girdap": d["girdap"],
                        "harley": d["harley"], "harley_aci": d["harley_aci"], "donus_k": d["donus_k"], "versiyon": d["versiyon"], "insan": d["insan"],
                        "poz": d["poz"], "poz_t": d["poz_t"], "tut": d["tut"], "tutan": d["tutan"], "yalvar": d["yalvar"],
                        "carpan": self.carpan(d), "saldiri": d["saldiri"], "stat": self._stat(d),
@@ -2507,7 +2524,7 @@ _TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",),
              "thunderhammer": ("thor",), "darthvader": ("dart vader",), "kingkong": ("kral kong",),
              "scarletwitch": ("kızıl cadı",), "taxi": ("taksi", "taxi"), "tea": ("çay", "çaycı abi"),
              "simit": ("simit",), "baker": ("ekmekçi",), "nurse": ("hemşire hanım",),
-             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"), "bubble": ("köpük", "kopuk", "baloncuk"), "watchman": ("bekçi", "bekci", "mahalle bekçisi"), "ivy": ("sarmaşık", "sarmasik"), "sporewitch": ("mantar cadısı", "mantar cadisi", "mantarcı"), "glass": ("cam", "cam top"), "florist": ("çiçekçi", "cicekci"), "mole": ("köstebek", "kostebek"), "carpenter": ("marangoz",), "mechaguard": ("robot muhafız", "robot muhafiz", "robot"), "echo": ("yankı", "yanki"), "pilotguy": ("pilot",), "raincloud": ("yağmur bulutu", "bulut"), "wardrummer": ("savaş davulcusu", "davulcu"), "bowler": ("bowlingci", "bovlingci"), "hotpotato": ("sıcak patates", "sicak patates", "patates"), "stonebreaker": ("taş kıran", "tas kiran", "taşkıran"),
+             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"), "bubble": ("köpük", "kopuk", "baloncuk"), "watchman": ("bekçi", "bekci", "mahalle bekçisi"), "ivy": ("sarmaşık", "sarmasik"), "sporewitch": ("mantar cadısı", "mantar cadisi", "mantarcı"), "glass": ("cam", "cam top"), "florist": ("çiçekçi", "cicekci"), "mole": ("köstebek", "kostebek"), "carpenter": ("marangoz",), "mechaguard": ("robot muhafız", "robot muhafiz", "robot"), "echo": ("yankı", "yanki"), "pilotguy": ("pilot",), "raincloud": ("yağmur bulutu", "bulut"), "wardrummer": ("savaş davulcusu", "davulcu"), "bowler": ("bowlingci", "bovlingci"), "hotpotato": ("sıcak patates", "sicak patates", "patates"), "stonebreaker": ("taş kıran", "tas kiran", "taşkıran"), "librarian": ("kütüphaneci", "kutuphaneci"),
              "vulkar": ("vulkar", "vulkan"), "chainwarden": ("zincir bekçisi", "zincir"),
              "starfall": ("yıldız yağdıran", "starfall"), "sandstorm": ("kum fırtınası", "sandstorm"),
              "ghost": ("hayalet", "ghost"), "splitter": ("bölünen",), "ricochet": ("seken top", "seken"),
