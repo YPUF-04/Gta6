@@ -1029,6 +1029,24 @@ class Dovus:
                               "vurdu": False})
             self.olay.append((self.t, "tren", 0, i))
 
+    def _s_yer_degis(self, i, s, st, dt):
+        """Yer değiştirme: rakiple bir anda yer değiştirir; rakip şaşırıp kısa süre sersemler, yanına bir darbe yer."""
+        d, o = self.f[i], self.f[self._rk(i)]
+        if st["bek"] > 0 or self._havada(o) or self._havada(d) or o["tutan"] >= 0 or d["tutan"] >= 0 or d["tut"] > 0:
+            return
+        if float(np.linalg.norm(o["p"] - d["p"])) < s.get("en_az", 220):
+            return
+        st["bek"] = s.get("bek", 3.5)
+        a_, b_ = d["p"].copy(), o["p"].copy()
+        d["p"], o["p"] = self._kirp(b_, d["r"]), self._kirp(a_, o["r"])
+        d["isinlan_t"] = self.t
+        self._fx("isinlan", a=a_, b=d["p"].copy(), renk=d["k"]["renk"])
+        self._fx("isinlan", a=b_, b=o["p"].copy(), renk=o["k"]["renk"])
+        o["donuk"] = max(o["donuk"], s.get("sersem", 0.45))
+        self.hasar(self._rk(i), s.get("hasar", 4), "temas", i)
+        self._fx("pow", p=o["p"].copy(), yazi=s.get("yazi", "SWAP!"))
+        self.olay.append((self.t, "isinlan", 0, i))
+
     def _arenada(self, p, pay=40):
         p = np.array(p, float)
         if YUVARLAK:
@@ -2259,7 +2277,7 @@ _TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",),
              "thunderhammer": ("thor",), "darthvader": ("dart vader",), "kingkong": ("kral kong",),
              "scarletwitch": ("kızıl cadı",), "taxi": ("taksi", "taxi"), "tea": ("çay", "çaycı abi"),
              "simit": ("simit",), "baker": ("ekmekçi",), "nurse": ("hemşire hanım",),
-             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"),
+             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"),
              "vulkar": ("vulkar", "vulkan"), "chainwarden": ("zincir bekçisi", "zincir"),
              "starfall": ("yıldız yağdıran", "starfall"), "sandstorm": ("kum fırtınası", "sandstorm"),
              "ghost": ("hayalet", "ghost"), "splitter": ("bölünen",), "ricochet": ("seken top", "seken"),

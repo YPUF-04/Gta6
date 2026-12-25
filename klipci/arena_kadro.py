@@ -163,6 +163,8 @@ TOPLAR = [
                                               S("iz", sekil="balcik", hasar=0.8, sure=2.6, r=46, bek=0.3, etki="yavas"),
                                               T(5, bek=0.5)],
       "Balçık topu: yapışkan balçık fırlatır, geçtiği yer yapış yapış olur; basan yavaşlar."),
+    K("top", "swapper", "SWAPPER", (230, 90, 160), [T(6, bek=0.45), S("yer_degis", hasar=4, bek=3.2, sersem=0.45)],
+      "Yer değiştiren top: rakiple bir anda yer değiştirir, rakip şaşırıp sersemler."),
     K("top", "snowball", "SNOWBALL", (250, 240, 230), [M(3, 0.75, "kartopu", 1250, etki="yavas")],
       "Seri kartopu atar, isabet eden yavaşlar."),
 ]

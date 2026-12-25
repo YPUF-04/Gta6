@@ -421,3 +421,11 @@ def test_manav_muz_kabugu():
     kar, ol, z, bit, c = ar.dovus(k["greengrocer"], k["doner"], 5, True)
     assert any(x["sekil"] == "muz" for s in kar for x in s["alan"])
     assert ar.yorum_isimleri("manav vs dönerci", "gunluk") == ["greengrocer", "doner"]
+
+
+def test_yer_degistiren_rakiple_yer_degistirir():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["swapper"], k["sword"], 7, True)
+    assert any(o[1] == "isinlan" and o[3] == 0 for o in ol)
+    assert ar.yorum_isimleri("balçık vs yer değiştiren", "top") == ["slime", "swapper"]
