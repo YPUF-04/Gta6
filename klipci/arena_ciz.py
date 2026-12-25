@@ -203,6 +203,17 @@ def karakter_ciz(img, k: dict, x: int, y: int, r: int, evre: int = 0, goz_kapali
         c = tuple(int(v) for v in k["renk"])
         cv2.ellipse(img, (x + int(r * 0.12), y + int(r * 0.88)), (int(r * 0.8), int(r * 0.26)), 0, 0, 360, (26, 22, 20), -1, LA)
         koy(img, _top_sprite(_acik(c, 0.5) if sars else c, int(r)), x, y)
+        if k["id"] == "discoball" and r >= 14:      # disko topu: ayna karolar
+            ad_ = max(4, int(r * 0.24))
+            n_ = r // ad_
+            for gy in range(-n_ * ad_, n_ * ad_ + 1, ad_):
+                for gx in range(-n_ * ad_, n_ * ad_ + 1, ad_):
+                    if (abs(gx) + ad_ / 2) ** 2 + (abs(gy) + ad_ / 2) ** 2 > (r * 0.92) ** 2:
+                        continue
+                    p_ = (gx * 7 + gy * 13) % 5
+                    ton = (150, 175, 200, 225, 250)[p_]
+                    cv2.rectangle(img, (x + gx - ad_ // 2 + 1, y + gy - ad_ // 2 + 1), (x + gx + ad_ // 2 - 1, y + gy + ad_ // 2 - 1), (ton, ton, ton + 5 if ton < 250 else 255), -1)
+            cv2.line(img, (x - int(r * 0.5), y - int(r * 0.5)), (x - int(r * 0.2), y - int(r * 0.2)), (255, 255, 255), max(2, r // 14), LA)
         ikon = IKON.get(k["id"], "")
         if r >= 14:
             top_yuz(img, x, y, r, goz_kapali, bakis, sars, kizgin, ifade, agiz=not ikon)
