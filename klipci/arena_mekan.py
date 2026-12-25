@@ -57,6 +57,7 @@ MEKANLAR = {
     "hokey": dict(sinir="cam", parca=(250, 250, 250)),
     "laboratuvar": dict(sinir="cam", parca=(230, 200, 60)),
     "pazar": dict(sinir="ahsap", parca=(60, 160, 230)),
+    "sirk": dict(sinir="insan", parca=(60, 60, 220), yuvarlak=True),
     "yilbasi": dict(sinir="ahsap", parca=(250, 250, 250)),
 }
 
@@ -1056,13 +1057,39 @@ def _pazar(rnd):
     return img, zem
 
 
+def _sirk(rnd):
+    """Sirk çadırı: yukarıdan kırmızı-beyaz dilimli çadır zemini, ortada talaş serili yuvarlak pist, kenarda seyirci."""
+    import cv2
+    LA = cv2.LINE_AA
+    yv, xv = np.mgrid[0:H, 0:W].astype(np.float32)
+    aci = (np.arctan2(yv - MY, xv - MX) + np.pi) / (2 * np.pi)
+    dilim = (np.floor(aci * 24) % 2)[..., None]
+    img = dilim * np.array([235, 235, 240], np.float32) + (1 - dilim) * np.array([50, 50, 200], np.float32)
+    img = img * 0.8 + _gurultu(rnd, H, W, 1.2, 5)
+    for _ in range(700):                                 # pistin çevresinde seyirci başları
+        x, y = rnd.uniform(0, W), rnd.uniform(250, H)
+        uz = math.hypot(x - MX, y - MY)
+        if AS / 2 + 70 < uz < AS / 2 + 260:
+            c = [(60, 60, 200), (200, 120, 40), (240, 240, 240), (40, 190, 250), (70, 70, 70)][int(rnd.integers(0, 5))]
+            cv2.circle(img, (int(x), int(y)), int(rnd.uniform(9, 13)), c, -1, LA)
+    cv2.circle(img, (int(MX), int(MY)), AS // 2 + 40, (40, 160, 230), 26, LA)      # pist kenarı (sarı)
+    zem = np.full((H, W, 3), (120, 175, 215), np.float32) + _gurultu(rnd, H, W, 1.0, 9) + _gurultu(rnd, H, W, 18, 10)
+    for _ in range(500):                                 # talaş kırıntıları
+        x, y = rnd.uniform(AX0, AX0 + AS), rnd.uniform(AY0, AY0 + AS)
+        a = rnd.uniform(0, 6.28)
+        cv2.line(zem, (int(x), int(y)), (int(x + math.cos(a) * 7), int(y + math.sin(a) * 7)), (90, 150, 200), 2, LA)
+    cv2.circle(zem, (int(MX), int(MY)), 120, (60, 60, 210), 8, LA)               # ortada kırmızı halka
+    cv2.circle(zem, (int(MX), int(MY)), 30, (40, 200, 250), -1, LA)
+    return img, zem
+
+
 _YAP = {"bahce": _bahce, "havuz": _havuz, "kutuphane": _kutuphane, "mutfak": _mutfak, "kale": _kale, "dojo": _dojo,
         "piramit": _piramit, "bulut": _bulut, "seker": _seker, "lunapark": _lunapark, "sualti": _sualti, "mars": _mars,
         "ciftlik": _ciftlik, "otopark": _otopark, "hokey": _hokey, "laboratuvar": _laboratuvar,
         "buzgolu": _buzgolu, "plaj": _plaj, "uzay": _uzay, "orman": _orman, "col": _col, "gemi": _gemi,
         "satranc": _satranc, "gecesehir": _gecesehir,
         "meydan": _meydan, "futbol": _futbol, "basket": _basket, "tenis": _tenis, "ring": _ring, "cati": _cati, "kafe": _kafe, "ofis": _ofis, "kulup": _kulup, "otoyol": _otoyol,
-        "yanardag": _yanardag, "pazar": _pazar}
+        "yanardag": _yanardag, "pazar": _pazar, "sirk": _sirk}
 
 
 def _yilbasi(rnd):

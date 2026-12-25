@@ -4067,7 +4067,8 @@ MEKAN_SOZ = {"yilbasi": ("A New Year's battle on the ice!", "Buz pistinde yılba
              "laboratuvar": ("Chaos in the lab!", "Laboratuvar karıştı!"),
              "mutfak": ("A kitchen battle!", "Mutfakta savaş var!"),
              "kutuphane": ("Quiet please... a library fight!", "Sessiz olun... kütüphanede kavga!"),
-             "dojo": ("A duel in the dojo!", "Dojoda düello!")}
+             "dojo": ("A duel in the dojo!", "Dojoda düello!"),
+             "sirk": ("Ladies and gentlemen... the circus fight!", "Sayın seyirciler... sirkte kapışma!")}
 
 
 def _zaman_esle(n_sim: int, olaylar, bitis, ko_kurban_p=None, giris=GIRIS_SURE):
