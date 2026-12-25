@@ -176,7 +176,7 @@ def test_hava_dogrulanir():
     kar = {"ali": {}}
     b = {"soru": "Ne olacak?", "a": "Git", "b": "Kal", "soru_en": "What?", "a_en": "Go", "b_en": "Stay",
          "sahneler": [{"metin": f"Yağmur yağdı {i}.", "metin_en": f"It rained {i}.", "kisiler": [{"id": "ali"}],
-                       "hava": ["yagmur", "firtina"][i % 2]} for i in range(6)]}
+                       "hava": ["yagmur", "gunesli"][i % 2]} for i in range(6)]}
     b = hikaye_yazar.bolum_duzelt(b, kar)
     assert b["sahneler"][0]["hava"] == "yagmur" and "hava" not in b["sahneler"][1]
 

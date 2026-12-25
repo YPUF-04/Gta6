@@ -40,6 +40,20 @@ _YER_ES = {"sahil": "plaj", "deniz": "plaj", "beach": "plaj", "kumsal": "plaj", 
            "subway": "metro", "kitchen": "mutfak", "cemetery": "mezarlik", "kabristan": "mezarlik"}
 
 
+_HAVA_ES = {"aksam": "gun_batimi", "gunbatimi": "gun_batimi", "gun_batimi": "gun_batimi", "sunset": "gun_batimi",
+            "dusk": "gun_batimi", "sunrise": "gun_batimi", "safak": "gun_batimi", "night": "gece", "gece_yarisi": "gece",
+            "karanlik": "gece", "rain": "yagmur", "yagmurlu": "yagmur", "saganak": "yagmur", "firtina": "yagmur",
+            "storm": "yagmur", "snow": "kar", "karli": "kar", "fog": "sis", "sisli": "sis", "mist": "sis"}
+
+
+def hava_duzelt(hava) -> str:
+    """Yazar "akşam", "yağmurlu", "sunset" gibi yazdıysa çizilen havaya çevir; bilinmiyorsa boş (hava yok)."""
+    h = str(hava or "").strip().lower().translate(str.maketrans("çğıöşüâî -", "cgiosuai__"))
+    if h in HAVA:
+        return h
+    return _HAVA_ES.get(h) or next((v for k, v in _HAVA_ES.items() if len(k) >= 4 and k in h), "")
+
+
 def yer_duzelt(yer) -> str:
     """Yazar listede olmayan bir mekân yazdıysa ("sahil", "müze") en yakın çizilen mekâna çevir; bilinmiyorsa ev."""
     y = str(yer or "").strip().lower().translate(str.maketrans("çğıöşüâî ", "cgiosuai_"))
@@ -378,7 +392,11 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
         if s.get("efekt") not in EFEKT:
             s.pop("efekt", None)
         if s.get("hava") not in HAVA:
-            s.pop("hava", None)
+            h_ = hava_duzelt(s.get("hava"))
+            if h_:
+                s["hava"] = h_
+            else:
+                s.pop("hava", None)
         if s.get("hayvan") not in HAYVAN:
             s.pop("hayvan", None)
         ms = s.get("mesaj")
