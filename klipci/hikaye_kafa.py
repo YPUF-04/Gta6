@@ -1386,6 +1386,21 @@ def _ses_efekti(tur: str) -> np.ndarray:
         gum += _bant(rng.standard_normal(len(tt)).astype(np.float32), 80, 1800) * np.exp(-tt * 25) * 0.35
         tik = _bant(rng.standard_normal(len(tt)).astype(np.float32), 1500, 6000) * np.exp(-np.abs(tt - 0.13) * 90) * 0.12
         return (gum + tik).astype(np.float32)
+    if tur == "horlama":    # horlama: iki kez hırıltılı nefes alış + ıslıklı veriş (komik, alçak sesle)
+        rng = np.random.default_rng(17)
+        out = np.zeros(int(4.4 * SR), np.float32)
+        for bas in (0.2, 2.4):
+            tt = np.arange(int(1.1 * SR)) / SR
+            hir = _bant(rng.standard_normal(len(tt)).astype(np.float32), 60, 400) \
+                * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 28 * tt))) * np.sin(np.pi * tt / 1.1) ** 1.2
+            s0 = int(bas * SR)
+            out[s0:s0 + len(tt)] += hir * 0.6
+            tv = np.arange(int(0.8 * SR)) / SR
+            isl = (np.sin(2 * np.pi * (700 - 250 * tv / 0.8) * tv) * 0.15
+                   + _bant(rng.standard_normal(len(tv)).astype(np.float32), 500, 3000) * 0.2) * np.sin(np.pi * tv / 0.8)
+            v0 = s0 + len(tt) + int(0.1 * SR)
+            out[v0:v0 + len(tv)] += isl[: max(0, len(out) - v0)]
+        return (out / max(1e-6, np.abs(out).max()) * 0.3).astype(np.float32)
     if tur == "esneme":     # esneme: uzun, alçalan "haaaah" (nefesli, sesli)
         rng = np.random.default_rng(13)
         tt = np.arange(int(1.4 * SR)) / SR
@@ -2342,6 +2357,9 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
                 ortam[s0:s1] += o
             efekt = s.get("efekt") or {"kosma": "adim", "kutlama": "alkis", "alkis": "alkis", "dans": "dans",
                                          "esneme": "esneme"}.get(s.get("hareket"))
+            if not efekt and any((k or {}).get("ifade") == "uyku" for k in (s.get("kisiler") or [])
+                                 if isinstance(k, dict)) and not s.get("replik"):
+                efekt = "horlama"                        # uyuyan karakter horlar (konuşma yoksa)
             if not efekt and _fisekli(s):
                 efekt = "fisek"                          # yılbaşı gecesi dışarıda: havai fişek sesi
             if not efekt and s.get("hayvan") in ("kopek", "kedi") and s["hayvan"] not in hayvan_duyuldu:

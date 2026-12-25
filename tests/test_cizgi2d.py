@@ -1074,3 +1074,9 @@ def test_esneme_sesi():
     from klipci import hikaye_kafa as hk
     e = hk._ses_efekti("esneme")
     assert 0.5 * hk.SR < len(e) < 3 * hk.SR and abs(e).max() <= 0.36
+
+
+def test_horlama_sesi():
+    from klipci import hikaye_kafa as hk
+    e = hk._ses_efekti("horlama")
+    assert len(e) > 2 * hk.SR and abs(e).max() <= 0.31
