@@ -536,3 +536,10 @@ def test_mantar_cadisi():
     kar, ol, z, bit, c = ar.dovus(k["sporewitch"], k["eaglewarrior"], 5, True)
     assert any(x["sekil"] == "mantar" for s in kar for x in s["alan"])
     assert any(x["sekil"] == "spor" for s in kar for x in s["alan"])
+
+
+def test_cam_top_kirik_sacar():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["glass"], k["sword"], 5, True)
+    assert any(m[2] == "cam" for s in kar for m in s["mermi"])

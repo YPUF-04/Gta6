@@ -174,6 +174,9 @@ TOPLAR = [
     K("top", "ivy", "IVY", (60, 160, 70), [S("mayin", sekil="sarmasik", hasar=4, bek=2.2, en_fazla=3),
                                         M(3, 1.4, "tohum", 1100, sayi=2, acilim=0.25), T(6, bek=0.45)],
       "Sarmaşık topu: yere sarmaşık tohumu eker; basan rakibi dallar sarıp bir süre bağlar. Tohum da fırlatır."),
+    K("top", "glass", "GLASS", (240, 220, 190), [T(8, bek=0.4)],
+      "Cam top: kırılgan ama tehlikeli; her vurulduğunda etrafa keskin cam kırıkları saçar.",
+      pasif={"kirilgan": 6, "kirilgan_bek": 1.0, "cam_hasar": 3}),
     K("top", "snowball", "SNOWBALL", (250, 240, 230), [M(3, 0.75, "kartopu", 1250, etki="yavas")],
       "Seri kartopu atar, isabet eden yavaşlar."),
 ]
@@ -1109,7 +1112,7 @@ for _k in TOPLAR + GUNLUK + OZEL:
         _k["tr"] = _k["tr"].rstrip() + " " + f_[1]
 
 # Yeni eklenenler: eşleşmelerde daha sık çıkar, açıklamada "YENİ SAVAŞÇI" yazar (eskiyince listeden çıkar)
-YENI = {"magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
+YENI = {"glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
         "doner", "icecream", "balloon", "greengrocer", "tailor", "photographer", "shepherd", "watchman"}
 for _k in TOPLAR + GUNLUK + OZEL:
     if _k["id"] in YENI:

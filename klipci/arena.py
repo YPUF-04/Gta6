@@ -269,6 +269,16 @@ class Dovus:
                 self.olay.append((self.t, "evre", s["evre"], kaynak))
         if pas.get("diken") and s is not None and not tur.startswith("diken"):
             self.hasar(kaynak, round(m * pas["diken"], 1), "diken", i)
+        if pas.get("kirilgan") and m >= 3 and self.t - d.get("cam_t", -9.0) > pas.get("kirilgan_bek", 1.2):
+            d["cam_t"] = self.t                  # cam top: vurulunca etrafa keskin cam kırıkları saçar
+            a0 = self.rnd.uniform(0, 2 * math.pi)
+            for j in range(pas["kirilgan"]):
+                a_ = a0 + j * 2 * math.pi / pas["kirilgan"]
+                self.mermi.append({"p": d["p"].copy(), "v": np.array([math.cos(a_), math.sin(a_)]) * 1150, "r": 10,
+                                   "hasar": pas.get("cam_hasar", 3), "sahip": i, "sekil": "cam", "etki": "", "geri": False,
+                                   "sekme": 0, "omur": 0.0, "renk": d["k"]["renk"], "kaynak": {}, "s": {}})
+            if self.kayit:
+                self._fx("yazi", p=d["p"].copy(), yazi="SHATTER!")
         if pas.get("kacis") and d["kacis"] <= 0 and d["can"] > 0:   # ışınlanma değil: yana hızlı atılma
             d["kacis"] = 3.0
             if s is not None:
@@ -2366,7 +2376,7 @@ _TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",),
              "thunderhammer": ("thor",), "darthvader": ("dart vader",), "kingkong": ("kral kong",),
              "scarletwitch": ("kızıl cadı",), "taxi": ("taksi", "taxi"), "tea": ("çay", "çaycı abi"),
              "simit": ("simit",), "baker": ("ekmekçi",), "nurse": ("hemşire hanım",),
-             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"), "bubble": ("köpük", "kopuk", "baloncuk"), "watchman": ("bekçi", "bekci", "mahalle bekçisi"), "ivy": ("sarmaşık", "sarmasik"), "sporewitch": ("mantar cadısı", "mantar cadisi", "mantarcı"),
+             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"), "bubble": ("köpük", "kopuk", "baloncuk"), "watchman": ("bekçi", "bekci", "mahalle bekçisi"), "ivy": ("sarmaşık", "sarmasik"), "sporewitch": ("mantar cadısı", "mantar cadisi", "mantarcı"), "glass": ("cam", "cam top"),
              "vulkar": ("vulkar", "vulkan"), "chainwarden": ("zincir bekçisi", "zincir"),
              "starfall": ("yıldız yağdıran", "starfall"), "sandstorm": ("kum fırtınası", "sandstorm"),
              "ghost": ("hayalet", "ghost"), "splitter": ("bölünen",), "ricochet": ("seken top", "seken"),
