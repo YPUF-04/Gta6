@@ -269,7 +269,8 @@ def tarif(ad: str, k: dict) -> dict:
                                                       and not k.get("sac_tip")),
         "biyik": bool(k.get("biyik")), "sakal": bool(k.get("sakal")) or (yasli and not kadin and (t // 13) % 3 == 0),
         "gozluk": str(k.get("gozluk") or ""), "govde": _canli(_rgb(k.get("govde"), _KIYAFET_REN[(t // 5) % len(_KIYAFET_REN)])),
-        "gomlek": _rgb(k.get("gomlek"), (240, 238, 230)), "yaka": str(k.get("yaka", "duz")),
+        "gomlek": _rgb(k.get("gomlek"), (240, 238, 230)), "yaka": str(k.get("yaka") or (("elbise", "duz", "palto", "kapusonlu")[(t // 3) % 4] if kadin else
+                                       ("duz", "kapusonlu", "palto", "yelek", "takim")[(t // 3) % 5])),
         "kravat": _rgb(k.get("kravat"), None) if k.get("kravat") else None, "papyon": k.get("boyun") == "papyon",
         "sapka": str(k.get("sapka", "") or ""), "sapka_renk": _canli(_rgb(k.get("sapka_renk"), (60, 60, 70))),
         "tulum": _rgb(k.get("tulum_renk"), (240, 140, 40) if k.get("yaka") == "isci" else (60, 90, 150)), "kalin": k.get("kas") == "kalin",

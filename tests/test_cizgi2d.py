@@ -792,3 +792,10 @@ def test_renksiz_karakterler_gri_degil_ve_farkli():
     assert len(renkler) >= 4
     assert c.tarif("KEREM", {})["govde"] == c.tarif("KEREM", {})["govde"]
     assert c.tarif("X", {"govde": [10, 200, 10]})["govde"] != c.tarif("X", {})["govde"]
+
+
+def test_yakasiz_karakterler_farkli_kiyafet_giyer():
+    from klipci import cizgi2d as c
+    yakalar = {c.tarif(a, {})["yaka"] for a in ("KEREM", "ALI", "MERT", "EMRE", "CAN", "DENIZ", "BORA", "UMUT")}
+    assert len(yakalar) >= 3
+    assert c.tarif("X", {"yaka": "palto"})["yaka"] == "palto"
