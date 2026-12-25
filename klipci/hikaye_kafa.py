@@ -1083,6 +1083,15 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
         mir = _bant(rnd.standard_normal(n).astype(np.float32), 250, 1100)
         guc = {"market": 0.014, "restoran": 0.022, "pazar": 0.034, "eczane": 0.008, "lunapark": 0.03}.get(yer, 0.03)
         out = mir * (0.6 + 0.4 * np.sin(2 * np.pi * 0.3 * t + rnd.uniform(0, 6))) * guc + oda
+        if yer == "lunapark":                         # uzaktan atlıkarınca müziği (basit org arpeji)
+            notlar = [523.3, 659.3, 784.0, 659.3, 587.3, 698.5, 880.0, 698.5]
+            uz = int(0.28 * SR)
+            tt = np.arange(uz) / SR
+            for j, k in enumerate(np.arange(0.0, n / SR - 0.3, 0.3)):
+                f = notlar[j % len(notlar)]
+                ton = (np.sin(2 * np.pi * f * tt) + 0.4 * np.sin(4 * np.pi * f * tt)) * np.exp(-tt * 6) * 0.006
+                s0 = int(k * SR)
+                out[s0:s0 + uz] += ton[: max(0, n - s0)]
         if yer == "restoran":                         # ara ara çatal-bıçak / kadeh tıngırtısı
             for k in np.arange(rnd.uniform(0.5, 2), n / SR, rnd.uniform(1.5, 3.0)):
                 s0, uz = int(k * SR), int(0.15 * SR)
