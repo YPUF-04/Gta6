@@ -853,3 +853,12 @@ def test_yatak_odasi_gardirop_pencereyi_kapatmaz():
         a = np.asarray(c.arka_plan("yatak_odasi", t)).astype(int)
         p = a[400:500, 700:900].mean(axis=(0, 1))
         assert p[0] > p[2]                                   # sağ üstte mavi cam görünür (BGR)
+
+
+def test_hastane_monitoru_pencereye_binmez():
+    import numpy as np
+    from klipci import cizgi2d as c
+    for t in range(3):
+        a = np.asarray(c.arka_plan("hastane", t)).astype(int)
+        p = a[400:560, 660:960].mean(axis=(0, 1))
+        assert p[0] < p[1] + 5                               # monitörün çevresinde mavi cam yok (BGR)
