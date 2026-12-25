@@ -117,3 +117,15 @@ def test_spiker_ayni_cumleyi_tekrarlamaz_ve_mac_anlarini_anlatir():
         kareler.append({"f": [{"can": 90, "maxcan": 100}, {"can": cb, "maxcan": 100}]})
     ek = ac._mac_anlari(kareler, [], 29.0)
     assert any(tur == "_dusuk" and i == 1 for _t, tur, _d, i in ek)
+
+
+def test_gunluk_meslekler_turkce():
+    from klipci import arena as ar, arena_ciz as ac
+    eski = ac.DIL
+    ac.DIL = "tr"
+    try:
+        bos = [v["ad"] for v in ar.kadro("gunluk").values() if ac.ad_cevir(v["ad"]) == v["ad"] and v["ad"] != "DJ"]
+        assert bos == []
+        assert ac.ad_cevir("SPIDER-MAN") == "SPIDER-MAN" and ac.ad_cevir("HERCULES") == "HERKÜL"
+    finally:
+        ac.DIL = eski
