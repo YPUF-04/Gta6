@@ -1470,19 +1470,6 @@ def tema_sec(tohum: int) -> str:
     return arena_mekan.sec(tohum)
 
 
-def _yuvarlak_maske(h: int, w: int, x0: int, y0: int, x1: int, y1: int, yc: int) -> np.ndarray:
-    """Yumuşak kenarlı yuvarlak köşeli dikdörtgen maskesi (0..1, float)."""
-    import cv2
-    k = 3
-    m = np.zeros((h * k, w * k), np.uint8)
-    X0, Y0, X1, Y1, R = x0 * k, y0 * k, x1 * k, y1 * k, yc * k
-    cv2.rectangle(m, (X0 + R, Y0), (X1 - R, Y1), 255, -1)
-    cv2.rectangle(m, (X0, Y0 + R), (X1, Y1 - R), 255, -1)
-    for cx, cy in ((X0 + R, Y0 + R), (X1 - R, Y0 + R), (X0 + R, Y1 - R), (X1 - R, Y1 - R)):
-        cv2.circle(m, (cx, cy), R, 255, -1)
-    return cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
-
-
 def _sus_ciz(img: np.ndarray, sus: str, rnd) -> np.ndarray:
     """Arena dışındaki süsler (sade ama boş değil): kabarcık, yıldız, kor, kar, yaprak, güneş, spot ışığı."""
     import cv2
