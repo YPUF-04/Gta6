@@ -1304,6 +1304,28 @@ class Dovus:
         st["disko"], st["tik"] = s.get("sure", 2.6), 0.0
         self.olay.append((self.t, "disko", 0, i))
 
+    def _s_kukla(self, i, s, st, dt):
+        """Kuklacı: rakibe görünmez iplerini bağlar, birkaç kez oradan oraya savurur (her savruluşta hasar)."""
+        oi = self._rk(i)
+        o = self.f[oi]
+        if st.get("kukla", 0) > 0:
+            st["kukla"] -= dt
+            st["tik"] = st.get("tik", 0.0) - dt
+            if st["tik"] <= 0 and not o.get("elendi") and not self._havada(o):
+                st["tik"] = s.get("aralik", 0.5)
+                a_ = self.rnd.uniform(0, 2 * math.pi)
+                o["v"] = np.array([math.cos(a_), math.sin(a_)])
+                o["hiz"] = max(o["hiz"], HIZ * 1.6)
+                self.hasar(oi, s.get("hasar", 4), "kukla", i)
+                self.olay.append((self.t, "kukla", 0, i))
+            st["gor"] = {"tur": "kukla", "hp": o["p"].copy()} if st["kukla"] > 0 and not o.get("elendi") else None
+            if st["kukla"] <= 0:
+                st["bek"], st["gor"] = s.get("bek", 4.5), None
+            return
+        if st["bek"] > 0:
+            return
+        st["kukla"], st["tik"] = s.get("sure", 2.4), 0.3
+
     def _arenada(self, p, pay=40):
         p = np.array(p, float)
         if YUVARLAK:
@@ -2583,7 +2605,7 @@ _TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",),
              "thunderhammer": ("thor",), "darthvader": ("dart vader",), "kingkong": ("kral kong",),
              "scarletwitch": ("kızıl cadı",), "taxi": ("taksi", "taxi"), "tea": ("çay", "çaycı abi"),
              "simit": ("simit",), "baker": ("ekmekçi",), "nurse": ("hemşire hanım",),
-             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"), "bubble": ("köpük", "kopuk", "baloncuk"), "watchman": ("bekçi", "bekci", "mahalle bekçisi"), "ivy": ("sarmaşık", "sarmasik"), "sporewitch": ("mantar cadısı", "mantar cadisi", "mantarcı"), "glass": ("cam", "cam top"), "florist": ("çiçekçi", "cicekci"), "mole": ("köstebek", "kostebek"), "carpenter": ("marangoz",), "mechaguard": ("robot muhafız", "robot muhafiz", "robot"), "echo": ("yankı", "yanki"), "pilotguy": ("pilot",), "raincloud": ("yağmur bulutu", "bulut"), "wardrummer": ("savaş davulcusu", "davulcu"), "bowler": ("bowlingci", "bovlingci"), "hotpotato": ("sıcak patates", "sicak patates", "patates"), "stonebreaker": ("taş kıran", "tas kiran", "taşkıran"), "librarian": ("kütüphaneci", "kutuphaneci"), "lasergrid": ("lazer çit", "lazer cit", "lazer"), "dentist": ("dişçi", "disci", "diş doktoru"), "discoball": ("disko topu", "disko"),
+             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"), "bubble": ("köpük", "kopuk", "baloncuk"), "watchman": ("bekçi", "bekci", "mahalle bekçisi"), "ivy": ("sarmaşık", "sarmasik"), "sporewitch": ("mantar cadısı", "mantar cadisi", "mantarcı"), "glass": ("cam", "cam top"), "florist": ("çiçekçi", "cicekci"), "mole": ("köstebek", "kostebek"), "carpenter": ("marangoz",), "mechaguard": ("robot muhafız", "robot muhafiz", "robot"), "echo": ("yankı", "yanki"), "pilotguy": ("pilot",), "raincloud": ("yağmur bulutu", "bulut"), "wardrummer": ("savaş davulcusu", "davulcu"), "bowler": ("bowlingci", "bovlingci"), "hotpotato": ("sıcak patates", "sicak patates", "patates"), "stonebreaker": ("taş kıran", "tas kiran", "taşkıran"), "librarian": ("kütüphaneci", "kutuphaneci"), "lasergrid": ("lazer çit", "lazer cit", "lazer"), "dentist": ("dişçi", "disci", "diş doktoru"), "discoball": ("disko topu", "disko"), "puppeteer": ("kuklacı", "kuklaci", "kukla ustası"),
              "vulkar": ("vulkar", "vulkan"), "chainwarden": ("zincir bekçisi", "zincir"),
              "starfall": ("yıldız yağdıran", "starfall"), "sandstorm": ("kum fırtınası", "sandstorm"),
              "ghost": ("hayalet", "ghost"), "splitter": ("bölünen",), "ricochet": ("seken top", "seken"),
