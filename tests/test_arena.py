@@ -550,3 +550,11 @@ def test_cam_kirilma_sesi():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["glass"], k["sword"], 5, True)
     assert any(o[1] == "kirilma" for o in ol) and len(se.sfx("kirilma")) > 0
+
+
+def test_cicekci_saksi_ve_gul():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["florist"], k["watchman"], 5, True)
+    assert any(x["sekil"] == "saksi" for s in kar for x in s["alan"])
+    assert any(m[2] == "gul" for s in kar for m in s["mermi"])
