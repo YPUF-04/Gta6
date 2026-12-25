@@ -5515,10 +5515,16 @@ class Uygulama:
                 return a, b, False
         kd = kadro(h["arena"])
         ids = list(kd)
-        if h["arena"] == "ozel":       # önce gerçek resmi olan (tanınan) karakterler
+        if h["arena"] == "ozel":       # önce gerçek resmi olan (tanınan) karakterler + bizim özgün savaşçılarımız
             resimli = [i for i in ids if resim_var(kd[i])]
+            ozgun = [i for i in ids if kd[i].get("ozgun")]
             if len(resimli) >= 8:
-                ids = resimli
+                ids = resimli + ozgun
+            if ozgun and resimli and rnd.random() < 0.3:     # arada özgün savaşçı, tanınan biriyle kapışsın
+                for _ in range(30):
+                    a, b = sorted((rnd.choice(ozgun), rnd.choice(resimli)))
+                    if (a, b) not in yapilan:
+                        return a, b, False
         # izlenme getiren karakter, yeni ve ilginç bir rakiple (geri kalan videolarda yeni karakterler denenir)
         tut = self._arena_tutan(h["ad"], ids, rnd)
         if tut:

@@ -109,3 +109,18 @@ def test_rovans_yorumu_ayni_eslesmeyi_bir_kez_yapar(tmp_path, monkeypatch):
     ac_ = next(tmp_path.rglob("*arena0_ARENA1/aciklama.txt")).read_text(encoding="utf-8")
     assert "REMATCH" in ac_ and "@ali" in ac_
     assert "eski1" in u._durum_oku()["arena_rovans_yapildi"]
+
+
+def test_ozgun_savascilar_eslesmeye_girer(tmp_path, monkeypatch):
+    u = _app(tmp_path, monkeypatch)
+    h = {"ad": "ARENA9", "arena": "ozel", "dil": "en"}
+    vitrin = {tuple(sorted(x)) for x in u.ARENA_VITRIN.get("ozel", [])}
+    from klipci import arena as ar
+    ozgun = {i for i, k in ar.kadro("ozel").items() if k.get("ozgun")}
+    import klipci.arena_ciz as ac
+    monkeypatch.setattr(ac, "resim_var", lambda k: not k.get("ozgun"))   # tanınanların resmi var (kullanıcının bilgisayarında)
+    gelen = set()
+    for i in range(40):
+        a, b, _ = u._arena_eslesme(h, [], vitrin, random.Random(i))
+        gelen |= {a, b}
+    assert gelen & ozgun
