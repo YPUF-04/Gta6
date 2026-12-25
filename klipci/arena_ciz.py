@@ -3000,8 +3000,12 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
             b_ = kare["f"][kare["f"][x_["i"]].get("hedef_i", 1 - x_["i"])]["p"]
             u = math.sin(math.pi * yas / 0.3)
             uc = np.array(a_) + (np.array(b_) - np.array(a_)) * u
-            _dokunac_ciz(img, a_, uc, t, (90, 60, 200), (170, 150, 255), 16)
-            cv2.circle(img, (int(uc[0]), int(uc[1])), 14, (90, 60, 200), -1, LA)
+            kid_ = kare["f"][x_["i"]]["k"].get("id", "")
+            dr1, dr2, kal_ = {"whip": ((30, 60, 110), (60, 110, 170), 9), "barber": ((220, 220, 225), (250, 250, 250), 14),
+                              "bats": ((40, 30, 40), (90, 80, 95), 10), "kraken": ((120, 50, 140), (190, 130, 210), 18),
+                              "chainwarden": ((60, 60, 70), (170, 180, 190), 10)}.get(kid_, ((90, 60, 200), (170, 150, 255), 16))
+            _dokunac_ciz(img, a_, uc, t, dr1, dr2, kal_)
+            cv2.circle(img, (int(uc[0]), int(uc[1])), 14, dr1, -1, LA)
         elif x_["tur"] == "isinlan" and yas < 0.45:
             for q, gec in ((x_["a"], 0.0), (x_["b"], 0.0)):
                 a = 1 - yas / 0.45
