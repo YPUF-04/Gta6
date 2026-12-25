@@ -2543,7 +2543,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
                                          "esneme": "esneme", "yemek": "catal", "para_sayma": "para",
                                          "kitap_okuma": "kagit", "yazma": "kagit",
                                          "supurme": "supurge", "kapi_calma": "kapi",
-                                         "yumruk_salla": "carpma", "kartopu": "kartopu"}.get(s.get("hareket"))
+                                         "yumruk_salla": "carpma", "kartopu": "kartopu", "mum_ufleme": "nefes"}.get(s.get("hareket"))
             if not efekt and any((k or {}).get("ifade") == "uyku" for k in (s.get("kisiler") or [])
                                  if isinstance(k, dict)) and not s.get("replik") \
                     and s.get("yer") not in ("hastane", "ameliyathane", "mezarlik") \

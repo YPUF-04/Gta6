@@ -1275,3 +1275,11 @@ def test_tavuk_hayvani():
     assert "tavuk" in hy.HAYVAN and "gidak" in hy.EFEKT
     assert len(hk._ses_efekti("gidak")) > 0
     assert c.hayvan_ciz("tavuk", 0, 0).shape[2] == 4 and c.hayvan_ciz("tavuk", 1, 1).shape[2] == 4
+
+
+def test_mum_ufleme_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "mum_ufleme" in hy.HAREKET and c.HAREKET_POZ["mum_ufleme"] == "mum_ufleme"
+    assert hy.hareket_duzelt("blowing candles") == "mum_ufleme"
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("ev", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "mum_ufleme"}], 1.0, True, None, 0, 1) is not None

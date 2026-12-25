@@ -372,7 +372,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
                "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
                 "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla",
-                "besleme": "besleme", "kartopu": "kartopu"}
+                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme"}
 
 
 @lru_cache(maxsize=24)
@@ -1268,6 +1268,24 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         _el(k, el[0], el[1], ten, acik=True, buyuk=0.85)
         for j, (dx, dy) in enumerate(((40, 60), (75, 120), (20, 150), (90, 190), (55, 230))):
             k.elips(el[0] + dx, el[1] + dy, 9, 7, (215, 160, 90), 3)               # düşen kırıntılar
+    elif poz == "mum_ufleme":                   # doğum günü: iki elle tutulan pasta, yanan mumlar, üflenen hava çizgileri
+        pas = (cx, oy + 330)
+        for s_ in (-1, 1):
+            k.kol([sol if s_ < 0 else sag, (cx + s_ * 200, oy + 380), (pas[0] + s_ * 150, pas[1] + 60)], renk, kal)
+        k.poly([(pas[0] - 170, pas[1] - 60), (pas[0] + 170, pas[1] - 60), (pas[0] + 170, pas[1] + 70), (pas[0] - 170, pas[1] + 70)],
+               (245, 220, 230), 7, yumusak=False)                                          # pasta gövdesi
+        k.elips(pas[0], pas[1] - 60, 170, 40, (250, 245, 245), 7)                       # krema üstü
+        for dx in (-120, -60, 0, 60, 120):                                              # krema damlaları
+            k.elips(pas[0] + dx, pas[1] - 25, 18, 24, (250, 245, 245), 0)
+        k.cizgi([(pas[0] - 170, pas[1] + 20), (pas[0] + 170, pas[1] + 20)], 10, (230, 90, 120))
+        for j, dx in enumerate((-80, 0, 80)):                                            # mumlar ve alevler
+            k.poly([(pas[0] + dx - 10, pas[1] - 150), (pas[0] + dx + 10, pas[1] - 150), (pas[0] + dx + 10, pas[1] - 75),
+                    (pas[0] + dx - 10, pas[1] - 75)], [(120, 170, 240), (240, 200, 80), (150, 220, 150)][j], 5, yumusak=False)
+            k.elips(pas[0] + dx + 6, pas[1] - 180, 12, 22, (255, 190, 60), 0)
+        for s_ in (-1, 1):
+            _el(k, pas[0] + s_ * 160, pas[1] + 50, ten, acik=False, buyuk=0.8)
+        for j in range(3):                                                              # üfleme çizgileri
+            k.cizgi([(cx - 40 + j * 40, hy + 170), (cx - 55 + j * 45, hy + 260)], 6, (200, 225, 245))
     elif poz == "kartopu":                      # kartopu atma: sağ el başın arkasında kartopuyla, sol kol hedefi gösterir
         el = (cx + 250, hy - 170)
         k.kol([sag, (sag[0] + 150, oy + 20), (el[0] + 10, el[1] + 90)], renk, kal)
