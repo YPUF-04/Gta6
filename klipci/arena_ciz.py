@@ -3461,12 +3461,47 @@ async def _spiker_tts_tek(metin: str, yol: Path, son: bool = True, ses: str = ""
         return False
 
 
-def _spiker_plani(olaylar, adlar, ks, bitis, kazanan_ad) -> list[tuple[float, str]]:
+def _mac_anlari(kareler, olaylar, bitis) -> list:
+    """Maçın kendi anları (özel olay olmasa da anlatılsın): biri ilk kez %25 canın altına düşer, dibe düşen öne
+    geçer (geri dönüş), tek vuruşta canın %15'i gider."""
+    ek = []
+    try:
+        maxcan = [max(1.0, float(x["maxcan"])) for x in kareler[0]["f"][:2]]
+        dusuk = [False, False]
+        dip = [1.0, 1.0]
+        geri_dendi = False
+        for n in range(0, min(len(kareler), int(bitis * FPS)), 3):
+            f = kareler[n]["f"]
+            o = [max(0.0, float(f[i]["can"])) / maxcan[i] for i in (0, 1)]
+            t = n / FPS
+            for i in (0, 1):
+                dip[i] = min(dip[i], o[i])
+                if not dusuk[i] and o[i] < 0.25 and t > 8 and o[1 - i] > o[i] + 0.15:
+                    dusuk[i] = True
+                    ek.append((t, "_dusuk", 0, i))
+                if not geri_dendi and dip[i] < 0.3 and o[i] > o[1 - i] + 0.08 and o[i] > dip[i] + 0.15:
+                    geri_dendi = True
+                    ek.append((t, "_geri", 0, i))
+        vurus = [(float(deger) / maxcan[i], t, i) for t, tur, deger, i in olaylar
+                 if t < bitis - 1 and i in (0, 1) and tur not in ("atis", "evre", "joker", "duvar")
+                 and isinstance(deger, (int, float)) and not isinstance(deger, bool)]
+        if vurus:
+            oran, t, i = max(vurus)                     # maçın en büyük tek vuruşu (yeterince büyükse)
+            if oran >= 0.06:
+                ek.append((t, "_buyuk", 0, i))
+    except (KeyError, IndexError, TypeError, ValueError):
+        return []
+    return ek
+
+
+def _spiker_plani(olaylar, adlar, ks, bitis, kazanan_ad, kareler=None) -> list[tuple[float, str]]:
     """Spiker anlatımı: önemli anlarda kısa, heyecanlı cümleler (aralarında en az 2.4 sn)."""
     satirlar = []
     def ad(i):
         return baslik(adlar[i]) if i in (0, 1) else ""
     duvar_dendi = False
+    if kareler:
+        olaylar = sorted(list(olaylar) + _mac_anlari(kareler, olaylar, bitis), key=lambda o: o[0])
     for t, tur, deger, i in olaylar:
         if t >= bitis:
             break
@@ -3505,6 +3540,14 @@ def _spiker_plani(olaylar, adlar, ks, bitis, kazanan_ad) -> list[tuple[float, st
             cumle = _L("Kamehameha!", "Kamehameha!")
         elif tur == "yalvar":
             cumle = _L("He is begging for mercy!", "Merhamet için yalvarıyor!")
+        elif tur == "_dusuk":
+            cumle = _L(f"{ad(i)} is in big trouble!", f"{ad(i)} büyük tehlikede!")
+        elif tur == "_geri":
+            cumle = _L(f"What a comeback by {ad(i)}!", f"{ad(i)} inanılmaz geri dönüyor!")
+        elif tur == "_buyuk":
+            cumle = _L("Massive hit!", "Müthiş bir darbe!")
+        if cumle and sum(1 for _t, c_ in satirlar if c_ == cumle) >= 1 and tur not in ("ani", "ani3"):
+            cumle = None                       # aynı cümle bir maçta bir kez ("Yunus saldırısı!" x5 olmasın)
         if cumle and (not satirlar or t - satirlar[-1][0] > 4.0):
             satirlar.append((t + 0.1, cumle))
     satirlar.append((bitis + 0.25, _L(f"K.O.! {baslik(kazanan_ad)} wins!", f"Nakavt! {baslik(kazanan_ad)} kazandı!")))
@@ -4139,7 +4182,7 @@ def _birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1
     elif yeni_seri >= 3:
         yazilar.append((bitis + 0.15, bitis + 1.35, _L(f"{yeni_seri} WINS IN A ROW!", f"ÜST ÜSTE {yeni_seri}. GALİBİYET!"),
                         (40, 220, 255), 1500))
-    plan = _spiker_plani(olaylar, adlar, (a, b), bitis, kaz)   # spiker karakterleri tanıtmaz, sadece önemli anlarda konuşur
+    plan = _spiker_plani(olaylar, adlar, (a, b), bitis, kaz, kareler)   # spiker sadece önemli anlarda konuşur
     _yaz_video(cikti, [(k, adlar, f"BATTLE #{bolum}") for k in kareler], olaylar, yazilar, sure, plan, seri,
                ks=(a, b), bitis=bitis, kurban=1 - kazanan)
     return {"yol": cikti, "kazanan": ad_cevir(kaz), "kazanan_id": ids[kazanan], "kaybeden_id": ids[1 - kazanan],

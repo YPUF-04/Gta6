@@ -103,3 +103,17 @@ def test_parilti_eski_sonuca_yakin():
     eski[y0:y1, x0:x1] = np.clip(bol * (1 - m) + np.array(ac._acik((40, 200, 250), 0.4), np.float32) * m, 0, 255)
     assert np.abs(yeni.astype(int) - eski.astype(int)).max() <= 6
     assert np.abs(yeni.astype(int) - 60).mean() > 3
+
+
+def test_spiker_ayni_cumleyi_tekrarlamaz_ve_mac_anlarini_anlatir():
+    from klipci import arena_ciz as ac
+    ol = [(1.0, "yunus", 0, 0), (9.0, "yunus", 0, 0), (17.0, "yunus", 0, 0)]
+    plan = ac._spiker_plani(ol, ("A", "B"), None, 30.0, "A")
+    assert sum(1 for _t, c in plan if "olphin" in c or "Yunus" in c) == 1
+    kareler = []
+    for n in range(0, 30 * 30):
+        t = n / 30
+        cb = 100 if t < 12 else 20                   # B 12. saniyede çok düşer
+        kareler.append({"f": [{"can": 90, "maxcan": 100}, {"can": cb, "maxcan": 100}]})
+    ek = ac._mac_anlari(kareler, [], 29.0)
+    assert any(tur == "_dusuk" and i == 1 for _t, tur, _d, i in ek)
