@@ -1060,3 +1060,11 @@ def test_yorgun_ifadesi():
     assert "yorgun" in hy.IFADE and hy.ifade_duzelt("tired") == "yorgun"
     tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
     assert c.karakter(tr, "yorgun", 0, 1, None) is not None
+
+
+def test_esneme_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "esneme" in hy.HAREKET and c.HAREKET_POZ["esneme"] == "esneme"
+    assert hy.hareket_duzelt("yawn") == "esneme"
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.kare("ofis", [{"tr": tr, "ifade": "yorgun", "x": 0, "poz": "esneme"}], 1.0, True, None, 0, 1) is not None

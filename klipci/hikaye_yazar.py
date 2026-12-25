@@ -54,7 +54,7 @@ def hava_duzelt(hava) -> str:
     return _HAVA_ES.get(h) or next((v for k, v in _HAVA_ES.items() if len(k) >= 4 and k in h), "")
 
 
-_HAREKET_ES = {"dua_etme": "dua", "dua_etmek": "dua", "pray": "dua", "praying": "dua", "kucaklama": "sarilma", "hug": "sarilma", "handshake": "el_sikisma", "run": "kosma", "kosu": "kosma",
+_HAREKET_ES = {"yawn": "esneme", "esnemek": "esneme", "dua_etme": "dua", "dua_etmek": "dua", "pray": "dua", "praying": "dua", "kucaklama": "sarilma", "hug": "sarilma", "handshake": "el_sikisma", "run": "kosma", "kosu": "kosma",
                "celebrate": "kutlama", "sevinc": "kutlama", "wave": "el_sallama", "selam": "el_sallama",
                "selamlama": "el_sallama", "shrug": "omuz_silkme", "kneel": "diz_cokme", "point": "isaret_etme",
                "isaret": "isaret_etme", "kollarini_kavusturma": "kol_kavusturma", "cross_arms": "kol_kavusturma",
@@ -167,7 +167,7 @@ KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "i
                 "kayinvalide", "kayip_evlat", "ihanet", "piyango", "ikizler"]   # izlenen dram kalıpları
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme", "isaret_etme",
            "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat", "evet", "hayir", "gitme", "teklif", "bayilma",
-           "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi", "sus", "dua"]
+           "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi", "sus", "dua", "esneme"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok"]
 HAYVAN = ["kopek", "kedi"]
@@ -246,6 +246,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
                dua = someone opens both hands, palms up, and prays quietly with closed eyes; for waiting outside an
                operating room, hoping for good news, a sick family member, thankfulness after a miracle; give them an
                uzgun or dusunceli face;
+               esneme = someone yawns with a hand over the mouth and stretches the other arm; for being sleepy, bored in
+               a class or meeting, a long night; give them a yorgun face;
                kalp_kirilmasi = a red heart pops above someone's head, cracks and splits in two as they put a hand on
                their chest and their head drops; for being dumped, cheated on, rejected, or a betrayal revealed; give
                them an uzgun or aglama face;
@@ -632,7 +634,7 @@ HAREKET_YUZ = {"yuz_kapama": ("aglama", "uzgun", "utangac"), "tokat": ("kizgin",
                "diz_cokme": ("aglama", "uzgun"), "isaret_etme": ("kizgin", "saskin"),
                "kol_kavusturma": ("kizgin", "ciddi"), "hayir": ("ciddi", "kizgin", "uzgun"),
                "gitme": ("uzgun", "kizgin", "aglama"), "alkis": ("mutlu", "kahkaha"),
-               "dua": ("uzgun", "dusunceli", "aglama", "mutlu")}
+               "dua": ("uzgun", "dusunceli", "aglama", "mutlu"), "esneme": ("yorgun", "uyku", "normal")}
 
 
 _TIRNAK = re.compile(r'[“"«„]([^“”"«»„]{2,})[”"»“]')

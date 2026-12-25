@@ -369,7 +369,7 @@ KOL_POZ = {"kizgin": "yumruk", "saskin": "yanak", "korku": "yanak", "mutlu": "se
 HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma": "kavustur", "yuz_kapama": "yuz_kapa",
                "telefon_konusma": "telefon", "alkis": "alkis", "fikir": "fikir", "kafa_kasima": "kasima", "sus": "sus",
                "kutlama": "kutlama", "teklif": "yuzuk", "hayir": "isaret", "kalp_kirilmasi": "yuz_kapa",
-               "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua"}
+               "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme"}
 
 
 @lru_cache(maxsize=24)
@@ -1156,6 +1156,13 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         k.kol([sag, (sag[0] + 60, oy + 380), (el[0] + 40, el[1] + 90)], renk, kal)
         _kol([(el[0] - 20, el[1] - 40), (el[0] - 20, el[1] - 120)], ten, 32)
         _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
+    elif poz == "esneme":                       # esneme: bir el ağzın önünde, öbür kol gerinir gibi yukarı
+        el = (cx + 15, hy + 265)
+        k.kol([sag, (sag[0] + 70, oy + 380), (el[0] + 50, el[1] + 90)], renk, kal)
+        _el(k, el[0], el[1], ten, acik=True, buyuk=0.85)
+        ust = (cx - 230, hy - 160)
+        k.kol([sol, (sol[0] - 110, oy - 20), (ust[0], ust[1] + 80)], renk, kal)
+        _el(k, ust[0], ust[1], ten, acik=False)
     elif poz == "dua":                          # iki el göğüs hizasında açık, avuçlar yukarı: dua
         for s_, o in ((-1, sol), (1, sag)):
             el = (cx + s_ * 150, oy + 230)
@@ -2337,6 +2344,8 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
             goz_ = 4                                   # saate / yüzüğe / telefona bakar
         if poz == "dua" and ag == 0:
             goz_ = 0                                   # dua ederken gözler kapalı (konuşurken açılır)
+        if poz == "esneme" and ag == 0:
+            goz_, ag = 0, 2                            # esnerken gözler kapalı, ağız kocaman açık
         ank = karakter_anahtar(t, p.get("ifade", "normal"), ag, 0 if kirp else goz_, poz)
         bob = math.sin((tt + faz) * 2.4) * 7 * olc
         ifd = p.get("ifade", "normal")
