@@ -929,3 +929,19 @@ def test_hizli_yapistirma_eski_hesapla_ayni():
     eski[y0:y0 + h, x0:x0 + w] = (roi >> 8).astype(np.uint8)
     assert np.abs(yeni.astype(int) - eski.astype(int)).max() <= 1
     assert np.abs(yeni.astype(int) - img.astype(int)).mean() > 5        # karakter gerçekten yapıştı
+
+
+def test_hizli_karistirma_eski_hesapla_ayni():
+    import numpy as np
+    from klipci import hikaye_kafa as hk, cizgi2d as c
+    rng = np.random.default_rng(3)
+    img = rng.integers(0, 255, (1920, 1080, 3)).astype(np.uint8)
+    p = rng.integers(0, 255, (300, 500, 4)).astype(np.uint8)
+    a = p[:, :, 3:4].astype(np.float32) / 255 * 0.7
+    eski = img.copy()
+    eski[100:400, 200:700] = (eski[100:400, 200:700] * (1 - a) + p[:, :, :3] * a).astype(np.uint8)
+    yeni = img.copy()
+    hk._bindir(yeni, p, 200, 100, 0.7)
+    assert np.abs(yeni.astype(int) - eski.astype(int)).max() <= 1
+    m = c.son_isle(img)
+    assert np.abs(m.astype(int) - ((img.astype(np.uint16) * c._SON[(1920, 1080)]) >> 8).astype(int)).max() <= 1

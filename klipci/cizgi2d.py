@@ -3068,7 +3068,10 @@ def son_isle(img):
         cizgi.eskit(np.zeros((h, w, 3), np.uint8))
         carp = np.broadcast_to(cizgi.eskit._m * hk._alt_golge()[:h], (h, w, 3))
         m = _SON[(h, w)] = np.clip(carp * 256, 0, 256).astype(np.uint16)       # en çok 256: taşma olmasın
-    return ((img.astype(np.uint16) * m) >> 8).astype(np.uint8)      # m <= 256: taşma olmaz, kırpmaya gerek yok
+    import cv2
+    r = img.astype(np.uint16)
+    cv2.multiply(r, m, dst=r)                                       # m <= 256: taşma olmaz; cv2 ~3 kat hızlı
+    return cv2.convertScaleAbs(r, alpha=1 / 256)
 
 def _cekimler(b: dict, sahne_bas: list[float], kar_ids: set) -> list[dict]:
     """Her sahneyi 1.4 sn'den kısa olmayan çekimlere böl, geniş/yakın sırayla (örnek videodaki hızlı kesmeler)."""

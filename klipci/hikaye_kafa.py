@@ -959,8 +959,9 @@ def _yapistir(img, bgra, x, y, olcek=1.0, aci=0.0):
     if ax0 >= ax1 or ay0 >= ay1:
         return
     p = bgra[ay0 - y0:ay1 - y0, ax0 - x0:ax1 - x0]
-    a = p[:, :, 3:4].astype(np.float32) / 255
-    img[ay0:ay1, ax0:ax1] = (img[ay0:ay1, ax0:ax1] * (1 - a) + p[:, :, :3] * a).astype(np.uint8)
+    a = p[:, :, 3].astype(np.float32) * (1 / 255)
+    img[ay0:ay1, ax0:ax1] = cv2.blendLinear(np.ascontiguousarray(img[ay0:ay1, ax0:ax1]),
+                                            np.ascontiguousarray(p[:, :, :3]), 1 - a, a)   # ~3 kat hızlı
 
 
 @lru_cache(maxsize=64)
@@ -1655,9 +1656,11 @@ def _bindir(img: np.ndarray, bgra: np.ndarray, x0: int, y0: int, alfa: float = 1
     ax0, ay0, ax1, ay1 = max(0, x0), max(0, y0), min(W, x0 + w), min(H, y0 + h)
     if ax0 >= ax1 or ay0 >= ay1 or alfa <= 0:
         return
-    p = bgra[ay0 - y0:ay1 - y0, ax0 - x0:ax1 - x0].astype(np.float32)
-    a = p[:, :, 3:4] / 255 * alfa
-    img[ay0:ay1, ax0:ax1] = (img[ay0:ay1, ax0:ax1] * (1 - a) + p[:, :, :3] * a).astype(np.uint8)
+    import cv2
+    p = bgra[ay0 - y0:ay1 - y0, ax0 - x0:ax1 - x0]
+    a = p[:, :, 3].astype(np.float32) * (alfa / 255)
+    img[ay0:ay1, ax0:ax1] = cv2.blendLinear(np.ascontiguousarray(img[ay0:ay1, ax0:ax1]),
+                                            np.ascontiguousarray(p[:, :, :3]), 1 - a, a)   # ~3 kat hızlı
 
 
 def _cumle_harfi(m: str) -> str:
