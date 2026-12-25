@@ -97,13 +97,13 @@ def nesne_duzelt(nesne) -> str:
     return next((x for x in NESNELER if len(x) >= 4 and n.startswith(x[:4])), "")
 
 
-_IFADE_ES = {"sad": "uzgun", "huzunlu": "uzgun", "mutsuz": "uzgun", "kirgin": "uzgun", "sinirli": "kizgin",
+_IFADE_ES = {"tired": "yorgun", "exhausted": "yorgun", "bitkin": "yorgun", "halsiz": "yorgun", "sad": "uzgun", "huzunlu": "uzgun", "mutsuz": "uzgun", "kirgin": "uzgun", "sinirli": "kizgin",
              "ofkeli": "kizgin", "angry": "kizgin", "furious": "kizgin", "korkmus": "korku", "scared": "korku",
              "afraid": "korku", "endiseli": "korku", "tedirgin": "korku", "sasirmis": "saskin", "sok": "saskin",
              "shocked": "saskin", "surprised": "saskin", "sevincli": "mutlu", "gulumseyen": "mutlu", "happy": "mutlu",
              "smiling": "mutlu", "neseli": "mutlu", "gulen": "kahkaha", "laughing": "kahkaha", "aglayan": "aglama",
              "crying": "aglama", "gozyasi": "aglama", "utanmis": "utangac", "mahcup": "utangac", "embarrassed": "utangac",
-             "uykulu": "uyku", "uyuyan": "uyku", "sleeping": "uyku", "yorgun": "uyku", "love": "asik", "in_love": "asik",
+             "uykulu": "uyku", "uyuyan": "uyku", "sleeping": "uyku", "love": "asik", "in_love": "asik",
              "thinking": "dusunceli", "merakli": "dusunceli", "serious": "ciddi", "kararli": "ciddi", "soguk": "ciddi",
              "smirk": "sinsi", "kurnaz": "sinsi", "neutral": "normal", "sakin": "normal"}
 _DUYGU_ES = {"gerilim": "korku", "tension": "korku", "fear": "korku", "excited": "heyecan", "sad": "uzgun",
@@ -156,7 +156,7 @@ def yer_duzelt(yer) -> str:
 
 
 IFADE = ["normal", "saskin", "uzgun", "mutlu", "sinsi", "dusunceli", "ciddi", "kizgin", "korku",
-         "aglama", "utangac", "kahkaha", "uyku", "asik"]
+         "aglama", "utangac", "kahkaha", "uyku", "asik", "yorgun"]
 DUYGU = ["normal", "korku", "heyecan", "uzgun", "sinsi", "ofke", "merak", "sok", "fisilti", "mutlu"]
 NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "anahtar", "yuzuk", "hediye",
             "fotograf", "bilet", "ilac", "cicek", "pasta", "gunluk", "kolye", "balon", "koli", "bebek", "semsiye", "valiz", "kitap"]
@@ -350,6 +350,7 @@ CRAFT (what makes viewers watch to the end and comment):
   crushes and embarrassment, "kahkaha" (laughing hard) for a big comic beat, "uyku" (fast asleep, eyes closed,
   floating Z's) for someone sleeping, best with "yatakta": true, and that person does not speak; "asik" (heart eyes,
   floating hearts) only when someone is openly smitten, at a love-at-first-sight or proposal moment, once per story;
+  "yorgun" (heavy half-closed eyes, eye bags) for someone worn out after a night shift, a long day or no sleep;
   vary faces between scenes.
 - Avoid overused endings: it was a dream, a sudden heart attack, a random stranger saves everyone.
 - The A/B question is a real dilemma (loyalty vs. money, truth vs. safety, revenge vs. forgiveness), never an obvious

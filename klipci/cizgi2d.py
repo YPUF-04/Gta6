@@ -823,7 +823,11 @@ def _yuz(k, tr, cx, hy, ifade, agiz, goz):
                         (x - 52, ey - 22 + (-kap if s == 1 else kap) * -s)], ten, 0)
                 k.cizgi([(x - 44, ey - 14 if ifade == "sinsi" else ey - 22), (x + 44, ey - 14 if ifade == "sinsi"
                                                                              else ey - 22)], 5)
-            if tr["kadin"]:
+            if ifade == "yorgun":                   # yorgun: yarıya inmiş ağır göz kapağı, göz altı torbası
+                k.poly([(x - 52, ey - 60), (x + 52, ey - 60), (x + 52, ey + 2), (x - 52, ey + 2)], ten, 0)
+                k.cizgi(_yay(x, ey + 2, 42, 8, 200, 340, 10), 7)
+                k.cizgi(_yay(x, ey + 44, 30, 12, 20, 160, 8), 4, _kar(ten, 0.72))
+            if tr["kadin"] and ifade != "yorgun":
                 for i in (-1, 0, 1):
                     k.cizgi([(x + s * (30 + i * 10), ey - 46 + abs(i) * 6), (x + s * (42 + i * 14), ey - 66)], 4)
         elif orj == "kahkaha":                    # gülmekten kısılmış gözler (^ ^)
@@ -837,7 +841,7 @@ def _yuz(k, tr, cx, hy, ifade, agiz, goz):
             k.cizgi(_yay(x, ey + 50, 30, 10, 20, 160, 8), 3, _kar(ten, 0.7))
         # kaş
         a = {"kizgin": 26, "uzgun": -24, "saskin": -6, "korku": -18, "sinsi": 10 if s == 1 else -12,
-             "dusunceli": -10 if s == 1 else 8, "mutlu": -6, "ciddi": 14}.get(ifade, 0)
+             "dusunceli": -10 if s == 1 else 8, "mutlu": -6, "ciddi": 14, "yorgun": -14}.get(ifade, 0)
         yk = ey - 76 - (22 if ifade in ("saskin", "korku") else 0)
         ic, dis = (x - s * 40, yk + a), (x + s * 46, yk - 8)
         k.cizgi([ic, ((ic[0] + dis[0]) / 2, yk - 10), dis], 20 if not tr["kadin"] else 11, kas_r)
@@ -913,6 +917,8 @@ def _yuz(k, tr, cx, hy, ifade, agiz, goz):
         k.cizgi([(cx - 38, my + 5), (cx + 38, my + 5)], 3)
     elif ifade == "sinsi":
         k.cizgi([(cx - 34, my), (cx + 10, my + 2), (cx + 40, my - 14)], 7)
+    elif ifade == "yorgun":                       # düz, hafif aşağı sarkan ağız
+        k.cizgi([(cx - 32, my + 4), (cx, my + 2), (cx + 32, my + 6)], 7)
     else:
         k.cizgi(_yay(cx, my - 6, 30, 10, 20, 160, 10), 7)
     if tr["kadin"] and not agiz and ifade not in ("saskin", "korku"):

@@ -1053,3 +1053,10 @@ def test_yilbasi_ic_mekan_cami():
     a = c.arka_plan("ev", 2).astype(np.int16)
     b = c.arka_plan("ev|fisek", 2).astype(np.int16)
     assert np.abs(a - b)[900:1500, 800:1080].mean() > 10
+
+
+def test_yorgun_ifadesi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "yorgun" in hy.IFADE and hy.ifade_duzelt("tired") == "yorgun"
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.karakter(tr, "yorgun", 0, 1, None) is not None
