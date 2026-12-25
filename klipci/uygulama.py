@@ -5860,6 +5860,9 @@ class Uygulama:
                     ac_ = (f"{a_ad.title()} vs {b_ad.title()} ⚔️ Who wins?{istek_notu}\n"
                            f"Comment who should fight next 👇\n\n#{bolum} {self.ARENA_ETIKET.get(seri, '')} #shorts")
                     yt_b = f"{a_ad.title()} vs {b_ad.title()} | Who Wins? ⚔️ #{bolum} #shorts"
+                ozgun_ad = {x for k_ in ar.kadro().values() if k_.get("ozgun") for x in (k_["ad"], ac.TR_CEVIRI.get(k_["ad"], ""))}
+                if {str(a_ad).upper(), str(b_ad).upper()} & {x.upper() for x in ozgun_ad if x}:   # bizim özgün savaşçımız
+                    ac_ = ("🆕 YENİ SAVAŞÇI! " if h.get("dil") == "tr" else "🆕 NEW FIGHTER! ") + ac_
                 if sonuc.get("mekan") == "yilbasi":         # karlı yılbaşı arenası: mevsim etiketi
                     ac_ += " #yılbaşı #yeniyıl" if h.get("dil") == "tr" else " #newyear #christmas"
                     yt_b = "🎄 " + yt_b
