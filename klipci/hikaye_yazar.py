@@ -829,7 +829,7 @@ def dizi_baslat(klasor: Path, hesap: str, kullanilan: list[str], istekler: list[
         + ' "karakterler": {"ID_UPPERCASE": {"govde": [R,G,B], "yaka": "takim|yelek|tulum|isci|kapusonlu|palto|duz|elbise|doktor|asci|polis",'
         ' "boyun": "kravat|papyon|fular", "kravat": [R,G,B], "gomlek": [R,G,B],'
         ' "biyik": "kalin|burma|ince", "sakal": "dolu|keci", "gozluk": "normal|koseli|gunes", "sac": "siyah|kahve|sari|kizil|beyaz",'
-        ' "sac_tip": "kisa|uzun|topuz|atkuyrugu|kivircik|afro|kel (kel = bald on top, for grandfathers and old bosses)", "esarp": [R,G,B],'
+        ' "sac_tip": "kisa|uzun|topuz|atkuyrugu|kivircik|afro|kazima|kabarik|kel (kel = bald on top, for grandfathers and old bosses; kazima = buzz cut for soldiers, athletes, tough guys; kabarik = styled-up quiff for show-offs and rich kids)", "esarp": [R,G,B],'
         ' "sapka": "kasket|melon|silindir|hasir|fotr|bere|baret|kep|kask|pilot|polis|asci|yok", "sapka_renk": [R,G,B], "onluk": [R,G,B],'
         ' "meslek": "only if they have a clear job: itfaiye|asker|hemsire|garson|gelin|damat|kurye|hakim|ogretmen|zengin|doktor|asci|polis|pilot|insaatci|hirsiz|ciftci|postaci|mahkum (dresses them automatically)", "baston": true (an old person with a walking cane), "sirt_cantasi": true (a school backpack, for pupils and students), "hamile": true (only a pregnant woman, when the story needs it; shows a baby bump), "ikiz": "ID of their identical twin, only in twin stories (copies their look)", "cinsiyet": "erkek|kadin", "yas": "cocuk|genc|yasli", "ad_tr": "Turkish first name", "ad_en": "English first name",'
         ' "rol_tr": "who they are in 1-3 Turkish words, shown on screen under the name the first time we meet them,'
