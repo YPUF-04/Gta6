@@ -94,7 +94,7 @@ TR_CEVIRI = {
     "FISHERMAN": "BALIKÇI", "POLICE OFFICER": "POLİS", "MECHANIC": "TAMİRCİ", "GARDENER": "BAHÇIVAN",
     "ELECTRICIAN": "ELEKTRİKÇİ", "PAINTER": "BOYACI", "DJ": "DJ", "SKATER": "KAYKAYCI", "BARBER": "BERBER",
     "MAILMAN": "POSTACI", "PIZZA GUY": "PİZZACI", "SCIENTIST": "BİLİM İNSANI", "ASTRONAUT": "ASTRONOT",
-    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "ICE CREAM MAN": "DONDURMACI", "BALLOON SELLER": "BALONCU", "BALLOONS": "BALONLAR", "TEASE": "DONDURMA ŞAKASI", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
+    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "ICE CREAM MAN": "DONDURMACI", "BALLOON SELLER": "BALONCU", "GREENGROCER": "MANAV", "SLIP!": "KAYDI!", "BALLOONS": "BALONLAR", "TEASE": "DONDURMA ŞAKASI", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
     "TORNADO": "HORTUM", "WIND VORTEX": "RÜZGÂR GİRDABI", "SOUL PULL": "RUH ÇEKİMİ", "LIVE WIRE": "CANLI KABLO",
     "EMBER FORM!": "KOR HALİ!", "EMBER STORM!": "KOR FIRTINASI!",
     "MAGICIAN": "SİHİRBAZ", "HUNTER": "AVCI", "MARKSMAN": "NİŞANCI", "BODYBUILDER": "VÜCUT GELİŞTİRİCİ",
@@ -1242,6 +1242,13 @@ def mermi_ciz(img, p, v, sekil, r, renk, t) -> None:
         for k_ in range(8):
             a = t * 9 + k_ * math.pi / 4 + rnd.uniform(-0.2, 0.2)
             cv2.circle(img, (int(x + 15 * math.cos(a)), int(y + 15 * math.sin(a))), 1, (200, 235, 250), -1, LA)
+    elif sekil == "domates":    # domates: kırmızı, parlak, yeşil sapı
+        cv2.circle(img, (x, y), 15, (30, 30, 30), -1, LA)
+        cv2.circle(img, (x, y), 13, (40, 50, 220), -1, LA)
+        cv2.circle(img, (x - 4, y - 5), 4, (170, 170, 255), -1, LA)
+        for aci in range(0, 360, 72):
+            a_ = math.radians(aci + t * 200)
+            cv2.line(img, (x, y - 11), (int(x + math.cos(a_) * 7), int(y - 11 + math.sin(a_) * 4)), (50, 160, 60), 3, LA)
     elif sekil == "dondurma":   # külah dondurma: bisküvi külah, üstünde iki top (pembe, beyaz)
         a = t * 10
         ca_, sa_ = math.cos(a), math.sin(a)
@@ -1377,6 +1384,14 @@ def alan_ciz(img, z, t) -> np.ndarray:
         cv2.ellipse(img, (x, y - 14), (30, 12), 0, 0, 360, (245, 240, 255), -1, LA)
         cv2.line(img, (x, y - 14), (x, y - 36), (240, 240, 240), 4, LA)
         cv2.circle(img, (x, y - 40), 6, (40, 180, 255) if int(t * 10) % 2 else (40, 60, 255), -1, LA)
+        return img
+    if tur == "mayin" and sk == "muz":            # muz kabuğu: sarı, üç yaprak, kahverengi uç
+        for aci in (-50, 0, 50):
+            a_ = math.radians(aci - 90)
+            q = (int(x + math.cos(a_) * 20), int(y + math.sin(a_) * 20))
+            cv2.ellipse(img, q, (9, 20), aci, 0, 360, (30, 30, 30), -1, LA)
+            cv2.ellipse(img, q, (7, 18), aci, 0, 360, (60, 220, 250), -1, LA)
+        cv2.circle(img, (x, y + 4), 8, (40, 90, 140), -1, LA)
         return img
     if tur == "mayin":
         cv2.circle(img, (x, y), 16, (30, 30, 30), -1, LA)

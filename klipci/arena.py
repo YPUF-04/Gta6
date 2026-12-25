@@ -1845,6 +1845,13 @@ class Dovus:
             z["yas"] += dt
             if z["tur"] == "mayin":
                 z["kur"] -= dt
+                if z["kur"] <= 0 and mes < o["r"] + 30 and z.get("sekil") == "muz" and not self._havada(o):
+                    self.hasar(self._yakin(z["p"], z["sahip"]), z["hasar"], "temas", z["sahip"])   # muz kabuğu: kayar
+                    o["donuk"] = max(o["donuk"], 0.7)
+                    o["sars"] = max(o["sars"], 0.4)
+                    self._fx("pow", p=o["p"].copy(), yazi="SLIP!")
+                    self.olay.append((self.t, "kacis", 0, z["sahip"]))
+                    continue
                 if z["kur"] <= 0 and mes < o["r"] + 30:
                     self.hasar(self._yakin(z["p"], z["sahip"]), z["hasar"], "mayin", z["sahip"])
                     kalan.append({**z, "tur": "patlama", "yas": 0.0})
@@ -2252,7 +2259,7 @@ _TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",),
              "thunderhammer": ("thor",), "darthvader": ("dart vader",), "kingkong": ("kral kong",),
              "scarletwitch": ("kızıl cadı",), "taxi": ("taksi", "taxi"), "tea": ("çay", "çaycı abi"),
              "simit": ("simit",), "baker": ("ekmekçi",), "nurse": ("hemşire hanım",),
-             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",),
+             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"),
              "vulkar": ("vulkar", "vulkan"), "chainwarden": ("zincir bekçisi", "zincir"),
              "starfall": ("yıldız yağdıran", "starfall"), "sandstorm": ("kum fırtınası", "sandstorm"),
              "ghost": ("hayalet", "ghost"), "splitter": ("bölünen",), "ricochet": ("seken top", "seken"),

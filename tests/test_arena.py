@@ -413,3 +413,11 @@ def test_baloncu():
     from klipci import arena as ar
     k = ar.kadro("gunluk")
     assert any(s.get("sekil") == "balon" for s in k["balloon"]["saldiri"])
+
+
+def test_manav_muz_kabugu():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["greengrocer"], k["doner"], 5, True)
+    assert any(x["sekil"] == "muz" for s in kar for x in s["alan"])
+    assert ar.yorum_isimleri("manav vs dönerci", "gunluk") == ["greengrocer", "doner"]
