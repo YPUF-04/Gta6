@@ -712,3 +712,10 @@ def test_can_ustasi_cani():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["bellringer"], k["puppeteer"], 5, True)
     assert any(o[1] == "can_cal" for o in ol)
+
+
+def test_kabuk_top():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["shellball"], k["puffball"], 5, True)
+    assert any(o[1] == "kabuk" for o in ol)
