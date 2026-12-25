@@ -1412,8 +1412,8 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
         d.rectangle((x - 20, y + h, x + w + 20, y + h + 30), fill=(210, 190, 150), outline=C, width=6)
 
     disari = yer in ("sokak", "park", "plaj", "koy", "cati", "orman", "kampus", "mezarlik", "bahce", "yol", "istasyon",
-                     "siper", "insaat", "pazar", "lunapark", "vapur", "kayak")
-    if disari and yer in ("plaj", "siper", "koy", "pazar", "lunapark", "vapur", "kayak"):
+                     "siper", "insaat", "pazar", "lunapark", "vapur", "kayak", "stadyum")
+    if disari and yer in ("plaj", "siper", "koy", "pazar", "lunapark", "vapur", "kayak", "stadyum"):
         gok()
         _ozel_dis(d, yer, rng, gece, W, H, C)
     elif disari:
@@ -1657,7 +1657,7 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
 DUZ_DUVAR = ("eczane", "hastane", "ameliyathane", "ucak", "otobus", "metro", "asansor", "havaalani", "kuyumcu",
              "kuafor")                                  # bu iç mekânlarda taş/tuğla duvar olmaz (uçakta tuğla olmaz)
 KALABALIK_YER = ("sokak", "park", "kampus", "istasyon", "havaalani", "market", "kafe", "restoran", "metro", "plaj",
-                 "dugun", "okul", "hastane", "banka", "galeri", "spor", "kutuphane", "pazar", "lunapark", "vapur", "kayak")
+                 "dugun", "okul", "hastane", "banka", "galeri", "spor", "kutuphane", "pazar", "lunapark", "vapur", "kayak", "stadyum")
 
 
 def _arka_insanlar(d, rng, zemin: int, gece: bool = False, hava: str = "") -> None:
@@ -1692,7 +1692,7 @@ def _arka_insanlar(d, rng, zemin: int, gece: bool = False, hava: str = "") -> No
 
 
 SEHIR_YER = ("sokak", "cati", "kampus", "koy", "yol", "istasyon", "insaat")
-DIS_YER = SEHIR_YER + ("park", "plaj", "orman", "mezarlik", "bahce", "siper", "pazar", "lunapark", "vapur", "kayak")
+DIS_YER = SEHIR_YER + ("park", "plaj", "orman", "mezarlik", "bahce", "siper", "pazar", "lunapark", "vapur", "kayak", "stadyum")
 
 
 def zemin_y(yer: str) -> int:
@@ -1768,6 +1768,24 @@ def yuruyenler_ciz(img, tt: float, tohum: int, gece: bool = False, zemin: int = 
 def _ozel_dis(d, yer: str, rng, gece: bool, W: int, H: int, C) -> None:
     """Dış mekânları birbirinden ayıran ayrıntılar (plaj, köy, siper, mezarlık, inşaat, yol)."""
     k_ = (lambda c: _kar(c, 0.55)) if gece else (lambda c: c)
+    if yer == "stadyum":                                      # stadyum: dolu tribünler, projektörler, yeşil saha
+        d.rectangle((0, 380, W, 1150), fill=k_((70, 75, 90)))     # tribün
+        for y in range(400, 1150, 46):
+            d.line([(0, y), (W, y)], fill=k_((55, 60, 72)), width=6)
+            for x in range(10 + (y // 46 % 2) * 20, W, 40):
+                renk = [(220, 50, 50), (250, 210, 60), (240, 240, 240), (60, 110, 220)][int(rng.integers(0, 4))]
+                d.ellipse((x, y - 26, x + 26, y), fill=k_(renk))
+        for px in (120, W - 120):                                # projektörler
+            d.rectangle((px - 8, 120, px + 8, 400), fill=k_((150, 150, 160)), outline=C, width=4)
+            d.rounded_rectangle((px - 70, 60, px + 70, 140), 10, fill=k_((200, 200, 210)), outline=C, width=5)
+            for j in range(4):
+                d.ellipse((px - 60 + j * 32, 75, px - 36 + j * 32, 125), fill=(255, 250, 210) if gece else k_((240, 240, 230)))
+        d.rectangle((0, 1150, W, H), fill=k_((70, 160, 80)))     # saha çimi, beyaz çizgi
+        for y in range(1150, H, 120):
+            d.rectangle((0, y, W, y + 60), fill=k_((80, 175, 90)))
+        d.line([(0, 1300), (W, 1300)], fill=k_((245, 245, 245)), width=10)
+        d.rectangle((0, 1140, W, 1160), fill=k_((40, 40, 50)))   # reklam panosu şeridi
+        return
     if yer == "kayak":                                        # kayak merkezi: karlı dağlar, çam ağaçları, teleferik
         d.polygon([(0, 1000), (260, 560), (520, 900), (800, 480), (W, 860), (W, 1330), (0, 1330)], fill=k_((235, 240, 250)))
         for tx, ty, tr in ((260, 560, 90), (800, 480, 110)):     # zirvede gölge tarafı

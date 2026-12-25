@@ -1283,3 +1283,12 @@ def test_mum_ufleme_hareketi():
     assert hy.hareket_duzelt("blowing candles") == "mum_ufleme"
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("ev", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "mum_ufleme"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_stadyum_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "stadyum" in hy.YERLER and "stadyum" in c.DIS_YER and "stadyum" in hk.DIS_YERLER
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.kare("stadyum", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "kutlama"}], 1.0, True, None, 0, 1) is not None
+    assert len(hk._ortam("stadyum", 5 * hk.SR, 3)) == 5 * hk.SR
+    assert hy.yer_duzelt("stadium") == "stadyum" and hy.yer_duzelt("macera") != "stadyum"

@@ -1041,7 +1041,7 @@ def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
 
 
 DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik", "cati", "yol", "istasyon",
-              "pazar", "bahce", "kampus", "lunapark", "vapur", "kayak"}
+              "pazar", "bahce", "kampus", "lunapark", "vapur", "kayak", "stadyum"}
 
 
 def _yagmur_sesi(n: int, tohum: int) -> np.ndarray:
@@ -1193,6 +1193,15 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
             if a0 + uz < n:
                 tt = np.arange(uz) / SR
                 out[a0:a0 + uz] += np.sign(np.sin(2 * np.pi * 190 * tt)) * np.sin(np.pi * tt / tt[-1]) ** 2 * 0.006
+        return out.astype(np.float32)
+    if yer == "stadyum":                              # stadyum: dalgalanan seyirci uğultusu + ara ara tezahürat ve düdük
+        ugul = _bant(rnd.standard_normal(n).astype(np.float32), 200, 1500)
+        out = ugul * (0.7 + 0.3 * np.sin(2 * np.pi * t / 4.0 + rnd.uniform(0, 6))) * 0.035
+        for k in np.arange(rnd.uniform(1.0, 3.0), n / SR, rnd.uniform(4.0, 6.0)):     # "oooo" tezahürat kabarması
+            a0, uz = int(k * SR), int(1.6 * SR)
+            if a0 + uz < n:
+                kab = _bant(rnd.standard_normal(uz).astype(np.float32), 300, 1200)
+                out[a0:a0 + uz] += kab * np.sin(np.linspace(0, np.pi, uz)) ** 2 * 0.04
         return out.astype(np.float32)
     if yer == "kayak":                                # kayak merkezi: dağ rüzgârı + uzaktan teleferik + kar üstünde kayan kayaklar
         ruz = _bant(rnd.standard_normal(n).astype(np.float32), 150, 900)
