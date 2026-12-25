@@ -667,3 +667,11 @@ def test_lazer_cit():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["lasergrid"], k["sword"], 5, True)
     assert any(x["tur"] == "cit" and x["b"] is not None for s in kar for x in s["alan"])
+
+
+def test_disci_matkap():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    assert any(s["sekil"] == "matkap" for s in k["dentist"]["saldiri"] if s["t"] == "bicak")
+    kar, ol, z, bit, c = ar.dovus(k["dentist"], k["librarian"], 5, True)
+    assert ar.yorum_isimleri("dişçi vs kütüphaneci", "gunluk") == ["dentist", "librarian"]
