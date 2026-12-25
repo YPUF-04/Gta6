@@ -512,3 +512,11 @@ def test_kopuk_rakibi_hapseder():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["bubble"], k["sword"], 5, True)
     assert any(s["f"][1]["kabarcik"] > 0 for s in kar)
+
+
+def test_bekci_duduk():
+    from klipci import arena as ar, arena_ses as se
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["watchman"], k["police"], 5, True)
+    assert any(o[1] == "duduk" for o in ol) and len(se.sfx("duduk")) > 0
+    assert ar.yorum_isimleri("bekçi vs polis", "gunluk")[0] == "watchman"
