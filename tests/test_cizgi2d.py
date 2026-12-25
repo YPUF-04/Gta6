@@ -992,3 +992,11 @@ def test_eczane_mekani():
     assert hy.yer_duzelt("pharmacy") == "eczane"
     im = c.arka_plan("eczane", 1)
     assert im.shape[0] > 1000
+
+
+def test_dua_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "dua" in hy.HAREKET and c.HAREKET_POZ["dua"] == "dua"
+    assert hy.hareket_duzelt("dua etmek") == "dua"
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.karakter(tr, "uzgun", 0, 1, "dua") is not None

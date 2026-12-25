@@ -369,7 +369,7 @@ KOL_POZ = {"kizgin": "yumruk", "saskin": "yanak", "korku": "yanak", "mutlu": "se
 HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma": "kavustur", "yuz_kapama": "yuz_kapa",
                "telefon_konusma": "telefon", "alkis": "alkis", "fikir": "fikir", "kafa_kasima": "kasima", "sus": "sus",
                "kutlama": "kutlama", "teklif": "yuzuk", "hayir": "isaret", "kalp_kirilmasi": "yuz_kapa",
-               "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat"}
+               "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua"}
 
 
 @lru_cache(maxsize=24)
@@ -1150,6 +1150,11 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         k.kol([sag, (sag[0] + 60, oy + 380), (el[0] + 40, el[1] + 90)], renk, kal)
         _kol([(el[0] - 20, el[1] - 40), (el[0] - 20, el[1] - 120)], ten, 32)
         _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
+    elif poz == "dua":                          # iki el göğüs hizasında açık, avuçlar yukarı: dua
+        for s_, o in ((-1, sol), (1, sag)):
+            el = (cx + s_ * 150, oy + 230)
+            k.kol([o, (o[0] + s_ * 50, oy + 390), (el[0] + s_ * 10, el[1] + 80)], renk, kal)
+            _el(k, el[0], el[1], ten, acik=True, sol=(s_ == -1), buyuk=0.9)
     elif poz == "kutlama":                      # iki kol havada
         for s_, o in ((-1, sol), (1, sag)):
             el = (cx + s_ * 300, hy - 170)
