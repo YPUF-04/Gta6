@@ -1173,6 +1173,22 @@ def canli(img: np.ndarray, ad: str, t: float) -> None:
                     x = (bas + yon * hiz * t) % (W + 600) - 300
                     _araba(img, x, yc, yon, tuple(int(c) for c in rnd.choice(
                         [(40, 40, 220), (220, 120, 30), (240, 240, 240), (40, 200, 250), (60, 60, 60), (80, 170, 60)])))
+    elif ad == "pazar":          # arena dışında gagalayarak gezen güvercinler
+        for j in range(7):
+            rnd = np.random.default_rng(300 + j)
+            while True:
+                x0, y0 = rnd.uniform(40, W - 40), rnd.uniform(300, H - 40)
+                if _disarida(x0, y0, 60):
+                    break
+            yon = 1 if rnd.random() < 0.5 else -1
+            x = x0 + math.sin(t * 0.4 + j) * 40 * yon
+            gaga = (int(t * 3 + j) % 3) == 0                  # ara ara başını eğip gagalar
+            cv2.ellipse(img, (int(x), int(y0)), (16, 11), 0, 0, 360, (120, 115, 125), -1, LA)
+            cv2.ellipse(img, (int(x - 4 * yon), int(y0 - 2)), (9, 6), 0, 0, 360, (95, 90, 100), -1, LA)
+            hx, hy = int(x + 15 * yon), int(y0 - (2 if gaga else 9))
+            cv2.circle(img, (hx, hy), 7, (110, 120, 100), -1, LA)
+            cv2.circle(img, (hx + 4 * yon, hy - 1), 2, (20, 20, 20), -1, LA)
+            cv2.line(img, (hx + 6 * yon, hy + 1), (hx + 11 * yon, hy + 3), (60, 120, 220), 2, LA)
     elif ad == "yanardag":       # lavda kabarcıklar, yukarı uçan korlar
         for j in range(26):
             rnd = np.random.default_rng(j)
