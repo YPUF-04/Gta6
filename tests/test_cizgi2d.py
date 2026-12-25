@@ -1188,3 +1188,11 @@ def test_yazma_hareketi():
     assert "yazma" in hy.HAREKET and hy.hareket_duzelt("signing") == "yazma"
     tr = c.tarif("A", {"ad": "Kemal", "cinsiyet": "erkek"})
     assert c.kare("ofis", [{"tr": tr, "ifade": "ciddi", "x": 0, "poz": "yazma"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_supurme_hareketi():
+    from klipci import cizgi2d as c, hikaye_kafa as hk, hikaye_yazar as hy
+    assert "supurme" in hy.HAREKET and hy.hareket_duzelt("sweeping") == "supurme"
+    assert len(hk._ses_efekti("supurge")) > 0
+    tr = c.tarif("A", {"ad": "Fatma", "cinsiyet": "kadin"})
+    assert c.kare("ofis", [{"tr": tr, "ifade": "yorgun", "x": 0, "poz": "supurme"}], 1.0, False, None, 0, 1) is not None

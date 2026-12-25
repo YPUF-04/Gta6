@@ -370,7 +370,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "telefon_konusma": "telefon", "alkis": "alkis", "fikir": "fikir", "kafa_kasima": "kasima", "sus": "sus",
                "kutlama": "kutlama", "teklif": "yuzuk", "hayir": "isaret", "kalp_kirilmasi": "yuz_kapa",
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
-               "kitap_okuma": "kitap", "yazma": "yazma"}
+               "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme"}
 
 
 @lru_cache(maxsize=24)
@@ -1157,6 +1157,21 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         k.kol([sag, (sag[0] + 60, oy + 380), (el[0] + 40, el[1] + 90)], renk, kal)
         _kol([(el[0] - 20, el[1] - 40), (el[0] - 20, el[1] - 120)], ten, 32)
         _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
+    elif poz == "supurme":                      # süpürme: iki elle çapraz tutulan süpürge, fırçası yerde
+        ust_ = (cx - 60, oy + 200)
+        alt_ = (cx + 230, oy + 760)
+        k.cizgi([ust_, alt_], 22, (150, 105, 60))                                  # sap
+        k.poly([(alt_[0] - 70, alt_[1] - 10), (alt_[0] + 60, alt_[1] - 40), (alt_[0] + 110, alt_[1] + 70),
+                (alt_[0] - 60, alt_[1] + 110)], (225, 190, 90), 7)                 # fırça
+        for i in range(5):
+            k.cizgi([(alt_[0] - 40 + i * 30, alt_[1] + 10 - i * 6), (alt_[0] - 30 + i * 32, alt_[1] + 90 - i * 6)], 4,
+                    (170, 135, 60))
+        e1 = (ust_[0] + 50, ust_[1] + 95)
+        e2 = (ust_[0] + 160, ust_[1] + 305)
+        k.kol([sol, (sol[0] - 20, oy + 220), (e1[0] - 30, e1[1] + 60)], renk, kal)
+        k.kol([sag, (sag[0] + 60, oy + 330), (e2[0] + 40, e2[1] + 70)], renk, kal)
+        _el(k, e1[0], e1[1], ten, acik=False, buyuk=0.8)
+        _el(k, e2[0], e2[1], ten, acik=False, buyuk=0.8)
     elif poz == "yazma":                        # yazı yazma / imza: sol elde kâğıt altlığı, sağ elde kalem
         el = (cx - 30, oy + 300)
         k.kol([sol, (sol[0] - 40, oy + 420), (el[0] - 120, el[1] + 60)], renk, kal)

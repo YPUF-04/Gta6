@@ -1480,6 +1480,14 @@ def _ses_efekti(tur: str) -> np.ndarray:
         gum += _bant(rng.standard_normal(len(tt)).astype(np.float32), 80, 1800) * np.exp(-tt * 25) * 0.35
         tik = _bant(rng.standard_normal(len(tt)).astype(np.float32), 1500, 6000) * np.exp(-np.abs(tt - 0.13) * 90) * 0.12
         return (gum + tik).astype(np.float32)
+    if tur == "supurge":    # süpürge: ritmik "şşık şşık" fırça sürtmesi
+        rng = np.random.default_rng(29)
+        out = np.zeros(int(2.6 * SR), np.float32)
+        for bas in (0.1, 0.75, 1.4, 2.05):
+            tt = np.arange(int(0.4 * SR)) / SR
+            out[int(bas * SR):int(bas * SR) + len(tt)] += _bant(rng.standard_normal(len(tt)).astype(np.float32),
+                                                                 1200, 6000) * np.sin(np.pi * tt / 0.4) ** 2 * 0.14
+        return out.astype(np.float32)
     if tur == "catal":      # yemek: tabağa değen kaşık/çatal tıngırtıları
         rng = np.random.default_rng(23)
         out = np.zeros(int(2.4 * SR), np.float32)
@@ -2473,7 +2481,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
                 ortam[s0:s1] += o
             efekt = s.get("efekt") or {"kosma": "adim", "kutlama": "alkis", "alkis": "alkis", "dans": "dans",
                                          "esneme": "esneme", "yemek": "catal", "para_sayma": "para",
-                                         "kitap_okuma": "kagit", "yazma": "kagit"}.get(s.get("hareket"))
+                                         "kitap_okuma": "kagit", "yazma": "kagit",
+                                         "supurme": "supurge"}.get(s.get("hareket"))
             if not efekt and any((k or {}).get("ifade") == "uyku" for k in (s.get("kisiler") or [])
                                  if isinstance(k, dict)) and not s.get("replik") \
                     and s.get("yer") not in ("hastane", "ameliyathane", "mezarlik") \
