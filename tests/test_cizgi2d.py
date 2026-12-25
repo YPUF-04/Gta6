@@ -1093,6 +1093,6 @@ def test_yeni_ortam_sesleri():
     import numpy as np
     from klipci import hikaye_kafa as hk
     taban = hk._ortam("zzz", hk.SR * 4, 1)
-    for y in ("hastane", "ucak", "otobus", "ofis", "siper", "pazar"):
+    for y in ("hastane", "ucak", "otobus", "ofis", "siper", "pazar", "okul", "havaalani", "mutfak", "karakol"):
         o = hk._ortam(y, hk.SR * 4, 1)
         assert not np.allclose(o, taban) and abs(o).max() < 0.08

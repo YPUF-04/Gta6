@@ -1116,6 +1116,35 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                     out[a0:a0 + uz] += _bant(rnd.standard_normal(uz).astype(np.float32), 1500, 6000) \
                         * np.exp(-np.arange(uz) / uz * 6) * 0.01
         return out.astype(np.float32)
+    if yer in ("okul", "havaalani"):                  # okul koridoru / terminal: uzaktan kalabalık uğultusu
+        mir = _bant(rnd.standard_normal(n).astype(np.float32), 300, 1400)
+        out = mir * (0.6 + 0.4 * np.sin(2 * np.pi * 0.25 * t + rnd.uniform(0, 6))) * 0.018 + oda
+        if yer == "havaalani":                        # anons öncesi "ding-dong"
+            tt = np.arange(int(0.5 * SR)) / SR
+            dd = np.concatenate([np.sin(2 * np.pi * 784 * tt), np.sin(2 * np.pi * 622 * tt)]) \
+                * np.concatenate([np.exp(-tt * 5), np.exp(-tt * 5)]) * 0.02
+            s0 = int(rnd.uniform(1.5, 3.5) * SR)
+            if s0 + len(dd) < n:
+                out[s0:s0 + len(dd)] += dd
+        return out.astype(np.float32)
+    if yer == "mutfak":                               # mutfak: ocakta hafif cızırtı, ara ara kaşık tıngırtısı
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 2000, 7000) * 0.006 + oda
+        for k in np.arange(rnd.uniform(1, 3), n / SR, rnd.uniform(3, 6)):
+            s0, uz = int(k * SR), int(0.12 * SR)
+            if s0 + uz < n:
+                tt = np.arange(uz) / SR
+                out[s0:s0 + uz] += np.sin(2 * np.pi * rnd.uniform(1800, 3000) * tt) * np.exp(-tt * 45) * 0.012
+        return out.astype(np.float32)
+    if yer in ("karakol", "mahkeme", "banka"):        # resmi daire: klima uğultusu, uzakta telefon zili / kâğıt
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 60, 400) * 0.011 + oda
+        if yer == "karakol":
+            for k in np.arange(rnd.uniform(2, 4), n / SR, rnd.uniform(7, 11)):
+                s0, uz = int(k * SR), int(0.8 * SR)
+                if s0 + uz < n:
+                    tt = np.arange(uz) / SR
+                    zil = np.sin(2 * np.pi * 1400 * tt) * (np.sin(2 * np.pi * 20 * tt) > 0) * np.exp(-tt * 2)
+                    out[s0:s0 + uz] += zil * 0.006
+        return out.astype(np.float32)
     if yer == "siper":                                # siper: uzakta boğuk top atışları
         out = _bant(rnd.standard_normal(n).astype(np.float32), 30, 200) * 0.02 + oda
         for k in np.arange(rnd.uniform(1, 3), n / SR, rnd.uniform(4, 7)):
