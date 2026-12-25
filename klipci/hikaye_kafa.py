@@ -2569,7 +2569,19 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
             s1 = int((sahne_bas[i + 1] if i + 1 < len(sahne_bas) else sure) * SR)
             if s1 - s0 > SR // 4:
                 o = _ortam(s.get("yer", "sokak"), s1 - s0, i)
-                if s.get("hava") == "yagmur":        # yağmur sesi: hışırtı + ara ara iri damla tıkırtısı
+                if s.get("hava") == "firtina":       # fırtına: güçlü yağmur + şimşeklerin hemen ardından gök gürültüsü
+                    y_ = _yagmur_sesi(s1 - s0, i) * 1.4
+                    if s.get("yer", "sokak") not in DIS_YERLER:
+                        y_ = _bant(y_, 150, 1600) * 0.05
+                    o = o + y_
+                    from .cizgi2d import FIRTINA_ARALIK
+                    gok_ = _ses_efekti("gok") * 0.7
+                    k_ = math.ceil(s0 / SR / FIRTINA_ARALIK) * FIRTINA_ARALIK + 0.25
+                    while k_ < s1 / SR - 0.4:
+                        a_ = int(k_ * SR) - s0
+                        o[a_:a_ + len(gok_)] += gok_[: max(0, len(o) - a_)]
+                        k_ += FIRTINA_ARALIK
+                elif s.get("hava") == "yagmur":        # yağmur sesi: hışırtı + ara ara iri damla tıkırtısı
                     y_ = _yagmur_sesi(s1 - s0, i)
                     if s.get("yer", "sokak") not in DIS_YERLER:     # içeride: camın ardından boğuk yağmur
                         y_ = _bant(y_, 150, 1600) * 0.045     # _bant tepeyi 1.0 yapar

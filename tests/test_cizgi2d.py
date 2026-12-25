@@ -1395,3 +1395,12 @@ def test_mesaj_yazma_hareketi():
     assert hy.hareket_duzelt("texting") == "mesaj_yazma"
     tr = c.tarif("A", {"ad": "Zeynep", "cinsiyet": "kadin"})
     assert c.kare("ev", [{"tr": tr, "ifade": "dusunceli", "x": 0, "poz": "mesaj_yazma"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_firtina_havasi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "firtina" in hy.HAVA and hy._HAVA_ES["thunderstorm"] == "firtina"
+    tr = c.tarif("A", {"ad": "Can", "cinsiyet": "erkek"})
+    a = c.kare("sokak|yagmur|firtina", [{"tr": tr, "ifade": "korku", "x": 0}], c.FIRTINA_ARALIK + 0.03, True, None, 0, 1)
+    b = c.kare("sokak|yagmur|firtina", [{"tr": tr, "ifade": "korku", "x": 0}], c.FIRTINA_ARALIK + 1.5, True, None, 0, 1)
+    assert a.mean() > b.mean()     # şimşek anı daha aydınlık
