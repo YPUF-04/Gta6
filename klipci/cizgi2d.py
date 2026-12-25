@@ -370,7 +370,8 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "telefon_konusma": "telefon", "alkis": "alkis", "fikir": "fikir", "kafa_kasima": "kasima", "sus": "sus",
                "kutlama": "kutlama", "teklif": "yuzuk", "hayir": "isaret", "kalp_kirilmasi": "yuz_kapa",
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
-               "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma"}
+               "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
+                "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla"}
 
 
 @lru_cache(maxsize=24)
@@ -1241,6 +1242,29 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         k.cizgi([(el[0] - 10, el[1] - 10), (el[0] - 60, el[1] - 70)], 9, (190, 190, 200))       # kaşık sapı
         k.elips(el[0] - 70, el[1] - 82, 20, 14, (200, 200, 210), 4)
         _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
+    elif poz == "icme":                         # içme: sağ elde ağza götürülen kupa, buhar
+        k.kol(yan(sol, -1), renk, kal)
+        el = (cx + 75, hy + 255)
+        k.kol([sag, (sag[0] + 80, oy + 360), (el[0] + 50, el[1] + 90)], renk, kal)
+        k.poly([(el[0] - 110, el[1] - 110), (el[0] - 5, el[1] - 110), (el[0] - 15, el[1] + 20), (el[0] - 100, el[1] + 20)],
+               (200, 70, 60), 7, yumusak=False)                                   # kupa
+        k.elips(el[0] - 57, el[1] - 110, 52, 13, (90, 50, 30), 0)                  # içindeki kahve
+        for j in range(3):
+            k.cizgi([(el[0] - 85 + j * 25, el[1] - 135), (el[0] - 75 + j * 25, el[1] - 185), (el[0] - 87 + j * 25, el[1] - 235)],
+                    5, (235, 235, 235))
+        _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
+    elif poz == "asker_selami":                 # asker selamı: sağ el kaşın üstünde, sol kol yanda dimdik
+        k.kol(yan(sol, -1), renk, kal)
+        el = (cx + 120, hy - 125)
+        k.kol([sag, (sag[0] + 200, oy + 40), (el[0] + 100, el[1] + 30)], renk, kal)
+        _el(k, el[0], el[1], ten, acik=True, buyuk=0.85)
+    elif poz == "yumruk_salla":                 # öfkeyle yumruk sallama: kalkık yumruk, yanında öfke çizgileri
+        k.kol(yan(sol, -1), renk, kal)
+        el = (cx + 330, hy - 230)
+        k.kol([sag, (sag[0] + 160, oy + 40), (el[0] - 20, el[1] + 100)], renk, kal)
+        _el(k, el[0], el[1], ten, acik=False)
+        for dx, dy in ((70, -50), (85, 10), (60, 60)):
+            k.cizgi([(el[0] + dx, el[1] + dy), (el[0] + dx + 30, el[1] + dy * 1.3)], 6, (60, 60, 200))
     elif poz == "esneme":                       # esneme: bir el ağzın önünde, öbür kol gerinir gibi yukarı
         el = (cx + 15, hy + 265)
         k.kol([sag, (sag[0] + 70, oy + 380), (el[0] + 50, el[1] + 90)], renk, kal)

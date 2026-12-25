@@ -64,7 +64,9 @@ def hava_duzelt(hava) -> str:
     return _HAVA_ES.get(h) or next((v for k, v in _HAVA_ES.items() if len(k) >= 4 and k in h), "")
 
 
-_HAREKET_ES = {"knock": "kapi_calma", "knocking": "kapi_calma", "kapiyi_calmak": "kapi_calma",
+_HAREKET_ES = {"drinking": "icme", "drink": "icme", "sip": "icme", "kahve_icme": "icme", "cay_icme": "icme",
+               "coffee": "icme", "salute": "asker_selami", "saluting": "asker_selami", "military_salute": "asker_selami", "fist_shake": "yumruk_salla",
+               "shaking_fist": "yumruk_salla", "yumruk": "yumruk_salla", "knock": "kapi_calma", "knocking": "kapi_calma", "kapiyi_calmak": "kapi_calma",
                "kapi_calmak": "kapi_calma", "sweeping": "supurme", "sweep": "supurme", "cleaning": "supurme", "temizlik": "supurme",
                "temizlik_yapma": "supurme", "mopping": "supurme", "paspas": "supurme", "writing": "yazma", "write": "yazma", "signing": "yazma", "sign": "yazma", "imzalama": "yazma",
                "imza": "yazma", "yazi_yazma": "yazma", "mektup_yazma": "yazma", "reading": "kitap_okuma", "read": "kitap_okuma", "okuma": "kitap_okuma", "kitap_okumak": "kitap_okuma",
@@ -219,7 +221,8 @@ KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "i
                 "kayinvalide", "kayip_evlat", "ihanet", "piyango", "ikizler"]   # izlenen dram kalıpları
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme", "isaret_etme",
            "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat", "evet", "hayir", "gitme", "teklif", "bayilma",
-           "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi", "sus", "dua", "esneme", "yemek", "para_sayma", "kitap_okuma", "yazma", "supurme", "kapi_calma"]
+           "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi", "sus", "dua", "esneme", "yemek", "para_sayma", "kitap_okuma", "yazma", "supurme", "kapi_calma", "icme", "asker_selami",
+           "yumruk_salla"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok", "cik"]
 HAYVAN = ["kopek", "kedi", "kus"]
@@ -316,6 +319,9 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
                the house, punishment chores;
                kapi_calma = someone knocks on a door with their fist (knock knock); for an unexpected visitor, the
                police at the door, a late-night return;
+               icme = someone sips from a steaming cup (coffee, tea); for a calm morning, a tense waiting moment;
+               asker_selami = a military salute; for soldiers, a farewell at the barracks, respect at a ceremony;
+               yumruk_salla = someone shakes an angry raised fist; for a furious neighbour, a cheated customer;
                kalp_kirilmasi = a red heart pops above someone's head, cracks and splits in two as they put a hand on
                their chest and their head drops; for being dumped, cheated on, rejected, or a betrayal revealed; give
                them an uzgun or aglama face;
@@ -708,7 +714,9 @@ HAREKET_YUZ = {"yuz_kapama": ("aglama", "uzgun", "utangac"), "tokat": ("kizgin",
                "dua": ("uzgun", "dusunceli", "aglama", "mutlu"), "esneme": ("yorgun", "uyku", "normal"),
                "para_sayma": ("sinsi", "mutlu"), "yemek": ("mutlu", "normal", "uzgun", "yorgun"),
                "kitap_okuma": ("dusunceli", "normal", "saskin"), "yazma": ("ciddi", "uzgun", "dusunceli", "aglama"),
-               "supurme": ("yorgun", "normal", "uzgun"), "kapi_calma": ("ciddi", "korku", "normal", "kizgin")}
+               "supurme": ("yorgun", "normal", "uzgun"), "kapi_calma": ("ciddi", "korku", "normal", "kizgin"),
+               "icme": ("normal", "mutlu", "dusunceli", "yorgun"), "asker_selami": ("ciddi", "uzgun", "normal"),
+               "yumruk_salla": ("kizgin",)}
 
 
 _TIRNAK = re.compile(r'[“"«„]([^“”"«»„]{2,})[”"»“]')

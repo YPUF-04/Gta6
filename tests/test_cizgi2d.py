@@ -1203,3 +1203,13 @@ def test_kapi_calma_hareketi():
     assert "kapi_calma" in hy.HAREKET and hy.hareket_duzelt("knocking") == "kapi_calma"
     tr = c.tarif("A", {"ad": "Kemal", "cinsiyet": "erkek"})
     assert c.kare("sokak", [{"tr": tr, "ifade": "ciddi", "x": 0, "poz": "kapi_calma"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_icme_selam_yumruk_hareketleri():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    for h in ("icme", "asker_selami", "yumruk_salla"):
+        assert h in hy.HAREKET and c.HAREKET_POZ[h] == h
+    assert hy.hareket_duzelt("salute") == "asker_selami" and hy.hareket_duzelt("selam") == "el_sallama"
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    for p in ("icme", "asker_selami", "yumruk_salla"):
+        assert c.kare("sokak", [{"tr": tr, "ifade": "ciddi", "x": 0, "poz": p}], 1.0, True, None, 0, 1) is not None
