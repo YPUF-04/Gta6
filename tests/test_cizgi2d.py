@@ -1000,3 +1000,11 @@ def test_dua_hareketi():
     assert hy.hareket_duzelt("dua etmek") == "dua"
     tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
     assert c.karakter(tr, "uzgun", 0, 1, "dua") is not None
+
+
+def test_kitap_esyasi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "kitap" in hy.NESNELER and c.NESNE_ESYA["kitap"] == "kitap"
+    assert hy.nesne_duzelt("book") == "kitap" and hy.nesne_duzelt("doll") == "hediye"
+    assert c.esya_bul("Kitabın arasından bir not düştü") == "kitap"
+    assert c.esya_bul("Romantik bir akşam") is None

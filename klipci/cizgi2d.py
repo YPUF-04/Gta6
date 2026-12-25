@@ -2907,12 +2907,13 @@ ESYA_KELIME = {
     "sozlesme": ("sözleşme", "vasiyet", "senet", "tapu", "contract", "the will", "deed"),
     "gunluk": ("günlüğ", "günlük defter", "diary", "journal"),
     "koli": ("koli", "kargo", "parcel", "delivery box"),
+    "kitap": ("kitab", "kitap", "roman ", " book", "novel"),
 }       # "bebek" kelimeyle seçilmez ("bebeğim" sevgi sözü de olur): yalnız yazar nesne=bebek derse
 
 
 NESNE_ESYA = {"para": "para", "telefon": "telefon", "zarf": "mektup", "mektup": "mektup", "sozlesme": "sozlesme",
               "gunluk": "gunluk", "anahtar": "anahtar", "yuzuk": "yuzuk", "kolye": "kolye", "hediye": "hediye",
-              "koli": "koli", "bebek": "bebek", "bilet": "bilet", "canta": "cuzdan", "fotograf": "fotograf", "cicek": "cicek",
+              "koli": "koli", "bebek": "bebek", "kitap": "kitap", "bilet": "bilet", "canta": "cuzdan", "fotograf": "fotograf", "cicek": "cicek",
               "pasta": "pasta", "ilac": "ilac", "valiz": "valiz", "semsiye": "semsiye", "balon": "balon",
               "kalem": "kalem"}     # hikaye yazarının "nesne" alanı
 
@@ -3068,6 +3069,18 @@ def esya_ciz(ad: str, ten: tuple = (222, 168, 125)):
         k.poly([(c + 110, 600), (c + 250, 600), (c + 250, 700), (c + 110, 700)], (250, 250, 245), 5, yumusak=False)
         for y in (625, 650, 675):
             k.cizgi([(c + 130, y), (c + 230, y)], 5, (120, 120, 130))
+    elif ad == "kitap":                             # açık eski kitap, sayfalar arasında kurdele
+        k.poly([(c - 330, 330), (c, 380), (c + 330, 330), (c + 330, 760), (c, 810), (c - 330, 760)],
+               (120, 60, 45), 10, yumusak=False)                    # kapak
+        k.poly([(c - 300, 320), (c - 5, 365), (c - 5, 780), (c - 300, 740)], (250, 244, 225), 7, yumusak=False)
+        k.poly([(c + 5, 365), (c + 300, 320), (c + 300, 740), (c + 5, 780)], (250, 244, 225), 7, yumusak=False)
+        for i in range(8):                                # satırlar
+            y = 420 + i * 40
+            k.cizgi([(c - 260, y), (c - 40, y + 30)], 5, (150, 145, 150))
+            if i != 3:
+                k.cizgi([(c + 40, y + 30), (c + 260, y)], 5, (150, 145, 150))
+        k.poly([(c + 120, 520), (c + 240, 505), (c + 240, 595), (c + 120, 610)], (175, 140, 100), 4, yumusak=False)
+        k.poly([(c - 15, 360), (c + 15, 360), (c + 15, 880), (c, 860), (c - 15, 880)], (200, 50, 55), 5)
     elif ad == "bebek":                             # kundaktaki bebek
         k.elips(c, 560, 250, 300, (180, 210, 240), 10)
         k.elips(c, 430, 120, 115, (235, 195, 165), 8)

@@ -82,9 +82,9 @@ _NESNE_ES = {"cuzdan": "para", "nakit": "para", "money": "para", "cash": "para",
              "letter": "mektup", "not": "mektup", "key": "anahtar", "ring": "yuzuk", "nisan_yuzugu": "yuzuk",
              "gift": "hediye", "photo": "fotograf", "resim": "fotograf", "ticket": "bilet", "hap": "ilac",
              "medicine": "ilac", "pill": "ilac", "flower": "cicek", "buket": "cicek", "gul": "cicek", "cake": "pasta",
-             "kek": "pasta", "defter": "gunluk", "diary": "gunluk", "kitap": "gunluk", "necklace": "kolye",
-             "balloon": "balon", "paket": "koli", "kargo": "koli", "kutu": "koli", "box": "koli", "doll": "bebek",
-             "oyuncak": "bebek", "umbrella": "semsiye", "bavul": "valiz", "suitcase": "valiz"}
+             "kek": "pasta", "defter": "gunluk", "diary": "gunluk", "book": "kitap", "roman": "kitap", "novel": "kitap", "necklace": "kolye",
+             "balloon": "balon", "paket": "koli", "kargo": "koli", "kutu": "koli", "box": "koli", "doll": "hediye",
+             "oyuncak": "hediye", "baby": "bebek", "umbrella": "semsiye", "bavul": "valiz", "suitcase": "valiz"}
 
 
 def nesne_duzelt(nesne) -> str:
@@ -159,7 +159,7 @@ IFADE = ["normal", "saskin", "uzgun", "mutlu", "sinsi", "dusunceli", "ciddi", "k
          "aglama", "utangac", "kahkaha", "uyku", "asik"]
 DUYGU = ["normal", "korku", "heyecan", "uzgun", "sinsi", "ofke", "merak", "sok", "fisilti", "mutlu"]
 NESNELER = ["para", "sozlesme", "canta", "telefon", "kalem", "zarf", "mektup", "anahtar", "yuzuk", "hediye",
-            "fotograf", "bilet", "ilac", "cicek", "pasta", "gunluk", "kolye", "balon", "koli", "bebek", "semsiye", "valiz"]
+            "fotograf", "bilet", "ilac", "cicek", "pasta", "gunluk", "kolye", "balon", "koli", "bebek", "semsiye", "valiz", "kitap"]
 YATAKLI_YER = ("yatak_odasi", "hastane")      # "yatakta": true yalnız yatağı olan mekânlarda
 YATAKTA_OLMAZ = ("gitme", "kosma", "teklif", "bayilma", "diz_cokme", "kutlama", "tokat", "sarilma", "el_sikisma")
 KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "iyilik_karsiligi", "gizli_kimlik", "hayatta_kalma", "okul", "is_yeri",
@@ -212,7 +212,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
              a cardboard box of desk things carried in both arms (koli), for being fired or moving out,
              a sleeping baby in a blanket cradled in both arms (bebek), for a newborn, a baby left at the door or a lost child,
              an open umbrella over the head (semsiye), best with hava yagmur, for waiting in the rain or sharing an umbrella,
-             a rolling suitcase pulled by its handle (valiz), for leaving home, a trip, coming back after years or being thrown out),
+             a rolling suitcase pulled by its handle (valiz), for leaving home, a trip, coming back after years or being thrown out,
+             an old open book (kitap), for studying, a library, a note or photo found hidden between its pages),
    "hareket": "{'|'.join(HAREKET)}" (optional; give about every second scene the body movement that fits its moment
                best, so the characters feel alive, and never repeat the same one in two scenes in a row; a hug or
                handshake needs exactly 2 people;
