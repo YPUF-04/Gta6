@@ -1103,3 +1103,11 @@ def test_yer_esanlamlilari_genis():
     for w, y in (("barber", "kuafor"), ("train_station", "istasyon"), ("police_station", "karakol"),
                  ("graveyard", "mezarlik"), ("elevator", "asansor"), ("classroom", "okul"), ("taxi", "yol")):
         assert hy.yer_duzelt(w) == y
+
+
+def test_ingilizce_ekli_kelimeler():
+    from klipci import hikaye_yazar as hy
+    assert hy.hareket_duzelt("hugging") == "sarilma" and hy.hareket_duzelt("waving") == "el_sallama"
+    assert hy.hareket_duzelt("shaking_hands") == "el_sikisma" and hy.hareket_duzelt("yawning") == "esneme"
+    assert hy.nesne_duzelt("flowers") == "cicek" and hy.nesne_duzelt("lottery_ticket") == "bilet"
+    assert hy.nesne_duzelt("birthday cake") == "pasta" and hy.ifade_duzelt("sleepy") == "uyku"

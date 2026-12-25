@@ -63,7 +63,11 @@ def hava_duzelt(hava) -> str:
     return _HAVA_ES.get(h) or next((v for k, v in _HAVA_ES.items() if len(k) >= 4 and k in h), "")
 
 
-_HAREKET_ES = {"yawn": "esneme", "esnemek": "esneme", "dua_etme": "dua", "dua_etmek": "dua", "pray": "dua", "praying": "dua", "kucaklama": "sarilma", "hug": "sarilma", "handshake": "el_sikisma", "run": "kosma", "kosu": "kosma",
+_HAREKET_ES = {"faint": "bayilma", "kneel": "diz_cokme", "clap": "alkis", "dance": "dans", "wave": "el_sallama",
+               "shake_hand": "el_sikisma", "point": "isaret_etme", "run": "kosma", "celebrate": "kutlama",
+               "shake_hands": "el_sikisma", "shaking_hands": "el_sikisma", "cry": "yuz_kapama", "walk_away": "gitme", "facepalm": "yuz_kapama", "shake_head": "hayir",
+               "call": "telefon_konusma", "whisper": "sus", "check_watch": "saat_bakma", "checking_watch": "saat_bakma",
+               "propose": "teklif", "yawn": "esneme", "esnemek": "esneme", "dua_etme": "dua", "dua_etmek": "dua", "pray": "dua", "praying": "dua", "kucaklama": "sarilma", "hug": "sarilma", "handshake": "el_sikisma", "run": "kosma", "kosu": "kosma",
                "celebrate": "kutlama", "sevinc": "kutlama", "wave": "el_sallama", "selam": "el_sallama",
                "selamlama": "el_sallama", "shrug": "omuz_silkme", "kneel": "diz_cokme", "point": "isaret_etme",
                "isaret": "isaret_etme", "kollarini_kavusturma": "kol_kavusturma", "cross_arms": "kol_kavusturma",
@@ -82,10 +86,16 @@ def hareket_duzelt(hareket) -> str:
         return h
     if h in _HAREKET_ES:
         return _HAREKET_ES[h]
+    for aday in _kok_adaylari(h):                     # hugging -> hug, waving -> wave
+        if aday in HAREKET or aday in _HAREKET_ES:
+            return aday if aday in HAREKET else _HAREKET_ES[aday]
     return next((x for x in HAREKET if len(x) >= 4 and h.startswith(x[:max(4, min(len(x), 5))])), "")
 
 
-_NESNE_ES = {"cuzdan": "para", "nakit": "para", "money": "para", "cash": "para", "wallet": "para", "evrak": "sozlesme",
+_NESNE_ES = {"pill": "ilac", "cake": "pasta", "balloon": "balon", "ticket": "bilet", "key": "anahtar",
+             "ring": "yuzuk", "letter": "mektup", "present": "hediye", "picture": "fotograf", "note": "mektup", "flower": "cicek", "rose": "cicek",
+             "luggage": "valiz", "notebook": "gunluk", "smartphone": "telefon", "handbag": "canta", "purse": "canta",
+             "backpack": "canta", "cuzdan": "para", "nakit": "para", "money": "para", "cash": "para", "wallet": "para", "evrak": "sozlesme",
              "belge": "sozlesme", "kagit": "sozlesme", "dosya": "sozlesme", "contract": "sozlesme", "document": "sozlesme",
              "bag": "canta", "phone": "telefon", "cep_telefonu": "telefon", "pen": "kalem", "envelope": "zarf",
              "letter": "mektup", "not": "mektup", "key": "anahtar", "ring": "yuzuk", "nisan_yuzugu": "yuzuk",
@@ -103,10 +113,15 @@ def nesne_duzelt(nesne) -> str:
         return n
     if n in _NESNE_ES:
         return _NESNE_ES[n]
+    for aday in _kok_adaylari(n):                     # flowers -> flower, lottery_ticket -> ticket
+        if aday in NESNELER or aday in _NESNE_ES:
+            return aday if aday in NESNELER else _NESNE_ES[aday]
     return next((x for x in NESNELER if len(x) >= 4 and n.startswith(x[:4])), "")
 
 
-_IFADE_ES = {"tired": "yorgun", "exhausted": "yorgun", "bitkin": "yorgun", "halsiz": "yorgun", "sad": "uzgun", "huzunlu": "uzgun", "mutsuz": "uzgun", "kirgin": "uzgun", "sinirli": "kizgin",
+_IFADE_ES = {"sleepy": "uyku", "asleep": "uyku", "shy": "utangac", "evil": "sinsi", "sneaky": "sinsi",
+             "worried": "korku", "nervous": "korku", "excited": "mutlu", "proud": "mutlu", "confused": "saskin",
+             "bored": "yorgun", "tired": "yorgun", "exhausted": "yorgun", "bitkin": "yorgun", "halsiz": "yorgun", "sad": "uzgun", "huzunlu": "uzgun", "mutsuz": "uzgun", "kirgin": "uzgun", "sinirli": "kizgin",
              "ofkeli": "kizgin", "angry": "kizgin", "furious": "kizgin", "korkmus": "korku", "scared": "korku",
              "afraid": "korku", "endiseli": "korku", "tedirgin": "korku", "sasirmis": "saskin", "sok": "saskin",
              "shocked": "saskin", "surprised": "saskin", "sevincli": "mutlu", "gulumseyen": "mutlu", "happy": "mutlu",
@@ -138,7 +153,28 @@ def _es_bul(deger, liste, es: dict, bos: str) -> str:
         return v
     if v in es:
         return es[v]
+    for aday in _kok_adaylari(v):                     # İngilizce çekim ekleri: crying -> cry, flowers -> flower
+        if aday in liste:
+            return aday
+        if aday in es:
+            return es[aday]
     return next((x for x in liste if len(x) >= 4 and v.startswith(x[:4])), bos)
+
+
+def _kok_adaylari(v: str) -> list[str]:
+    """'lottery_ticket' -> ticket, 'hugging' -> hug, 'flowers' -> flower, 'pills' -> pill gibi denenecek kökler."""
+    out = []
+    parca = [p for p in v.split("_") if p]
+    for w in ([v] + parca[::-1]) if len(parca) > 1 else [v]:
+        out.append(w)
+        if w.endswith("ing") and len(w) > 5:
+            k = w[:-3]
+            out += [k, k + "e"] + ([k[:-1]] if len(k) > 2 and k[-1] == k[-2] else [])
+        if w.endswith("es") and len(w) > 4:
+            out.append(w[:-2])
+        if w.endswith("s") and len(w) > 3:
+            out.append(w[:-1])
+    return out
 
 
 def ifade_duzelt(ifade) -> str:
