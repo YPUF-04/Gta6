@@ -135,3 +135,17 @@ def test_meydan_okumada_ozgun_savasci_cikabilir(tmp_path, monkeypatch):
     h = {"ad": "ARENA9", "arena": "ozel", "dil": "en"}
     kahlar = {u._arena_meydan(h, [], set(), random.Random(i))[0] for i in range(40)}
     assert kahlar & ozgun
+
+
+def test_yeni_savascilar_eslesmeye_sik_girer(tmp_path, monkeypatch):
+    u = _app(tmp_path, monkeypatch)
+    from klipci import arena as ar
+    h = {"ad": "ARENA9", "arena": "gunluk", "dil": "en"}
+    vitrin = {tuple(sorted(x)) for x in u.ARENA_VITRIN.get("gunluk", [])}
+    yeni = {i for i, k in ar.kadro("gunluk").items() if k.get("yeni")}
+    assert yeni
+    n = 0
+    for i in range(60):
+        a, b, _ = u._arena_eslesme(h, [], vitrin, random.Random(i))
+        n += bool({a, b} & yeni)
+    assert n >= 15

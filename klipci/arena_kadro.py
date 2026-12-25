@@ -1101,6 +1101,13 @@ for _k in TOPLAR + GUNLUK + OZEL:
         _k["saldiri"] = list(_k["saldiri"]) + [f_[0]]
         _k["tr"] = _k["tr"].rstrip() + " " + f_[1]
 
+# Yeni eklenenler: eşleşmelerde daha sık çıkar, açıklamada "YENİ SAVAŞÇI" yazar (eskiyince listeden çıkar)
+YENI = {"magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
+        "doner", "icecream", "balloon", "greengrocer", "tailor", "photographer", "shepherd", "watchman"}
+for _k in TOPLAR + GUNLUK + OZEL:
+    if _k["id"] in YENI:
+        _k["yeni"] = True
+
 TAKIM_AD = {"SPORTS": "TEAM SPORTS", "SHOOTERS": "SHARP SHOOTERS", "WORKERS": "HARD WORKERS", "SERVICE": "SERVICE CREW"}
 
 

@@ -5525,6 +5525,13 @@ class Uygulama:
                     a, b = sorted((rnd.choice(ozgun), rnd.choice(resimli)))
                     if (a, b) not in yapilan:
                         return a, b, False
+        yeni = [i for i in ids if kd[i].get("yeni")]
+        if yeni and len(ids) > 2 and rnd.random() < 0.25:        # arada yeni eklenen bir savaşçı sahneye çıksın
+            for _ in range(30):
+                y_ = rnd.choice(yeni)
+                a, b = sorted((y_, rnd.choice([i for i in ids if i != y_])))
+                if (a, b) not in yapilan:
+                    return a, b, False
         # izlenme getiren karakter, yeni ve ilginç bir rakiple (geri kalan videolarda yeni karakterler denenir)
         tut = self._arena_tutan(h["ad"], ids, rnd)
         if tut:
@@ -5860,7 +5867,8 @@ class Uygulama:
                     ac_ = (f"{a_ad.title()} vs {b_ad.title()} ⚔️ Who wins?{istek_notu}\n"
                            f"Comment who should fight next 👇\n\n#{bolum} {self.ARENA_ETIKET.get(seri, '')} #shorts")
                     yt_b = f"{a_ad.title()} vs {b_ad.title()} | Who Wins? ⚔️ #{bolum} #shorts"
-                ozgun_ad = {x for k_ in ar.kadro().values() if k_.get("ozgun") for x in (k_["ad"], ac.TR_CEVIRI.get(k_["ad"], ""))}
+                ozgun_ad = {x for k_ in ar.kadro().values() if k_.get("ozgun") or k_.get("yeni")
+                            for x in (k_["ad"], ac.TR_CEVIRI.get(k_["ad"], ""))}
                 if {str(a_ad).upper(), str(b_ad).upper()} & {x.upper() for x in ozgun_ad if x}:   # bizim özgün savaşçımız
                     ac_ = ("🆕 YENİ SAVAŞÇI! " if h.get("dil") == "tr" else "🆕 NEW FIGHTER! ") + ac_
                 if sonuc.get("mekan") == "yilbasi":         # karlı yılbaşı arenası: mevsim etiketi
