@@ -2946,6 +2946,14 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
                         a0 = math.degrees(t * 30) + j * 90
                         cv2.ellipse(img, (x, yy), (rr, rr), 0, a0, a0 + 70, (40, 150, 255), 10, LA)
                     img = _halka(img, (x, yy), rr, (80, 200, 255), 4, 0.8 * (1 - u))
+            elif g_["tur"] == "kanca" and k.get("id") == "fisherman":     # olta: ince misina, şamandıra, iğne
+                hx, hy = int(g_["hp"][0]), int(g_["hp"][1])
+                cv2.line(img, (x, yy), (hx, hy), (240, 240, 240), 3, LA)
+                mx_, my_ = (x + hx) // 2, (yy + hy) // 2
+                cv2.circle(img, (mx_, my_), 13, (245, 245, 245), -1, LA)
+                cv2.ellipse(img, (mx_, my_), (13, 13), 0, 180, 360, (40, 40, 220), -1, LA)
+                cv2.circle(img, (mx_, my_), 13, (30, 30, 30), 2, LA)
+                cv2.ellipse(img, (hx, hy + 10), (12, 14), 0, 0, 200, (200, 200, 210), 5, LA)
             elif g_["tur"] == "kanca":     # zincirli kanca
                 hx, hy = int(g_["hp"][0]), int(g_["hp"][1])
                 cv2.line(img, (x, yy), (hx, hy), (30, 30, 30), 12, LA)
