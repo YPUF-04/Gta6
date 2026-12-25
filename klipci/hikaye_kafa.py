@@ -1465,6 +1465,19 @@ def _ses_efekti(tur: str) -> np.ndarray:
         gum += _bant(rng.standard_normal(len(tt)).astype(np.float32), 80, 1800) * np.exp(-tt * 25) * 0.35
         tik = _bant(rng.standard_normal(len(tt)).astype(np.float32), 1500, 6000) * np.exp(-np.abs(tt - 0.13) * 90) * 0.12
         return (gum + tik).astype(np.float32)
+    if tur == "cik":        # güvercin/kuş: iki kısa, tiz "cik cik" ve hafif kanat pırpırı
+        out = np.zeros(int(0.9 * SR), np.float32)
+        tt = np.arange(int(0.09 * SR)) / SR
+        cik = np.sin(2 * np.pi * (3200 + 2600 * tt / 0.09) * tt) * np.sin(np.pi * tt / 0.09) * 0.3
+        for bas in (0.0, 0.16):
+            s0 = int(bas * SR)
+            out[s0:s0 + len(cik)] += cik
+        rng = np.random.default_rng(19)
+        tp = np.arange(int(0.35 * SR)) / SR
+        pir = _bant(rng.standard_normal(len(tp)).astype(np.float32), 300, 2500) \
+            * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 14 * tp))) * np.sin(np.pi * tp / 0.35) * 0.12
+        out[int(0.45 * SR):int(0.45 * SR) + len(pir)] += pir
+        return out.astype(np.float32)
     if tur == "horlama":    # horlama: iki kez hırıltılı nefes alış + ıslıklı veriş (komik, alçak sesle)
         rng = np.random.default_rng(17)
         out = np.zeros(int(4.4 * SR), np.float32)
@@ -2443,8 +2456,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
                 efekt = "horlama"                        # uyuyan karakter horlar (konuşma yoksa)
             if not efekt and _fisekli(s):
                 efekt = "fisek"                          # yılbaşı gecesi dışarıda: havai fişek sesi
-            if not efekt and s.get("hayvan") in ("kopek", "kedi") and s["hayvan"] not in hayvan_duyuldu:
-                efekt = {"kopek": "havlama", "kedi": "miyav"}[s["hayvan"]]    # hayvan ilk göründüğünde sesini duyur
+            if not efekt and s.get("hayvan") in ("kopek", "kedi", "kus") and s["hayvan"] not in hayvan_duyuldu:
+                efekt = {"kopek": "havlama", "kedi": "miyav", "kus": "cik"}[s["hayvan"]]    # hayvan ilk göründüğünde sesini duyur
             if s.get("hayvan"):
                 hayvan_duyuldu.add(s["hayvan"])
             if efekt:

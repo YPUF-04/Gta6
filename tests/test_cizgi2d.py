@@ -1140,3 +1140,12 @@ def test_lunapark_mekani():
     assert "lunapark" in hy.YERLER and hy.yer_duzelt("funfair") == "lunapark"
     assert "lunapark" in c.DIS_YER
     assert c.arka_plan("lunapark|gece", 1).shape[0] > 1000
+
+
+def test_guvercin():
+    from klipci import cizgi2d as c, hikaye_kafa as hk, hikaye_yazar as hy
+    assert "kus" in hy.HAYVAN and "cik" in hy.EFEKT
+    assert c.hayvan_ciz("kus", 0, 1)[..., 3].mean() > 5
+    assert len(hk._ses_efekti("cik")) > 0
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.kare("park", [{"tr": tr, "ifade": "normal", "x": 0}], 1.0, False, None, 0, 1, hayvan="kus") is not None
