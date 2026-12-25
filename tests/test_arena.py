@@ -655,3 +655,8 @@ def test_kutuphaneci_susturur():
     kar, ol, z, bit, c = ar.dovus(k["librarian"], k["pilotguy"], 5, True)
     assert any(s["f"][1]["sus"] > 0 for s in kar)
     assert ar.yorum_isimleri("kütüphaneci vs pilot", "gunluk") == ["librarian", "pilotguy"]
+
+
+def test_sustur_sesi():
+    from klipci import arena_ses as se
+    assert len(se.sfx("sustur")) > 0 and se._OLAY_SES.get("sustur") == "sustur"
