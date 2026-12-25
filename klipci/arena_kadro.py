@@ -689,7 +689,7 @@ GUNLUK = [
       takim="SPORTS"),
     K("gunluk", "barber", "BARBER", (200, 200, 200), [B(80, 5, "makas", adet=2, donme=1.8)], "İki uçlu makas döndürür.",
       {"ten": 1, "sac": (20, 20, 20), "sac_tip": "geri", "biyik": True}, kovala=1.2, takim="SERVICE"),
-    K("gunluk", "mailman", "MAILMAN", (60, 120, 200), [A(9, 140, 1.8, "paket", hedef="tahmin")], "Patlayan paketler teslim eder.",
+    K("gunluk", "mailman", "MAILMAN", (60, 120, 200), [A(13, 140, 1.6, "paket", hedef="tahmin")], "Patlayan paketler teslim eder.",
       {"ten": 2, "sapka": "kep", "sapka_renk": (60, 120, 200)}, takim="SERVICE"),
     K("gunluk", "pizza", "PIZZA GUY", (40, 120, 220), [M(6, 1.6, "pizza", 950, geri=True, boy=20)], "Pizza diskini bumerang gibi atar.",
       {"ten": 1, "sapka": "kep", "sapka_renk": KIR}, takim="SERVICE"),

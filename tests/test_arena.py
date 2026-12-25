@@ -181,3 +181,10 @@ def test_mitoloji_turkce_adlar():
     assert ac.baslik_tr("GILGAMIŞ") == "Gılgamış"
     assert ar.yorum_isimleri("drakula vs poseydon yapın", "ozel") == ["dracula", "poseidon"] or \
         len(ar.yorum_isimleri("drakula vs poseydon yapın", "ozel")) == 2
+
+
+def test_yilbasi_mekani():
+    from klipci import arena_mekan as am
+    assert "yilbasi" in am.MEKANLAR and "yilbasi" in am._YAP
+    im = am.arka_plan("yilbasi")
+    assert im.mean() > 150                       # karlı, açık renkli
