@@ -1480,6 +1480,15 @@ def _ses_efekti(tur: str) -> np.ndarray:
         gum += _bant(rng.standard_normal(len(tt)).astype(np.float32), 80, 1800) * np.exp(-tt * 25) * 0.35
         tik = _bant(rng.standard_normal(len(tt)).astype(np.float32), 1500, 6000) * np.exp(-np.abs(tt - 0.13) * 90) * 0.12
         return (gum + tik).astype(np.float32)
+    if tur == "catal":      # yemek: tabağa değen kaşık/çatal tıngırtıları
+        rng = np.random.default_rng(23)
+        out = np.zeros(int(2.4 * SR), np.float32)
+        for bas in (0.1, 0.7, 1.5):
+            tt = np.arange(int(0.18 * SR)) / SR
+            f = rng.uniform(2800, 4200)
+            out[int(bas * SR):int(bas * SR) + len(tt)] += (np.sin(2 * np.pi * f * tt)
+                                                           + 0.5 * np.sin(2 * np.pi * f * 1.5 * tt)) * np.exp(-tt * 35) * 0.12
+        return out.astype(np.float32)
     if tur == "cik":        # güvercin/kuş: iki kısa, tiz "cik cik" ve hafif kanat pırpırı
         out = np.zeros(int(0.9 * SR), np.float32)
         tt = np.arange(int(0.09 * SR)) / SR
@@ -2463,7 +2472,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
                 o[-kenar:] *= np.linspace(1, 0, kenar)
                 ortam[s0:s1] += o
             efekt = s.get("efekt") or {"kosma": "adim", "kutlama": "alkis", "alkis": "alkis", "dans": "dans",
-                                         "esneme": "esneme"}.get(s.get("hareket"))
+                                         "esneme": "esneme", "yemek": "catal"}.get(s.get("hareket"))
             if not efekt and any((k or {}).get("ifade") == "uyku" for k in (s.get("kisiler") or [])
                                  if isinstance(k, dict)) and not s.get("replik") \
                     and s.get("yer") not in ("hastane", "ameliyathane", "mezarlik") \
