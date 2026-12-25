@@ -574,3 +574,11 @@ def test_marangoz_testere_ve_civi():
     kar, ol, z, bit, c = ar.dovus(k["carpenter"], k["florist"], 5, True)
     assert any(m[2] == "testere" for s in kar for m in s["mermi"])
     assert any(m[2] == "civi" for s in kar for m in s["mermi"])
+
+
+def test_robot_muhafiz():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    assert k["mechaguard"].get("ozgun") and k["mechaguard"]["gor"].get("kafa") == "robot"
+    kar, ol, z, bit, c = ar.dovus(k["mechaguard"], k["vulkar"], 5, True)
+    assert any(m[2] == "roket" for s in kar for m in s["mermi"])
