@@ -1732,9 +1732,8 @@ def _kuyruk_ciz(img, iz, r, renk):
             cv2.circle(kat, o, rr, acik, -1, cv2.LINE_AA)
             cv2.circle(maske, o, rr, int(255 * (0.15 + 0.6 * u)), -1, cv2.LINE_AA)
     kat = cv2.GaussianBlur(kat, (0, 0), 4)
-    a = cv2.GaussianBlur(maske, (0, 0), 5).astype(np.float32)[..., None] / 255 * 0.9
-    bol = img[y0:y1, x0:x1].astype(np.float32)
-    img[y0:y1, x0:x1] = np.clip(bol * (1 - a) + kat.astype(np.float32) * a, 0, 255).astype(np.uint8)
+    a = cv2.GaussianBlur(maske, (0, 0), 5).astype(np.float32) * np.float32(0.9 / 255)
+    img[y0:y1, x0:x1] = cv2.blendLinear(np.ascontiguousarray(img[y0:y1, x0:x1]), kat, 1 - a, a)
     return img
 
 
