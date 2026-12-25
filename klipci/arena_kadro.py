@@ -295,7 +295,7 @@ OZEL = [
       {"ten": 1, "sac": (30, 30, 30), "sac_tip": "geri", "sapka": "fotr", "sapka_renk": SIY}, pasif={"kritik": 0.25},
       evreler=E(("DEALER", 0, 1.0), ("JACKPOT", 35, 1.6, ALT))),
     K("ozel", "shrinker", "SHRINK RAY", PEM, [S("isin", hasar=5, bek=2.0, kalin=20, sarj=0.4, renk=(255, 120, 255)),
-                                           M(3, 1.0, "yildiz", 1000, etki="kucult")], "Küçültme ışını.",
+                                           M(4, 0.9, "yildiz", 1350, etki="kucult")], "Küçültme ışını.",
       {"ten": 0, "sac": (250, 160, 220), "sac_tip": "diken", "gozluk": True},
       evreler=E(("TINY", 0, 1.0), ("QUANTUM", 35, 1.5, (255, 120, 255)))),
     K("ozel", "mirrormage", "MIRROR MAGE", (230, 230, 200), [S("kalkan", yay=1.8, donme=3.5), S("kopya"), T(4)],
