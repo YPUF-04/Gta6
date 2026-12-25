@@ -98,7 +98,8 @@ def bolum_rozeti(img: np.ndarray, t: float, metin: str, son: bool, y: int = 150)
         return img
     u = min(1.0, (t - b0) / 0.2, (b1 - t) / 0.3)
     kat = img.copy()
-    _yapistir(kat, _bolum_resmi(metin, son), W // 2, y - int(18 * (1 - min(1.0, (t - b0) / 0.2))))
+    rz = _bolum_resmi(metin, son)
+    _yapistir(kat, rz, W // 2, y - int(18 * (1 - min(1.0, (t - b0) / 0.2))), min(1.0, (W - 40) / max(1, rz.shape[1])))
     if u >= 1:
         return kat
     import cv2
@@ -265,14 +266,15 @@ def isim_etiketi(img: np.ndarray, u: float, ad: str, rol: str, renk, y: int, sag
     if not ad or u < 0 or u > ISIM_SURE:
         return img
     spr = _isim_resmi(ad, rol or "", tuple(renk))
-    w = spr.shape[1]
+    olc = min(1.0, (W - 60) / max(1, spr.shape[1]))           # uzun ad/rol ekrandan taşmasın
+    w = spr.shape[1] * olc
     gel = 1 - (1 - min(1.0, u / 0.28)) ** 3
     git = min(1.0, max(0.0, (ISIM_SURE - u) / 0.25))
     k = min(gel, git)
     x = 30 + w / 2 - (1 - k) * (w + 60)
     if sag:
         x = W - x
-    _yapistir(img, spr, x, y)
+    _yapistir(img, spr, x, y, olc)
     return img
 
 

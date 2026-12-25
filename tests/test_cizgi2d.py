@@ -962,3 +962,13 @@ def test_soru_basligi_ekrandan_tasmaz():
         a = hk._soru_resmi(q)[:, :, 3]
         cols = np.where(a.max(axis=0) > 0)[0]
         assert cols.min() >= 20 and cols.max() <= 1060
+
+
+def test_uzun_isim_etiketi_ekrandan_tasmaz():
+    import numpy as np
+    from klipci import hikaye_kafa as hk
+    img = np.zeros((1920, 1080, 3), np.uint8)
+    hk.isim_etiketi(img, 1.0, "KONSTANTİNOS ALEKSANDROS", "BÜYÜKBABASININ EN ESKİ DOSTU VE AVUKATI", (40, 40, 200), 900)
+    satir = img[800:1000].max(axis=(0, 2))
+    assert satir[-12:].max() < 30                          # sağ kenara kadar dayanmıyor
+    assert satir.max() > 100
