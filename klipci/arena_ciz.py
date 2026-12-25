@@ -4291,7 +4291,8 @@ MEKAN_SOZ = {"yilbasi": ("A New Year's battle on the ice!", "Buz pistinde yılba
              "mutfak": ("A kitchen battle!", "Mutfakta savaş var!"),
              "kutuphane": ("Quiet please... a library fight!", "Sessiz olun... kütüphanede kavga!"),
              "dojo": ("A duel in the dojo!", "Dojoda düello!"),
-             "sirk": ("Ladies and gentlemen... the circus fight!", "Sayın seyirciler... sirkte kapışma!")}
+             "sirk": ("Ladies and gentlemen... the circus fight!", "Sayın seyirciler... sirkte kapışma!"),
+             "bowling": ("Strike! A fight on the bowling lane!", "Bowling pistinde kapışma!")}
 
 
 def _zaman_esle(n_sim: int, olaylar, bitis, ko_kurban_p=None, giris=GIRIS_SURE):
@@ -4873,7 +4874,7 @@ def _yaz_video(cikti: Path, kareler_ve_ctx, olaylar, yazilar, sure, konusma_plan
 
 # karakterin "kendi sahası": bu karakter 1v1'de dövüşürse videoların yarısında burada dövüşür
 EV_MEKAN = {"ringmaster": "sirk", "greengrocer": "pazar", "chef": "mutfak", "karate": "dojo", "ninja": "dojo",
-            "samurai": "dojo", "farmer": "ciftlik", "shepherd": "ciftlik", "eaglewarrior": "bulut", "raincloud": "bulut", "echo": "kulup", "pilotguy": "otoyol", "carpenter": "otopark", "mechaguard": "laboratuvar", "mole": "ciftlik", "florist": "bahce", "slime": "sualti", "glass": "buzgolu", "pinball": "lunapark", "tether": "kale", "magma": "yanardag", "sporewitch": "orman", "ivy": "bahce", "watchman": "meydan", "bubble": "havuz", "photographer": "gecesehir",
+            "samurai": "dojo", "farmer": "ciftlik", "shepherd": "ciftlik", "eaglewarrior": "bulut", "bowler": "bowling", "raincloud": "bulut", "echo": "kulup", "pilotguy": "otoyol", "carpenter": "otopark", "mechaguard": "laboratuvar", "mole": "ciftlik", "florist": "bahce", "slime": "sualti", "glass": "buzgolu", "pinball": "lunapark", "tether": "kale", "magma": "yanardag", "sporewitch": "orman", "ivy": "bahce", "watchman": "meydan", "bubble": "havuz", "photographer": "gecesehir",
             "icecream": "plaj", "tailor": "ofis", "starfall": "uzay", "sandstorm": "col", "scientist": "laboratuvar", "astronaut": "uzay", "pirate": "gemi",
             "footballer": "futbol", "basketball": "basket", "tennis": "tenis", "pharaoh": "piramit", "anubis": "piramit",
             "mummy": "piramit", "kingarthur": "kale", "aquaman": "sualti", "kraken": "sualti", "poseidon": "sualti"}

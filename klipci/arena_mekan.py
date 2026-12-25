@@ -58,6 +58,7 @@ MEKANLAR = {
     "laboratuvar": dict(sinir="cam", parca=(230, 200, 60)),
     "pazar": dict(sinir="ahsap", parca=(60, 160, 230)),
     "sirk": dict(sinir="insan", parca=(60, 60, 220), yuvarlak=True),
+    "bowling": dict(sinir="ped", parca=(240, 240, 240)),
     "yilbasi": dict(sinir="ahsap", parca=(250, 250, 250)),
 }
 
@@ -1083,13 +1084,41 @@ def _sirk(rnd):
     return img, zem
 
 
+def _bowling(rnd):
+    """Bowling salonu: parlak akçaağaç pist tahtaları, oluklar, ok işaretleri; dışarıda karanlık salon ve diğer pistler."""
+    import cv2
+    LA = cv2.LINE_AA
+    img = np.full((H, W, 3), (40, 30, 35), np.float32) + _gurultu(rnd, H, W, 1.2, 4)
+    for x0 in range(-60, W, 170):                      # yan pistler (dışarıda), uçlarında lobutlar
+        cv2.rectangle(img, (x0, 240), (x0 + 130, AY0 - 30), (110, 170, 215), -1)
+        cv2.rectangle(img, (x0 - 14, 240), (x0, AY0 - 30), (60, 60, 65), -1)
+        for j, (dx, dy) in enumerate(((65, 280), (50, 262), (80, 262), (35, 244), (65, 244), (95, 244))):
+            cv2.circle(img, (x0 + dx, dy + 10), 8, (245, 245, 245), -1, LA)
+            cv2.circle(img, (x0 + dx, dy + 10), 8, (40, 40, 200), 2, LA)
+    for x0 in range(-60, W, 170):
+        cv2.rectangle(img, (x0, AY0 + AS + 30), (x0 + 130, H), (110, 170, 215), -1)
+    zem = np.zeros((H, W, 3), np.float32)
+    for k, x in enumerate(range(AX0, AX0 + AS, 36)):    # tahta şeritler
+        c = (120 + (k % 3) * 8, 175 + (k % 2) * 8, 220)
+        zem[:, x:x + 36] = c
+        zem[:, x:x + 2] = (90, 140, 185)
+    zem += _gurultu(rnd, H, W, 1.0, 5)
+    for x in (AX0 + 40, AX0 + AS - 40):                 # oluklar
+        cv2.rectangle(zem, (x - 26, AY0), (x + 26, AY0 + AS), (70, 70, 75), -1)
+    for j in range(7):                                  # yön okları
+        x = int(MX + (j - 3) * 90)
+        y = int(MY + 220 + abs(j - 3) * 25)
+        cv2.fillPoly(zem, [np.array([(x, y - 24), (x - 12, y + 10), (x + 12, y + 10)], np.int32)], (60, 90, 140), LA)
+    return img, zem
+
+
 _YAP = {"bahce": _bahce, "havuz": _havuz, "kutuphane": _kutuphane, "mutfak": _mutfak, "kale": _kale, "dojo": _dojo,
         "piramit": _piramit, "bulut": _bulut, "seker": _seker, "lunapark": _lunapark, "sualti": _sualti, "mars": _mars,
         "ciftlik": _ciftlik, "otopark": _otopark, "hokey": _hokey, "laboratuvar": _laboratuvar,
         "buzgolu": _buzgolu, "plaj": _plaj, "uzay": _uzay, "orman": _orman, "col": _col, "gemi": _gemi,
         "satranc": _satranc, "gecesehir": _gecesehir,
         "meydan": _meydan, "futbol": _futbol, "basket": _basket, "tenis": _tenis, "ring": _ring, "cati": _cati, "kafe": _kafe, "ofis": _ofis, "kulup": _kulup, "otoyol": _otoyol,
-        "yanardag": _yanardag, "pazar": _pazar, "sirk": _sirk}
+        "yanardag": _yanardag, "pazar": _pazar, "sirk": _sirk, "bowling": _bowling}
 
 
 def _yilbasi(rnd):
