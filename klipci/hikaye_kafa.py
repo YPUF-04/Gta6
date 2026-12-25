@@ -2544,6 +2544,11 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
                     o = o + y_
                 elif s.get("hava") == "sis":         # sis: boğuk, inip kalkan alçak rüzgâr (ürpertici sessizlik)
                     o = o * 0.6 + _sis_sesi(s1 - s0, i)
+                elif s.get("hava") == "gokkusagi" and s.get("yer", "sokak") in DIS_YERLER:   # gökkuşağı: damlayan su + kuş cıvıltısı
+                    cik = _ses_efekti("cik") * 0.35
+                    for k_ in np.arange(0.4, (s1 - s0) / SR - 1.0, 2.3):
+                        a_ = int(k_ * SR)
+                        o[a_:a_ + len(cik)] += cik[: max(0, len(o) - a_)]
                 kenar = min(len(o) // 4, int(0.12 * SR))
                 o[:kenar] *= np.linspace(0, 1, kenar)
                 o[-kenar:] *= np.linspace(1, 0, kenar)
