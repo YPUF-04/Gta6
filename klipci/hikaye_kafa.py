@@ -1040,7 +1040,8 @@ def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
     return y / max(1e-6, float(np.abs(y).max()))
 
 
-DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik", "cati", "yol", "istasyon"}
+DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik", "cati", "yol", "istasyon",
+              "pazar", "bahce", "kampus"}
 
 
 def _yagmur_sesi(n: int, tohum: int) -> np.ndarray:
