@@ -605,6 +605,13 @@ UNLU = [
       {"ten_renk": (110, 160, 205), "sac": (90, 175, 225), "sac_tip": "uzun", "sapka": "bant", "sapka_renk": (40, 110, 200),
        "goz_renk": (40, 200, 255)},
       can=115, ozgun=True),
+    K("ozel", "ringmaster", "RINGMASTER", (40, 40, 200),
+      [S("dil", hasar=6, bek=1.3, menzil=190), M(4, 1.5, "jonglor", 1000, sayi=3, acilim=0.45, boy=15),
+       S("yer_degis", hasar=5, bek=4.0, sersem=0.5, yazi="TA-DA!")],
+      "Sirk müdürü: kamçısını şaklatır, üç renkli jonglör topunu birden fırlatır, "
+      "bir anda rakiple yer değiştirip 'TA-DA!' der.",
+      {"ten": 1, "sac": (30, 30, 40), "sac_tip": "kisa", "biyik": True, "sapka": "silindir", "sapka_renk": (40, 40, 200)},
+      can=130, ozgun=True),
     K("ozel", "starfall", "STARFALL", (170, 90, 60),
       [A(16, 140, 2.0, "meteor", hedef="tahmin", gecikme=0.9), A(9, 120, 6.0, "meteor", hedef="rastgele", adet=7, gecikme=1.1),
        S("bekle_isinlan", bek=3.5, bekle=0.4), S("alan_genis", ad="STARRY NIGHT", renk=(90, 40, 25), hasar=2.2)],

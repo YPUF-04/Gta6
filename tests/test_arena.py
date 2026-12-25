@@ -459,3 +459,12 @@ def test_fotografci_flasi_sersemletir():
     assert any(o[1] == "flas" for o in ol)
     assert len(se.sfx("flas")) > 0
     assert ar.yorum_isimleri("fotoğrafçı vs terzi", "gunluk") == ["photographer", "tailor"]
+
+
+def test_sirk_muduru_ozgun_ve_jonglor():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    assert k["ringmaster"].get("ozgun")
+    kar, ol, z, bit, c = ar.dovus(k["ringmaster"], k["vulkar"], 5, True)
+    assert any(m[2] == "jonglor" for s in kar for m in s["mermi"])
+    assert ar.yorum_isimleri("sirk müdürü vs vulkar", "ozel") == ["ringmaster", "vulkar"]
