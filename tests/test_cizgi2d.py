@@ -972,3 +972,15 @@ def test_uzun_isim_etiketi_ekrandan_tasmaz():
     satir = img[800:1000].max(axis=(0, 2))
     assert satir[-12:].max() < 30                          # sağ kenara kadar dayanmıyor
     assert satir.max() > 100
+
+
+def test_yeni_esyalar_cizilir_ve_bulunur():
+    import numpy as np
+    from klipci import cizgi2d as c
+    for a in ("sozlesme", "gunluk", "koli", "bebek"):
+        im = np.asarray(c.esya_ciz(a))
+        assert im[..., 3].mean() > 20
+        assert c.NESNE_ESYA[a] == a
+    assert c.esya_bul("Babasının vasiyeti açıldı") == "sozlesme"
+    assert c.esya_bul("Kapıya bir kargo geldi") == "koli"
+    assert c.esya_bul("Seni seviyorum bebeğim") is None

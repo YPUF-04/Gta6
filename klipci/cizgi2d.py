@@ -2873,12 +2873,15 @@ ESYA_KELIME = {
     "semsiye": ("şemsiye", "umbrella"),
     "balon": ("balon", "balloon"),
     "kalem": ("kalem", "imzala", "imza at", " pen ", "sign the"),
-}
+    "sozlesme": ("sözleşme", "vasiyet", "senet", "tapu", "contract", "the will", "deed"),
+    "gunluk": ("günlüğ", "günlük defter", "diary", "journal"),
+    "koli": ("koli", "kargo", "parcel", "delivery box"),
+}       # "bebek" kelimeyle seçilmez ("bebeğim" sevgi sözü de olur): yalnız yazar nesne=bebek derse
 
 
-NESNE_ESYA = {"para": "para", "telefon": "telefon", "zarf": "mektup", "mektup": "mektup", "sozlesme": "mektup",
-              "gunluk": "mektup", "anahtar": "anahtar", "yuzuk": "yuzuk", "kolye": "kolye", "hediye": "hediye",
-              "koli": "hediye", "bilet": "bilet", "canta": "cuzdan", "fotograf": "fotograf", "cicek": "cicek",
+NESNE_ESYA = {"para": "para", "telefon": "telefon", "zarf": "mektup", "mektup": "mektup", "sozlesme": "sozlesme",
+              "gunluk": "gunluk", "anahtar": "anahtar", "yuzuk": "yuzuk", "kolye": "kolye", "hediye": "hediye",
+              "koli": "koli", "bebek": "bebek", "bilet": "bilet", "canta": "cuzdan", "fotograf": "fotograf", "cicek": "cicek",
               "pasta": "pasta", "ilac": "ilac", "valiz": "valiz", "semsiye": "semsiye", "balon": "balon",
               "kalem": "kalem"}     # hikaye yazarının "nesne" alanı
 
@@ -3001,6 +3004,44 @@ def esya_ciz(ad: str, ten: tuple = (222, 168, 125)):
         k.poly([(c - 110, 420), (c + 110, 420), (c + 110, 590), (c - 110, 590)], (250, 248, 235), 5, yumusak=False)
         k.cizgi([(c - 60, 505), (c + 60, 505)], 18, (200, 50, 50))
         k.cizgi([(c, 445), (c, 565)], 18, (200, 50, 50))
+    elif ad == "sozlesme":                          # sözleşme: üstte başlık, satırlar, altta imza çizgisi ve mühür
+        k.poly([(c - 230, 200), (c + 230, 200), (c + 230, 800), (c - 230, 800)], (250, 248, 240), 9, yumusak=False)
+        k.cizgi([(c - 120, 260), (c + 120, 260)], 14, (60, 60, 70))
+        for y in range(330, 640, 42):
+            k.cizgi([(c - 180, y), (c + (180 if y % 84 else 120), y)], 6, (150, 150, 160))
+        k.cizgi([(c - 180, 720), (c - 20, 720)], 5, (60, 60, 70))
+        k.cizgi([(c - 170, 705), (c - 130, 680), (c - 95, 712), (c - 60, 684), (c - 30, 706)], 6, (40, 60, 150))
+        k.elips(c + 130, 710, 50, 50, (200, 60, 55), 6)
+        k.elips(c + 130, 710, 28, 28, (230, 110, 100), 0)
+    elif ad == "gunluk":                            # kilitli günlük defter, kurdele ayraç
+        k.poly([(c - 230, 240), (c + 210, 240), (c + 210, 780), (c - 230, 780)], (150, 60, 90), 10, yumusak=False)
+        k.poly([(c - 230, 240), (c - 180, 240), (c - 180, 780), (c - 230, 780)], (110, 40, 65), 6, yumusak=False)
+        k.poly([(c + 190, 470), (c + 250, 470), (c + 250, 550), (c + 190, 550)], (220, 180, 70), 6, yumusak=False)
+        k.elips(c + 222, 510, 10, 10, (60, 50, 40), 0)
+        for dx in (-25, 65):                              # kapakta kalp
+            k.elips(c + dx, 450, 50, 50, (235, 200, 215), 0)
+        k.poly([(c - 73, 470), (c + 113, 470), (c + 20, 575)], (235, 200, 215), 0)
+        k.poly([(c + 120, 780), (c + 150, 780), (c + 150, 870), (c + 135, 850), (c + 120, 870)], (220, 60, 70), 5)
+    elif ad == "koli":                              # kargo kolisi: bantlı kapak, ok işaretleri
+        k.poly([(c - 290, 380), (c + 290, 380), (c + 290, 800), (c - 290, 800)], (200, 150, 95), 10, yumusak=False)
+        k.poly([(c - 290, 300), (c + 290, 300), (c + 290, 380), (c - 290, 380)], (215, 165, 110), 9, yumusak=False)
+        k.poly([(c - 45, 300), (c + 45, 300), (c + 45, 800), (c - 45, 800)], (225, 205, 160), 4, yumusak=False)
+        for x in (c - 210, c - 150):                   # "bu taraf yukarı" okları
+            k.cizgi([(x, 620), (x, 520)], 9, (90, 60, 40))
+            k.cizgi([(x - 22, 548), (x, 520), (x + 22, 548)], 9, (90, 60, 40))
+        k.poly([(c + 110, 600), (c + 250, 600), (c + 250, 700), (c + 110, 700)], (250, 250, 245), 5, yumusak=False)
+        for y in (625, 650, 675):
+            k.cizgi([(c + 130, y), (c + 230, y)], 5, (120, 120, 130))
+    elif ad == "bebek":                             # kundaktaki bebek
+        k.elips(c, 560, 250, 300, (180, 210, 240), 10)
+        k.elips(c, 430, 120, 115, (235, 195, 165), 8)
+        k.elips(c, 330, 135, 70, (180, 210, 240), 0)                 # başlık
+        for dx in (-40, 40):                              # kapalı uykulu gözler
+            k.cizgi([(c + dx - 20, 425), (c + dx, 438), (c + dx + 20, 425)], 6, (70, 45, 35))
+        k.elips(c, 480, 14, 9, (220, 120, 120), 0)
+        for dx in (-70, 70):
+            k.elips(c + dx, 465, 20, 12, (245, 160, 150), 0)
+        k.cizgi([(c - 200, 600), (c, 680), (c + 200, 600)], 8, (150, 180, 215))
     elif ad == "valiz":
         k.poly([(c - 300, 340), (c + 300, 340), (c + 300, 820), (c - 300, 820)], (60, 90, 130), 11, yumusak=False)
         k.poly([(c - 100, 250), (c + 100, 250), (c + 100, 345), (c + 60, 345), (c + 60, 290), (c - 60, 290),
