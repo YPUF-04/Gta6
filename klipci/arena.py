@@ -609,6 +609,8 @@ class Dovus:
                     a = math.atan2(d["v"][1], d["v"][0]) + self.rnd.uniform(-0.12, 0.12)
                     d["v"] = np.array([math.cos(a), math.sin(a)])
                     d["duvar_n"] += 1
+                    if d["k"].get("pasif", {}).get("sekme_hiz"):      # seken top: her duvarda hızlanır
+                        d["hiz"] = min(HIZ * 2.4, d["hiz"] * (1 + d["k"]["pasif"]["sekme_hiz"]))
                     d["carp_t"], d["carp_eksen"] = self.t, k
                     d["poz"], d["poz_t"] = "duvar", self.t
                     if d["firlat_hasar"] > 0:
@@ -635,6 +637,8 @@ class Dovus:
                     a = math.atan2(d["v"][1], d["v"][0]) + self.rnd.uniform(-0.12, 0.12)
                     d["v"] = np.array([math.cos(a), math.sin(a)])
                     d["duvar_n"] += 1
+                    if d["k"].get("pasif", {}).get("sekme_hiz"):      # seken top: her duvarda hızlanır
+                        d["hiz"] = min(HIZ * 2.4, d["hiz"] * (1 + d["k"]["pasif"]["sekme_hiz"]))
                     d["carp_t"], d["carp_eksen"] = self.t, 0 if abs(n_[0]) > abs(n_[1]) else 1
                     d["poz"], d["poz_t"] = "duvar", self.t
                     if d["firlat_hasar"] > 0:
@@ -716,6 +720,10 @@ class Dovus:
                 continue
             s["vur"] = sv.get("bek", 0.45)
             hs = sv.get("hasar", 5) * (s["r"] / (R0 * s["k"].get("boy", 1.0)) if sv.get("buyu") else 1.0)
+            if sv.get("hiz_carpan"):           # hızlandıkça sert vurur, çarpınca hızı sıfırlanır
+                taban = HIZ * s["k"].get("hiz", 1.0)
+                hs *= max(1.0, s["hiz"] / taban)
+                s["hiz"] = taban
             vurdu = self.hasar(oi, round(hs, 1), sv.get("ad", "temas"), i)
             s["yumruk_t"] = self.t
             if sv.get("pow"):   # sade: her sert vuruşta POW!/BAM! yazısı yok, sadece karaktere özel olanlar

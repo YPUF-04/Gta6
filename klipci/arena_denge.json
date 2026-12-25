@@ -234,5 +234,6 @@
  "sandstorm": 0.906,
  "magma": 0.56,
  "hook": 0.41,
- "anchor": 0.7
+ "anchor": 0.7,
+ "ricochet": 0.778
 }

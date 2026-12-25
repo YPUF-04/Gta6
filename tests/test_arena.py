@@ -371,3 +371,10 @@ def test_kanca_ve_capa_toplari():
     k = ar.kadro("top")
     assert any(s["t"] == "kanca_cek" for s in k["hook"]["saldiri"])
     assert any(s.get("sekil") == "capa" for s in k["anchor"]["saldiri"])
+
+
+def test_seken_top_duvarda_hizlanir():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["ricochet"], k["sword"], 5, True)
+    assert k["ricochet"]["pasif"]["sekme_hiz"] > 0

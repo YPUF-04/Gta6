@@ -151,6 +151,8 @@ TOPLAR = [
     K("top", "anchor", "ANCHOR", (110, 80, 50), [S("balta_at", hasar=9, bek=3.0, kal=2.4, r=120, sekil="capa", dondur=0.3),
                                                 T(4, bek=0.5)],
       "Zincirli çapasını atar: düştüğü yere saplanır, çevresi ağırlaşır, sonra geri çeker."),
+    K("top", "ricochet", "RICOCHET", (60, 220, 120), [T(6, bek=0.4, hiz_carpan=True)],
+      "Seken top: her duvara çarptıkça hızlanır, hızlandıkça daha sert vurur.", pasif={"sekme_hiz": 0.09}),
     K("top", "snowball", "SNOWBALL", (250, 240, 230), [M(3, 0.75, "kartopu", 1250, etki="yavas")],
       "Seri kartopu atar, isabet eden yavaşlar."),
 ]
