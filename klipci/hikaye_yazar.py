@@ -21,8 +21,8 @@ MODELLER = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.1-flash", "gemi
             "gemini-flash-lite-latest", "gemini-2.5-flash-lite"]
 YERLER = ["sokak", "ofis", "ev", "kafe", "okul", "banka", "park", "hastane", "siper", "havaalani", "ameliyathane", "sinema",
           "otobus", "mutfak", "karakol", "ucak", "mahkeme", "dugun", "market",
-          "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi", "yol", "istasyon", "kutuphane"]
-_YER_ES = {"sahil": "plaj", "deniz": "plaj", "beach": "plaj", "kumsal": "plaj", "hapishane": "cezaevi",
+          "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi", "yol", "istasyon", "kutuphane", "eczane"]
+_YER_ES = {"pharmacy": "eczane", "drugstore": "eczane", "chemist": "eczane", "sahil": "plaj", "deniz": "plaj", "beach": "plaj", "kumsal": "plaj", "hapishane": "cezaevi",
            "prison": "cezaevi", "jail": "cezaevi", "muze": "galeri", "museum": "galeri", "stadyum": "spor",
            "spor_salonu": "spor", "gym": "spor", "library": "kutuphane", "okuma_salonu": "kutuphane", "sinif": "okul",
            "universite": "okul", "school": "okul", "lokanta": "restoran", "kafeterya": "restoran", "kahve": "kafe",
@@ -193,7 +193,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
      bedside lamps, for late-night talks, someone sick in bed, waking up, tucking a child in, best with hava gece; orman = a forest camp with a crackling campfire and a tent,
      for camping trips, getting lost, scary stories and honest talks by the fire, best with hava gece;
      kutuphane = a library with tall colourful bookshelves and a reading table, for studying, exams, quiet
-     secrets, a first meeting between students and finding a hidden letter;
+     secrets, a first meeting between students and finding a hidden letter; eczane = a pharmacy with medicine
+     shelves and a counter, for buying medicine for a sick family member, not having enough money, a kind pharmacist;
      change the place when the story moves on),
    "kamera": "yakin|genis|cok_yakin",
    "kisiler": [{{"id": "CHARACTER_ID", "ifade": one of {IFADE}, "x": 0.3}}],

@@ -1289,10 +1289,11 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
                  "banka": (195, 185, 165), "cezaevi": (130, 125, 120), "saray": (205, 155, 90),
                  "asansor": (160, 150, 140), "ucak": (230, 228, 220), "otobus": (210, 210, 205),
                  "metro": (200, 205, 210), "kuafor": (235, 220, 225), "karakol": (200, 205, 210),
-                 "ameliyathane": (175, 210, 205)}.get(yer, (205, 160, 115))
+                 "ameliyathane": (175, 210, 205), "eczane": (215, 232, 222)}.get(yer, (205, 160, 115))
         if gece:
             duvar = _kar(duvar, 0.7)
-        if yer in ("cezaevi", "kafe", "saray", "koy") or rng.random() < 0.35:
+        if yer in ("cezaevi", "kafe", "saray", "koy") or (yer not in ("eczane", "hastane", "ameliyathane")
+                                                          and rng.random() < 0.35):
             tas_duvar(duvar)
         else:
             dikey(_ac(duvar, 0.1), _kar(duvar, 0.82))
@@ -1301,7 +1302,7 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
                     d.ellipse((x - 14, y - 14, x + 14, y + 14), fill=_kar(duvar, 0.9))
         aplik_x = [240, 840]
         if yer not in ("okul", "cezaevi", "asansor", "market", "sinema", "havaalani", "mahkeme", "kuyumcu", "spor",
-                       "galeri", "ucak", "otobus", "metro", "kuafor", "ameliyathane", "kutuphane", "hastane"):
+                       "galeri", "ucak", "otobus", "metro", "kuafor", "ameliyathane", "kutuphane", "hastane", "eczane"):
             wx = 80 if yer in ("banka", "ofis", "karakol") else int(rng.choice([80, 640]))   # sağda kasa / grafik / pano
             if yer == "yatak_odasi":
                 wx = 640                                       # solda gardırop var: pencere sağda
@@ -1997,6 +1998,29 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
             d.chord((x - 60, 1130, x + 60, 1210), 180, 360, fill=(40, 120, 70), outline=C, width=5)
         d.rectangle((140, 1220, 230, 1240), fill=(200, 60, 50), outline=C, width=3)    # masada açık kitap
         d.rectangle((230, 1220, 320, 1240), fill=(245, 240, 225), outline=C, width=3)
+    elif yer == "eczane":                                     # ilaç rafları, yeşil haç tabelası, beyaz tezgâh
+        d.rectangle((440, 110, 640, 310), fill=(245, 245, 240), outline=C, width=7)
+        d.rectangle((515, 135, 565, 285), fill=(40, 180, 90))
+        d.rectangle((465, 185, 615, 235), fill=(40, 180, 90))
+        for x0 in (20, 670):
+            d.rectangle((x0, 360, x0 + 390, 1020), fill=(235, 235, 230), outline=C, width=8)
+            for y in range(380, 1000, 125):
+                d.rectangle((x0 + 12, y + 105, x0 + 378, y + 117), fill=(170, 170, 165))
+                x = x0 + 22
+                while x < x0 + 360:
+                    w = min(int(rng.integers(34, 56)), x0 + 376 - x)
+                    h = int(rng.integers(50, 92))
+                    if w < 20:
+                        break
+                    renk = tuple(int(v) for v in rng.choice([(250, 250, 250), (90, 150, 220), (230, 90, 80),
+                                                             (120, 200, 140), (250, 200, 90), (200, 160, 220)]))
+                    d.rectangle((x, y + 105 - h, x + w, y + 105), fill=renk, outline=C, width=3)
+                    d.line([(x + 6, y + 105 - h + 14), (x + w - 6, y + 105 - h + 14)], fill=(255, 255, 255), width=4)
+                    x += w + 4
+        d.rectangle((60, 1150, 1020, 1290), fill=(250, 250, 248), outline=C, width=8)  # tezgâh
+        d.rectangle((60, 1150, 1020, 1175), fill=(40, 170, 90), outline=C, width=5)
+        d.rectangle((820, 1080, 960, 1150), fill=(70, 75, 85), outline=C, width=5)     # yazar kasa
+        d.rectangle((838, 1094, 942, 1120), fill=(120, 220, 160))
     elif yer == "galeri":
         for x, y, w, h in ((60, 240, 300, 380), (430, 200, 220, 300), (720, 260, 300, 360)):
             d.rectangle((x, y, x + w, y + h), fill=(205, 165, 80), outline=C, width=9)

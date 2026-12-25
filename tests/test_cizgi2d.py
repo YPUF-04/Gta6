@@ -984,3 +984,11 @@ def test_yeni_esyalar_cizilir_ve_bulunur():
     assert c.esya_bul("Babasının vasiyeti açıldı") == "sozlesme"
     assert c.esya_bul("Kapıya bir kargo geldi") == "koli"
     assert c.esya_bul("Seni seviyorum bebeğim") is None
+
+
+def test_eczane_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "eczane" in hy.YERLER
+    assert hy.yer_duzelt("pharmacy") == "eczane"
+    im = c.arka_plan("eczane", 1)
+    assert im.shape[0] > 1000
