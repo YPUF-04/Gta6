@@ -370,7 +370,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "telefon_konusma": "telefon", "alkis": "alkis", "fikir": "fikir", "kafa_kasima": "kasima", "sus": "sus",
                "kutlama": "kutlama", "teklif": "yuzuk", "hayir": "isaret", "kalp_kirilmasi": "yuz_kapa",
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
-               "kitap_okuma": "kitap"}
+               "kitap_okuma": "kitap", "yazma": "yazma"}
 
 
 @lru_cache(maxsize=24)
@@ -1157,6 +1157,21 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         k.kol([sag, (sag[0] + 60, oy + 380), (el[0] + 40, el[1] + 90)], renk, kal)
         _kol([(el[0] - 20, el[1] - 40), (el[0] - 20, el[1] - 120)], ten, 32)
         _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
+    elif poz == "yazma":                        # yazı yazma / imza: sol elde kâğıt altlığı, sağ elde kalem
+        el = (cx - 30, oy + 300)
+        k.kol([sol, (sol[0] - 40, oy + 420), (el[0] - 120, el[1] + 60)], renk, kal)
+        k.poly([(el[0] - 150, el[1] - 120), (el[0] + 120, el[1] - 120), (el[0] + 120, el[1] + 90),
+                (el[0] - 150, el[1] + 90)], (150, 110, 70), 7, yumusak=False)          # altlık
+        k.poly([(el[0] - 130, el[1] - 100), (el[0] + 100, el[1] - 100), (el[0] + 100, el[1] + 75),
+                (el[0] - 130, el[1] + 75)], (250, 248, 240), 4, yumusak=False)         # kâğıt
+        for i in range(4):
+            y_ = el[1] - 70 + i * 34
+            k.cizgi([(el[0] - 110, y_), (el[0] + (80 if i < 3 else 0), y_)], 4, (150, 150, 165))
+        _el(k, el[0] - 140, el[1] + 30, ten, acik=False, buyuk=0.8)
+        pe = (el[0] + 40, el[1] + 20)
+        k.kol([sag, (sag[0] + 50, oy + 430), (pe[0] + 60, pe[1] + 70)], renk, kal)
+        k.cizgi([(pe[0] - 10, pe[1] - 10), (pe[0] + 40, pe[1] - 80)], 12, (40, 60, 160))   # kalem
+        _el(k, pe[0] + 20, pe[1] + 10, ten, acik=False, buyuk=0.8)
     elif poz == "kitap":                        # kitap okuma: iki elle göğüs önünde açık kitap
         el = (cx + 10, oy + 290)
         for s_, o in ((-1, sol), (1, sag)):
@@ -2472,7 +2487,7 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         if "kar" in yer.split("|")[1:] and yer.split("|")[0] in DIS_YER and not (t.get("atki") or t.get("esarp")
                                                                                   or t.get("duvak")):
             t = dict(t, atki=True)                     # karda herkes atkı takar
-        if poz in ("saat", "yuzuk", "mesaj", "mektup", "foto", "kitap", "para_sayma") or p.get("ifade") == "utangac":
+        if poz in ("saat", "yuzuk", "mesaj", "mektup", "foto", "kitap", "para_sayma", "yazma") or p.get("ifade") == "utangac":
             goz_ = 4                                   # saate / yüzüğe / telefona bakar
         if poz == "dua" and ag == 0:
             goz_ = 0                                   # dua ederken gözler kapalı (konuşurken açılır)

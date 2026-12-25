@@ -1181,3 +1181,10 @@ def test_kitap_okuma_hareketi():
     assert hy.hareket_duzelt("reading") == "kitap_okuma"
     tr = c.tarif("A", {"ad": "Elif", "cinsiyet": "kadin"})
     assert c.kare("kutuphane", [{"tr": tr, "ifade": "normal", "x": 0, "poz": "kitap"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_yazma_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "yazma" in hy.HAREKET and hy.hareket_duzelt("signing") == "yazma"
+    tr = c.tarif("A", {"ad": "Kemal", "cinsiyet": "erkek"})
+    assert c.kare("ofis", [{"tr": tr, "ifade": "ciddi", "x": 0, "poz": "yazma"}], 1.0, True, None, 0, 1) is not None
