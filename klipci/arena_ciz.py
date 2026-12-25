@@ -2145,7 +2145,7 @@ def _balta_ciz(img, x, y, aci, b=1.0):
     cv2.circle(img, tuple(P(-40, 0)), 6, (80, 200, 240), -1, LA)
 
 
-def _taksi_ciz(img, p, v, t):
+def _taksi_ciz(img, p, v, t, kargo=False):
     """Sarı taksi: yandan görünüş, damda TAXI tabelası, dama şeridi, tekerlekler, korna çizgileri."""
     import cv2
     LA = cv2.LINE_AA
@@ -2157,15 +2157,20 @@ def _taksi_ciz(img, p, v, t):
                     (x + 62, y - 10), (x + 95, y - 4), (x + 95, y + 30)], np.int32)
     if yon < 0:
         gov[:, 0] = 2 * x - gov[:, 0]
-    cv2.fillPoly(img, [gov], (30, 200, 250), LA)
+    cv2.fillPoly(img, [gov], (45, 95, 150) if kargo else (30, 200, 250), LA)
     cv2.polylines(img, [gov], True, (20, 40, 60), 3, LA)
-    for k in range(10):                                           # dama şeridi
+    for k in range(0 if kargo else 10):                           # dama şeridi
         cv2.rectangle(img, (x - 90 + k * 18, y + 6), (x - 81 + k * 18, y + 14), (20, 20, 20) if k % 2 else (245, 245, 245), -1)
     cv2.fillPoly(img, [np.array([(x - 24, y - 36), (x + 34, y - 36), (x + 50, y - 12), (x - 44, y - 12)], np.int32)],
                  (230, 200, 160), LA)                                                    # camlar
     cv2.line(img, (x + 4, y - 36), (x + 4, y - 12), (20, 40, 60), 3, LA)
-    cv2.rectangle(img, (x - 22, y - 62), (x + 30, y - 42), (40, 40, 40), -1)            # TAXI tabelası
-    cv2.putText(img, "TAXI", (x - 19, y - 47), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (40, 220, 255), 2, LA)
+    if kargo:                                                                            # kargo kutuları
+        for j, (bx_, by_) in enumerate(((-80, -30), (-60, -50), (-40, -30))):
+            cv2.rectangle(img, (x + bx_ * yon, y + by_), (x + (bx_ + 22) * yon, y + by_ + 20), (80, 150, 210), -1)
+            cv2.rectangle(img, (x + bx_ * yon, y + by_), (x + (bx_ + 22) * yon, y + by_ + 20), (30, 60, 90), 2)
+    else:
+        cv2.rectangle(img, (x - 22, y - 62), (x + 30, y - 42), (40, 40, 40), -1)        # TAXI tabelası
+        cv2.putText(img, "TAXI", (x - 19, y - 47), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (40, 220, 255), 2, LA)
     for u in (-58, 58):
         cv2.circle(img, (x + u, y + 32), 17, (25, 25, 25), -1, LA)
         cv2.circle(img, (x + u, y + 32), 7, (170, 170, 175), -1, LA)
@@ -2975,8 +2980,8 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
         p_, v_, t0 = y_[0], y_[1], y_[2]
         if len(y_) > 3 and y_[3] == "araba":
             img = _araba_ciz(img, p_, (v_, 0.0), t)
-        elif len(y_) > 3 and y_[3] == "taksi":
-            img = _taksi_ciz(img, p_, v_, t)
+        elif len(y_) > 3 and y_[3] in ("taksi", "kargo"):
+            img = _taksi_ciz(img, p_, v_, t, kargo=y_[3] == "kargo")
         else:
             _yunus_ciz(img, p_, v_, t, t0)
     # kısa efektler: POW!, dil darbesi, ışınlanma, kanca

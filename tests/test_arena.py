@@ -282,3 +282,13 @@ def test_tek_yetenekli_mesleklere_ikinci_hareket():
     for h in ("boxer", "electrician", "skater", "barber", "mailman", "scientist", "lumberjack", "gamer",
               "bodybuilder", "karate", "sumo", "beekeeper"):
         assert len(k[h]["saldiri"]) >= 2, h
+
+
+def test_kalan_tek_yeteneklilere_ikinci_hareket():
+    from klipci import arena as ar
+    t, o = ar.kadro("top"), ar.kadro("ozel")
+    for h in ("mine", "clone", "bee", "spikes", "conductor", "teleport", "bats"):
+        assert len(t[h]["saldiri"]) >= 2, h
+    for h in ("stormwitch", "raijin", "gilgamesh", "mandalorian"):
+        assert len({s["t"] for s in o[h]["saldiri"]}) >= 2, h
+    assert any(s.get("arac") == "kargo" for s in ar.kadro("gunluk")["mailman"]["saldiri"])

@@ -970,7 +970,7 @@ FARKLI.update({                         # tek yetenekli meslekler: işine uygun 
     "electrician": (S("cekim", hasar=2, bek=4.5, r=210, sure=1.8), "Elektrik akımıyla rakibi kendine çeker."),
     "skater": (S("atil", bek=2.0, menzil=340), "Kaykayla gaza basıp rakibe dalar."),
     "barber": (S("dil", bek=2.2, hasar=4, menzil=190, cek=45), "Havluyla dolayıp koltuğa çeker."),
-    "mailman": (S("yunus", arac="taksi", bek=7.0, hasar=9, hiz=1.0), "Kargo arabası arenadan geçip ezer."),
+    "mailman": (S("yunus", arac="kargo", bek=7.0, hasar=9, hiz=1.0), "Kargo arabası arenadan geçip ezer."),
     "scientist": (S("iz", sekil="asit", hasar=1.2, sure=2.2, r=42, bek=1.2), "Yere kimyasal döker."),
     "lumberjack": (S("sicra", bek=4.8, hasar=9, r=160, sure=0.8), "Ağaç devirir gibi baltayı yere indirir."),
     "gamer": (S("bekle_isinlan", bek=3.2, bekle=0.4), "Lag yapıp başka yerde belirir."),
@@ -978,6 +978,19 @@ FARKLI.update({                         # tek yetenekli meslekler: işine uygun 
     "karate": (S("atil", bek=2.2, menzil=320), "Uçan tekmeyle rakibe atılır."),
     "sumo": (S("sicra", bek=5.0, hasar=10, r=180, sure=0.9), "Zıplayıp yere oturur, her yer sarsılır."),
     "beekeeper": (S("iz", sekil="bal", hasar=0.8, sure=3.0, r=50, bek=1.0, etki="yavas"), "Yere bal döker, basan yapışır."),
+})
+FARKLI.update({                         # kalan tek yetenekliler
+    "mine": (S("atil", bek=2.8, menzil=300), "Rakibi mayınlara doğru kovalar."),
+    "clone": (S("bekle_isinlan", bek=3.5, bekle=0.4), "Klonlarının arasında kaybolup yer değiştirir."),
+    "bee": (S("iz", sekil="bal", hasar=0.8, sure=3.0, r=50, bek=1.0, etki="yavas"), "Yere bal döker, basan yapışır."),
+    "spikes": (T(5, bek=0.6), "Dikenli gövdesiyle batar."),
+    "conductor": (S("hucum", hasar=8, bek=5.0, yazi="CHOO CHOO!"), "Lokomotif gibi rakibe hücum eder."),
+    "teleport": (T(5, bek=0.6), "Işınlanıp çarpar."),
+    "bats": (S("dil", bek=2.4, hasar=4, menzil=190, cek=40), "Pençeleriyle yakalayıp çeker."),
+    "stormwitch": (S("cekim", hasar=2, bek=4.5, r=220, sure=1.8), "Rüzgâr girdabıyla rakibi çeker."),
+    "raijin": (S("atil", bek=2.4, menzil=340), "Gök gürültüsü gibi rakibe atılır."),
+    "gilgamesh": (S("kalkan", yay=1.1, donme=1.8), "Altın kalkanlar etrafında döner."),
+    "mandalorian": (S("kanca", bek=3.2), "Jetpack'le duvardan duvara uçar."),
 })
 FARKLI.update({
     "golem": (A(12, 150, 3.5, "meteor", hedef="tahmin", gecikme=1.0), "Gökten GÖKTAŞI düşürür."),
