@@ -1508,6 +1508,16 @@ def _ses_efekti(tur: str) -> np.ndarray:
         gum += _bant(rng.standard_normal(len(tt)).astype(np.float32), 80, 1800) * np.exp(-tt * 25) * 0.35
         tik = _bant(rng.standard_normal(len(tt)).astype(np.float32), 1500, 6000) * np.exp(-np.abs(tt - 0.13) * 90) * 0.12
         return (gum + tik).astype(np.float32)
+    if tur == "kartopu":    # kartopu: fırlatma hışırtısı + yumuşak "puf" çarpması
+        rng = np.random.default_rng(31)
+        out = np.zeros(int(1.4 * SR), np.float32)
+        tt = np.arange(int(0.35 * SR)) / SR
+        out[int(0.1 * SR):int(0.1 * SR) + len(tt)] += _bant(rng.standard_normal(len(tt)).astype(np.float32), 600, 3000) \
+            * np.sin(np.pi * tt / tt[-1]) ** 2 * 0.12
+        tt = np.arange(int(0.25 * SR)) / SR
+        out[int(0.6 * SR):int(0.6 * SR) + len(tt)] += _bant(rng.standard_normal(len(tt)).astype(np.float32), 120, 1500) \
+            * np.exp(-tt * 22) * 0.4
+        return out.astype(np.float32)
     if tur == "supurge":    # süpürge: ritmik "şşık şşık" fırça sürtmesi
         rng = np.random.default_rng(29)
         out = np.zeros(int(2.6 * SR), np.float32)
@@ -2523,7 +2533,7 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
                                          "esneme": "esneme", "yemek": "catal", "para_sayma": "para",
                                          "kitap_okuma": "kagit", "yazma": "kagit",
                                          "supurme": "supurge", "kapi_calma": "kapi",
-                                         "yumruk_salla": "carpma"}.get(s.get("hareket"))
+                                         "yumruk_salla": "carpma", "kartopu": "kartopu"}.get(s.get("hareket"))
             if not efekt and any((k or {}).get("ifade") == "uyku" for k in (s.get("kisiler") or [])
                                  if isinstance(k, dict)) and not s.get("replik") \
                     and s.get("yer") not in ("hastane", "ameliyathane", "mezarlik") \

@@ -372,7 +372,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
                "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
                 "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla",
-                "besleme": "besleme"}
+                "besleme": "besleme", "kartopu": "kartopu"}
 
 
 @lru_cache(maxsize=24)
@@ -1268,6 +1268,18 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         _el(k, el[0], el[1], ten, acik=True, buyuk=0.85)
         for j, (dx, dy) in enumerate(((40, 60), (75, 120), (20, 150), (90, 190), (55, 230))):
             k.elips(el[0] + dx, el[1] + dy, 9, 7, (215, 160, 90), 3)               # düşen kırıntılar
+    elif poz == "kartopu":                      # kartopu atma: sağ el başın arkasında kartopuyla, sol kol hedefi gösterir
+        el = (cx + 250, hy - 170)
+        k.kol([sag, (sag[0] + 150, oy + 20), (el[0] + 10, el[1] + 90)], renk, kal)
+        k.elips(el[0] + 20, el[1] - 85, 80, 76, (250, 252, 255), 8)                # kartopu
+        k.elips(el[0] - 5, el[1] - 110, 22, 18, (215, 225, 240), 0)
+        _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
+        hed = (cx - 300, oy + 150)
+        k.kol([sol, (sol[0] - 120, oy + 200), (hed[0] + 30, hed[1] + 10)], renk, kal)
+        _el(k, hed[0], hed[1], ten, acik=True, buyuk=0.8)
+        for j in range(8):                                                         # çevrede kar taneleri
+            a_ = j * 0.8
+            k.elips(int(cx + math.cos(a_) * 330), int(hy - 60 + math.sin(a_) * 220), 9, 9, (255, 255, 255), 0)
     elif poz == "asker_selami":                 # asker selamı: sağ el kaşın üstünde, sol kol yanda dimdik
         k.kol(yan(sol, -1), renk, kal)
         el = (cx + 120, hy - 125)

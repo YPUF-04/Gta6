@@ -66,7 +66,8 @@ def hava_duzelt(hava) -> str:
     return _HAVA_ES.get(h) or next((v for k, v in _HAVA_ES.items() if len(k) >= 4 and k in h), "")
 
 
-_HAREKET_ES = {"feeding": "besleme", "feeding_birds": "besleme", "kus_besleme": "besleme", "marti_besleme": "besleme",
+_HAREKET_ES = {"snowball": "kartopu", "snowball_fight": "kartopu", "kartopu_atma": "kartopu", "kartopu_savasi": "kartopu",
+               "throwing_snowball": "kartopu", "feeding": "besleme", "feeding_birds": "besleme", "kus_besleme": "besleme", "marti_besleme": "besleme",
                "simit_atma": "besleme", "feed": "besleme", "drinking": "icme", "drink": "icme", "sip": "icme", "kahve_icme": "icme", "cay_icme": "icme",
                "coffee": "icme", "salute": "asker_selami", "saluting": "asker_selami", "military_salute": "asker_selami", "fist_shake": "yumruk_salla",
                "shaking_fist": "yumruk_salla", "yumruk": "yumruk_salla", "knock": "kapi_calma", "knocking": "kapi_calma", "kapiyi_calmak": "kapi_calma",
@@ -225,7 +226,7 @@ KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "i
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme", "isaret_etme",
            "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat", "evet", "hayir", "gitme", "teklif", "bayilma",
            "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi", "sus", "dua", "esneme", "yemek", "para_sayma", "kitap_okuma", "yazma", "supurme", "kapi_calma", "icme", "asker_selami",
-           "yumruk_salla", "besleme"]
+           "yumruk_salla", "besleme", "kartopu"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok", "cik", "marti"]
 HAYVAN = ["kopek", "kedi", "kus", "marti"]
@@ -328,6 +329,7 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
                icme = someone sips from a steaming cup (coffee, tea); for a calm morning, a tense waiting moment;
                asker_selami = a military salute; for soldiers, a farewell at the barracks, respect at a ceremony;
                yumruk_salla = someone shakes an angry raised fist; for a furious neighbour, a cheated customer;
+               kartopu = someone winds up to throw a snowball (best with hava kar, or yer kayak);
                besleme = someone tosses simit crumbs to birds (best with hayvan marti on a vapur or kus in a park);
                for a lonely old man, a calm moment, a kind stranger;
                kalp_kirilmasi = a red heart pops above someone's head, cracks and splits in two as they put a hand on
@@ -726,7 +728,8 @@ HAREKET_YUZ = {"yuz_kapama": ("aglama", "uzgun", "utangac"), "tokat": ("kizgin",
                "kitap_okuma": ("dusunceli", "normal", "saskin"), "yazma": ("ciddi", "uzgun", "dusunceli", "aglama"),
                "supurme": ("yorgun", "normal", "uzgun"), "kapi_calma": ("ciddi", "korku", "normal", "kizgin"),
                "icme": ("normal", "mutlu", "dusunceli", "yorgun"), "asker_selami": ("ciddi", "uzgun", "normal", "gurur"),
-               "yumruk_salla": ("kizgin",), "besleme": ("mutlu", "normal", "uzgun", "dusunceli")}
+               "yumruk_salla": ("kizgin",), "besleme": ("mutlu", "normal", "uzgun", "dusunceli"),
+               "kartopu": ("mutlu", "kahkaha", "saskin")}
 
 
 _TIRNAK = re.compile(r'[“"«„]([^“”"«»„]{2,})[”"»“]')

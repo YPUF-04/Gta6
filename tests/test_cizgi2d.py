@@ -1259,3 +1259,12 @@ def test_kayak_mekani():
     assert c.kare("kayak", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
     assert len(hk._ortam("kayak", 5 * hk.SR, 3)) == 5 * hk.SR
     assert hy.yer_duzelt("ski resort") == "kayak" and hy.yer_duzelt("uzay gemisi") != "vapur"
+
+
+def test_kartopu_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "kartopu" in hy.HAREKET and c.HAREKET_POZ["kartopu"] == "kartopu"
+    assert hy.hareket_duzelt("snowball fight") == "kartopu"
+    assert len(hk._ses_efekti("kartopu")) > 0
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.kare("kayak", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "kartopu"}], 1.0, True, None, 0, 1) is not None
