@@ -2910,6 +2910,18 @@ def _can_renk(oran):
     return duraklar[-1][1]
 
 
+@lru_cache(maxsize=16)
+def _hap_geo(w: int, h: int, yuk: int, pad: int, K: int):
+    yy, xx = np.mgrid[0:h * K, 0:w * K].astype(np.float32)
+    r = yuk / 2 * K
+    cx0, cx1, cy = (pad * K + r), (w * K - pad * K - r), h * K / 2
+
+    def hap(ekle=0.0):
+        dx = np.maximum(0, np.maximum(cx0 - xx, xx - cx1))
+        return np.clip(r + ekle - np.sqrt(dx ** 2 + (yy - cy) ** 2) + 0.5, 0, 1)
+    return xx, yy, hap(pad * K * 0.75), hap(), r, cy
+
+
 def _hap_bar(img, x0, y0, x1, y1, oran, iz_oran, renk, sol) -> None:
     """Yuvarlak uçlu can barı: koyu yarı saydam zemin, yumuşak renkli dolgu, hafif parlak üst şerit,
     yeni yenen hasar beyaz iz olarak kalır. 2x çizilip küçültülür (kenarlar pürüzsüz)."""
@@ -2920,14 +2932,7 @@ def _hap_bar(img, x0, y0, x1, y1, oran, iz_oran, renk, sol) -> None:
     h, w = roi.shape[:2]
     K = 2
     big = cv2.resize(roi, (w * K, h * K), interpolation=cv2.INTER_LINEAR).astype(np.float32)
-    yy, xx = np.mgrid[0:h * K, 0:w * K].astype(np.float32)
-    r = (y1 - y0) / 2 * K
-    cx0, cx1, cy = (pad * K + r), (w * K - pad * K - r), h * K / 2
-
-    def hap(ekle=0.0):
-        dx = np.maximum(0, np.maximum(cx0 - xx, xx - cx1))
-        return np.clip(r + ekle - np.sqrt(dx ** 2 + (yy - cy) ** 2) + 0.5, 0, 1)
-    dis, ic = hap(pad * K * 0.75), hap()
+    xx, yy, dis, ic, r, cy = _hap_geo(w, h, y1 - y0, pad, K)          # şekil her karede aynı: önbellekten
     big = big * (1 - dis[..., None] * 0.55) + np.array([20, 16, 14], np.float32) * dis[..., None] * 0.55   # koyu zemin
     sol_x, sag_x = pad * K, w * K - pad * K
 
@@ -3075,10 +3080,10 @@ def _anket_seridi_cok(img, to, adlar, renkler, elendi, alfa=1.0) -> None:
         img[y0_:y1_] = cv2.addWeighted(kat[y0_:y1_], alfa, img[y0_:y1_], 1 - alfa, 0)
 
 
-def _kart_ciz(img, pts, renk_dis, renk_ic, sol, alfa=0.9) -> None:
-    """Eğik kenarlı oyuncu kartı: portre tarafında oyuncunun koyu rengi, ortaya doğru lacivert-siyaha geçer."""
+@lru_cache(maxsize=32)
+def _kart_dolgu(pts_t: tuple, renk_dis: tuple, renk_ic: tuple, sol: bool, alfa: float):
     import cv2
-    LA = cv2.LINE_AA
+    pts = np.array(pts_t, np.int32).reshape(-1, 2)
     x0, y0 = pts[:, 0].min(), pts[:, 1].min()
     x1, y1 = pts[:, 0].max(), pts[:, 1].max()
     w, h = x1 - x0, y1 - y0
@@ -3089,15 +3094,26 @@ def _kart_ciz(img, pts, renk_dis, renk_ic, sol, alfa=0.9) -> None:
     grad = (np.array(renk_dis, np.float32)[None, :] * (1 - u[:, None]) + np.array(renk_ic, np.float32)[None, :] * u[:, None])
     grad = np.repeat(grad[None], h, axis=0)
     dikey = np.linspace(1.12, 0.82, h, dtype=np.float32)[:, None, None]       # üstten hafif aydınlık
-    grad = np.clip(grad * dikey, 0, 255)
+    grad = np.clip(grad * dikey, 0, 255).astype(np.uint8)
     m = np.zeros((h, w), np.uint8)
-    cv2.fillPoly(m, [pts - np.array([x0, y0])], 255, LA)
-    a = (m.astype(np.float32) / 255 * alfa)[..., None]
+    cv2.fillPoly(m, [pts - np.array([x0, y0])], 255, cv2.LINE_AA)
+    return grad, (m.astype(np.float32) / 255 * alfa)
+
+
+def _kart_ciz(img, pts, renk_dis, renk_ic, sol, alfa=0.9) -> None:
+    """Eğik kenarlı oyuncu kartı: portre tarafında oyuncunun koyu rengi, ortaya doğru lacivert-siyaha geçer."""
+    import cv2
+    LA = cv2.LINE_AA
+    x0, y0 = pts[:, 0].min(), pts[:, 1].min()
+    x1, y1 = pts[:, 0].max(), pts[:, 1].max()
+    grad, a = _kart_dolgu(tuple(int(v) for v in pts.ravel()), tuple(int(v) for v in renk_dis),
+                          tuple(int(v) for v in renk_ic), bool(sol), round(float(alfa), 3))   # her karede aynı
     ix0, iy0, ix1, iy1 = max(0, x0), max(0, y0), min(img.shape[1], x1), min(img.shape[0], y1)   # ekrandan taşarsa kırp
     if ix0 < ix1 and iy0 < iy1:
         sl = (slice(iy0 - y0, iy1 - y0), slice(ix0 - x0, ix1 - x0))
-        bol = img[iy0:iy1, ix0:ix1].astype(np.float32)
-        img[iy0:iy1, ix0:ix1] = (bol * (1 - a[sl]) + grad[sl] * a[sl]).astype(np.uint8)
+        aa = np.ascontiguousarray(a[sl])
+        img[iy0:iy1, ix0:ix1] = cv2.blendLinear(np.ascontiguousarray(img[iy0:iy1, ix0:ix1]),
+                                                np.ascontiguousarray(grad[sl]), 1 - aa, aa)
     cv2.polylines(img, [pts], True, (20, 16, 14), 4, LA)
     cv2.polylines(img, [pts + np.array([0, 0])], True, _acik(renk_dis, 0.55), 2, LA)
 

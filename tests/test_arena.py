@@ -67,3 +67,20 @@ def test_yari_saydam_kutu_ve_koy_ayni_sonuc():
     al = y[:, :, 3:4].astype(np.float32) / 255 * 0.8
     b[y0:y0 + h, x0:x0 + w] = (b[y0:y0 + h, x0:x0 + w] * (1 - al) + y[:, :, :3] * al).astype(np.uint8)
     assert np.abs(a.astype(int) - b.astype(int)).max() <= 1
+
+
+def test_kart_ve_can_bari_onbellekle_ayni():
+    import numpy as np
+    from klipci import arena_ciz as ac
+    pts = np.array([[20, 30], [500, 30], [470, 160], [20, 160]], np.int32)
+    img = np.full((400, 600, 3), 90, np.uint8)
+    a = img.copy()
+    ac._kart_ciz(a, pts, (40, 60, 200), (30, 20, 20), True)
+    b = img.copy()
+    ac._kart_ciz(b, pts, (40, 60, 200), (30, 20, 20), True)
+    assert (a == b).all() and np.abs(a.astype(int) - 90).mean() > 5
+    c = img.copy()
+    ac._hap_bar(c, 50, 200, 400, 230, 0.6, 0.8, (90, 210, 120), True)
+    d = img.copy()
+    ac._hap_bar(d, 50, 200, 400, 230, 0.6, 0.8, (90, 210, 120), True)
+    assert (c == d).all() and np.abs(c.astype(int) - 90)[200:230].mean() > 10
