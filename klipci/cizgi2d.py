@@ -1334,7 +1334,8 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
             if yer == "yatak_odasi":
                 wx = 640                                       # solda gardırop var: pencere sağda
             aplik_x[:] = [lx for lx in aplik_x if not wx - 40 < lx < wx + 380]   # lamba pencerenin üstüne binmesin
-            dis = (30, 40, 80) if gece else (170, 210, 230)
+            dis = ((30, 40, 80) if gece else (245, 175, 120) if aksam else (200, 205, 210) if "sis" in ekler
+                   else (170, 210, 230))                       # pencereden gün batımı / sisli gri gök
             kemerli_pencere(wx, 200, 340, 760, dis)
             ufuk = 650                                         # camdan görünen uzak binalar
             bx = wx + 14
@@ -1486,7 +1487,7 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
             0.35 * np.exp(-((yy - 1250) ** 2) / (2 * 140.0 ** 2))
         a += np.minimum(isik, 1.0)[..., None] * np.array([120, 70, 10], np.float32)
         a = np.minimum(a, 255)
-    if "sis" in ekler:                               # sis: uzak yukarısı daha çok kaybolur
+    if "sis" in ekler and disari:                    # sis: uzak yukarısı daha çok kaybolur (içeride sis olmaz)
         g = np.linspace(0.62, 0.38, H, dtype=np.float32)[:, None, None]
         a = a * (1 - g) + np.array([222, 224, 228], np.float32) * g
     if "yagmur" in ekler or "kar" in ekler:
@@ -2596,7 +2597,7 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
     ekler = yer.split("|")[1:]
     if ("yagmur" in ekler or "kar" in ekler) and yer.split("|")[0] in DIS_YER:   # içeride yağmur/kar yağmaz
         hava_ciz(bg, "kar" if "kar" in ekler else "yagmur", tt)
-    if "sis" in ekler and not yakin:               # önden süzülen sis bantları
+    if "sis" in ekler and not yakin and yer.split("|")[0] in DIS_YER:    # önden süzülen sis bantları
         sis_ciz(bg, tt)
     if hareket in ("kutlama", "dans") or efekt == "alkis":     # konfeti yağar
         konfeti_ciz(bg, tt, tohum)
