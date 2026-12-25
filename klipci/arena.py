@@ -122,7 +122,7 @@ class Dovus:
              "harley": 0.0, "harley_aci": 0.0, "harley_bek": 0.0, "donus": 0.0, "donus_k": None, "asil_saldiri": None,
              "son_oyun": False, "dirildi": False, "versiyon": 1, "insan": 0.0, "zirh_oldu": False, "zirh2": None,
              "poz": "", "poz_t": -9.0, "tut": 0.0, "tutan": -1, "firlat_hasar": 0.0, "yalvar": 0.0, "yalvar_oldu": False,
-             "yanma": 0.0, "yanma_t": 0.0, "yanma_k": 0, "form2": 0.0}
+             "yanma": 0.0, "yanma_t": 0.0, "yanma_k": 0, "form2": 0.0, "kabarcik": 0.0}
         for s in d["saldiri"]:
             d["durum"].append({"bek": s.get("ilk", self.rnd.uniform(0.4, 1.2)), "aci": self.rnd.uniform(0, 6.28),
                                "uzun": float(s.get("uzun", 0)), "sayi": float(s.get("sayi", 1)),
@@ -464,6 +464,7 @@ class Dovus:
                     d["yanma_t"] = 0.5
                     self.hasar(i, 1.2, "yanma", d["yanma_k"])
             d["form2"] = max(0.0, d["form2"] - dt)
+            d["kabarcik"] = max(0.0, d["kabarcik"] - dt)
             if d["kanama"] > 0:     # kanama: her 0.5 sn hasar
                 d["kanama"] -= dt
                 d["kanama_t"] -= dt
@@ -1887,6 +1888,9 @@ class Dovus:
                     o["zehir"] = min(4, o["zehir"] + 1)
                 elif e == "kucult":
                     o["kucuk"] = 3.0
+                elif e == "kabarcik":         # köpük baloncuğu: içine hapseder, rakip bir süre kıpırdayamaz
+                    o["kabarcik"] = mm["s"].get("hapis", 1.1)
+                    o["donuk"] = max(o["donuk"], mm["s"].get("hapis", 1.1))
                 elif e == "itme":
                     o["v"] = mm["v"] / max(1e-6, float(np.linalg.norm(mm["v"])))
                     o["p"] = o["p"] + o["v"] * 40
@@ -2120,7 +2124,7 @@ class Dovus:
                        "gokte": d["gokte"], "hava_b": None if d["hava_b"] is None else d["hava_b"].copy(),
                        "bag": d["bag"], "dur": d["dur"], "kos": d["kos"], "yumruk_t": d["yumruk_t"], "araba": d["araba"],
                        "dokunulmaz": d["dokunulmaz"], "isinlan_t": d["isinlan_t"], "carp_t": d["carp_t"],
-                       "carp_eksen": d["carp_eksen"], "kanama": d["kanama"], "vahsi": d["vahsi"], "yanma": d["yanma"], "form2": d["form2"], "girdap": d["girdap"],
+                       "carp_eksen": d["carp_eksen"], "kanama": d["kanama"], "vahsi": d["vahsi"], "yanma": d["yanma"], "form2": d["form2"], "kabarcik": d["kabarcik"], "girdap": d["girdap"],
                        "harley": d["harley"], "harley_aci": d["harley_aci"], "donus_k": d["donus_k"], "versiyon": d["versiyon"], "insan": d["insan"],
                        "poz": d["poz"], "poz_t": d["poz_t"], "tut": d["tut"], "tutan": d["tutan"], "yalvar": d["yalvar"],
                        "carpan": self.carpan(d), "saldiri": d["saldiri"], "stat": self._stat(d),
@@ -2358,7 +2362,7 @@ _TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",),
              "thunderhammer": ("thor",), "darthvader": ("dart vader",), "kingkong": ("kral kong",),
              "scarletwitch": ("kızıl cadı",), "taxi": ("taksi", "taxi"), "tea": ("çay", "çaycı abi"),
              "simit": ("simit",), "baker": ("ekmekçi",), "nurse": ("hemşire hanım",),
-             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"),
+             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"), "bubble": ("köpük", "kopuk", "baloncuk"),
              "vulkar": ("vulkar", "vulkan"), "chainwarden": ("zincir bekçisi", "zincir"),
              "starfall": ("yıldız yağdıran", "starfall"), "sandstorm": ("kum fırtınası", "sandstorm"),
              "ghost": ("hayalet", "ghost"), "splitter": ("bölünen",), "ricochet": ("seken top", "seken"),

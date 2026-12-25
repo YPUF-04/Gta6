@@ -169,6 +169,8 @@ TOPLAR = [
       "Zincirli top: rakibe zincir takar, rakip birkaç saniye kaçamaz; zincir gerildikçe geri çekilir."),
     K("top", "pinball", "PINBALL", (200, 200, 210), [T(6, bek=0.45), S("tampon", adet=2, en_fazla=4, r=46, hasar=4, bek=5.0)],
       "Langırt topu: arenaya tampon kurar; rakip tampona değince hızla geri fırlar, top da onu karşılar."),
+    K("top", "bubble", "BUBBLE", (240, 200, 170), [M(5, 2.6, "kopuk", 650, etki="kabarcik", hapis=0.9, boy=26), T(8, bek=0.4)],
+      "Köpük topu: yavaş, kocaman sabun köpüğü üfler; değdiği rakip köpüğün içine hapsolur, kıpırdayamaz."),
     K("top", "snowball", "SNOWBALL", (250, 240, 230), [M(3, 0.75, "kartopu", 1250, etki="yavas")],
       "Seri kartopu atar, isabet eden yavaşlar."),
 ]
