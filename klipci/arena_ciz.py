@@ -94,6 +94,8 @@ TR_CEVIRI = {
     "TRAFFIC CONDUCTOR GUY": "TRAFİK POLİSİ", "PRIEST GUY": "RAHİP", "DRUNK GUY": "SARHOŞ", "KNIGHT GUY": "ŞÖVALYE",
     "BLACKSMITH GUY": "DEMİRCİ", "GHOST GUY": "HAYALET", "BEEKEEPER": "ARICI",
     # Türkçede yerleşik adı olan mitolojik/tarihî karakterler
+    "DRACULA": "DRAKULA", "POSEIDON": "POSEYDON", "ATHENA": "ATENA", "APOLLO": "APOLLON",
+    "CERBERUS": "KERBEROS", "GILGAMESH": "GILGAMIŞ", "BIGFOOT": "KOCA AYAK",
     "SPARTAN": "SPARTALI", "PHARAOH": "FİRAVUN", "MINOTAUR": "MİNOTOR", "SAMURAI": "SAMURAY", "CYCLOPS": "KİKLOP",
     "HERCULES": "HERKÜL", "ACHILLES": "AŞİL", "FRANKENSTEIN": "FRANKENŞTAYN",      # süper kahramanlar İngilizce kalır
     # konuşma balonları

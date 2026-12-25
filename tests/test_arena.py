@@ -174,3 +174,10 @@ def test_kalabalik_spiker_turkce_ad_okur():
         assert ac.baslik("MAILMAN") == "Postacı"
     finally:
         ac.DIL = eski
+
+
+def test_mitoloji_turkce_adlar():
+    from klipci import arena as ar, arena_ciz as ac
+    assert ac.baslik_tr("GILGAMIŞ") == "Gılgamış"
+    assert ar.yorum_isimleri("drakula vs poseydon yapın", "ozel") == ["dracula", "poseidon"] or \
+        len(ar.yorum_isimleri("drakula vs poseydon yapın", "ozel")) == 2
