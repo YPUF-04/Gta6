@@ -1334,6 +1334,19 @@ def alan_ciz(img, z, t) -> np.ndarray:
     elif tur == "gecikmeli":
         c = SEKIL_RENK.get(sk, (40, 40, 230))
         cv2.circle(img, (x, y), r, c, 3, LA)
+        if sk == "meteor":              # göktaşı: gökten çapraz düşen alevli kaya, yerde büyüyen gölge
+            u = max(0.0, min(1.0, z.get("gecikme", 0) / 1.0))
+            img = _halka(img, (x, y), r * (0.35 + 0.5 * (1 - u)), (30, 30, 30), -1, 0.25 + 0.25 * (1 - u))
+            mx, my = x + 380 * u, y - 900 * u
+            yv = np.array([380.0, -900.0]) / 977.0
+            for j in range(7, 0, -1):     # alev kuyruğu
+                q = (mx + yv[0] * j * 26, my + yv[1] * j * 26)
+                img = _halka(img, q, 30 - j * 2.5, (40, 120 + j * 12, 255), -1, 0.55 - j * 0.06)
+            cv2.circle(img, (int(mx), int(my)), 30, (60, 170, 255), -1, LA)
+            cv2.circle(img, (int(mx), int(my)), 24, (40, 60, 90), -1, LA)
+            for (ox, oy, rr_) in ((-8, -6, 6), (7, 5, 5), (4, -10, 4)):
+                cv2.circle(img, (int(mx) + ox, int(my) + oy), rr_, (25, 35, 55), -1, LA)
+            return img
         if sk in ("bomba", "gulle", "paket", "kazan", "iksir", "kitap"):
             ic = {"bomba": (30, 30, 30), "gulle": (40, 40, 40), "paket": (60, 120, 190), "kazan": (40, 40, 40),
                   "iksir": (200, 80, 200), "kitap": (60, 60, 160)}[sk]
