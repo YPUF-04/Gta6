@@ -188,3 +188,12 @@ def test_yilbasi_mekani():
     assert "yilbasi" in am.MEKANLAR and "yilbasi" in am._YAP
     im = am.arka_plan("yilbasi")
     assert im.mean() > 150                       # karlı, açık renkli
+
+
+def test_yilbasi_sadece_doneminde():
+    import datetime as dt
+    from klipci import arena_mekan as am
+    yaz = dt.date(2027, 7, 1)
+    kis = dt.date(2026, 12, 28)
+    assert all(am.sec(t, yaz) != "yilbasi" for t in range(200))
+    assert sum(am.sec(t, kis) == "yilbasi" for t in range(300)) == 100

@@ -60,8 +60,18 @@ MEKANLAR = {
 }
 
 
-def sec(tohum: int) -> str:
-    adlar = list(MEKANLAR)
+def yilbasi_donemi(gun=None) -> bool:
+    """20 Aralık - 7 Ocak arası."""
+    import datetime as _dt
+    gun = gun or _dt.date.today()
+    return (gun.month == 12 and gun.day >= 20) or (gun.month == 1 and gun.day <= 7)
+
+
+def sec(tohum: int, gun=None) -> str:
+    """Yılbaşı döneminde her 3 videodan biri karlı yılbaşı arenası; dönem dışında o mekan hiç çıkmaz."""
+    if yilbasi_donemi(gun) and int(tohum) % 3 == 0:
+        return "yilbasi"
+    adlar = [a for a in MEKANLAR if a != "yilbasi"]
     return adlar[int(tohum) % len(adlar)]
 
 
