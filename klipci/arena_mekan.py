@@ -56,6 +56,7 @@ MEKANLAR = {
     "otopark": dict(sinir="bariyer", parca=(200, 200, 205)),
     "hokey": dict(sinir="cam", parca=(250, 250, 250)),
     "laboratuvar": dict(sinir="cam", parca=(230, 200, 60)),
+    "pazar": dict(sinir="ahsap", parca=(60, 160, 230)),
     "yilbasi": dict(sinir="ahsap", parca=(250, 250, 250)),
 }
 
@@ -1024,13 +1025,44 @@ def _laboratuvar(rnd):
     return img, zem
 
 
+def _pazar(rnd):
+    """Semt pazarı: çizgili tenteli tezgâhlar, sebze-meyve kasaları; zeminde taş ve dökülmüş yapraklar."""
+    import cv2
+    LA = cv2.LINE_AA
+    yv, xv = np.mgrid[0:H, 0:W].astype(np.float32)
+    img = np.full((H, W, 3), (140, 150, 158), np.float32) + _gurultu(rnd, H, W, 1.2, 6)
+    tente = [((40, 40, 200), (235, 235, 235)), ((60, 140, 40), (235, 235, 235)), ((180, 110, 30), (60, 200, 250)),
+             ((40, 120, 230), (235, 235, 235))]
+    meyve = [(40, 50, 220), (40, 160, 250), (50, 170, 60), (60, 210, 240), (80, 40, 140)]
+    for x, y in _bos_yerler(rnd, 7, pay=120):          # tezgâh: yukarıdan çizgili tente + önünde kasalar
+        c1, c2 = tente[int(rnd.integers(0, len(tente)))]
+        img = _gol(img, x - 95, y - 55, x + 105, y + 70, 0.35, 14)
+        for i in range(8):
+            cv2.rectangle(img, (int(x - 90 + i * 22), int(y - 50)), (int(x - 68 + i * 22), int(y + 25)), c1 if i % 2 else c2, -1)
+        cv2.rectangle(img, (int(x - 90), int(y - 50)), (int(x + 86), int(y + 25)), (40, 40, 45), 3, LA)
+        for k in range(3):                              # kasalar ve içindeki meyveler
+            kx = int(x - 80 + k * 58)
+            cv2.rectangle(img, (kx, int(y + 30)), (kx + 50, int(y + 62)), (60, 110, 160), -1)
+            c = meyve[int(rnd.integers(0, len(meyve)))]
+            for j in range(6):
+                cv2.circle(img, (kx + 9 + (j % 3) * 16, int(y + 39 + (j // 3) * 14)), 7, c, -1, LA)
+    zem = np.full((H, W, 3), (128, 138, 146), np.float32) + _gurultu(rnd, H, W, 1.0, 7) + _gurultu(rnd, H, W, 25, 10)
+    tas = ((xv % 40 < 3) | (((yv + (xv // 40 % 2) * 20) % 40) < 3)).astype(np.float32)[..., None]
+    zem = zem - tas * 22
+    for _ in range(40):                                 # yere düşmüş marul yaprakları ve kabuklar
+        px, py = rnd.uniform(AX0 + 30, AX0 + AS - 30), rnd.uniform(AY0 + 30, AY0 + AS - 30)
+        cv2.ellipse(zem, (int(px), int(py)), (9, 5), rnd.uniform(0, 180), 0, 360,
+                    [(70, 170, 90), (60, 200, 240), (60, 90, 200)][int(rnd.integers(0, 3))], -1, LA)
+    return img, zem
+
+
 _YAP = {"bahce": _bahce, "havuz": _havuz, "kutuphane": _kutuphane, "mutfak": _mutfak, "kale": _kale, "dojo": _dojo,
         "piramit": _piramit, "bulut": _bulut, "seker": _seker, "lunapark": _lunapark, "sualti": _sualti, "mars": _mars,
         "ciftlik": _ciftlik, "otopark": _otopark, "hokey": _hokey, "laboratuvar": _laboratuvar,
         "buzgolu": _buzgolu, "plaj": _plaj, "uzay": _uzay, "orman": _orman, "col": _col, "gemi": _gemi,
         "satranc": _satranc, "gecesehir": _gecesehir,
         "meydan": _meydan, "futbol": _futbol, "basket": _basket, "tenis": _tenis, "ring": _ring, "cati": _cati, "kafe": _kafe, "ofis": _ofis, "kulup": _kulup, "otoyol": _otoyol,
-        "yanardag": _yanardag}
+        "yanardag": _yanardag, "pazar": _pazar}
 
 
 def _yilbasi(rnd):
