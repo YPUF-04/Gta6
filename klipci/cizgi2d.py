@@ -1349,6 +1349,20 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
                             if rng.random() < 0.4:
                                 d.rectangle((xx, yy, xx + 8, yy + 12), fill=(255, 220, 130))
                 bx += bw + 4
+            if gece and "fisek" in ekler:                   # camdan görünen havai fişekler
+                for fx, fy, fr, renk in ((wx + 80, 330, 55, (255, 90, 110)), (wx + 250, 470, 45, (120, 220, 255))):
+                    for i in range(14):
+                        a = i * math.pi / 7
+                        d.line([(fx + math.cos(a) * fr * 0.3, fy + math.sin(a) * fr * 0.3),
+                                (fx + math.cos(a) * fr, fy + math.sin(a) * fr)], fill=renk, width=4)
+            if "kar" in ekler:                                 # camın ardında yağan kar
+                for _ in range(40):
+                    sx, sy = int(rng.integers(wx + 12, wx + 328)), int(rng.integers(230, 940))
+                    d.ellipse((sx - 4, sy - 4, sx + 4, sy + 4), fill=(245, 248, 252))
+            elif "yagmur" in ekler:                            # camda yağmur çizgileri
+                for _ in range(30):
+                    sx, sy = int(rng.integers(wx + 12, wx + 320)), int(rng.integers(230, 900))
+                    d.line([(sx, sy), (sx - 6, sy + 34)], fill=(190, 205, 225), width=3)
             d.line([(wx + 170, 210), (wx + 170, 960)], fill=C, width=7)
             if gece:
                 d.ellipse((wx + 200, 300, wx + 280, 380), fill=(250, 240, 210))
@@ -2580,7 +2594,7 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
                 ("WOOF!" if hayvan == "kopek" else "MEOW!")
             balon_ciz(bg, yazi_, hx_ + (-120 if sag else 120), H - 640, 0.2 < st < 0.35, sola=not sag)
     ekler = yer.split("|")[1:]
-    if "yagmur" in ekler or "kar" in ekler:
+    if ("yagmur" in ekler or "kar" in ekler) and yer.split("|")[0] in DIS_YER:   # içeride yağmur/kar yağmaz
         hava_ciz(bg, "kar" if "kar" in ekler else "yagmur", tt)
     if "sis" in ekler and not yakin:               # önden süzülen sis bantları
         sis_ciz(bg, tt)

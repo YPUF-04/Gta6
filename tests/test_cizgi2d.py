@@ -1111,3 +1111,13 @@ def test_ingilizce_ekli_kelimeler():
     assert hy.hareket_duzelt("shaking_hands") == "el_sikisma" and hy.hareket_duzelt("yawning") == "esneme"
     assert hy.nesne_duzelt("flowers") == "cicek" and hy.nesne_duzelt("lottery_ticket") == "bilet"
     assert hy.nesne_duzelt("birthday cake") == "pasta" and hy.ifade_duzelt("sleepy") == "uyku"
+
+
+def test_iceride_yagmur_yagmaz():
+    import numpy as np
+    from klipci import cizgi2d as c
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    k = [{"tr": tr, "ifade": "normal", "x": 0}]
+    a = c.kare("ev|yagmur", k, 1.0, False, None, 0, 1).astype(np.int16)
+    b = c.kare("ev|yagmur", k, 1.3, False, None, 0, 1).astype(np.int16)
+    assert np.abs(a - b)[1500:].mean() < 3            # içeride kareler arası yağmur çizgisi oynamıyor
