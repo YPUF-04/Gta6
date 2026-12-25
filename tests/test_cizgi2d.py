@@ -862,3 +862,16 @@ def test_hastane_monitoru_pencereye_binmez():
         a = np.asarray(c.arka_plan("hastane", t)).astype(int)
         p = a[400:560, 660:960].mean(axis=(0, 1))
         assert p[0] < p[1] + 5                               # monitörün çevresinde mavi cam yok (BGR)
+
+
+def test_erkek_sac_cesitleri():
+    import numpy as np
+    from klipci import cizgi2d as c
+    tipler = {c.tarif(a, {})["sac_tip"] for a in ("KEREM", "ALI", "MERT", "EMRE", "CAN", "BORA", "UMUT", "OSMAN",
+                                                 "SELIM", "TARIK", "VOLKAN", "BURAK")}
+    assert {"kazima", "kabarik"} & tipler and "" in tipler
+    assert c.tarif("AYSE", {"cinsiyet": "kadin"})["sac_tip"] == ""
+    k = np.asarray(c.karakter(c.tarif("ALI", {"sac_tip": "kabarik"})))
+    d = np.asarray(c.karakter(c.tarif("ALI", {"sac_tip": "kazima"})))
+    ust = lambda im: np.argmax(im[:, :, 3].max(axis=1) > 0)     # ilk dolu satır
+    assert ust(k) < ust(d) - 40                                  # kabarık saç kafadan yukarı taşar

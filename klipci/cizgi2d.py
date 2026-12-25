@@ -264,7 +264,9 @@ def tarif(ad: str, k: dict) -> dict:
     return {
         "ad": ad, "kadin": kadin, "yasli": yasli, "cocuk": yas == "cocuk",
         "ten": TEN[t % len(TEN)], "goz": GOZ_REN[(t // 7) % len(GOZ_REN)],
-        "sac": SAC_REN.get(sac, SAC_REN["kahve"]), "sac_tip": str(k.get("sac_tip", "")),
+        "sac": SAC_REN.get(sac, SAC_REN["kahve"]),
+        "sac_tip": str(k.get("sac_tip", "") or ("" if kadin or yasli or yas == "cocuk" else
+                                                ("", "", "kazima", "kabarik", "", "kivircik")[(t // 17) % 6])),
         "kel": str(k.get("sac_tip", "")) == "kel" or (yasli and not kadin and (t // 11) % 2 == 0
                                                       and not k.get("sac_tip")),
         "biyik": bool(k.get("biyik")), "sakal": bool(k.get("sakal")) or (yasli and not kadin and (t // 13) % 3 == 0),
@@ -670,6 +672,25 @@ def _sac_on(k, tr, cx, hy, hrx, hry):
     if tr["kadin"]:
         on = [(cx + hrx + 12, hy + 40), (cx + hrx - 30, hy - 110), (cx + 40, hy - 150), (cx - 60, hy - 120),
               (cx - hrx + 20, hy - 80), (cx - hrx - 12, hy + 40)]
+    elif tr["sac_tip"] == "kazima":                 # kısa kazıtılmış: başa yapışık ince saç, alın açık
+        ust = _yay(cx, hy - 20, hrx + 4, hry + 4, 192, 348, 18)
+        on = [(cx + hrx + 2, hy - 60), (cx + hrx - 40, hy - 150), (cx, hy - 168), (cx - hrx + 40, hy - 150),
+              (cx - hrx - 2, hy - 60)]
+        k.poly(ust + on, _ac(s, 0.12), 5)
+        for dx in (-80, -20, 40, 100):              # kazıma dokusu
+            k.cizgi([(cx + dx, hy - hry + 10), (cx + dx + 8, hy - hry + 30)], 3, _kar(s, 0.75))
+        return
+    elif tr["sac_tip"] == "kabarik":                # önü yukarı kabartılmış (fönlü perçem)
+        dis = [(cx - hrx - 10, hy - 20), (cx - hrx - 6, hy - 160), (cx - hrx + 40, hy - 255), (cx - 60, hy - 330),
+               (cx + 40, hy - 352), (cx + 130, hy - 310), (cx + hrx - 6, hy - 235), (cx + hrx + 10, hy - 150),
+               (cx + hrx + 10, hy - 20)]
+        alin = [(cx + hrx - 18, hy - 60), (cx + hrx - 50, hy - 135), (cx, hy - 150), (cx - hrx + 50, hy - 130),
+                (cx - hrx + 18, hy - 60)]
+        k.poly(dis + alin, s, KAL)
+        for i in range(3):                          # kabarık perçemin dalga çizgileri
+            k.cizgi([(cx - 80 + i * 50, hy - 170), (cx - 60 + i * 55, hy - 270), (cx + i * 40, hy - 320)], 4,
+                    _kar(s, 0.72))
+        return
     else:
         stil = 2 if tr["sac_tip"] in ("kivircik", "afro") else _tohum(tr["ad"].split("_")[0]) % \
             (2 if tr["sac_tip"] == "kisa" else 3)          # "kısa" düz taranmış olur, kirpi değil
