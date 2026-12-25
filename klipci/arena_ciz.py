@@ -4212,7 +4212,10 @@ def birebir_video(cikti: Path, a_id: str, b_id: str, tohum: int, bolum: int = 1,
     if kisa:
         ar.HASAR_KAT = eski_kat * 1.35
     try:
-        return _birebir_video(cikti, a_id, b_id, tohum, bolum, kisa)
+        r_ = _birebir_video(cikti, a_id, b_id, tohum, bolum, kisa)
+        if isinstance(r_, dict):
+            r_.setdefault("mekan", ARKA)
+        return r_
     finally:
         DIL = "en"
         REKOR = {}
@@ -4366,7 +4369,10 @@ def meydan_video(cikti: Path, kahraman: str, rakipler: list[str], tohum: int, bo
     eski_kat = ar.HASAR_KAT
     ar.HASAR_KAT = eski_kat * 1.45   # her maç kısa olsun (video ~60-100 sn)
     try:
-        return _takim_video(cikti, [kahraman], list(rakipler), "", "", tohum, bolum, kd, meydan=True)
+        r_ = _takim_video(cikti, [kahraman], list(rakipler), "", "", tohum, bolum, kd, meydan=True)
+        if isinstance(r_, dict):
+            r_.setdefault("mekan", ARKA)
+        return r_
     finally:
         ar.HASAR_KAT = eski_kat
         DIL = "en"
@@ -4383,7 +4389,10 @@ def turnuva_video(cikti: Path, kisiler: list[str], tohum: int, bolum: int = 1, d
     eski_kat = ar.HASAR_KAT
     ar.HASAR_KAT = eski_kat * 1.45   # her maç kısa olsun
     try:
-        return _turnuva_video(cikti, list(kisiler)[:4], tohum, bolum, kd)
+        r_ = _turnuva_video(cikti, list(kisiler)[:4], tohum, bolum, kd)
+        if isinstance(r_, dict):
+            r_.setdefault("mekan", ARKA)
+        return r_
     finally:
         ar.HASAR_KAT = eski_kat
         DIL = "en"
@@ -4446,7 +4455,10 @@ def kalabalik_video(cikti: Path, kisiler: list[str], tohum: int, bolum: int = 1,
     DIL = dil
     _mekan_kur(tohum)
     try:
-        return _kalabalik_video(cikti, list(kisiler)[:4], tohum, bolum)
+        r_ = _kalabalik_video(cikti, list(kisiler)[:4], tohum, bolum)
+        if isinstance(r_, dict):
+            r_.setdefault("mekan", ARKA)
+        return r_
     finally:
         DIL = "en"
         ar.YUVARLAK = False

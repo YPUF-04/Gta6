@@ -5851,6 +5851,9 @@ class Uygulama:
                     ac_ = (f"{a_ad.title()} vs {b_ad.title()} ⚔️ Who wins?{istek_notu}\n"
                            f"Comment who should fight next 👇\n\n#{bolum} {self.ARENA_ETIKET.get(seri, '')} #shorts")
                     yt_b = f"{a_ad.title()} vs {b_ad.title()} | Who Wins? ⚔️ #{bolum} #shorts"
+                if sonuc.get("mekan") == "yilbasi":         # karlı yılbaşı arenası: mevsim etiketi
+                    ac_ += " #yılbaşı #yeniyıl" if h.get("dil") == "tr" else " #newyear #christmas"
+                    yt_b = "🎄 " + yt_b
                 pm = {"instagram": ac_, "tiktok": ac_.replace("\n", " "), "youtube_baslik": yt_b[:100],
                       "youtube_aciklama": ac_}
                 (klasor / "aciklama.json").write_text(json.dumps(pm, ensure_ascii=False, indent=1), encoding="utf-8")
