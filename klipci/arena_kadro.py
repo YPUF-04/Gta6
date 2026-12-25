@@ -187,6 +187,9 @@ TOPLAR = [
       "Sıcak patates topu: rakibe tıkırdayan bomba yapıştırır; bomba değince karşıya geçer, süre dolunca kimdeyse onda patlar!"),
     K("top", "lasergrid", "LASERGRID", (210, 90, 40), [S("lazer_cit", bek=4.2, boy=260, hasar=3, sure=3.5), T(6, bek=0.45)],
       "Lazer çit topu: rakibin önünü kesen iki direk diker, aralarında yakıcı lazer ışını gerilir; geçen yanar."),
+    K("top", "discoball", "DISCOBALL", (200, 200, 215), [S("disko", sure=2.6, adet=4, boy=380, hasar=3, donme=2.2, bek=5.0),
+                                                       T(6, bek=0.45)],
+      "Disko topu: yerinde dönüp etrafına dönen renkli ışık hüzmeleri saçar; hüzmeye yakalanan yanar."),
     K("top", "snowball", "SNOWBALL", (250, 240, 230), [M(3, 0.75, "kartopu", 1250, etki="yavas")],
       "Seri kartopu atar, isabet eden yavaşlar."),
 ]
@@ -1165,7 +1168,7 @@ for _k in TOPLAR + GUNLUK + OZEL:
         _k["tr"] = _k["tr"].rstrip() + " " + f_[1]
 
 # Yeni eklenenler: eşleşmelerde daha sık çıkar, açıklamada "YENİ SAVAŞÇI" yazar (eskiyince listeden çıkar)
-YENI = {"dentist", "lasergrid", "librarian", "hotpotato", "bowler", "raincloud", "pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
+YENI = {"discoball", "dentist", "lasergrid", "librarian", "hotpotato", "bowler", "raincloud", "pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
         "doner", "icecream", "balloon", "greengrocer", "tailor", "photographer", "shepherd", "watchman"}
 for _k in TOPLAR + GUNLUK + OZEL:
     if _k["id"] in YENI:
