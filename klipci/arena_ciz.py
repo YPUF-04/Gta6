@@ -3019,9 +3019,10 @@ def _siradaki_bandi(img, to) -> None:
     bw = min(bw, W - 40)
     bh = 150
     x0, y0 = W // 2 - bw // 2, 1480     # Instagram alt yazısının üstünde kalsın
-    kat = img.copy()
-    _yuvarlak_kutu_ciz(kat, x0 - 10, y0 - 10, x0 + bw + 10, y0 + bh + 10, 60, (60, 60, 255))     # parıltı
-    img[:] = cv2.addWeighted(kat, 0.25 + 0.25 * nab, img, 0.75 - 0.25 * nab, 0)
+    by0, by1 = y0 - 16, y0 + bh + 17                    # parıltı yalnız bandın içinde: tüm kareyi kopyalama
+    kat = img[by0:by1].copy()
+    _yuvarlak_kutu_ciz(kat, x0 - 10, y0 - 10 - by0, x0 + bw + 10, y0 + bh + 10 - by0, 60, (60, 60, 255))
+    img[by0:by1] = cv2.addWeighted(kat, 0.25 + 0.25 * nab, img[by0:by1], 0.75 - 0.25 * nab, 0)
     _yuvarlak_kutu_ciz(img, x0, y0 + 6, x0 + bw, y0 + bh + 6, 54, (20, 15, 60))                     # gölge
     _yuvarlak_kutu_ciz(img, x0, y0, x0 + bw, y0 + bh, 54, (50, 40, 215))
     _yuvarlak_kutu_ciz(img, x0 + 6, y0 + 6, x0 + bw - 6, y0 + bh // 2, 48, (80, 80, 245), -1, 0.5)   # üst parlaklık
@@ -3207,7 +3208,8 @@ def _ust_panel(img, kare, adlar, seri, ust, ek=None) -> None:
                 cv2.line(kat, (x0 - 8 + hh, yk), (x1 + 8 - hh, yk), (40, 40, 255), 5, LA)
             cv2.ellipse(kat, (x0 - 8 + hh, (y0 + y1) // 2), (hh, hh), 0, 90, 270, (40, 40, 255), 5, LA)
             cv2.ellipse(kat, (x1 + 8 - hh, (y0 + y1) // 2), (hh, hh), 0, -90, 90, (40, 40, 255), 5, LA)
-            img[:] = cv2.addWeighted(kat, 0.35 + 0.55 * nab, img, 0.65 - 0.55 * nab, 0)
+            by0, by1 = max(0, y0 - 20), y1 + 20          # nabız çizgisi yalnız barın bandında: tüm kareyi karıştırma
+            img[by0:by1] = cv2.addWeighted(kat[by0:by1], 0.35 + 0.55 * nab, img[by0:by1], 0.65 - 0.55 * nab, 0)
         can_y = yazi(f"{int(math.ceil(max(0.0, f['can']) * GOSTER_KAT))}", 32, (255, 255, 255), 6)
         koy(img, can_y, (x0 + 24) if sol else (x1 - 24), (y0 + y1) / 2, 0.95, hiza="sol" if sol else "sag")
         # isim

@@ -129,3 +129,14 @@ def test_gunluk_meslekler_turkce():
         assert ac.ad_cevir("SPIDER-MAN") == "SPIDER-MAN" and ac.ad_cevir("HERCULES") == "HERKÜL"
     finally:
         ac.DIL = eski
+
+
+def test_siradaki_bandi_ayni_gorunur():
+    import numpy as np, cv2
+    from klipci import arena_ciz as ac
+    rng = np.random.default_rng(5)
+    img = rng.integers(0, 255, (1920, 1080, 3)).astype(np.uint8)
+    yeni = img.copy()
+    ac._siradaki_bandi(yeni, 0.3)
+    assert (yeni[:1400] == img[:1400]).all()               # bant dışı hiç değişmez
+    assert np.abs(yeni[1480:1630].astype(int) - img[1480:1630].astype(int)).mean() > 20
