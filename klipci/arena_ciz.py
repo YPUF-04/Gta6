@@ -94,7 +94,7 @@ TR_CEVIRI = {
     "FISHERMAN": "BALIKÇI", "POLICE OFFICER": "POLİS", "MECHANIC": "TAMİRCİ", "GARDENER": "BAHÇIVAN",
     "ELECTRICIAN": "ELEKTRİKÇİ", "PAINTER": "BOYACI", "DJ": "DJ", "SKATER": "KAYKAYCI", "BARBER": "BERBER",
     "MAILMAN": "POSTACI", "PIZZA GUY": "PİZZACI", "SCIENTIST": "BİLİM İNSANI", "ASTRONAUT": "ASTRONOT",
-    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
+    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
     "TORNADO": "HORTUM", "WIND VORTEX": "RÜZGÂR GİRDABI", "SOUL PULL": "RUH ÇEKİMİ", "LIVE WIRE": "CANLI KABLO",
     "EMBER FORM!": "KOR HALİ!", "EMBER STORM!": "KOR FIRTINASI!",
     "MAGICIAN": "SİHİRBAZ", "HUNTER": "AVCI", "MARKSMAN": "NİŞANCI", "BODYBUILDER": "VÜCUT GELİŞTİRİCİ",
@@ -1237,6 +1237,17 @@ def mermi_ciz(img, p, v, sekil, r, renk, t) -> None:
         for k_ in range(8):
             a = t * 9 + k_ * math.pi / 4 + rnd.uniform(-0.2, 0.2)
             cv2.circle(img, (int(x + 15 * math.cos(a)), int(y + 15 * math.sin(a))), 1, (200, 235, 250), -1, LA)
+    elif sekil == "durum":  # dönen dürüm: açık bej lavaş rulo, ucundan marul ve et görünür
+        a = t * 14
+        u = np.array([math.cos(a), math.sin(a)])
+        cv2.ellipse(img, (x, y), (28, 13), math.degrees(a), 0, 360, (30, 30, 30), -1, LA)
+        cv2.ellipse(img, (x, y), (26, 11), math.degrees(a), 0, 360, (170, 215, 240), -1, LA)
+        uc = (int(x + u[0] * 22), int(y + u[1] * 22))
+        cv2.circle(img, uc, 9, (60, 180, 80), -1, LA)
+        cv2.circle(img, uc, 5, (50, 90, 160), -1, LA)
+        for k_ in (-1, 1):
+            q = (int(x - u[0] * 8 * k_), int(y - u[1] * 8 * k_))
+            cv2.circle(img, q, 3, (120, 170, 210), -1, LA)
     elif sekil == "ekmek":  # dönen somun ekmek: kahverengi uzun gövde, üstte çizikler
         a = t * 12
         u, v = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])

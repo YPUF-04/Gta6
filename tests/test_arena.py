@@ -393,3 +393,10 @@ def test_bolunen_top_yari_canda_bolunur():
     kar, ol, z, bit, c = ar.dovus(k["splitter"], k["axe"], 5, True)
     ilk = next((s for s in kar if sum(1 for m in s["minyon"] if m[2] == 0) >= 1), None)
     assert ilk is not None and ilk["f"][0]["can"] <= 0.5 * ilk["f"][0]["maxcan"]
+
+
+def test_yeni_karakterler_yorumdan_taninir():
+    from klipci import arena as ar
+    assert ar.yorum_isimleri("dönerci vs simitçi yapın", "gunluk") == ["doner", "simit"]
+    assert ar.yorum_isimleri("vulkar ile zincir bekçisi", "ozel") == ["vulkar", "chainwarden"]
+    assert ar.yorum_isimleri("hayalet vs çapa", "top") == ["ghost", "anchor"]
