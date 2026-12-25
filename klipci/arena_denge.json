@@ -236,5 +236,6 @@
  "hook": 0.41,
  "anchor": 0.7,
  "ricochet": 0.778,
- "ghost": 0.85
+ "ghost": 0.85,
+ "splitter": 0.62
 }

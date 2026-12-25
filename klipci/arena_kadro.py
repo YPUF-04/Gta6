@@ -155,6 +155,10 @@ TOPLAR = [
       "Seken top: her duvara çarptıkça hızlanır, hızlandıkça daha sert vurur.", pasif={"sekme_hiz": 0.09}),
     K("top", "ghost", "GHOST", (235, 225, 230), [T(7, bek=0.45), S("bekle_isinlan", bek=4.0, bekle=0.3)],
       "Hayalet: duvarların içinden geçip karşı taraftan çıkar, arada görünmez olur.", pasif={"hayalet": True}),
+    K("top", "splitter", "SPLITTER", (200, 120, 230), [T(8, bek=0.45),
+                                                      S("klon", tam=True, hazirlik=0.3, klon_can=14, hasar=4, adet=2,
+                                                        en_fazla=2, esik=0.5, yazi="SPLIT!")],
+      "Bölünen top: canı yarıya inince ikiye bölünür, iki küçük kopyası da saldırır."),
     K("top", "snowball", "SNOWBALL", (250, 240, 230), [M(3, 0.75, "kartopu", 1250, etki="yavas")],
       "Seri kartopu atar, isabet eden yavaşlar."),
 ]

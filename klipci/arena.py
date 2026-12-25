@@ -959,11 +959,14 @@ class Dovus:
                                             "tam": True, "hp": float(s.get("klon_can", 10)),
                                             "maxhp": float(s.get("klon_can", 10)), "vur_bek": 0.0})
                         self._fx("isinlan", a=d["p"].copy(), b=q.copy(), renk=d["k"]["renk"])
-                        self._fx("pow", p=q.copy(), yazi="POOF!")
+                        self._fx("pow", p=q.copy(), yazi=s.get("yazi", "POOF!"))
                     self.olay.append((self.t, "klon", "tam", i))     # (yazı zaten mühürde çıktı)
                 return
+            if s.get("esik") and (d["can"] > s["esik"] * d["maxcan"] or st.get("bolundu")):
+                return                         # bölünen: yalnız canı yarıya inince, bir kez
             if st["bek"] > 0 or sum(1 for m in self.minyon if m["sahip"] == i) >= s.get("en_fazla", 2):
                 return
+            st["bolundu"] = True
             st["bek"] = s.get("bek", 6.0)
             st["muhur"] = s.get("hazirlik", 1.0)
             self.olay.append((self.t, "muhur", 0, i))

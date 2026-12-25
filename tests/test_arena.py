@@ -385,3 +385,11 @@ def test_hayalet_duvardan_gecer():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["ghost"], k["sword"], 5, True)
     assert any(x["tur"] == "isinlan" for s in kar for x in s.get("fx", []))
+
+
+def test_bolunen_top_yari_canda_bolunur():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["splitter"], k["axe"], 5, True)
+    ilk = next((s for s in kar if sum(1 for m in s["minyon"] if m[2] == 0) >= 1), None)
+    assert ilk is not None and ilk["f"][0]["can"] <= 0.5 * ilk["f"][0]["maxcan"]
