@@ -1111,7 +1111,7 @@ class Dovus:
                 d["yumruk_t"] = self.t
         if st.get("faz"):
             st["gor"] = {"tur": "balta", "p": list(st["bp"]), "faz": st["faz"], "a": st.get("don", 0.0),
-                         "r": s.get("r", 130), "fz": st.get("fz", 0.0)}
+                         "r": s.get("r", 130), "fz": st.get("fz", 0.0), "sekil": s.get("sekil", "balta")}
             return
         st["gor"] = None
         if st["bek"] > 0 or d["form2"] > 0:

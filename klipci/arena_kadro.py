@@ -146,6 +146,11 @@ TOPLAR = [
       "Fırtına: rakibin çevresine iki yıldırım birden düşer."),
     K("top", "magma", "MAGMA", (20, 80, 230), [T(5, bek=0.5, yak=2.5), S("iz", sekil="ates", hasar=1.2, sure=2.0, r=40, bek=0.35)],
       "Erimiş kaya: değdiğini tutuşturur, geçtiği yer lav olur."),
+    K("top", "hook", "HOOK", (90, 90, 100), [S("kanca_cek", hasar=9, bek=2.8, menzil=520), T(4, bek=0.5)],
+      "Kancasını fırlatır: takılan kıpırdayamaz, çekip vurur."),
+    K("top", "anchor", "ANCHOR", (110, 80, 50), [S("balta_at", hasar=9, bek=3.0, kal=2.4, r=120, sekil="capa", dondur=0.3),
+                                                T(4, bek=0.5)],
+      "Zincirli çapasını atar: düştüğü yere saplanır, çevresi ağırlaşır, sonra geri çeker."),
     K("top", "snowball", "SNOWBALL", (250, 240, 230), [M(3, 0.75, "kartopu", 1250, etki="yavas")],
       "Seri kartopu atar, isabet eden yavaşlar."),
 ]

@@ -94,7 +94,7 @@ TR_CEVIRI = {
     "FISHERMAN": "BALIKÇI", "POLICE OFFICER": "POLİS", "MECHANIC": "TAMİRCİ", "GARDENER": "BAHÇIVAN",
     "ELECTRICIAN": "ELEKTRİKÇİ", "PAINTER": "BOYACI", "DJ": "DJ", "SKATER": "KAYKAYCI", "BARBER": "BERBER",
     "MAILMAN": "POSTACI", "PIZZA GUY": "PİZZACI", "SCIENTIST": "BİLİM İNSANI", "ASTRONAUT": "ASTRONOT",
-    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
+    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
     "TORNADO": "HORTUM", "WIND VORTEX": "RÜZGÂR GİRDABI", "SOUL PULL": "RUH ÇEKİMİ", "LIVE WIRE": "CANLI KABLO",
     "EMBER FORM!": "KOR HALİ!", "EMBER STORM!": "KOR FIRTINASI!",
     "MAGICIAN": "SİHİRBAZ", "HUNTER": "AVCI", "MARKSMAN": "NİŞANCI", "BODYBUILDER": "VÜCUT GELİŞTİRİCİ",
@@ -819,7 +819,7 @@ def _yuz_maske(img, tur, g, P, daire, elips, poly, s, kizgin) -> None:
         pass
 
 
-IKON = {"snowball": "kar", "magma": "alev", "lightning": "simsek", "bomb": "bomba", "mine": "mayin", "grenade": "bomba", "fire": "alev", "ice": "kar",
+IKON = {"snowball": "kar", "magma": "alev", "anchor": "capa", "hook": "kanca", "lightning": "simsek", "bomb": "bomba", "mine": "mayin", "grenade": "bomba", "fire": "alev", "ice": "kar",
         "poison": "kafatasi", "acid": "damla", "magnet": "miknatis", "blackhole": "girdap", "shield": "kalkan",
         "mirror": "ayna", "clone": "klon", "bee": "ari", "giant": "yukari", "speed": "hiz", "vampire": "kalp",
         "thorns": "diken", "spikes": "diken", "conductor": "ray", "builder": "tugla", "teleport": "parilti", "dice": "zar",
@@ -903,6 +903,17 @@ def ikon_ciz(img, ad, x, y, r) -> None:
         for a in range(3):
             aa = a * math.pi / 3
             cv2.line(img, P(-24 * math.cos(aa), -24 * math.sin(aa)), P(24 * math.cos(aa), 24 * math.sin(aa)), B, kal, LA)
+    elif ad == "capa":
+        for kk_, c_ in ((kal + 4, K), (kal, B)):
+            cv2.line(img, P(0, -26), P(0, 22), c_, kk_, LA)
+            cv2.line(img, P(-12, -14), P(12, -14), c_, kk_, LA)
+            cv2.ellipse(img, P(0, 6), (int(20 * s), int(16 * s)), 0, 10, 170, c_, kk_, LA)
+        cv2.circle(img, P(0, -30), int(6 * s), B, kal, LA)
+    elif ad == "kanca":
+        for kk_, c_ in ((kal + 4, K), (kal, B)):
+            cv2.line(img, P(4, -28), P(4, 10), c_, kk_, LA)
+            cv2.ellipse(img, P(-6, 10), (int(10 * s), int(12 * s)), 0, 0, 180, c_, kk_, LA)
+        cv2.circle(img, P(4, -30), int(5 * s), B, kal, LA)
     elif ad == "kafatasi":
         cv2.circle(img, P(0, -4), int(18 * s), B, -1, LA)
         cv2.rectangle(img, P(-10, 8), P(10, 20), B, -1)
@@ -2158,6 +2169,24 @@ def _kor_kilic_ciz(img, x, y, aci, r):
     cv2.circle(img, tuple(P(bas - 22, 0)), 9, (40, 170, 220), -1, LA)
 
 
+def _capa_ciz(img, x, y, aci):
+    """Gemi çapası: halka, gövde, enine çubuk ve iki kıvrık kol."""
+    import cv2
+    LA = cv2.LINE_AA
+    ca, sa = math.cos(aci), math.sin(aci)
+
+    def P(u, w):
+        return (int(x + ca * w - sa * u), int(y + sa * w + ca * u))
+    gri, koyu = (150, 150, 160), (40, 40, 45)
+    for kal_, c_ in ((14, koyu), (8, gri)):
+        cv2.line(img, P(-44, 0), P(40, 0), c_, kal_, LA)
+        cv2.line(img, P(-26, -24), P(-26, 24), c_, kal_, LA)
+        cv2.ellipse(img, P(18, 0), (40, 30), math.degrees(aci), 10, 170, c_, kal_, LA)
+    cv2.circle(img, P(-56, 0), 12, koyu, 5, LA)
+    for sg in (-1, 1):
+        cv2.circle(img, P(26, sg * 40), 7, gri, -1, LA)
+
+
 def _balta_ciz(img, x, y, aci, b=1.0):
     """Buz mavisi çift ağızlı balta (sap + yarım ay ağız), dönerek çizilir."""
     import cv2
@@ -2922,16 +2951,24 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
                     _kivilcim(img, (ux, uy), (t * 5) % 0.3, int(t * 90) + ux, (60, 170, 255), 6, 260)
             elif g_["tur"] == "balta":     # buz baltası: dönerek uçar, saplanınca etrafı buz tutar
                 bx, by = int(g_["p"][0]), int(g_["p"][1])
-                if g_["faz"] == "sapli":
+                capa_ = g_.get("sekil") == "capa"
+                if capa_:                                      # çapa: zincirle bağlı, saplandığı yer ağırlaşır (gri halka)
+                    cv2.line(img, (x, yy), (bx, by), (40, 40, 40), 8, LA)
+                    cv2.line(img, (x, yy), (bx, by), (150, 150, 160), 3, LA)
+                    if g_["faz"] == "sapli":
+                        img = _halka(img, (bx, by), g_["r"], (120, 110, 100), -1, 0.25)
+                    _capa_ciz(img, bx, by, 0.0 if g_["faz"] == "sapli" else g_["a"])
+                elif g_["faz"] == "sapli":
                     img = _halka(img, (bx, by), g_["r"], (255, 230, 190), -1, 0.28)
                     img = _halka(img, (bx, by), g_["r"], (255, 245, 220), 4, 0.7)
                     for j in range(6):
                         a_ = j * 1.047 + 0.3
                         cv2.line(img, (bx, by), (bx + int(math.cos(a_) * g_["r"] * 0.8), by + int(math.sin(a_) * g_["r"] * 0.8)),
                                  (255, 250, 235), 2, LA)
-                else:
+                if not capa_ and g_["faz"] != "sapli":
                     cv2.line(img, (x, yy), (bx, by), (255, 240, 200), 1, LA) if g_["faz"] == "don" else None
-                _balta_ciz(img, bx, by, 0.0 if g_["faz"] == "sapli" else g_["a"], 1.6)
+                if not capa_:
+                    _balta_ciz(img, bx, by, 0.0 if g_["faz"] == "sapli" else g_["a"], 1.6)
             elif g_["tur"] == "ofke":      # KOR HALİ: alev halesi; sonunda 360 derece savuruş halkası
                 zincir_ = g_.get("stil") == "zincir"
                 for j in range(3):

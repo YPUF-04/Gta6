@@ -364,3 +364,10 @@ def test_magma_tutusturur():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["magma"], k["sword"], 5, True)
     assert any(s["f"][1].get("yanma", 0) > 0 for s in kar)
+
+
+def test_kanca_ve_capa_toplari():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    assert any(s["t"] == "kanca_cek" for s in k["hook"]["saldiri"])
+    assert any(s.get("sekil") == "capa" for s in k["anchor"]["saldiri"])
