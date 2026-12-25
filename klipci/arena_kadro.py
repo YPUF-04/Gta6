@@ -763,6 +763,9 @@ GUNLUK = [
                                                        M(3, 1.6, "ses", 900, etki="itme")],
       "Korna sesiyle iter, gaza basıp çarpar.",
       {"ten": 1, "sapka": "kep", "sapka_renk": (40, 200, 240), "biyik": True}, takim="SERVICE"),
+    K("gunluk", "simit", "SIMIT SELLER", (60, 120, 190), [M(5, 1.2, "simit", 1000, sayi=3, acilim=0.35)],
+      "Tepsiden üç simidi birden fırlatır.",
+      {"ten": 1, "sapka": "kasket", "sapka_renk": (60, 60, 70), "biyik": True}, takim="SERVICE"),
 ]
 
 # ---------------------------------------------------------------- imza yetenekler (her ünlünün kendine özgü)

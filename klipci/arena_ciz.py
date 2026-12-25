@@ -88,7 +88,7 @@ TR_CEVIRI = {
     "FISHERMAN": "BALIKÇI", "POLICE OFFICER": "POLİS", "MECHANIC": "TAMİRCİ", "GARDENER": "BAHÇIVAN",
     "ELECTRICIAN": "ELEKTRİKÇİ", "PAINTER": "BOYACI", "DJ": "DJ", "SKATER": "KAYKAYCI", "BARBER": "BERBER",
     "MAILMAN": "POSTACI", "PIZZA GUY": "PİZZACI", "SCIENTIST": "BİLİM İNSANI", "ASTRONAUT": "ASTRONOT",
-    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ",
+    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ",
     "MAGICIAN": "SİHİRBAZ", "HUNTER": "AVCI", "MARKSMAN": "NİŞANCI", "BODYBUILDER": "VÜCUT GELİŞTİRİCİ",
     "KARATE MASTER": "KARATECİ", "SUMO": "SUMOCU", "CLOWN": "PALYAÇO", "JANITOR": "HADEMELİ",
     "TRAFFIC CONDUCTOR GUY": "TRAFİK POLİSİ", "PRIEST GUY": "RAHİP", "DRUNK GUY": "SARHOŞ", "KNIGHT GUY": "ŞÖVALYE",
@@ -1183,6 +1183,13 @@ def mermi_ciz(img, p, v, sekil, r, renk, t) -> None:
         cv2.polylines(img, [govde], True, (40, 40, 40), 2, LA)
         cv2.line(img, tuple((c0 + u * 8).astype(int)), tuple((c0 + u * 24).astype(int)), (210, 210, 210), 2, LA)
         cv2.line(img, tuple((c0 - u * 16 + v * 8).astype(int)), tuple((c0 - u * 16 - v * 8).astype(int)), (40, 40, 40), 3, LA)
+    elif sekil == "simit":  # dönen simit: kızarmış halka, susamlar
+        cv2.circle(img, (x, y), 15, (30, 30, 30), 9, LA)
+        cv2.circle(img, (x, y), 15, (60, 120, 200), 6, LA)
+        rnd = np.random.default_rng(7)
+        for k_ in range(8):
+            a = t * 9 + k_ * math.pi / 4 + rnd.uniform(-0.2, 0.2)
+            cv2.circle(img, (int(x + 15 * math.cos(a)), int(y + 15 * math.sin(a))), 1, (200, 235, 250), -1, LA)
     elif sekil == "ekmek":  # dönen somun ekmek: kahverengi uzun gövde, üstte çizikler
         a = t * 12
         u, v = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
