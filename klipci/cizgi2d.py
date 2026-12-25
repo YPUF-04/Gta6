@@ -1474,7 +1474,27 @@ def _ozel_dis(d, yer: str, rng, gece: bool, W: int, H: int, C) -> None:
             d.rectangle((x, 1420, x + 18, 1520), fill=k_((170, 125, 80)), outline=C, width=3)
         d.line([(0, 1450), (W, 1450)], fill=k_((170, 125, 80)), width=12)
     elif yer == "siper":                                      # toprak siper, kum torbaları
+        for x in (int(rng.integers(120, 400)), int(rng.integers(650, 960))):   # uzakta yükselen ince duman
+            for j in range(7):
+                r_ = 22 + j * 9
+                cy_ = 1200 - j * 70
+                cx2 = x + j * 26 + int(10 * np.sin(j * 1.3 + x))     # rüzgârla yana kayar
+                g_ = 175 + j * 7
+                d.ellipse((cx2 - r_, cy_ - r_, cx2 + r_, cy_ + r_), fill=k_((g_, g_ - 4, g_ - 8)))
+        x = 0                                                 # ufukta yıkık bina siluetleri
+        while x < W:
+            w = int(rng.integers(90, 170))
+            h = int(rng.integers(80, 220))
+            pts = [(x, 1300), (x, 1300 - h), (x + w * 0.3, 1300 - h + int(rng.integers(20, 60))),
+                   (x + w * 0.6, 1300 - h - 20), (x + w, 1300 - h + 40), (x + w, 1300)]
+            d.polygon(pts, fill=k_((105, 100, 100)), outline=C)
+            x += w + int(rng.integers(40, 160))
         d.rectangle((0, 1300, W, H), fill=k_((125, 100, 70)))
+        for x in range(30, W, 190):                           # dikenli tel ve kazıkları
+            d.line([(x, 1200), (x - 8, 1320)], fill=k_((95, 70, 45)), width=12)
+        for y in (1218, 1262):
+            pts = [(x, y + (12 if (x // 24) % 2 else -12)) for x in range(0, W + 24, 24)]
+            d.line(pts, fill=(70, 70, 75), width=4)
         for sira, y in enumerate((1330, 1385)):
             for x in range(-60 if sira else 0, W, 130):
                 d.rounded_rectangle((x, y, x + 124, y + 58), 24, fill=k_((190, 170, 120)), outline=C, width=5)

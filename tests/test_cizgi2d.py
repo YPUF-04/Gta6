@@ -807,3 +807,11 @@ def test_kutuphane_mekani_ev_gibi_degil():
     a = c.arka_plan("kutuphane", 1).astype(int)
     b = c.arka_plan("ev", 1).astype(int)
     assert np.abs(a - b).mean() > 12
+
+
+def test_siper_dikenli_tel_ve_siluet_var():
+    import numpy as np
+    from klipci import cizgi2d as c
+    a = np.asarray(c.arka_plan("siper", 3)).astype(int)
+    ufuk = a[1100:1300]                                   # gökyüzü artık boş değil: siluet ve tel
+    assert ufuk.std() > 18
