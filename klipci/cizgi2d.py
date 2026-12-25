@@ -1297,8 +1297,7 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
                  "ameliyathane": (175, 210, 205), "eczane": (215, 232, 222)}.get(yer, (205, 160, 115))
         if gece:
             duvar = _kar(duvar, 0.7)
-        if yer in ("cezaevi", "kafe", "saray", "koy") or (yer not in ("eczane", "hastane", "ameliyathane")
-                                                          and rng.random() < 0.35):
+        if yer in ("cezaevi", "kafe", "saray", "koy") or (yer not in DUZ_DUVAR and rng.random() < 0.35):
             tas_duvar(duvar)
         else:
             dikey(_ac(duvar, 0.1), _kar(duvar, 0.82))
@@ -1445,6 +1444,8 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
     return np.clip(a, 0, 255).astype(np.uint8)[:, :, ::-1]
 
 
+DUZ_DUVAR = ("eczane", "hastane", "ameliyathane", "ucak", "otobus", "metro", "asansor", "havaalani", "kuyumcu",
+             "kuafor")                                  # bu iç mekânlarda taş/tuğla duvar olmaz (uçakta tuğla olmaz)
 KALABALIK_YER = ("sokak", "park", "kampus", "istasyon", "havaalani", "market", "kafe", "restoran", "metro", "plaj",
                  "dugun", "okul", "hastane", "banka", "galeri", "spor", "kutuphane")
 

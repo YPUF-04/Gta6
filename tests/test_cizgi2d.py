@@ -1008,3 +1008,13 @@ def test_kitap_esyasi():
     assert hy.nesne_duzelt("book") == "kitap" and hy.nesne_duzelt("doll") == "hediye"
     assert c.esya_bul("Kitabın arasından bir not düştü") == "kitap"
     assert c.esya_bul("Romantik bir akşam") is None
+
+
+def test_ucakta_tugla_duvar_yok():
+    import numpy as np
+    from klipci import cizgi2d as c
+    # aynı tohumda tuğla çıkıp çıkmadığına bakmak yerine: duvar bölgesi düz renge yakın olmalı (düşük varyans)
+    for t in range(12):
+        im = c.arka_plan("ucak", t).astype(np.float32)
+        duvar = im[720:880, 100:980]
+        assert duvar.std(axis=(0, 1)).mean() < 11
