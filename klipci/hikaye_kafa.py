@@ -2472,7 +2472,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
                 o[-kenar:] *= np.linspace(1, 0, kenar)
                 ortam[s0:s1] += o
             efekt = s.get("efekt") or {"kosma": "adim", "kutlama": "alkis", "alkis": "alkis", "dans": "dans",
-                                         "esneme": "esneme", "yemek": "catal", "para_sayma": "para"}.get(s.get("hareket"))
+                                         "esneme": "esneme", "yemek": "catal", "para_sayma": "para",
+                                         "kitap_okuma": "kagit"}.get(s.get("hareket"))
             if not efekt and any((k or {}).get("ifade") == "uyku" for k in (s.get("kisiler") or [])
                                  if isinstance(k, dict)) and not s.get("replik") \
                     and s.get("yer") not in ("hastane", "ameliyathane", "mezarlik") \
