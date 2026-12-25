@@ -1151,6 +1151,28 @@ class Dovus:
         d["inis_s"] = {"r": s.get("r", 120), "hasar": s.get("hasar", 10), "t": "kazi"}
         self.olay.append((self.t, "kazi", 0, i))
 
+    def _s_hava_saldiri(self, i, s, st, dt):
+        """Hava saldırısı: arenanın bir ucundan öbür ucuna alçak uçan uçak geçer, rakibin üstünden
+        bir sıra bomba bırakır (bombalar uçağın geçişine göre sırayla patlar)."""
+        if st["bek"] > 0:
+            return
+        st["bek"] = s.get("bek", 6.0)
+        o = self.f[self._rk(i)]
+        hedef = o["p"] + o["v"] * o["hiz"] * 0.4
+        aci = self.rnd.uniform(0, math.pi)
+        yon = np.array([math.cos(aci), math.sin(aci)])
+        a_, b_ = hedef - yon * 1400, hedef + yon * 1400
+        sure = s.get("sure", 1.4)
+        self._fx("ucak", a=a_, b=b_, sure=sure, renk=self.f[i]["k"]["renk"])
+        n = s.get("adet", 5)
+        for j in range(n):
+            u = 0.5 + (j - (n - 1) / 2) * s.get("aralik", 0.07)
+            p_ = a_ + (b_ - a_) * u
+            self.alan.append({"p": self._kirp(p_, 40), "r": s.get("r", 95), "gecikme": sure * u + 0.25,
+                              "hasar": s.get("hasar", 6), "sahip": i, "tur": "gecikmeli", "sekil": "bomba", "etki": "",
+                              "yas": 0.0})
+        self.olay.append((self.t, "ucak", 0, i))
+
     def _arenada(self, p, pay=40):
         p = np.array(p, float)
         if YUVARLAK:
@@ -2404,7 +2426,7 @@ _TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",),
              "thunderhammer": ("thor",), "darthvader": ("dart vader",), "kingkong": ("kral kong",),
              "scarletwitch": ("kızıl cadı",), "taxi": ("taksi", "taxi"), "tea": ("çay", "çaycı abi"),
              "simit": ("simit",), "baker": ("ekmekçi",), "nurse": ("hemşire hanım",),
-             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"), "bubble": ("köpük", "kopuk", "baloncuk"), "watchman": ("bekçi", "bekci", "mahalle bekçisi"), "ivy": ("sarmaşık", "sarmasik"), "sporewitch": ("mantar cadısı", "mantar cadisi", "mantarcı"), "glass": ("cam", "cam top"), "florist": ("çiçekçi", "cicekci"), "mole": ("köstebek", "kostebek"), "carpenter": ("marangoz",), "mechaguard": ("robot muhafız", "robot muhafiz", "robot"), "echo": ("yankı", "yanki"),
+             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"), "bubble": ("köpük", "kopuk", "baloncuk"), "watchman": ("bekçi", "bekci", "mahalle bekçisi"), "ivy": ("sarmaşık", "sarmasik"), "sporewitch": ("mantar cadısı", "mantar cadisi", "mantarcı"), "glass": ("cam", "cam top"), "florist": ("çiçekçi", "cicekci"), "mole": ("köstebek", "kostebek"), "carpenter": ("marangoz",), "mechaguard": ("robot muhafız", "robot muhafiz", "robot"), "echo": ("yankı", "yanki"), "pilotguy": ("pilot",),
              "vulkar": ("vulkar", "vulkan"), "chainwarden": ("zincir bekçisi", "zincir"),
              "starfall": ("yıldız yağdıran", "starfall"), "sandstorm": ("kum fırtınası", "sandstorm"),
              "ghost": ("hayalet", "ghost"), "splitter": ("bölünen",), "ricochet": ("seken top", "seken"),
