@@ -2103,6 +2103,29 @@ def _karga_ciz(img, p, t, dalis):
     cv2.circle(img, (x + 18, y - 8), 3, (60, 60, 255) if dalis else (60, 220, 255), -1, LA)
 
 
+def _kor_kilic_ciz(img, x, y, aci, r):
+    """Kor hali kılıcı: mavi parlayan geniş ağızlı uzun kılıç, altın kabza."""
+    import cv2
+    LA = cv2.LINE_AA
+    ca, sa = math.cos(aci), math.sin(aci)
+
+    def P(u, w):
+        return [int(x + ca * u - sa * w), int(y + sa * u + ca * w)]
+    bas = r * 0.9
+    uz = r * 3.2
+    agiz = np.array([P(bas + 20, -16), P(bas + uz * 0.85, -20), P(bas + uz, 0), P(bas + uz * 0.85, 20), P(bas + 20, 16)], np.int32)
+    kat = img.copy()
+    cv2.fillPoly(kat, [agiz], (255, 200, 90), LA)
+    cv2.polylines(kat, [agiz], True, (255, 160, 40), 26, LA)
+    img[:] = cv2.addWeighted(kat, 0.35, img, 0.65, 0)
+    cv2.fillPoly(img, [agiz], (255, 225, 150), LA)
+    cv2.polylines(img, [agiz], True, (200, 120, 30), 4, LA)
+    cv2.line(img, tuple(P(bas + 26, 0)), tuple(P(bas + uz * 0.9, 0)), (255, 250, 230), 4, LA)
+    cv2.line(img, tuple(P(bas + 14, -30)), tuple(P(bas + 14, 30)), (40, 170, 220), 10, LA)    # balçak
+    cv2.line(img, tuple(P(bas - 18, 0)), tuple(P(bas + 14, 0)), (40, 70, 110), 12, LA)       # kabza
+    cv2.circle(img, tuple(P(bas - 22, 0)), 9, (40, 170, 220), -1, LA)
+
+
 def _balta_ciz(img, x, y, aci, b=1.0):
     """Buz mavisi çift ağızlı balta (sap + yarım ay ağız), dönerek çizilir."""
     import cv2
@@ -2875,6 +2898,12 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
             elif g_["tur"] == "ofke":      # KOR HALİ: alev halesi; sonunda 360 derece savuruş halkası
                 for j in range(3):
                     img = _halka(img, (x, yy), r + 14 + j * 10 + 5 * math.sin(t * 22 + j), (30, 90 + j * 50, 255), 5, 0.55)
+                if g_["faz"] == "don":
+                    kil_a = g_["u"] * 2 * math.pi * 1.25
+                else:
+                    hx_ = (o_["p"][0] - x, o_["p"][1] - yy) if o_ is not None else (1.0, 0.0)
+                    kil_a = math.atan2(hx_[1], hx_[0]) + math.sin(t * 24) * 0.9
+                _kor_kilic_ciz(img, x, yy, kil_a, r)
                 if g_["faz"] == "don":
                     u = g_["u"]
                     rr = int(60 + 230 * u)

@@ -913,7 +913,7 @@ for _k in OZEL:
 FARKLI = {
     "bow": (S("kanca", bek=3.2), "İp oku atıp duvardan duvara uçar."),
     "crossbow": (S("ag_duvar", bek=2.5, sure=6.0, en_fazla=3, hasar=2), "Ağ kurar, değen takılır."),
-    "pistol": (S("atil", bek=2.2, menzil=300), "Takla atıp yana kaçar."),
+    "pistol": (S("atil", bek=2.2, menzil=300), "Rakibin dibine atılıp sıkar."),
     "sniper": (S("bekle_isinlan", bek=3.0, bekle=0.5), "Kamufle olup kaybolur, başka yerde belirir."),
     "grenade": (S("sicra", bek=4.5, hasar=9, r=150, sure=0.7), "Zıplayıp yere çakılır, etrafı sarsar."),
     "fire": (S("iz", sekil="ates", hasar=1.5, sure=2.0, r=40), "Geçtiği yer alev alır."),
@@ -928,7 +928,7 @@ FARKLI = {
     "chakram": (S("kalkan", yay=1.2, donme=2.5), "Etrafında dönen disk kalkan."),
     "rocket": (S("hucum", hasar=9, bek=4.0, yazi="LIFTOFF!"), "Roket gibi ateşlenip rakibe hücum eder."),
     "snowball": (S("iz", sekil="kar", hasar=0.6, sure=3.0, r=55, bek=0.6, etki="yavas"), "Geçtiği yer kar tutar, basan yavaşlar."),
-    "footballer": (S("atil", bek=2.4, menzil=330), "Kayarak müdahale eder."),
+    "footballer": (S("atil", bek=2.4, menzil=330), "Kayarak rakibe dalar."),
     "police": (S("zaman", bek=7.0, sure=1.2), "KELEPÇE: rakibi bir an kıpırdatmaz."),
     "dj": (S("cekim", hasar=2, bek=4.0, r=230, sure=2.0), "Bas düşünce rakibi kendine çeker."),
     "pizza": (S("hucum", hasar=8, bek=4.5, yazi="DELIVERY!"), "Motorla gaza basıp hücum eder."),
@@ -936,7 +936,16 @@ FARKLI = {
     "hunter": (S("mayin", hasar=8, bek=2.2, en_fazla=3), "Yere kapan kurar."),
     "marksman": (S("duvar", bek=3.0, sure=3.5), "Siper kurup arkasına geçer."),
 }
-for _k in TOPLAR + GUNLUK:
+FARKLI.update({
+    "golem": (A(12, 150, 3.5, "meteor", hedef="tahmin", gecikme=1.0), "Gökten GÖKTAŞI düşürür."),
+    "merlin": (A(10, 140, 3.0, "meteor", hedef="tahmin", gecikme=0.9), "Büyüyle gökten GÖKTAŞI indirir."),
+    "foresthunter": (S("mayin", hasar=8, bek=2.2, en_fazla=3), "Yere kapan kurar."),
+    "tesla": (S("cekim", hasar=2, bek=4.0, r=220, sure=2.0), "Elektrikli alanla rakibi kendine çeker."),
+    "kraken": (S("dil", bek=2.0, hasar=5, menzil=200, cek=45), "Dokunaçla yakalayıp kendine çeker."),
+    "achilles": (T(7, itme=160, bek=0.7), "Kalkan darbesiyle savurur."),
+    "mikasa": (S("atil", bek=2.2, menzil=330), "Işık hızında rakibine atılır."),
+})
+for _k in TOPLAR + GUNLUK + OZEL:
     f_ = FARKLI.get(_k["id"])
     if f_:
         _k["saldiri"] = list(_k["saldiri"]) + [f_[0]]

@@ -250,3 +250,12 @@ def test_vulkar_ve_zincir_bekcisi():
     assert {"zincir", "balta"} <= gorler
     kar, ol, z, bit, c = ar.dovus(k["chainwarden"], k["sukuna"], 3, True)
     assert any(st.get("gor") and st["gor"]["tur"] == "kanca" for s in kar for st in s["f"][0]["durum"])
+
+
+def test_goktasi_ve_ozel_cesitlilik():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    for h in ("golem", "merlin"):
+        assert any(s["t"] == "alan" and s.get("sekil") == "meteor" for s in k[h]["saldiri"])
+    for h in ("foresthunter", "tesla", "kraken", "achilles", "mikasa"):
+        assert len(k[h]["saldiri"]) >= 2
