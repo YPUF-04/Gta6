@@ -2952,11 +2952,19 @@ def esya_ciz(ad: str, ten: tuple = (222, 168, 125)):
         k.poly([(c - 40, 320), (c + 40, 320), (c + 40, 780), (c - 40, 780)], (240, 200, 80), 7, yumusak=False)
         k.elips(c - 80, 290, 80, 50, (240, 200, 80), 8)
         k.elips(c + 80, 290, 80, 50, (240, 200, 80), 8)
-    elif ad == "bilet":
+    elif ad == "bilet":                             # piyango bileti: kırmızı başlık bandı, numara topları, koçan
         k.poly([(c - 280, 350), (c + 280, 350), (c + 280, 620), (c - 280, 620)], (245, 210, 110), 9, yumusak=False)
-        k.cizgi([(c + 120, 360), (c + 120, 610)], 5, (190, 120, 60))
-        for y in (420, 480, 540):
-            k.cizgi([(c - 230, y), (c + 60, y)], 9, (190, 120, 60))
+        k.poly([(c - 272, 358), (c + 112, 358), (c + 112, 418), (c - 272, 418)], (200, 60, 55), 0, yumusak=False)
+        for x in (c - 230, c - 80, c + 70):           # başlık bandında yıldızlar
+            k.poly([(x, 368), (x + 9, 384), (x + 27, 386), (x + 14, 398), (x + 18, 414), (x, 405), (x - 18, 414),
+                    (x - 14, 398), (x - 27, 386), (x - 9, 384)], (255, 225, 120), 0)
+        for j, x in enumerate(range(c - 235, c + 90, 64)):     # numara topları
+            k.elips(x, 480, 26, 26, (255, 252, 240) if j % 2 else (255, 235, 200), 5)
+        k.cizgi([(c - 230, 555), (c + 60, 555)], 9, (190, 120, 60))
+        for y in range(365, 615, 22):                 # yırtma yeri (delikli çizgi)
+            k.elips(c + 120, y, 5, 5, (190, 120, 60), 0)
+        for x in range(c + 145, c + 262, 13):         # koçanda barkod
+            k.cizgi([(x, 400), (x, 570)], 4 if (x // 13) % 3 else 8, (60, 50, 45))
     elif ad == "fotograf":
         r = math.radians(-6)
         def don(pts, cx=c, cy=450):
