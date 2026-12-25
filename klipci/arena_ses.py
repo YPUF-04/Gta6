@@ -206,6 +206,11 @@ def sfx(ad: str) -> np.ndarray:
             f = rng.uniform(3500, 8000)
             sing += np.sin(2 * np.pi * f * (t - t0)) * np.exp(-np.maximum(0, t - t0) * 45) * (t > t0) * rng.uniform(0.2, 0.5)
         return _norm(crack + sing, 0.75)
+    if ad == "cansu":        # meditasyon: yumuşak tibet çanağı tınısı (uzun, dalgalanan)
+        t = _t(1.6)
+        zarf = np.minimum(1, t / 0.01) * np.exp(-t * 1.8)
+        x = sum(a_ * np.sin(2 * np.pi * f_ * t) for f_, a_ in ((262, 1.0), (524 * 1.01, 0.45), (786 * 1.02, 0.2)))
+        return _norm(x * zarf * (1 + 0.25 * np.sin(2 * np.pi * 4 * t)), 0.5)
     if ad == "duduk":        # bekçi düdüğü: titreşen tiz "prrrrt"
         t = _t(0.7)
         f = 2900 + 120 * np.sign(np.sin(2 * np.pi * 32 * t))
@@ -334,7 +339,7 @@ _OLAY_SES = {"bicak": "kilic", "savus": "kilic", "temas": "yumruk", "isin": "laz
              "kacis": "whoosh", "araba": "araba", "duvar": "smash", "hucum": "whoosh", "alan_genis": "zaman", "tut": "dokunac", "firlat": "whoosh",
              "yalvar": "zaman", "dua": "guc", "vs_gel": "vs_gel", "vs_carp": "vs_carp", "yunus": "whoosh", "girdap": "whoosh",
              "optik": "lazer", "dalga": "patlama", "dalga_sarj": "guc", "muhur": "isinlan", "klon_ol": "isinlan", "nefes": "whoosh", "dirilis": "guc", "donus": "isinlan", "son_oyun": "isinlan", "joker": "isinlan", "ors": "kilic", "mermi_kursun": None,
-             "balta": "kilic", "yanma": None, "cekim": "whoosh", "flas": "flas", "duduk": "duduk", "kirilma": "kirilma", "kazi": "kazi", "ucak": "ucak", "bulut": "bulut", "davul": "davul", "tiktak": "tiktak", "sustur": "sustur", "disko": "lazer", "kukla": "whoosh", "pat": "patlama", "sisir": "whoosh"}
+             "balta": "kilic", "yanma": None, "cekim": "whoosh", "flas": "flas", "duduk": "duduk", "kirilma": "kirilma", "kazi": "kazi", "ucak": "ucak", "bulut": "bulut", "davul": "davul", "tiktak": "tiktak", "sustur": "sustur", "disko": "lazer", "kukla": "whoosh", "pat": "patlama", "sisir": "whoosh", "meditasyon": "cansu"}
 _ATIS_SES = {"kursun": "silah", "ag": "ag", "batarang": "whoosh", "mjolnir": "whoosh", "roket": "silah", "ok": "yay",
              "enerji": "lazer", "mizrak_atis": "whoosh", "zincir": "kilic", "balta": "whoosh", "kanca": "whoosh", "civi": "silah", "testere": "whoosh"}
 # mermi isabet sesi (yoksa yumruk)

@@ -697,3 +697,11 @@ def test_sisen_top_patlar():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["puffball"], k["glass"], 5, True)
     assert any(o[1] == "pat" for o in ol)
+
+
+def test_yoga_hocasi_meditasyon():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["yogi"], k["dentist"], 5, True)
+    assert any(o[1] == "meditasyon" for o in ol)
+    assert ar.yorum_isimleri("yoga hocası vs dişçi", "gunluk") == ["yogi", "dentist"]

@@ -919,6 +919,10 @@ GUNLUK = [
                                                      T(4, bek=0.5)],
       "Dişçi: vızıldayan matkabıyla döne döne vurur, uyuşturucu iğne fırlatır (değen bir an donar).",
       {"ten": 1, "sac": (40, 40, 45), "sac_tip": "kisa", "gozluk": True}, takim="SERVICE"),
+    K("gunluk", "yogi", "YOGA TEACHER", (170, 90, 150), [S("meditasyon", sure=2.5, iyiles=2.5, aralik=0.6, menzil=300, hasar=4, bek=5.0),
+                                                       M(3, 1.8, "sise", 1100), T(5, bek=0.5)],
+      "Yoga hocası: oturup meditasyon yapar, canı dolar; sakin dalgaları yakındakileri yavaşlatır. Su şişesi fırlatır.",
+      {"ten": 2, "sac": (40, 30, 25), "sac_tip": "topuz"}, takim="SERVICE"),
     K("gunluk", "watchman", "WATCHMAN", (90, 60, 40), [S("flas", gorsel="duduk", menzil=340, sersem=0.6, hasar=3, bek=3.0,
                                                           yazi="PRRRT!"), B(120, 8, "sopa", donme=1.1), T(5, bek=0.5)],
       "Mahalle bekçisi: düdüğünü öttürür, ses dalgasına yakalanan donakalır; copuyla vurur.",
@@ -1175,7 +1179,7 @@ for _k in TOPLAR + GUNLUK + OZEL:
         _k["tr"] = _k["tr"].rstrip() + " " + f_[1]
 
 # Yeni eklenenler: eşleşmelerde daha sık çıkar, açıklamada "YENİ SAVAŞÇI" yazar (eskiyince listeden çıkar)
-YENI = {"puffball", "discoball", "dentist", "lasergrid", "librarian", "hotpotato", "bowler", "raincloud", "pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
+YENI = {"yogi", "puffball", "discoball", "dentist", "lasergrid", "librarian", "hotpotato", "bowler", "raincloud", "pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
         "doner", "icecream", "balloon", "greengrocer", "tailor", "photographer", "shepherd", "watchman"}
 for _k in TOPLAR + GUNLUK + OZEL:
     if _k["id"] in YENI:
