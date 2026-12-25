@@ -1356,3 +1356,10 @@ def test_cay_bahcesi_mekani():
     tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
     assert c.kare("cay_bahcesi", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
     assert len(hk._ortam("cay_bahcesi", 3 * hk.SR, 1)) == 3 * hk.SR
+
+
+def test_oyuncak_ayi_nesnesi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "oyuncak_ayi" in hy.NESNELER and hy.nesne_duzelt("teddy bear") == "oyuncak_ayi"
+    assert c.esya_bul("Oyuncak ayısına sarıldı") == "oyuncak_ayi"
+    assert c.esya_ciz("oyuncak_ayi") is not None

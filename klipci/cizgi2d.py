@@ -3407,6 +3407,7 @@ ESYA_KELIME = {
     "kitap": ("kitab", "kitap", "roman ", " book", "novel"),
     "simit": ("simit", "simid", "bagel"),
     "futbol_topu": ("futbol topu", "topu kaptı", "topa vur", "soccer ball", "football"),
+    "oyuncak_ayi": ("oyuncak ayı", "ayıcı", "pelüş ayı", "teddy"),
     "cay": ("çay bardağ", "bir çay", "çayını", "çayı ", "tea glass", "cup of tea"),
 }       # "bebek" kelimeyle seçilmez ("bebeğim" sevgi sözü de olur): yalnız yazar nesne=bebek derse
 
@@ -3415,7 +3416,7 @@ NESNE_ESYA = {"para": "para", "telefon": "telefon", "zarf": "mektup", "mektup": 
               "gunluk": "gunluk", "anahtar": "anahtar", "yuzuk": "yuzuk", "kolye": "kolye", "hediye": "hediye",
               "koli": "koli", "bebek": "bebek", "kitap": "kitap", "bilet": "bilet", "canta": "cuzdan", "fotograf": "fotograf", "cicek": "cicek",
               "pasta": "pasta", "ilac": "ilac", "valiz": "valiz", "semsiye": "semsiye", "balon": "balon",
-              "kalem": "kalem", "simit": "simit", "cay": "cay", "futbol_topu": "futbol_topu"}     # hikaye yazarının "nesne" alanı
+              "kalem": "kalem", "simit": "simit", "cay": "cay", "futbol_topu": "futbol_topu", "oyuncak_ayi": "oyuncak_ayi"}     # hikaye yazarının "nesne" alanı
 
 
 HAREKET_ESYA = {"saat_bakma": "saat", "teklif": "yuzuk"}     # bu hareketlerde eşya yakın planı gelir
@@ -3447,6 +3448,25 @@ def esya_ciz(ad: str, ten: tuple = (222, 168, 125)):
             cx_, cy_ = sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4
             k.elips(cx_, cy_, 60, 60, (90, 140, 85), 6)
             k.elips(cx_, cy_, 30, 30, (200, 220, 170), 4)
+    elif ad == "oyuncak_ayi":                       # pelüş oyuncak ayı: tombul gövde, yuvarlak kulaklar, boynunda kurdele
+        kah, ac_ = (175, 120, 75), (225, 185, 145)
+        k.elips(c, 690, 230, 230, kah, 10)                                                         # gövde
+        k.elips(c, 720, 130, 140, ac_, 0)
+        for s_ in (-1, 1):
+            k.elips(c + s_ * 230, 620, 80, 110, kah, 9)                                            # kollar
+            k.elips(c + s_ * 140, 900, 100, 80, kah, 9)                                            # bacaklar
+            k.elips(c + s_ * 140, 920, 55, 45, ac_, 0)
+            k.elips(c + s_ * 150, 160, 80, 80, kah, 9)                                             # kulaklar
+            k.elips(c + s_ * 150, 160, 42, 42, ac_, 0)
+        k.elips(c, 330, 210, 190, kah, 10)                                                         # baş
+        k.elips(c, 400, 95, 75, ac_, 6)                                                            # ağız çevresi
+        k.elips(c, 370, 34, 24, (50, 35, 30), 0)                                                   # burun
+        for s_ in (-1, 1):
+            k.elips(c + s_ * 75, 300, 20, 22, (30, 25, 25), 0)
+            k.elips(c + s_ * 75 - 6, 294, 7, 7, (255, 255, 255), 0)
+        k.poly([(c - 110, 500), (c, 545), (c - 110, 590)], (220, 60, 80), 6)                       # kurdele
+        k.poly([(c + 110, 500), (c, 545), (c + 110, 590)], (220, 60, 80), 6)
+        k.elips(c, 545, 26, 26, (200, 45, 65), 5)
     elif ad == "futbol_topu":                       # futbol topu: beyaz, siyah beşgenler (yakın plan, yerde)
         k.elips(c, 860, 300, 50, (90, 90, 90), 0)                                                     # gölge
         k.elips(c, 470, 330, 330, (250, 250, 250), 12)
