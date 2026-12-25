@@ -1467,8 +1467,8 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
         d.rectangle((x - 20, y + h, x + w + 20, y + h + 30), fill=(210, 190, 150), outline=C, width=6)
 
     disari = yer in ("sokak", "park", "plaj", "koy", "cati", "orman", "kampus", "mezarlik", "bahce", "yol", "istasyon",
-                     "siper", "insaat", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi")
-    if disari and yer in ("plaj", "siper", "koy", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi"):
+                     "siper", "insaat", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru")
+    if disari and yer in ("plaj", "siper", "koy", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru"):
         gok()
         _ozel_dis(d, yer, rng, gece, W, H, C)
     elif disari:
@@ -1747,7 +1747,7 @@ def _arka_insanlar(d, rng, zemin: int, gece: bool = False, hava: str = "") -> No
 
 
 SEHIR_YER = ("sokak", "cati", "kampus", "koy", "yol", "istasyon", "insaat")
-DIS_YER = SEHIR_YER + ("park", "plaj", "orman", "mezarlik", "bahce", "siper", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi")
+DIS_YER = SEHIR_YER + ("park", "plaj", "orman", "mezarlik", "bahce", "siper", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru")
 
 
 def zemin_y(yer: str) -> int:
@@ -1823,6 +1823,31 @@ def yuruyenler_ciz(img, tt: float, tohum: int, gece: bool = False, zemin: int = 
 def _ozel_dis(d, yer: str, rng, gece: bool, W: int, H: int, C) -> None:
     """Dış mekânları birbirinden ayıran ayrıntılar (plaj, köy, siper, mezarlık, inşaat, yol)."""
     k_ = (lambda c: _kar(c, 0.55)) if gece else (lambda c: c)
+    if yer == "kopru":                                        # köprü: aşağıda deniz, karşı kıyıda tepeler ve ışıklar, kablolar, korkuluk, fenerler
+        d.rectangle((0, 760, W, H), fill=k_((60, 110, 160)))            # deniz
+        for j in range(60):
+            wx, wy = int(rng.integers(0, W)), int(rng.integers(780, 1150))
+            d.line([(wx, wy), (wx + 40, wy)], fill=(250, 220, 140) if gece and j % 3 == 0 else k_((120, 165, 205)), width=3)
+        for j, (hx, hr) in enumerate(((120, 260), (480, 200), (860, 300))):       # karşı kıyı tepeleri
+            d.ellipse((hx - hr * 1.6, 760 - hr * 0.7, hx + hr * 1.6, 760 + hr * 0.7), fill=k_((80, 120, 90)))
+        for j in range(26):                                             # kıyıdaki evler / ışıklar
+            ex = int(rng.integers(0, W)); ey = int(rng.integers(650, 750))
+            d.rectangle((ex, ey, ex + 26, ey + 22), fill=(255, 225, 140) if gece else k_((235, 225, 210)))
+        for kx in (220, 860):                                           # kule ve asma kablolar
+            d.rectangle((kx - 26, 200, kx + 26, 1200), fill=k_((215, 215, 220)), outline=C, width=5)
+            d.rectangle((kx - 40, 330, kx + 40, 360), fill=k_((190, 190, 198)), outline=C, width=4)
+        d.line([(-40, 520), (220, 210), (540, 760), (860, 210), (W + 40, 520)], fill=C, width=7)
+        for x in range(260, 840, 45):
+            d.line([(x, 210 + (550 - abs(x - 540) * 550 / 320)), (x, 1200)], fill=k_((170, 170, 180)), width=3)
+        d.rectangle((0, 1200, W, H), fill=k_((150, 150, 155)))          # köprü yolu / yaya kaldırımı
+        d.rectangle((0, 1160, W, 1200), fill=k_((90, 110, 130)), outline=C, width=4)    # korkuluk üst bandı
+        for x in range(0, W, 60):
+            d.rectangle((x, 1200, x + 14, 1330), fill=k_((90, 110, 130)), outline=C, width=2)
+        d.rectangle((0, 1330, W, 1350), fill=k_((90, 110, 130)), outline=C, width=3)
+        for fx in (90, 990):                                            # fenerler
+            d.rectangle((fx - 8, 700, fx + 8, 1200), fill=k_((60, 60, 70)))
+            d.ellipse((fx - 30, 660, fx + 30, 720), fill=(255, 230, 150) if gece else k_((240, 240, 220)), outline=C, width=4)
+        return
     if yer == "cay_bahcesi":                                  # çay bahçesi: ağaç gölgesi, ampul zinciri, küçük masalar, ince belli bardaklar
         for tx in (60, 420, 860):                                  # ağaçlar
             d.rectangle((tx - 22, 500, tx + 22, 1250), fill=k_((110, 80, 55)), outline=C, width=4)

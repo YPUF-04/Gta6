@@ -1371,3 +1371,12 @@ def test_cicek_verme_hareketi():
     assert hy.hareket_duzelt("giving flowers") == "cicek_verme"
     tr = c.tarif("A", {"ad": "Mert", "cinsiyet": "erkek"})
     assert c.kare("park", [{"tr": tr, "ifade": "utangac", "x": 0, "poz": "cicek_verme"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_kopru_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "kopru" in hy.YERLER and "kopru" in c.DIS_YER and "kopru" in hk.DIS_YERLER
+    assert hy.yer_duzelt("bridge") == "kopru"
+    tr = c.tarif("A", {"ad": "Elif", "cinsiyet": "kadin"})
+    assert c.kare("kopru", [{"tr": tr, "ifade": "uzgun", "x": 0}], 1.0, True, None, 0, 1) is not None
+    assert len(hk._ortam("kopru", 3 * hk.SR, 1)) == 3 * hk.SR
