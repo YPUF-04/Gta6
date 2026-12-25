@@ -450,3 +450,12 @@ def test_mekan_sozleri_gecerli_mekan():
     from klipci import arena_ciz as ac, arena_mekan as am
     assert set(ac.MEKAN_SOZ) <= set(am.MEKANLAR)
     assert all(len(v) == 2 and all(v) for v in ac.MEKAN_SOZ.values())
+
+
+def test_fotografci_flasi_sersemletir():
+    from klipci import arena as ar, arena_ses as se
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["photographer"], k["tailor"], 5, True)
+    assert any(o[1] == "flas" for o in ol)
+    assert len(se.sfx("flas")) > 0
+    assert ar.yorum_isimleri("fotoğrafçı vs terzi", "gunluk") == ["photographer", "tailor"]

@@ -1083,6 +1083,22 @@ class Dovus:
         self._fx("pow", p=o["p"].copy(), yazi=s.get("yazi", "CHAINED!"))
         self.olay.append((self.t, "kanca", 0, i))
 
+    def _s_flas(self, i, s, st, dt):
+        """Fotoğraf flaşı: rakip yakındaysa bir an her yer beyazlar; menzildeki rakip gözü kamaşıp sersemler."""
+        d = self.f[i]
+        if st["bek"] > 0:
+            return
+        j = self._rk(i)
+        o = self.f[j]
+        if self._havada(o) or float(np.linalg.norm(o["p"] - d["p"])) > s.get("menzil", 380):
+            return
+        st["bek"] = s.get("bek", 3.4)
+        self._fx("flas", p=d["p"].copy(), r=s.get("menzil", 380))
+        o["donuk"] = max(o["donuk"], s.get("sersem", 0.8))
+        self.hasar(j, s.get("hasar", 3), "temas", i)
+        self._fx("yazi", p=o["p"].copy(), yazi=s.get("yazi", "FLASH!"))
+        self.olay.append((self.t, "flas", 0, i))
+
     def _arenada(self, p, pay=40):
         p = np.array(p, float)
         if YUVARLAK:
@@ -2313,7 +2329,7 @@ _TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",),
              "thunderhammer": ("thor",), "darthvader": ("dart vader",), "kingkong": ("kral kong",),
              "scarletwitch": ("kızıl cadı",), "taxi": ("taksi", "taxi"), "tea": ("çay", "çaycı abi"),
              "simit": ("simit",), "baker": ("ekmekçi",), "nurse": ("hemşire hanım",),
-             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"),
+             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"),
              "vulkar": ("vulkar", "vulkan"), "chainwarden": ("zincir bekçisi", "zincir"),
              "starfall": ("yıldız yağdıran", "starfall"), "sandstorm": ("kum fırtınası", "sandstorm"),
              "ghost": ("hayalet", "ghost"), "splitter": ("bölünen",), "ricochet": ("seken top", "seken"),

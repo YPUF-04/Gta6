@@ -168,6 +168,11 @@ def sfx(ad: str) -> np.ndarray:
     if ad == "hiss":         # Venom tıslaması / dil
         t = _t(0.4)
         return _norm(_suz(_gurultu(0.4, 11), 2500, 9000) * _zarf(len(t), 0.05, 5), 0.35)
+    if ad == "flas":         # fotoğraf makinesi: deklanşör "çık-çak" + flaşın yükselen şarj vınlaması
+        t = _t(0.55)
+        dek = _suz(_gurultu(0.55, 77), 2000, 9000) * (np.exp(-t * 300) + np.exp(-np.maximum(0, t - 0.06) * 260) * (t > 0.06))
+        vin = np.sin(2 * np.pi * np.cumsum(2500 + 5000 * t / 0.55) / SR) * np.exp(-np.maximum(0, t - 0.1) * 6) * 0.15 * (t > 0.1)
+        return _norm(dek + vin, 0.7)
     if ad == "whoosh":       # zıplama / hızlı hareket
         t = _t(0.6)
         x = _suz(_gurultu(0.6, 12), 150, 2500) * np.sin(np.pi * t / 0.6) ** 2
@@ -286,7 +291,7 @@ _OLAY_SES = {"bicak": "kilic", "savus": "kilic", "temas": "yumruk", "isin": "laz
              "kacis": "whoosh", "araba": "araba", "duvar": "smash", "hucum": "whoosh", "alan_genis": "zaman", "tut": "dokunac", "firlat": "whoosh",
              "yalvar": "zaman", "dua": "guc", "vs_gel": "vs_gel", "vs_carp": "vs_carp", "yunus": "whoosh", "girdap": "whoosh",
              "optik": "lazer", "dalga": "patlama", "dalga_sarj": "guc", "muhur": "isinlan", "klon_ol": "isinlan", "nefes": "whoosh", "dirilis": "guc", "donus": "isinlan", "son_oyun": "isinlan", "joker": "isinlan", "ors": "kilic", "mermi_kursun": None,
-             "balta": "kilic", "yanma": None, "cekim": "whoosh"}
+             "balta": "kilic", "yanma": None, "cekim": "whoosh", "flas": "flas"}
 _ATIS_SES = {"kursun": "silah", "ag": "ag", "batarang": "whoosh", "mjolnir": "whoosh", "roket": "silah", "ok": "yay",
              "enerji": "lazer", "mizrak_atis": "whoosh", "zincir": "kilic", "balta": "whoosh", "kanca": "whoosh"}
 # mermi isabet sesi (yoksa yumruk)
