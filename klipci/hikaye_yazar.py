@@ -706,7 +706,9 @@ HAREKET_YUZ = {"yuz_kapama": ("aglama", "uzgun", "utangac"), "tokat": ("kizgin",
                "kol_kavusturma": ("kizgin", "ciddi"), "hayir": ("ciddi", "kizgin", "uzgun"),
                "gitme": ("uzgun", "kizgin", "aglama"), "alkis": ("mutlu", "kahkaha"),
                "dua": ("uzgun", "dusunceli", "aglama", "mutlu"), "esneme": ("yorgun", "uyku", "normal"),
-               "para_sayma": ("sinsi", "mutlu")}
+               "para_sayma": ("sinsi", "mutlu"), "yemek": ("mutlu", "normal", "uzgun", "yorgun"),
+               "kitap_okuma": ("dusunceli", "normal", "saskin"), "yazma": ("ciddi", "uzgun", "dusunceli", "aglama"),
+               "supurme": ("yorgun", "normal", "uzgun"), "kapi_calma": ("ciddi", "korku", "normal", "kizgin")}
 
 
 _TIRNAK = re.compile(r'[“"«„]([^“”"«»„]{2,})[”"»“]')
