@@ -690,3 +690,10 @@ def test_kuklaci_ipleri():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["puppeteer"], k["vulkar"], 5, True)
     assert any(o[1] == "kukla" for o in ol)
+
+
+def test_sisen_top_patlar():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["puffball"], k["glass"], 5, True)
+    assert any(o[1] == "pat" for o in ol)
