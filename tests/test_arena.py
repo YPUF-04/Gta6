@@ -339,3 +339,21 @@ def test_zincir_bekcisi_ikinci_hal():
     k = ar.kadro("ozel")
     of = [s for s in k["chainwarden"]["saldiri"] if s["t"] == "ofke_formu"]
     assert of and of[0]["stil"] == "zincir"
+
+
+def test_sozluklerde_tekrar_anahtar_yok():
+    import ast
+    from collections import Counter
+    from pathlib import Path
+    s = Path(__file__).resolve().parent.parent.joinpath("klipci", "arena_ciz.py").read_text(encoding="utf-8")
+    for n in ast.parse(s).body:
+        if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") in ("YETENEK_OZEL", "TR_CEVIRI", "ETIKET", "YETENEK_GENEL"):
+            ks = [k.value for k in n.value.keys if isinstance(k, ast.Constant)]
+            assert not [k for k, c in Counter(ks).items() if c > 1], n.targets[0].id
+
+
+def test_yildiz_ve_kum_alan_genisletme():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    for h in ("starfall", "sandstorm"):
+        assert any(s["t"] == "alan_genis" for s in k[h]["saldiri"])
