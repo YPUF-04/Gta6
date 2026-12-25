@@ -1258,6 +1258,19 @@ class Dovus:
         self._fx("yazi", p=o["p"].copy(), yazi="SHHH!")
         self.olay.append((self.t, "sustur", 0, i))
 
+    def _s_lazer_cit(self, i, s, st, dt):
+        """Lazer çit: rakibin önünü kesen iki direk diker, aralarında yakıcı lazer ışını gerilir."""
+        if st["bek"] > 0:
+            return
+        st["bek"] = s.get("bek", 4.5)
+        o = self.f[self._rk(i)]
+        hedef = o["p"] + o["v"] * o["hiz"] * 0.5
+        aci = math.atan2(o["v"][1], o["v"][0]) + math.pi / 2
+        y_ = np.array([math.cos(aci), math.sin(aci)]) * s.get("boy", 260)
+        self.alan.append({"p": self._kirp(hedef - y_, 40), "b": self._kirp(hedef + y_, 40), "r": 30, "hasar": s.get("hasar", 3),
+                          "sahip": i, "tur": "cit", "sekil": "lazer_cit", "sure": s.get("sure", 3.5), "tik": 0.0, "yas": 0.0})
+        self.olay.append((self.t, "isin", 0, i))
+
     def _arenada(self, p, pay=40):
         p = np.array(p, float)
         if YUVARLAK:
@@ -2094,6 +2107,19 @@ class Dovus:
                     self.olay.append((self.t, "patlama", 0, z["sahip"]))
                     continue
                 kalan.append(z)
+            elif z["tur"] == "cit":      # lazer çit: iki direk arasında ışın; geçen yanar
+                z["sure"] -= dt
+                if z["sure"] <= 0:
+                    continue
+                a_, b_ = z["p"], z["b"]
+                ab = b_ - a_
+                u_ = float(np.clip(np.dot(o["p"] - a_, ab) / max(1e-6, float(np.dot(ab, ab))), 0, 1))
+                yak_ = float(np.linalg.norm(o["p"] - (a_ + ab * u_)))
+                z["tik"] -= dt
+                if yak_ < o["r"] + 8 and z["tik"] <= 0 and not self._havada(o):
+                    z["tik"] = 0.35
+                    self.hasar(self._yakin(z["p"], z["sahip"]), z["hasar"], "isin", z["sahip"])
+                kalan.append(z)
             elif z["tur"] == "takip":    # rakibi takip eden yağmur bulutu: üstünde durdukça ıslatır, yavaşlatır
                 z["sure"] -= dt
                 if z["sure"] <= 0:
@@ -2295,7 +2321,7 @@ class Dovus:
                 "mermi": [(m["p"].copy(), m["v"].copy(), m["sekil"], m["r"], m["renk"]) for m in self.mermi],
                 "alan": [dict(p=z["p"].copy(), r=z["r"], tur=z["tur"], sekil=z.get("sekil", ""), yas=z["yas"],
                               gecikme=z.get("gecikme", 0), renk=z.get("renk"), sure=z.get("sure", 0), ad=z.get("ad", ""),
-                              vur_t=z.get("vur_t", -9.0))
+                              vur_t=z.get("vur_t", -9.0), b=None if z.get("b") is None else z["b"].copy())
                          for z in self.alan],
                 "isin": [dict(a=x["a"], b=x["b"], renk=x["renk"], kalin=x["kalin"], yas=self.t - x["t"], omur=x.get("omur", 0.25),
                               dalga=x.get("dalga", False)) for x in self.isin],
@@ -2524,7 +2550,7 @@ _TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",),
              "thunderhammer": ("thor",), "darthvader": ("dart vader",), "kingkong": ("kral kong",),
              "scarletwitch": ("kızıl cadı",), "taxi": ("taksi", "taxi"), "tea": ("çay", "çaycı abi"),
              "simit": ("simit",), "baker": ("ekmekçi",), "nurse": ("hemşire hanım",),
-             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"), "bubble": ("köpük", "kopuk", "baloncuk"), "watchman": ("bekçi", "bekci", "mahalle bekçisi"), "ivy": ("sarmaşık", "sarmasik"), "sporewitch": ("mantar cadısı", "mantar cadisi", "mantarcı"), "glass": ("cam", "cam top"), "florist": ("çiçekçi", "cicekci"), "mole": ("köstebek", "kostebek"), "carpenter": ("marangoz",), "mechaguard": ("robot muhafız", "robot muhafiz", "robot"), "echo": ("yankı", "yanki"), "pilotguy": ("pilot",), "raincloud": ("yağmur bulutu", "bulut"), "wardrummer": ("savaş davulcusu", "davulcu"), "bowler": ("bowlingci", "bovlingci"), "hotpotato": ("sıcak patates", "sicak patates", "patates"), "stonebreaker": ("taş kıran", "tas kiran", "taşkıran"), "librarian": ("kütüphaneci", "kutuphaneci"),
+             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"), "photographer": ("fotoğrafçı", "fotografci"), "ringmaster": ("sirk müdürü", "sirkçi", "sirk"), "pinball": ("langırt", "langirt", "tampon"), "shepherd": ("çoban", "coban"), "eaglewarrior": ("kartal savaşçı", "kartal"), "bubble": ("köpük", "kopuk", "baloncuk"), "watchman": ("bekçi", "bekci", "mahalle bekçisi"), "ivy": ("sarmaşık", "sarmasik"), "sporewitch": ("mantar cadısı", "mantar cadisi", "mantarcı"), "glass": ("cam", "cam top"), "florist": ("çiçekçi", "cicekci"), "mole": ("köstebek", "kostebek"), "carpenter": ("marangoz",), "mechaguard": ("robot muhafız", "robot muhafiz", "robot"), "echo": ("yankı", "yanki"), "pilotguy": ("pilot",), "raincloud": ("yağmur bulutu", "bulut"), "wardrummer": ("savaş davulcusu", "davulcu"), "bowler": ("bowlingci", "bovlingci"), "hotpotato": ("sıcak patates", "sicak patates", "patates"), "stonebreaker": ("taş kıran", "tas kiran", "taşkıran"), "librarian": ("kütüphaneci", "kutuphaneci"), "lasergrid": ("lazer çit", "lazer cit", "lazer"),
              "vulkar": ("vulkar", "vulkan"), "chainwarden": ("zincir bekçisi", "zincir"),
              "starfall": ("yıldız yağdıran", "starfall"), "sandstorm": ("kum fırtınası", "sandstorm"),
              "ghost": ("hayalet", "ghost"), "splitter": ("bölünen",), "ricochet": ("seken top", "seken"),

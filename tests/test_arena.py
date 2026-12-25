@@ -660,3 +660,10 @@ def test_kutuphaneci_susturur():
 def test_sustur_sesi():
     from klipci import arena_ses as se
     assert len(se.sfx("sustur")) > 0 and se._OLAY_SES.get("sustur") == "sustur"
+
+
+def test_lazer_cit():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["lasergrid"], k["sword"], 5, True)
+    assert any(x["tur"] == "cit" and x["b"] is not None for s in kar for x in s["alan"])
