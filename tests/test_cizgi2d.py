@@ -832,12 +832,10 @@ def test_duvar_lambasi_pencereye_binmez():
     for yer in ("kafe", "restoran", "ev"):
         a = np.asarray(c.arka_plan(yer, 1)).astype(int)
         for lx in (240, 840):
-            p = a[790:810, lx - 10:lx + 10].mean(axis=(0, 1))   # RGB
-            camli = p[2] > p[0] + 15                              # pencere camı mavi
-            lamba = p[0] > 190 and p[1] > 150 and p[2] < 140
-            assert not (camli and lamba)
-            if camli:
-                continue
+            p = a[700:900, lx - 140:lx + 140].mean(axis=(0, 1))   # BGR, lamba hâlesi dahil
+            camli = p[0] > p[2] + 10                               # o bölgede pencere camı var mı
+            lamba_var = (np.abs(a[790:810, lx - 5:lx + 5] - np.array([90, 170, 210])).sum(axis=2) < 60).any()
+            assert not (camli and lamba_var)
 
 
 def test_restoran_kafeden_farkli():
@@ -846,3 +844,12 @@ def test_restoran_kafeden_farkli():
     a = np.asarray(c.arka_plan("restoran", 1)).astype(int)
     b = np.asarray(c.arka_plan("kafe", 1)).astype(int)
     assert np.abs(a - b)[900:1250].mean() > 8
+
+
+def test_yatak_odasi_gardirop_pencereyi_kapatmaz():
+    import numpy as np
+    from klipci import cizgi2d as c
+    for t in range(4):
+        a = np.asarray(c.arka_plan("yatak_odasi", t)).astype(int)
+        p = a[400:500, 700:900].mean(axis=(0, 1))
+        assert p[0] > p[2]                                   # sağ üstte mavi cam görünür (BGR)

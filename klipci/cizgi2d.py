@@ -1199,6 +1199,8 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
         if yer not in ("okul", "cezaevi", "asansor", "market", "sinema", "havaalani", "mahkeme", "kuyumcu", "spor",
                        "galeri", "ucak", "otobus", "metro", "kuafor", "ameliyathane", "kutuphane"):
             wx = 80 if yer in ("banka", "ofis", "karakol") else int(rng.choice([80, 640]))   # sağda kasa / grafik / pano
+            if yer == "yatak_odasi":
+                wx = 640                                       # solda gardırop var: pencere sağda
             aplik_x[:] = [lx for lx in aplik_x if not wx - 40 < lx < wx + 380]   # lamba pencerenin üstüne binmesin
             dis = (30, 40, 80) if gece else (170, 210, 230)
             kemerli_pencere(wx, 200, 340, 760, dis)
