@@ -1332,3 +1332,10 @@ def test_durak_mekani():
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("durak|yagmur", [{"tr": tr, "ifade": "uzgun", "x": 0}], 1.0, True, None, 0, 1) is not None
     assert len(hk._ortam("durak", 3 * hk.SR, 2)) == 3 * hk.SR
+
+
+def test_kuzu_hayvani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "kuzu" in hy.HAYVAN and "mee" in hy.EFEKT
+    assert len(hk._ses_efekti("mee")) > 0
+    assert c.hayvan_ciz("kuzu", 0, 1).shape[2] == 4
