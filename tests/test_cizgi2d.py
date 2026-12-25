@@ -815,3 +815,11 @@ def test_siper_dikenli_tel_ve_siluet_var():
     a = np.asarray(c.arka_plan("siper", 3)).astype(int)
     ufuk = a[1100:1300]                                   # gökyüzü artık boş değil: siluet ve tel
     assert ufuk.std() > 18
+
+
+def test_koy_minare_gokyuzune_uzanir():
+    import numpy as np
+    from klipci import cizgi2d as c
+    a = np.asarray(c.arka_plan("koy", 5)).astype(int)
+    bant = a[780:860, 560:1000].mean(axis=2)
+    assert (bant.max(axis=0) > 215).sum() >= 8          # açık renkli ince minare gövdesi

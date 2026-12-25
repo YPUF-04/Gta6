@@ -1458,6 +1458,16 @@ def _ozel_dis(d, yer: str, rng, gece: bool, W: int, H: int, C) -> None:
     elif yer == "koy":                                        # tepeler, alçak taş evler, çit
         for x0, r in ((-200, 520), (420, 640), (900, 480)):
             d.ellipse((x0, 1050, x0 + 2 * r, 1050 + r), fill=k_((110, 165, 90)), outline=_kar((110, 165, 90), 0.7), width=5)
+        mx = int(rng.integers(620, 960))                      # tepenin ardında köy camisinin minaresi
+        d.rectangle((mx - 16, 760, mx + 16, 1120), fill=k_((235, 230, 220)), outline=C, width=5)
+        d.rectangle((mx - 26, 880, mx + 26, 905), fill=k_((235, 230, 220)), outline=C, width=4)
+        d.polygon([(mx - 18, 762), (mx + 18, 762), (mx, 650)], fill=k_((120, 130, 150)), outline=C)
+        d.chord((mx - 130, 1000, mx - 10, 1120), 180, 360, fill=k_((150, 160, 175)), outline=C, width=5)
+        for i in range(int(rng.integers(3, 6))):              # tepelerde kuru ot balyaları
+            bx = int(rng.integers(40, W - 120))
+            by = int(rng.integers(1160, 1260))
+            d.ellipse((bx, by, bx + 90, by + 60), fill=k_((225, 190, 100)), outline=C, width=4)
+            d.arc((bx + 20, by + 12, bx + 70, by + 48), 0, 300, fill=_kar((225, 190, 100), 0.7), width=4)
         x = 30
         while x < W - 80:
             w = int(rng.integers(220, 300))
