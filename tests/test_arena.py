@@ -154,3 +154,10 @@ def test_leke_izi_soluyor_ve_onbellekli():
         fark_eski = np.abs(eski.astype(int) - 150).sum()
         assert fark_yeni > fark_eski > 0                      # iz önce belirgin, sonra solar
         assert (ac._leke_ciz(img.copy(), lk, 0.5) == yeni).all()
+
+
+def test_turkce_super_kahraman_istekleri_taninir():
+    from klipci.arena import istek_bul
+    assert istek_bul(["örümcek adam vs batman"], "ozel")[0][:2] == ("batman", "spiderman")
+    assert istek_bul(["süpermen ile demir adam"], "ozel")[0][:2] == ("ironman", "superman")
+    assert istek_bul(["yarasa vs arı"], "top")[0][:2] == ("bats", "bee")

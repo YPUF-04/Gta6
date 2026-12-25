@@ -2000,7 +2000,15 @@ _TR_EKLER = {"la", "le", "yla", "yle", "a", "e", "ya", "ye", "i", "u", "yi", "yu
              "yun", "da", "de", "ta", "te", "dan", "den", "tan", "ten", "nda", "nde", "lar", "ler", "si", "su"}
 _KISA_EKLER = {"la", "le", "lar", "ler", "un", "a"}
 # yorumcuların kullandığı başka adlar (yay için "ok" yazıyorlar)
-_TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",)}
+_TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",),
+             # yorumlarda Türkçe yazılan süper kahraman adları (ekranda İngilizce kalır, istek yine tanınsın)
+             "spiderman": ("örümcek adam", "örümcekadam", "spayderman", "spiderman"), "ironman": ("demir adam",),
+             "captainamerica": ("kaptan amerika", "captain amerika"), "blackwidow": ("kara dul",),
+             "blackpanther": ("kara panter",), "antman": ("karınca adam",), "ghostrider": ("hayalet sürücü",),
+             "drstrange": ("doktor strange", "dr strange"), "wonderwoman": ("harika kadın",),
+             "superman": ("süpermen", "supermen"), "batman": ("betmen", "yarasa adam"),
+             "thunderhammer": ("thor",), "darthvader": ("dart vader",), "kingkong": ("kral kong",),
+             "scarletwitch": ("kızıl cadı",)}
 
 
 def _ad_listesi(seri: str) -> list[tuple[str, str]]:
