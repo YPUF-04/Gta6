@@ -318,3 +318,9 @@ def test_ikinci_hareket_adlari():
     from klipci import arena_ciz as ac
     assert ac.YETENEK_OZEL["police"]["zaman"] == "HANDCUFFS"
     assert ac.TR_CEVIRI["HANDCUFFS"] == "KELEPÇE"
+
+
+def test_kum_firtinasi():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    assert {s["t"] for s in k["sandstorm"]["saldiri"]} >= {"bicak", "iz", "cekim"}
