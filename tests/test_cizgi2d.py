@@ -902,3 +902,13 @@ def test_renk_ve_sac_adla_yazilabilir():
     assert t["govde"][0] > t["govde"][1] + 60                # kırmızı ceket
     assert t["gomlek"] == (255, 255, 255)
     assert c._sac_ad("kestane rengi") == "kumral" and c._sac_ad("pembe") == ""
+
+
+def test_kiyafet_ve_sapka_farkli_yazilabilir():
+    from klipci import cizgi2d as c
+    assert c.tarif("ALI", {"yaka": "takım elbise"})["yaka"] == "takim"
+    assert c.tarif("ALI", {"yaka": "Hoodie"})["yaka"] == "kapusonlu"
+    assert c.tarif("ALI", {"sapka": "fedora"})["sapka"] == "fotr"
+    assert c.tarif("ALI", {"sapka": "beyzbol şapkası"})["sapka"] == "kep"
+    assert c.tarif("ALI", {"sapka": "taç"})["sapka"] == ""
+    assert c.tarif("ALI", {"yaka": "polis"})["yaka"] == "polis"

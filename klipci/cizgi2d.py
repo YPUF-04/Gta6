@@ -280,6 +280,31 @@ _SAC_ES = {"blonde": "sari", "blond": "sari", "sarisin": "sari", "black": "siyah
            "grey": "gri", "kirlasmis": "gri", "kestane": "kumral", "acik_kahve": "kumral", "light_brown": "kumral"}
 
 
+_YAKALAR = ("takim", "yelek", "tulum", "isci", "kapusonlu", "palto", "duz", "elbise", "doktor", "asci", "polis")
+_YAKA_ES = {"takim_elbise": "takim", "suit": "takim", "ceket": "takim", "blazer": "takim", "vest": "yelek",
+            "overall": "tulum", "worker": "isci", "is_kiyafeti": "isci", "hoodie": "kapusonlu", "sweatshirt": "kapusonlu",
+            "mont": "palto", "kaban": "palto", "coat": "palto", "trenckot": "palto", "tisort": "duz", "t_shirt": "duz",
+            "kazak": "duz", "sweater": "duz", "gomlek": "duz", "shirt": "duz", "dress": "elbise", "etek": "elbise",
+            "onluk": "doktor", "lab": "doktor", "chef": "asci", "uniforma": "polis", "uniform": "polis"}
+_SAPKALAR = ("kasket", "melon", "silindir", "hasir", "fotr", "bere", "baret", "kep", "kask", "pilot", "polis", "asci",
+             "yok")
+_SAPKA_ES = {"cap": "kep", "beyzbol": "kep", "beanie": "bere", "top_hat": "silindir", "fedora": "fotr",
+             "straw": "hasir", "helmet": "kask", "bowler": "melon", "hard_hat": "baret", "none": "yok", "no": "yok"}
+
+
+def _secenek(v, liste, es: dict) -> str:
+    """Yazarın "takım elbise", "hoodie", "fedora" gibi yazdığını çizilen seçeneğe çevir; bilinmiyorsa boş."""
+    t_ = str(v or "").strip().lower().translate(str.maketrans("çğıöşüâî -", "cgiosuai__"))
+    if not t_ or t_ in liste:
+        return t_
+    if t_ in es:
+        return es[t_]
+    for x in sorted(list(es) + list(liste), key=len, reverse=True):
+        if len(x) >= 3 and x in t_:
+            return es.get(x, x)
+    return ""
+
+
 def _sac_ad(v) -> str:
     """Saç rengini çizilen renklerden birine çevir ("sarı", "blonde", "kestane"); bilinmiyorsa boş."""
     t_ = str(v or "").strip().lower().translate(str.maketrans("çğıöşüâî -", "cgiosuai__"))
@@ -318,10 +343,10 @@ def tarif(ad: str, k: dict) -> dict:
                                                       and not k.get("sac_tip")),
         "biyik": bool(k.get("biyik")), "sakal": bool(k.get("sakal")) or (yasli and not kadin and (t // 13) % 3 == 0),
         "gozluk": str(k.get("gozluk") or ""), "govde": _canli(_rgb(k.get("govde"), _KIYAFET_REN[(t // 5) % len(_KIYAFET_REN)])),
-        "gomlek": _rgb(k.get("gomlek"), (240, 238, 230)), "yaka": str(k.get("yaka") or (("elbise", "duz", "palto", "kapusonlu")[(t // 3) % 4] if kadin else
+        "gomlek": _rgb(k.get("gomlek"), (240, 238, 230)), "yaka": str(_secenek(k.get("yaka"), _YAKALAR, _YAKA_ES) or (("elbise", "duz", "palto", "kapusonlu")[(t // 3) % 4] if kadin else
                                        ("duz", "kapusonlu", "palto", "yelek", "takim")[(t // 3) % 5])),
         "kravat": _rgb(k.get("kravat"), None) if k.get("kravat") else None, "papyon": k.get("boyun") == "papyon",
-        "sapka": str(k.get("sapka", "") or ""), "sapka_renk": _canli(_rgb(k.get("sapka_renk"), (60, 60, 70))),
+        "sapka": _secenek(k.get("sapka"), _SAPKALAR, _SAPKA_ES), "sapka_renk": _canli(_rgb(k.get("sapka_renk"), (60, 60, 70))),
         "tulum": _rgb(k.get("tulum_renk"), (240, 140, 40) if k.get("yaka") == "isci" else (60, 90, 150)), "kalin": k.get("kas") == "kalin",
         "esarp": bool(k.get("esarp")), "atki": bool(k.get("atki")), "duvak": bool(k.get("duvak")),
         "esarp_renk": _rgb(k.get("esarp"), None) if isinstance(k.get("esarp"), (list, tuple)) else None,
