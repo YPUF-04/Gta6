@@ -437,3 +437,10 @@ def test_terzi_igne_ve_iplik():
     kar, ol, z, bit, c = ar.dovus(k["tailor"], k["chef"], 5, True)
     assert any(m[2] == "dikis" for s in kar for m in s["mermi"])
     assert ar.yorum_isimleri("terzi vs aşçı", "gunluk")[0] == "tailor"
+
+
+def test_zincirli_top_rakibi_baglar():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["tether"], k["sword"], 5, True)
+    assert any((st.get("gor") or {}).get("tur") == "tasma" for s in kar for st in s["f"][0]["durum"])

@@ -1047,6 +1047,42 @@ class Dovus:
         self._fx("pow", p=o["p"].copy(), yazi=s.get("yazi", "SWAP!"))
         self.olay.append((self.t, "isinlan", 0, i))
 
+    def _s_tasma(self, i, s, st, dt):
+        """Zincirle bağlama: rakibe zincir takar; birkaç saniye rakip zincirin boyundan uzağa kaçamaz,
+        zincir gerildikçe geri çekilir ve her yarım saniyede az hasar alır."""
+        d = self.f[i]
+        if st.get("faz") == "bagli":
+            j = st["hedef_i"]
+            o = self.f[j]
+            st["sure"] -= dt
+            if st["sure"] <= 0 or o.get("elendi") or self._havada(o) or o["tutan"] >= 0:
+                st["faz"], st["gor"] = None, None
+                st["bek"] = s.get("bek", 4.5)
+                return
+            y = o["p"] - d["p"]
+            uz = float(np.linalg.norm(y))
+            L = s.get("boy", 230)
+            if uz > L:
+                n_ = y / max(uz, 1e-6)
+                o["p"] = self._kirp(d["p"] + n_ * L, o["r"])
+                if float(np.dot(o["v"], n_)) > 0:
+                    o["v"] = o["v"] - 2 * float(np.dot(o["v"], n_)) * n_
+            st["tik"] -= dt
+            if st["tik"] <= 0:
+                st["tik"] = 0.5
+                self.hasar(j, s.get("hasar", 1.5), "temas", i)
+            st["gor"] = {"tur": "tasma", "hp": o["p"].copy(), "u": st["sure"] / s.get("sure", 3.5)}
+            return
+        if st["bek"] > 0:
+            return
+        j = self._rk(i)
+        o = self.f[j]
+        if self._havada(o) or o["tutan"] >= 0 or float(np.linalg.norm(o["p"] - d["p"])) > s.get("menzil", 450):
+            return
+        st.update(faz="bagli", hedef_i=j, sure=s.get("sure", 3.5), tik=0.5)
+        self._fx("pow", p=o["p"].copy(), yazi=s.get("yazi", "CHAINED!"))
+        self.olay.append((self.t, "kanca", 0, i))
+
     def _arenada(self, p, pay=40):
         p = np.array(p, float)
         if YUVARLAK:
@@ -2277,7 +2313,7 @@ _TAKMA_AD = {"bow": ("ok", "okcu", "okçu", "ok yay"), "crossbow": ("arbalet",),
              "thunderhammer": ("thor",), "darthvader": ("dart vader",), "kingkong": ("kral kong",),
              "scarletwitch": ("kızıl cadı",), "taxi": ("taksi", "taxi"), "tea": ("çay", "çaycı abi"),
              "simit": ("simit",), "baker": ("ekmekçi",), "nurse": ("hemşire hanım",),
-             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",),
+             "snowball": ("kar topu", "kartopu"), "ice": ("buz",), "doner": ("dönerci", "döner ustası"), "icecream": ("dondurmacı", "maraş dondurmacısı"), "balloon": ("baloncu",), "greengrocer": ("manav", "manavcı"), "slime": ("balçık", "balcik", "sümük"), "swapper": ("yer değiştiren", "takasçı"), "tailor": ("terzi",), "tether": ("zincirli", "bağlayıcı"),
              "vulkar": ("vulkar", "vulkan"), "chainwarden": ("zincir bekçisi", "zincir"),
              "starfall": ("yıldız yağdıran", "starfall"), "sandstorm": ("kum fırtınası", "sandstorm"),
              "ghost": ("hayalet", "ghost"), "splitter": ("bölünen",), "ricochet": ("seken top", "seken"),

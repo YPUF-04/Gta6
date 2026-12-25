@@ -94,7 +94,7 @@ TR_CEVIRI = {
     "FISHERMAN": "BALIKÇI", "POLICE OFFICER": "POLİS", "MECHANIC": "TAMİRCİ", "GARDENER": "BAHÇIVAN",
     "ELECTRICIAN": "ELEKTRİKÇİ", "PAINTER": "BOYACI", "DJ": "DJ", "SKATER": "KAYKAYCI", "BARBER": "BERBER",
     "MAILMAN": "POSTACI", "PIZZA GUY": "PİZZACI", "SCIENTIST": "BİLİM İNSANI", "ASTRONAUT": "ASTRONOT",
-    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "ICE CREAM MAN": "DONDURMACI", "BALLOON SELLER": "BALONCU", "GREENGROCER": "MANAV", "SLIME": "BALÇIK", "TAILOR": "TERZİ", "NEEDLE AND THREAD": "İĞNE İPLİK", "SWAPPER": "YER DEĞİŞTİREN", "SWAP": "YER DEĞİŞTİR", "SWAP!": "YER DEĞİŞTİ!", "SLIP!": "KAYDI!", "BALLOONS": "BALONLAR", "TEASE": "DONDURMA ŞAKASI", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
+    "LUMBERJACK": "ODUNCU", "PLUMBER": "TESİSATÇI", "WAITER": "GARSON", "TEACHER": "ÖĞRETMEN", "GAMER": "OYUNCU", "BAKER": "FIRINCI", "NURSE": "HEMŞİRE", "TAXI DRIVER": "TAKSİCİ", "SIMIT SELLER": "SİMİTÇİ", "TEA SELLER": "ÇAYCI", "SNOWBALL": "KARTOPU", "MAGMA": "MAGMA", "HOOK": "KANCA", "ANCHOR": "ÇAPA", "RICOCHET": "SEKEN TOP", "GHOST": "HAYALET", "SPLIT!": "BÖLÜNDÜ!", "DONER MASTER": "DÖNERCİ", "ICE CREAM MAN": "DONDURMACI", "BALLOON SELLER": "BALONCU", "GREENGROCER": "MANAV", "SLIME": "BALÇIK", "TETHER": "ZİNCİRLİ", "CHAIN BIND": "ZİNCİRLE BAĞLA", "CHAINED!": "BAĞLANDI!", "TAILOR": "TERZİ", "NEEDLE AND THREAD": "İĞNE İPLİK", "SWAPPER": "YER DEĞİŞTİREN", "SWAP": "YER DEĞİŞTİR", "SWAP!": "YER DEĞİŞTİ!", "SLIP!": "KAYDI!", "BALLOONS": "BALONLAR", "TEASE": "DONDURMA ŞAKASI", "CHAINWARDEN": "ZİNCİR BEKÇİSİ", "STARFALL": "YILDIZ YAĞDIRAN", "SANDSTORM": "KUM FIRTINASI", "SAND VORTEX": "KUM GİRDABI", "FISH HOOK": "OLTA ATIŞI", "CAUGHT ONE!": "VURGUN!", "BASS DROP": "BAS DÜŞTÜ", "MAGNETIC FIELD": "MANYETİK ALAN",
     "TORNADO": "HORTUM", "WIND VORTEX": "RÜZGÂR GİRDABI", "SOUL PULL": "RUH ÇEKİMİ", "LIVE WIRE": "CANLI KABLO",
     "EMBER FORM!": "KOR HALİ!", "EMBER STORM!": "KOR FIRTINASI!",
     "MAGICIAN": "SİHİRBAZ", "HUNTER": "AVCI", "MARKSMAN": "NİŞANCI", "BODYBUILDER": "VÜCUT GELİŞTİRİCİ",
@@ -824,7 +824,7 @@ def _yuz_maske(img, tur, g, P, daire, elips, poly, s, kizgin) -> None:
         pass
 
 
-IKON = {"snowball": "kar", "slime": "damla", "swapper": "parilti", "magma": "alev", "anchor": "capa", "hook": "kanca", "ricochet": "hiz", "ghost": "hayalet", "splitter": "klon", "lightning": "simsek", "bomb": "bomba", "mine": "mayin", "grenade": "bomba", "fire": "alev", "ice": "kar",
+IKON = {"snowball": "kar", "slime": "damla", "swapper": "parilti", "tether": "kanca", "magma": "alev", "anchor": "capa", "hook": "kanca", "ricochet": "hiz", "ghost": "hayalet", "splitter": "klon", "lightning": "simsek", "bomb": "bomba", "mine": "mayin", "grenade": "bomba", "fire": "alev", "ice": "kar",
         "poison": "kafatasi", "acid": "damla", "magnet": "miknatis", "blackhole": "girdap", "shield": "kalkan",
         "mirror": "ayna", "clone": "klon", "bee": "ari", "giant": "yukari", "speed": "hiz", "vampire": "kalp",
         "thorns": "diken", "spikes": "diken", "conductor": "ray", "builder": "tugla", "teleport": "parilti", "dice": "zar",
@@ -3060,6 +3060,17 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
                         a0 = math.degrees(t * 30) + j * 90
                         cv2.ellipse(img, (x, yy), (rr, rr), 0, a0, a0 + 70, (170, 190, 120) if zincir_ else (40, 150, 255), 10, LA)
                     img = _halka(img, (x, yy), rr, (200, 220, 160) if zincir_ else (80, 200, 255), 4, 0.8 * (1 - u))
+            elif g_["tur"] == "tasma":     # zincir: halka halka, gerildikçe kızaran
+                hx, hy = int(g_["hp"][0]), int(g_["hp"][1])
+                uz_ = max(1.0, math.hypot(hx - x, hy - yy))
+                adet = max(2, int(uz_ / 26))
+                for j_ in range(adet + 1):
+                    u_ = j_ / adet
+                    cx_, cy_ = int(x + (hx - x) * u_), int(yy + (hy - yy) * u_)
+                    a_ = math.degrees(math.atan2(hy - yy, hx - x)) + (90 if j_ % 2 else 0)
+                    cv2.ellipse(img, (cx_, cy_), (13, 8), a_, 0, 360, (40, 40, 45), 7, LA)
+                    cv2.ellipse(img, (cx_, cy_), (13, 8), a_, 0, 360, (175, 180, 190), 3, LA)
+                cv2.circle(img, (hx, hy), 18, (40, 40, 45), 5, LA)
             elif g_["tur"] == "kanca" and k.get("id") == "tailor":     # terzi: kırmızı iplik, ucunda iğne
                 hx, hy = int(g_["hp"][0]), int(g_["hp"][1])
                 cv2.line(img, (x, yy), (hx, hy), (60, 40, 200), 6, LA)
@@ -3270,7 +3281,7 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
     return img
 
 
-ETIKET = {"yer_degis": "SWAP", "ag_duvar": "WEB SLINGER", "salin": "SYMBIOTE", "sicra": "LEAP SMASH", "karga": "RAVENS", "kanca": "GRAPPLE",
+ETIKET = {"tasma": "CHAIN BIND", "yer_degis": "SWAP", "ag_duvar": "WEB SLINGER", "salin": "SYMBIOTE", "sicra": "LEAP SMASH", "karga": "RAVENS", "kanca": "GRAPPLE",
           "gok_inis": "THUNDER STRIKE", "bekle_isinlan": "BLINK", "dil": "TONGUE", "araba": "BATMOBILE", "bicak": "MELEE", "mermi": "RANGED", "ray": "RAILS + TRAIN", "alan": "AREA BLAST", "temas": "CONTACT",
           "iz": "TRAIL", "isin": "BEAM", "cekim": "GRAVITY", "miknatis": "MAGNET", "kalkan": "SHIELD", "klon": "SUMMONER",
           "diken_duvar": "WALL SPIKES", "zaman": "TIME STOP", "isinlan": "TELEPORT", "iyiles": "HEALER", "kopya": "COPYCAT",
