@@ -192,6 +192,8 @@ SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
      pulls away, so the one waving is left behind on the platform; asansor = an elevator, for being stuck together; yatak_odasi = a bedroom with a big bed and warm
      bedside lamps, for late-night talks, someone sick in bed, waking up, tucking a child in, best with hava gece; orman = a forest camp with a crackling campfire and a tent,
      for camping trips, getting lost, scary stories and honest talks by the fire, best with hava gece;
+     kutuphane = a library with tall colourful bookshelves and a reading table, for studying, exams, quiet
+     secrets, a first meeting between students and finding a hidden letter;
      change the place when the story moves on),
    "kamera": "yakin|genis|cok_yakin",
    "kisiler": [{{"id": "CHARACTER_ID", "ifade": one of {IFADE}, "x": 0.3}}],
