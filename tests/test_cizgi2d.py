@@ -1121,3 +1121,15 @@ def test_iceride_yagmur_yagmaz():
     a = c.kare("ev|yagmur", k, 1.0, False, None, 0, 1).astype(np.int16)
     b = c.kare("ev|yagmur", k, 1.3, False, None, 0, 1).astype(np.int16)
     assert np.abs(a - b)[1500:].mean() < 3            # içeride kareler arası yağmur çizgisi oynamıyor
+
+
+def test_yeni_meslek_kiyafetleri():
+    from klipci import hikaye_yazar as hy
+    for r, m in (("Okulun bekçisi Veli", "guvenlik"), ("Şirketin temizlikçisi", "temizlikci"),
+                 ("Polisiye yazarı", None), ("Annesi", None)):
+        k = {"ad": "X", "rol_tr": r}
+        hy._meslek_giydir(k)
+        assert k.get("meslek") == m, r
+    k = {"ad": "X", "meslek": "lawyer"}
+    hy._meslek_giydir(k)
+    assert k["meslek"] == "avukat" and k["yaka"] == "takim"

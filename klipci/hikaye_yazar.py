@@ -852,6 +852,12 @@ MESLEK_KIYAFET = {
                "sapka": "hasir"},
     "postaci": {"yaka": "duz", "govde": [60, 90, 150], "gomlek": [60, 90, 150], "sapka": "kep", "sapka_renk": [40, 60, 120]},
     "mahkum": {"yaka": "tulum", "tulum_renk": [230, 110, 35], "govde": [230, 110, 35], "gomlek": [230, 110, 35], "sapka": "yok"},
+    "temizlikci": {"yaka": "isci", "tulum_renk": [70, 110, 150], "govde": [70, 110, 150], "gomlek": [200, 205, 210]},
+    "guvenlik": {"yaka": "polis", "govde": [30, 30, 35], "sapka": "kep", "sapka_renk": [25, 25, 30]},
+    "avukat": {"yaka": "takim", "govde": [55, 58, 65], "gomlek": [245, 245, 245], "kravat": [120, 30, 40]},
+    "ogrenci": {"yaka": "yelek", "govde": [40, 55, 100], "gomlek": [245, 245, 245], "sirt_cantasi": True},
+    "kasiyer": {"yaka": "yelek", "govde": [200, 45, 45], "gomlek": [240, 240, 240]},
+    "taksici": {"yaka": "duz", "govde": [240, 200, 50], "sapka": "kasket", "sapka_renk": [60, 60, 70]},
 }
 _MESLEK_ES = {"firefighter": "itfaiye", "itfaiyeci": "itfaiye", "soldier": "asker", "nurse": "hemsire", "waiter": "garson",
               "waitress": "garson", "bride": "gelin", "groom": "damat", "courier": "kurye", "delivery": "kurye",
@@ -859,7 +865,11 @@ _MESLEK_ES = {"firefighter": "itfaiye", "itfaiyeci": "itfaiye", "soldier": "aske
               "doctor": "doktor", "chef": "asci", "cook": "asci", "police": "polis", "builder": "insaatci",
               "worker": "insaatci", "isci": "insaatci", "thief": "hirsiz", "burglar": "hirsiz", "farmer": "ciftci",
               "çiftçi": "ciftci", "postman": "postaci", "mailman": "postaci",
-              "prisoner": "mahkum", "inmate": "mahkum", "mahkûm": "mahkum", "tutuklu": "mahkum"}
+              "prisoner": "mahkum", "inmate": "mahkum", "mahkûm": "mahkum", "tutuklu": "mahkum",
+              "cleaner": "temizlikci", "janitor": "temizlikci", "temizlikçi": "temizlikci", "security": "guvenlik",
+              "guard": "guvenlik", "güvenlik": "guvenlik", "bekçi": "guvenlik", "lawyer": "avukat", "attorney": "avukat",
+              "student": "ogrenci", "öğrenci": "ogrenci", "cashier": "kasiyer", "taxi_driver": "taksici",
+              "taksici": "taksici"}
 
 
 _ROL_MESLEK = {"itfaiyeci": "itfaiye", "itfaiye": "itfaiye", "firefighter": "itfaiye", "asker": "asker", "soldier": "asker",
@@ -870,7 +880,11 @@ _ROL_MESLEK = {"itfaiyeci": "itfaiye", "itfaiye": "itfaiye", "firefighter": "itf
                "polis": "polis", "police": "polis", "pilot": "pilot", "inşaatçı": "insaatci", "builder": "insaatci",
                "hırsız": "hirsiz", "hirsiz": "hirsiz", "thief": "hirsiz", "çiftçi": "ciftci", "ciftci": "ciftci",
                "farmer": "ciftci", "postacı": "postaci", "postaci": "postaci", "postman": "postaci",
-               "mahkum": "mahkum", "mahkûm": "mahkum", "tutuklu": "mahkum", "prisoner": "mahkum", "inmate": "mahkum"}
+               "mahkum": "mahkum", "mahkûm": "mahkum", "tutuklu": "mahkum", "prisoner": "mahkum", "inmate": "mahkum",
+               "temizlikçi": "temizlikci", "temizlikci": "temizlikci", "cleaner": "temizlikci", "janitor": "temizlikci",
+               "güvenlik": "guvenlik", "bekçi": "guvenlik", "guard": "guvenlik", "avukat": "avukat",
+               "lawyer": "avukat", "kasiyer": "kasiyer", "cashier": "kasiyer", "taksici": "taksici",
+               "taxi": "taksici"}
 
 
 def _rolden_meslek(k: dict) -> str:
@@ -882,6 +896,11 @@ def _rolden_meslek(k: dict) -> str:
         for kel in re.findall(r"\w+", str(k.get(alan) or "").replace("İ", "i").lower()):
             if kel in _ROL_MESLEK:
                 return _ROL_MESLEK[kel]
+            if alan == "rol_tr":                       # Türkçe ekli hali: "bekçisi", "hemşiresi", "temizlikçimiz"
+                for anah, m in _ROL_MESLEK.items():
+                    if len(anah) >= 5 and kel.startswith(anah) and len(kel) - len(anah) <= 4 \
+                            and not kel[len(anah):].startswith(("iye", "lik", "lık")):   # polisiye, askerlik değil
+                        return m
     return ""
 
 
