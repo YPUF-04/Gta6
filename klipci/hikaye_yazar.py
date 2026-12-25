@@ -411,6 +411,23 @@ def json_cikar(metin: str) -> dict:
     return json.loads(metin[a:b + 1])
 
 
+def _id_bul(x, karakterler: dict):
+    """Yazar karakter kimliğini farklı yazdıysa ("Ali", "ALİ", "ali yilmaz") listedekini bul; yoksa olduğu gibi bırak."""
+    def sade(v):
+        return re.sub(r"[^a-z0-9]", "", str(v or "").lower().translate(str.maketrans("çğıöşüâîİ", "cgiosuaii")))
+    a = sade(x)
+    if not a:
+        return x
+    for kid in karakterler:
+        if sade(kid) == a:
+            return kid
+    for kid in karakterler:                              # "ali yilmaz" -> ALI, "aliamca" değil
+        s_ = sade(kid)
+        if len(s_) >= 3 and (a.startswith(s_) or s_.startswith(a)) and abs(len(a) - len(s_)) <= 6:
+            return kid
+    return x
+
+
 def bolum_duzelt(b: dict, karakterler: dict) -> dict:
     """Yazarın bölümünü videoya uygun hale getir (bilinmeyen yer/ifade düzelir); kullanılamazsa ValueError."""
     sahneler = [s for s in (b.get("sahneler") or []) if isinstance(s, dict) and str(s.get("metin", "")).strip()]
@@ -427,6 +444,11 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
         s["kamera"] = s.get("kamera") if s.get("kamera") in ("yakin", "genis", "cok_yakin") else "genis"
         s["duygu"] = s.get("duygu") if s.get("duygu") in DUYGU else duygu_duzelt(s.get("duygu"))
         s["metin_en"] = str(s.get("metin_en") or s["metin"])
+        for k in (s.get("kisiler") or []):
+            if isinstance(k, dict) and k.get("id") not in karakterler:
+                k["id"] = _id_bul(k.get("id"), karakterler)
+        if s.get("konusan") and s["konusan"] not in karakterler:
+            s["konusan"] = _id_bul(s["konusan"], karakterler)
         kisiler = [k for k in (s.get("kisiler") or []) if isinstance(k, dict) and k.get("id") in karakterler][:2]
         if not kisiler:
             kisiler = [{"id": s.get("konusan") if s.get("konusan") in karakterler else ilk}]

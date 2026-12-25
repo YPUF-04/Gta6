@@ -51,3 +51,18 @@ def test_ifade_ve_duygu_duzelt():
     assert duygu_duzelt("gerilim") == "korku"
     assert duygu_duzelt("heyecanli") == "heyecan"
     assert duygu_duzelt(None) == "normal"
+
+
+def test_karakter_kimligi_farkli_yazilsa_da_bulunur():
+    from klipci import hikaye_yazar as hy
+    kar = {"ALI": {}, "ZEYNEP": {}}
+    assert hy._id_bul("Ali", kar) == "ALI"
+    assert hy._id_bul("ALİ", kar) == "ALI"
+    assert hy._id_bul("zeynep_hanim", kar) == "ZEYNEP"
+    assert hy._id_bul("MEHMET", kar) == "MEHMET"
+    b = {"soru": "Ne olacak?", "a": "Git", "b": "Kal", "soru_en": "What?", "a_en": "Go", "b_en": "Stay",
+         "sahneler": [{"metin": f"Yağmur yağdı {i}.", "metin_en": f"It rained {i}.",
+                       "kisiler": [{"id": "Zeynep", "ifade": "mutlu"}], "konusan": "zeynep"}
+                      for i in range(6)]}
+    b = hy.bolum_duzelt(b, kar)
+    assert b["sahneler"][0]["kisiler"][0]["id"] == "ZEYNEP"
