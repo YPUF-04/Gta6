@@ -1363,3 +1363,11 @@ def test_oyuncak_ayi_nesnesi():
     assert "oyuncak_ayi" in hy.NESNELER and hy.nesne_duzelt("teddy bear") == "oyuncak_ayi"
     assert c.esya_bul("Oyuncak ayısına sarıldı") == "oyuncak_ayi"
     assert c.esya_ciz("oyuncak_ayi") is not None
+
+
+def test_cicek_verme_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "cicek_verme" in hy.HAREKET and c.HAREKET_POZ["cicek_verme"] == "cicek_verme"
+    assert hy.hareket_duzelt("giving flowers") == "cicek_verme"
+    tr = c.tarif("A", {"ad": "Mert", "cinsiyet": "erkek"})
+    assert c.kare("park", [{"tr": tr, "ifade": "utangac", "x": 0, "poz": "cicek_verme"}], 1.0, True, None, 0, 1) is not None

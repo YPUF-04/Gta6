@@ -372,7 +372,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
                "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
                 "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla",
-                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme"}
+                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme"}
 
 
 @lru_cache(maxsize=24)
@@ -1288,6 +1288,23 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         el2 = (cx - 40, oy + 250)
         k.kol([sol, (sol[0] - 40, oy + 280), (el2[0] - 40, el2[1] + 20)], renk, kal)
         _el(k, el2[0], el2[1], ten, acik=True, buyuk=0.8)
+    elif poz == "cicek_verme":                  # çiçek verme: iki elle öne uzatılan, kağıda sarılı renkli buket
+        bx, by = cx + 230, oy + 230
+        k.kol([sag, (sag[0] + 120, oy + 300), (bx + 10, by + 150)], renk, kal)
+        k.kol([sol, (sol[0] + 40, oy + 330), (bx - 40, by + 170)], renk, kal)
+        for dx, dy in ((-60, -40), (0, -70), (60, -40), (-30, 0), (30, 0)):           # saplar
+            k.cizgi([(bx + dx * 0.3, by + 160), (bx + dx, by + dy)], 7, (70, 150, 70))
+        k.poly([(bx - 95, by - 10), (bx + 95, by - 10), (bx + 20, by + 230), (bx - 20, by + 230)],
+               (245, 235, 215), 6, yumusak=False)                                         # kağıt
+        for j, (dx, dy) in enumerate(((-60, -40), (0, -70), (60, -40), (-30, -5), (30, -5))):
+            ren = [(230, 60, 80), (250, 200, 60), (240, 120, 170), (200, 80, 200), (250, 130, 60)][j]
+            for a_ in range(5):                                                         # beş yapraklı çiçek
+                aa = a_ * 2 * math.pi / 5
+                k.elips(bx + dx + math.cos(aa) * 30, by + dy + math.sin(aa) * 30, 25, 25, ren, 0)
+            k.elips(bx + dx, by + dy, 17, 17, (255, 230, 120), 0)
+        k.cizgi([(bx - 50, by + 120), (bx + 50, by + 120)], 12, (220, 60, 90))           # kurdele
+        _el(k, bx + 10, by + 150, ten, acik=False, buyuk=0.85)
+        _el(k, bx - 40, by + 170, ten, acik=False, buyuk=0.8)
     elif poz == "valiz_cekme":                  # yola çıkış: sağ elde arkadan çekilen tekerlekli valiz, sol kol yanda
         k.kol(yan(sol, -1), renk, kal)
         el = (cx + 250, oy + 420)
