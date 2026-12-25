@@ -372,7 +372,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
                "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
                 "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla",
-                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme"}
+                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma"}
 
 
 @lru_cache(maxsize=24)
@@ -1288,6 +1288,22 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         el2 = (cx - 40, oy + 250)
         k.kol([sol, (sol[0] - 40, oy + 280), (el2[0] - 40, el2[1] + 20)], renk, kal)
         _el(k, el2[0], el2[1], ten, acik=True, buyuk=0.8)
+    elif poz == "mesaj_yazma":                  # mesaj yazma: iki elle göğüs önünde tutulan telefon, ekran ışığı, "yazıyor..." balonu
+        tx, ty = cx + 20, oy + 260
+        for s_, o in ((-1, sol), (1, sag)):
+            k.kol([o, (o[0] + s_ * 30, oy + 380), (tx + s_ * 55, ty + 60)], renk, kal)
+        k.poly([(tx - 70, ty - 110), (tx + 70, ty - 110), (tx + 70, ty + 110), (tx - 70, ty + 110)], (40, 40, 48), 8, yumusak=False)
+        k.poly([(tx - 56, ty - 92), (tx + 56, ty - 92), (tx + 56, ty + 92), (tx - 56, ty + 92)], (170, 215, 250), 0, yumusak=False)
+        for j in range(3):                                                              # ekrandaki mesaj satırları
+            k.cizgi([(tx - 40 + (j % 2) * 20, ty - 60 + j * 34), (tx + 20 + (j % 2) * 20, ty - 60 + j * 34)], 10,
+                    (255, 255, 255) if j % 2 else (120, 200, 140))
+        _el(k, tx - 55, ty + 60, ten, acik=False, sol=True, buyuk=0.8)
+        _el(k, tx + 55, ty + 60, ten, acik=False, buyuk=0.8)
+        bx, by = cx + 250, hy - 230                                                     # "yazıyor..." balonu
+        k.elips(bx, by, 95, 55, (255, 255, 255), 6)
+        k.poly([(bx - 60, by + 35), (bx - 95, by + 85), (bx - 25, by + 48)], (255, 255, 255), 5)
+        for j in range(3):
+            k.elips(bx - 40 + j * 40, by, 13, 13, (130, 130, 140), 0)
     elif poz == "cicek_verme":                  # çiçek verme: iki elle öne uzatılan, kağıda sarılı renkli buket
         bx, by = cx + 230, oy + 230
         k.kol([sag, (sag[0] + 120, oy + 300), (bx + 10, by + 150)], renk, kal)

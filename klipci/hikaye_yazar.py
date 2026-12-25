@@ -68,7 +68,8 @@ def hava_duzelt(hava) -> str:
     return _HAVA_ES.get(h) or next((v for k, v in _HAVA_ES.items() if len(k) >= 4 and k in h), "")
 
 
-_HAREKET_ES = {"giving_flowers": "cicek_verme", "give_flowers": "cicek_verme", "flowers": "cicek_verme", "bouquet": "cicek_verme", "cicek_vermek": "cicek_verme", "buket_uzatma": "cicek_verme",
+_HAREKET_ES = {"texting": "mesaj_yazma", "typing_message": "mesaj_yazma", "send_message": "mesaj_yazma", "mesaj_atma": "mesaj_yazma",
+               "mesaj_gonderme": "mesaj_yazma", "mesajlasma": "mesaj_yazma", "whatsapp": "mesaj_yazma", "giving_flowers": "cicek_verme", "give_flowers": "cicek_verme", "flowers": "cicek_verme", "bouquet": "cicek_verme", "cicek_vermek": "cicek_verme", "buket_uzatma": "cicek_verme",
                "wiping_tears": "gozyasi_silme", "wipe_tears": "gozyasi_silme", "gozyasini_silme": "gozyasi_silme",
                "mendil": "gozyasi_silme", "tissue": "gozyasi_silme", "pulling_suitcase": "valiz_cekme", "suitcase": "valiz_cekme", "leaving_home": "valiz_cekme",
                "evden_ayrilma": "valiz_cekme", "valizle_gitme": "valiz_cekme", "valiz": "valiz_cekme", "blowing_candles": "mum_ufleme", "blow_candles": "mum_ufleme", "birthday_cake": "mum_ufleme",
@@ -232,7 +233,7 @@ KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "i
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme", "isaret_etme",
            "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat", "evet", "hayir", "gitme", "teklif", "bayilma",
            "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi", "sus", "dua", "esneme", "yemek", "para_sayma", "kitap_okuma", "yazma", "supurme", "kapi_calma", "icme", "asker_selami",
-           "yumruk_salla", "besleme", "kartopu", "mum_ufleme", "valiz_cekme", "gozyasi_silme", "cicek_verme"]
+           "yumruk_salla", "besleme", "kartopu", "mum_ufleme", "valiz_cekme", "gozyasi_silme", "cicek_verme", "mesaj_yazma"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis", "gokkusagi"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok", "cik", "marti", "gidak", "mee", "vak"]
 HAYVAN = ["kopek", "kedi", "kus", "marti", "tavuk", "kuzu", "ordek"]
@@ -612,6 +613,8 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
         if s.get("hareket") and s["hareket"] == onceki_hareket:    # aynı hareket üst üste: ikincisi tekrar gibi durur
             s.pop("hareket")
         onceki_hareket = s.get("hareket")
+        if s.get("hareket") in ("telefon_konusma", "mesaj_yazma") and s.get("nesne") == "telefon":
+            s.pop("nesne")      # telefon zaten elinde çiziliyor
         if s.get("hareket") == "telefon_konusma":
             s["nesne"] = "telefon"
         if s.get("hareket") == "teklif":
@@ -748,7 +751,8 @@ HAREKET_YUZ = {"yuz_kapama": ("aglama", "uzgun", "utangac"), "tokat": ("kizgin",
                "yumruk_salla": ("kizgin",), "besleme": ("mutlu", "normal", "uzgun", "dusunceli"),
                "kartopu": ("mutlu", "kahkaha", "saskin"), "mum_ufleme": ("mutlu", "uzgun", "dusunceli"),
                "valiz_cekme": ("uzgun", "ciddi", "dusunceli", "mutlu", "kizgin"),
-               "gozyasi_silme": ("aglama", "uzgun", "mutlu"), "cicek_verme": ("mutlu", "utangac", "normal", "uzgun", "dusunceli")}
+               "gozyasi_silme": ("aglama", "uzgun", "mutlu"), "cicek_verme": ("mutlu", "utangac", "normal", "uzgun", "dusunceli"),
+               "mesaj_yazma": ("normal", "dusunceli", "uzgun", "mutlu", "kizgin", "saskin", "sinsi")}
 
 
 _TIRNAK = re.compile(r'[“"«„]([^“”"«»„]{2,})[”"»“]')
