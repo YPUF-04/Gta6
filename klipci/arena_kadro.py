@@ -619,6 +619,13 @@ UNLU = [
       "kanat çırparak rüzgâr girdabı açar.",
       {"ten": 2, "sac": (30, 30, 35), "sac_tip": "uzun", "sapka": "kask_kanat", "sapka_renk": (40, 170, 220)},
       can=130, ozgun=True),
+    K("ozel", "sporewitch", "SPORE WITCH", (140, 60, 130),
+      [S("iz", sekil="spor", hasar=1.2, sure=3.0, r=90, bek=1.3, etki="zehir"),
+       S("mayin", sekil="mantar", hasar=9, bek=2.6, en_fazla=4), S("iyiles", miktar=7, bek=5.0), T(5, bek=0.5)],
+      "Mantar cadısı: geçtiği yere zehirli spor bulutu bırakır, yere patlayan mantarlar eker, "
+      "arada mantar çorbası içip iyileşir.",
+      {"ten": 0, "sac": (90, 160, 90), "sac_tip": "uzun", "sapka": "cadi", "sapka_renk": (130, 50, 120)},
+      can=125, ozgun=True),
     K("ozel", "ringmaster", "RINGMASTER", (40, 40, 200),
       [S("dil", hasar=6, bek=1.3, menzil=190), M(4, 1.5, "jonglor", 1000, sayi=3, acilim=0.45, boy=15),
        S("yer_degis", hasar=5, bek=4.0, sersem=0.5, yazi="TA-DA!")],
