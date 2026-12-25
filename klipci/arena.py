@@ -1842,7 +1842,7 @@ def yakin_tohum(a, b, tohum, deneme: int = 24, can_a=None, can_b=None, en_uzun=6
     en_iyi, puan_en = tohum, 1e9
     sure_doldu = True
     j = 0
-    while j < deneme or (sure_doldu and j < deneme * 3):    # en iyisi bile süreye kaldıysa aramayı uzat
+    while j < deneme or (sure_doldu and j < deneme * 5):    # en iyisi bile süreye kaldıysa aramayı uzat
         t = tohum + j * 7919
         j += 1
         _k, _o, z, bitis, canlar = dovus(a, b, t, False, can_a, can_b, en_uzun)

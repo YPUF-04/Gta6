@@ -286,7 +286,7 @@ OZEL = [
                                          A(6, 120, 3.5, "buz_patla", etki="dondur")], "Buz yağmuru + dondurucu patlama.",
       {"ten": 0, "sac": (250, 240, 220), "sac_tip": "uzun", "sapka": "tac", "sapka_renk": (250, 220, 160)},
       evreler=E(("FROST", 0, 1.0), ("ETERNAL WINTER", 40, 1.5, (255, 230, 180)))),
-    K("ozel", "stormwitch", "STORM WITCH", (150, 120, 80), [A(5, 80, 1.8, "yildirim", adet=3, hedef="rastgele")],
+    K("ozel", "stormwitch", "STORM WITCH", (150, 120, 80), [A(5, 100, 1.6, "yildirim", adet=3, hedef="yakin", gecikme=0.6)],
       "Arenaya rastgele fırtına yıldırımları.",
       {"ten": 1, "sac": (180, 120, 200), "sac_tip": "uzun", "sapka": "cadi", "sapka_renk": (120, 60, 60)},
       pasif={"yenilen": 0.3}, evreler=E(("CLOUD", 0, 1.0), ("HURRICANE", 35, 1.4, (255, 200, 160)))),

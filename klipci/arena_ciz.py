@@ -4302,7 +4302,7 @@ def kalabalik_tohum(ks: list, tohum: int, deneme: int = 16, en_uzun: float = 60.
     """Seyirlik kapışma seç: 30-58 sn sürsün, elenmeler aynı anda olmasın (aralarında nefes), son ikisi çekişmeli bitsin."""
     en_iyi, puan_en = tohum, 1e9
     sure_doldu, j = True, 0
-    while j < deneme or (sure_doldu and j < deneme * 3):     # hepsi süreye kaldıysa aramayı uzat
+    while j < deneme or (sure_doldu and j < deneme * 5):     # hepsi süreye kaldıysa aramayı uzat
         t = tohum + j * 7919
         j += 1
         _k, olay, z, bitis, canlar = ar.dovus(ks[0], ks[1], t, False, en_uzun=en_uzun, ekler=ks[2:])
