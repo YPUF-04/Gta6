@@ -124,3 +124,14 @@ def test_ozgun_savascilar_eslesmeye_girer(tmp_path, monkeypatch):
         a, b, _ = u._arena_eslesme(h, [], vitrin, random.Random(i))
         gelen |= {a, b}
     assert gelen & ozgun
+
+
+def test_meydan_okumada_ozgun_savasci_cikabilir(tmp_path, monkeypatch):
+    u = _app(tmp_path, monkeypatch)
+    import klipci.arena_ciz as ac
+    monkeypatch.setattr(ac, "resim_var", lambda k: not k.get("ozgun"))
+    from klipci import arena as ar
+    ozgun = {i for i, k in ar.kadro("ozel").items() if k.get("ozgun")}
+    h = {"ad": "ARENA9", "arena": "ozel", "dil": "en"}
+    kahlar = {u._arena_meydan(h, [], set(), random.Random(i))[0] for i in range(40)}
+    assert kahlar & ozgun

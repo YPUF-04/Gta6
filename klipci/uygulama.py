@@ -5600,6 +5600,9 @@ class Uygulama:
                     break
             if kah:
                 break
+        ozgun = [i for i in kd if kd[i].get("ozgun") and (f"meydan:{i}", "") not in yapilan]
+        if not kah and ozgun and rnd.random() < 0.25:   # arada özgün savaşçımız (VULKAR'ın 360 savuruşu 1'e 3'te parlar)
+            kah = rnd.choice(ozgun)
         if not kah:
             aday = [i for i in ids if (f"meydan:{i}", "") not in yapilan] or ids
             kah = self._arena_tutan(h["ad"], aday, rnd, 0.7) or rnd.choice(aday)
