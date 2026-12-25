@@ -22,6 +22,37 @@ MODELLER = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.1-flash", "gemi
 YERLER = ["sokak", "ofis", "ev", "kafe", "okul", "banka", "park", "hastane", "siper", "havaalani", "ameliyathane", "sinema",
           "otobus", "mutfak", "karakol", "ucak", "mahkeme", "dugun", "market",
           "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi", "yol", "istasyon"]
+_YER_ES = {"sahil": "plaj", "deniz": "plaj", "beach": "plaj", "kumsal": "plaj", "hapishane": "cezaevi",
+           "prison": "cezaevi", "jail": "cezaevi", "muze": "galeri", "museum": "galeri", "stadyum": "spor",
+           "spor_salonu": "spor", "gym": "spor", "kutuphane": "okul", "library": "okul", "sinif": "okul",
+           "universite": "okul", "school": "okul", "lokanta": "restoran", "kafeterya": "restoran", "kahve": "kafe",
+           "cafe": "kafe", "is_yeri": "ofis", "office": "ofis", "sirket": "ofis", "polis": "karakol",
+           "karakol_onu": "karakol", "oda": "yatak_odasi", "bedroom": "yatak_odasi", "yatak": "yatak_odasi",
+           "salon": "ev", "evde": "ev", "home": "ev", "cadde": "sokak", "street": "sokak", "mahalle": "sokak",
+           "otopark": "sokak", "orman_yolu": "orman", "kamp": "orman", "dag": "orman", "koyde": "koy",
+           "kasaba": "koy", "ciftlik": "koy", "garden": "park", "bahce": "park", "havalimani": "havaalani",
+           "airport": "havaalani", "terminal": "istasyon", "gar": "istasyon", "tren": "istasyon",
+           "otogar": "istasyon", "taksi": "yol", "araba": "yol", "otoyol": "yol", "berber": "kuafor",
+           "magaza": "market", "avm": "market", "bakkal": "market", "dugun_salonu": "dugun", "nikah": "dugun",
+           "hastane_odasi": "hastane", "acil": "hastane", "klinik": "hastane", "ameliyat": "ameliyathane",
+           "durusma": "mahkeme", "court": "mahkeme", "konak": "malikane", "villa": "malikane", "teras": "cati",
+           "rooftop": "cati", "santiye": "insaat", "hotel": "otel", "plane": "ucak", "bus": "otobus",
+           "subway": "metro", "kitchen": "mutfak", "cemetery": "mezarlik", "kabristan": "mezarlik"}
+
+
+def yer_duzelt(yer) -> str:
+    """Yazar listede olmayan bir mekân yazdıysa ("sahil", "müze") en yakın çizilen mekâna çevir; bilinmiyorsa ev."""
+    y = str(yer or "").strip().lower().translate(str.maketrans("çğıöşüâî ", "cgiosuai_"))
+    if y in YERLER:
+        return y
+    if y in _YER_ES:
+        return _YER_ES[y]
+    for k in sorted(_YER_ES, key=len, reverse=True):
+        if len(k) >= 4 and k in y:
+            return _YER_ES[k]
+    return next((x for x in YERLER if len(x) >= 4 and x in y), "ev")
+
+
 IFADE = ["normal", "saskin", "uzgun", "mutlu", "sinsi", "dusunceli", "ciddi", "kizgin", "korku",
          "aglama", "utangac", "kahkaha", "uyku", "asik"]
 DUYGU = ["normal", "korku", "heyecan", "uzgun", "sinsi", "ofke", "merak", "sok", "fisilti", "mutlu"]
@@ -301,7 +332,7 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
     foto_sayisi = 0
     onceki_hareket = None
     for s in sahneler[:11]:
-        s["yer"] = s.get("yer") if s.get("yer") in YERLER else "ev"
+        s["yer"] = yer_duzelt(s.get("yer"))
         s["kamera"] = s.get("kamera") if s.get("kamera") in ("yakin", "genis", "cok_yakin") else "genis"
         s["duygu"] = s.get("duygu") if s.get("duygu") in DUYGU else "normal"
         s["metin_en"] = str(s.get("metin_en") or s["metin"])
