@@ -354,5 +354,6 @@
  "goalkeeper": 0.55,
  "spring": 0.44,
  "chameleon": 1.05,
- "detective": 0.48
+ "detective": 0.48,
+ "scales": 0.64
 }

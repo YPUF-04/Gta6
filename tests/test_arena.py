@@ -1346,3 +1346,10 @@ def test_dedektif_ipucu_toplar():
     k = ar.kadro("gunluk")
     kar, ol, z, bit, c = ar.dovus(k["detective"], k["goalkeeper"], 5, True)
     assert any(o[1] == "ipucu" for o in ol)
+
+
+def test_terazi_tartar():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["scales"], k["spring"], 5, True)
+    assert any(o[1] == "terazi" for o in ol)
