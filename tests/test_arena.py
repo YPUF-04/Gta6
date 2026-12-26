@@ -832,3 +832,11 @@ def test_madenci():
     assert any(s.get("sekil") == "dinamit" for s in k["miner"]["saldiri"])
     kar, ol, z, bit, c = ar.dovus(k["miner"], k["garbageman"], 5, True)
     assert any(o[1] == "patlama" for o in ol)
+
+
+def test_yoyo_ipli():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    assert k["yoyo"]["saldiri"][0]["t"] == "yoyo"
+    kar, ol, z, bit, c = ar.dovus(k["yoyo"], k["frog"], 5, True)
+    assert any(o[1] == "yoyo" for o in ol)

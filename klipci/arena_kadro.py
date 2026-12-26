@@ -106,7 +106,8 @@ TOPLAR = [
       "ZAMANI DURDURUR, durmuş rakibe bıçak yağdırır."),
     K("top", "boomerang", "BOOMERANG", (40, 140, 200), [M(8, 1.6, "bumerang", 900, geri=True, boy=18)],
       "Bumerang: gider, geri döner, iki kez vurur."),
-    K("top", "yoyo", "YO-YO", (230, 110, 90), [M(4, 1.0, "top", 1000, geri=True, boy=14)], "Hızlı yoyo, sürekli gidip gelir."),
+    K("top", "yoyo", "YO-YO", (230, 110, 90), [S("yoyo", boy=430, sure=0.8, hasar=6, bek=1.5), T(4, bek=0.5)],
+      "Yoyo top: ipe bağlı yoyosunu rakibe fırlatıp geri çeker; yoyo giderken de dönerken de vurur."),
     K("top", "healer", "HEALER", (120, 220, 120), [S("iyiles", bek=3.5, miktar=7), T(7)], "Kendini iyileştirir.",
       pasif={"yenilen": 0.3}),
     K("top", "shotgun", "SHOTGUN", (60, 110, 170), [M(3, 1.8, "kursun", 1300, sayi=5, acilim=0.22)], "Saçma: 5 kurşun birden."),
@@ -1144,7 +1145,6 @@ FARKLI = {
     "ice": (S("buz_nefes", bek=4.5, sure=0.9, hasar=1.5), "BUZ NEFESİ: önündekini üşütüp yavaşlatır."),
     "shrink": (S("tut_firlat", bek=5.0, hasar=8, sure=0.6), "Küçülttüğünü havaya kaldırıp duvara fırlatır."),
     "boomerang": (T(6, itme=160, bek=0.6), "Yakına geleni sert iter."),
-    "yoyo": (S("salin", bek=2.8, hasar=5, menzil=700, sure=0.5, cek=45), "Yoyo ipiyle sallanıp üstüne iner."),
     "shotgun": (T(6, itme=220, bek=0.8), "Dipçikle vurup uzağa savurur."),
     "shuriken": (S("klon", hasar=3, bek=3.5, en_fazla=2, boy=14, can=2), "Gölge klonları yardıma gelir."),
     "cannon": (A(10, 130, 3.0, "gulle"), "Gökten top güllesi yağdırır."),
@@ -1232,7 +1232,7 @@ for _k in TOPLAR + GUNLUK + OZEL:
         _k["tr"] = _k["tr"].rstrip() + " " + f_[1]
 
 # Yeni eklenenler: eşleşmelerde daha sık çıkar, açıklamada "YENİ SAVAŞÇI" yazar (eskiyince listeden çıkar)
-YENI = {"miner", "spintop", "garbageman", "frog", "chestnut", "rewind", "referee", "darkball", "guitarist", "shellball", "yogi", "puffball", "discoball", "dentist", "lasergrid", "librarian", "hotpotato", "bowler", "raincloud", "pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
+YENI = {"yoyo", "miner", "spintop", "garbageman", "frog", "chestnut", "rewind", "referee", "darkball", "guitarist", "shellball", "yogi", "puffball", "discoball", "dentist", "lasergrid", "librarian", "hotpotato", "bowler", "raincloud", "pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
         "doner", "icecream", "balloon", "greengrocer", "tailor", "photographer", "shepherd", "watchman"}
 for _k in TOPLAR + GUNLUK + OZEL:
     if _k["id"] in YENI:
