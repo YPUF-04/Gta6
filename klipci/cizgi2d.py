@@ -372,7 +372,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
                "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
                 "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla",
-                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma", "semsiye_tutma": "semsiye_tutma"}
+                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma", "semsiye_tutma": "semsiye_tutma", "baston": "baston"}
 
 
 @lru_cache(maxsize=24)
@@ -1298,6 +1298,17 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         el2 = (cx - 40, oy + 250)
         k.kol([sol, (sol[0] - 40, oy + 280), (el2[0] - 40, el2[1] + 20)], renk, kal)
         _el(k, el2[0], el2[1], ten, acik=True, buyuk=0.8)
+    elif poz == "baston":                       # bastona dayanma: sağ elde kıvrık saplı ahşap baston yere değer, sol el belde
+        el = (cx + 300, oy + 420)
+        k.kol([sag, (sag[0] + 80, oy + 230), (el[0] - 5, el[1] - 20)], renk, kal)
+        k.cizgi([(el[0] + 5, el[1] - 20), (el[0] + 30, SH + 60)], 30, (110, 70, 40))                 # baston gövdesi
+        k.cizgi([(el[0] - 60, el[1] - 40), (el[0] - 40, el[1] - 85), (el[0] + 10, el[1] - 90), (el[0] + 20, el[1] - 30)],
+                30, (110, 70, 40))                                                                    # kıvrık sap
+        k.elips(el[0] + 30, SH + 60, 16, 10, (40, 40, 45), 0)
+        _el(k, el[0], el[1] - 40, ten, acik=False, buyuk=0.85)
+        bel = (cx - 150, oy + 380)
+        k.kol([sol, (sol[0] - 70, oy + 250), (bel[0], bel[1])], renk, kal)
+        _el(k, bel[0], bel[1], ten, acik=False, sol=True, buyuk=0.8)
     elif poz == "semsiye_tutma":                # şemsiye tutma: sağ elde başın üstüne kaldırılmış renkli açık şemsiye
         k.kol(yan(sol, -1), renk, kal)
         el = (cx + 200, oy + 120)

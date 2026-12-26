@@ -1451,3 +1451,11 @@ def test_deniz_feneri_mekani():
     tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
     assert c.kare("fener|gece", [{"tr": tr, "ifade": "dusunceli", "x": 0}], 1.0, True, None, 0, 1) is not None
     assert len(hk._ortam("fener", 3 * hk.SR, 1)) == 3 * hk.SR
+
+
+def test_baston_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "baston" in hy.HAREKET and c.HAREKET_POZ["baston"] == "baston"
+    assert hy.hareket_duzelt("walking cane") == "baston"
+    tr = c.tarif("A", {"ad": "Nuri", "cinsiyet": "erkek"})
+    assert c.kare("park", [{"tr": tr, "ifade": "yorgun", "x": 0, "poz": "baston"}], 1.0, True, None, 0, 1) is not None
