@@ -372,7 +372,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
                "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
                 "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla",
-                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma", "semsiye_tutma": "semsiye_tutma", "baston": "baston", "yemek_pisirme": "yemek_pisirme", "resim_yapma": "resim_yapma", "balik_tutma": "balik_tutma", "sarki_soyleme": "sarki_soyleme"}
+                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma", "semsiye_tutma": "semsiye_tutma", "baston": "baston", "yemek_pisirme": "yemek_pisirme", "resim_yapma": "resim_yapma", "balik_tutma": "balik_tutma", "sarki_soyleme": "sarki_soyleme", "bebek_tutma": "bebek_tutma"}
 
 
 @lru_cache(maxsize=24)
@@ -1298,6 +1298,23 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         el2 = (cx - 40, oy + 250)
         k.kol([sol, (sol[0] - 40, oy + 280), (el2[0] - 40, el2[1] + 20)], renk, kal)
         _el(k, el2[0], el2[1], ten, acik=True, buyuk=0.8)
+    elif poz == "bebek_tutma":                  # bebek tutma: iki kol önde beşik gibi, kundaklı bebek (açık mavi battaniye, küçük yüz, uyuyan gözler)
+        el = (cx + 170, oy + 420)
+        el2 = (cx - 180, oy + 420)
+        k.kol([sag, (sag[0] + 60, oy + 380), (el[0], el[1])], renk, kal)
+        bx, by = cx + 10, oy + 300
+        k.elips(bx, by, 250, 125, (190, 215, 240), 8)                                                  # kundak
+        k.elips(bx - 140, by - 25, 82, 78, (250, 220, 195), 6)                                         # bebek yüzü
+        k.elips(bx - 140, by - 85, 70, 30, (190, 215, 240), 0)                                         # başlık
+        for dx in (-22, 18):
+            k.cizgi([(bx - 140 + dx * 1.3 - 12, by - 28), (bx - 140 + dx * 1.3 + 10, by - 22)], 6, (60, 45, 40))       # uyuyan gözler
+        k.elips(bx - 140, by + 18, 11, 7, (220, 130, 130), 0)                                           # ağız
+        k.elips(bx - 108, by - 2, 14, 10, (250, 180, 180), 0)                                           # yanak
+        for j in range(3):
+            k.cizgi([(bx - 20 + j * 65, by - 80), (bx + 5 + j * 65, by + 90)], 5, (165, 195, 225))      # battaniye kıvrımları
+        k.kol([sol, (sol[0] - 50, oy + 380), (el2[0], el2[1])], renk, kal)
+        _el(k, el[0], el[1], ten, acik=False, buyuk=0.8)
+        _el(k, el2[0], el2[1], ten, acik=False, sol=True, buyuk=0.8)
     elif poz == "sarki_soyleme":                # şarkı söyleme: sağ elde ağzına tutulan mikrofon, sol kol açık, havada uçuşan notalar
         el = (cx + 110, oy + 50)
         k.kol([sag, (sag[0] + 110, oy + 220), (el[0], el[1])], renk, kal)

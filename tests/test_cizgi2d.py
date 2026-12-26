@@ -1583,3 +1583,10 @@ def test_pastane_mekani():
     tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
     assert c.kare("pastane", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
     assert len(hk._ortam("pastane", 3 * hk.SR, 1)) == 3 * hk.SR
+
+
+def test_bebek_tutma_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "bebek_tutma" in hy.HAREKET and hy.hareket_duzelt("holding_baby") == "bebek_tutma"
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("ev", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "bebek_tutma"}], 1.0, True, None, 0, 1) is not None
