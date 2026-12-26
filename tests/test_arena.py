@@ -918,3 +918,11 @@ def test_zindanci_kafes():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["jailer"], k["windgiant"], 5, True)
     assert any(o[1] == "kafes" for o in ol)
+
+
+def test_buyutec_isinir():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["lens"], k["rink"], 5, True)
+    yanma = [o[2] for o in ol if o[1] == "yanma" and o[3] == 1]
+    assert yanma and max(yanma) > min(yanma)
