@@ -1638,7 +1638,7 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
                  "banka": (195, 185, 165), "cezaevi": (130, 125, 120), "saray": (205, 155, 90),
                  "asansor": (160, 150, 140), "ucak": (230, 228, 220), "otobus": (210, 210, 205),
                  "metro": (200, 205, 210), "kuafor": (235, 220, 225), "karakol": (200, 205, 210),
-                 "ameliyathane": (175, 210, 205), "eczane": (215, 232, 222)}.get(yer, (205, 160, 115))
+                 "ameliyathane": (175, 210, 205), "eczane": (215, 232, 222), "hamam": (232, 228, 218)}.get(yer, (205, 160, 115))
         if gece:
             duvar = _kar(duvar, 0.7)
         if yer in ("cezaevi", "kafe", "saray", "koy") or (yer not in DUZ_DUVAR and rng.random() < 0.35):
@@ -1650,7 +1650,7 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
                     d.ellipse((x - 14, y - 14, x + 14, y + 14), fill=_kar(duvar, 0.9))
         aplik_x = [240, 840]
         if yer not in ("okul", "cezaevi", "asansor", "market", "sinema", "havaalani", "mahkeme", "kuyumcu", "spor",
-                       "galeri", "ucak", "otobus", "metro", "kuafor", "ameliyathane", "kutuphane", "hastane", "eczane"):
+                       "galeri", "ucak", "otobus", "metro", "kuafor", "ameliyathane", "kutuphane", "hastane", "eczane", "hamam"):
             wx = 80 if yer in ("banka", "ofis", "karakol") else int(rng.choice([80, 640]))   # sağda kasa / grafik / pano
             if yer == "yatak_odasi":
                 wx = 640                                       # solda gardırop var: pencere sağda
@@ -1822,7 +1822,7 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
 
 
 DUZ_DUVAR = ("eczane", "hastane", "ameliyathane", "ucak", "otobus", "metro", "asansor", "havaalani", "kuyumcu",
-             "kuafor")                                  # bu iç mekânlarda taş/tuğla duvar olmaz (uçakta tuğla olmaz)
+             "kuafor", "hamam")                         # bu iç mekânlarda taş/tuğla duvar olmaz (uçakta tuğla olmaz)
 KALABALIK_YER = ("sokak", "park", "kampus", "istasyon", "havaalani", "market", "kafe", "restoran", "metro", "plaj",
                  "dugun", "okul", "hastane", "banka", "galeri", "spor", "kutuphane", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi")
 
@@ -2349,6 +2349,27 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
         for x in range(-30, W, 250):
             d.rounded_rectangle((x, 1150, x + 210, 1460), 30, fill=(180, 60, 60) if yer == "otobus" else (60, 120, 170),
                                 outline=C, width=6)
+        return
+    elif yer == "hamam":                                        # hamam: kubbe ve yıldız pencereler, mermer göbek taşı, kurna, buhar
+        d.pieslice((-60, -420, W + 60, 620), 0, 180, fill=(225, 220, 210), outline=C, width=10)   # kubbe
+        for x, y in ((200, 120), (380, 60), (540, 40), (700, 60), (880, 120), (300, 200), (540, 160), (780, 200)):
+            pts = [(x + (26 if j % 2 == 0 else 11) * math.cos(j * math.pi / 5 - math.pi / 2),
+                    y + (26 if j % 2 == 0 else 11) * math.sin(j * math.pi / 5 - math.pi / 2)) for j in range(10)]
+            d.polygon(pts, fill=(255, 245, 190) if not gece else (120, 140, 190), outline=C)       # yıldız pencereler
+        for x in (60, 1020):                                                                       # mermer sütunlar
+            d.rectangle((x - 40, 300, x + 40, 1200), fill=(240, 238, 232), outline=C, width=8)
+        for x in range(160, 960, 120):                                                             # duvar mermer kaplama
+            d.line([(x, 640), (x, 1150)], fill=(215, 210, 200), width=4)
+        d.line([(100, 900), (980, 900)], fill=(215, 210, 200), width=4)
+        d.ellipse((150, 1180, 930, 1360), fill=(245, 243, 238), outline=C, width=10)              # göbek taşı
+        d.ellipse((190, 1200, 890, 1320), outline=(215, 210, 200), width=5)
+        for kx in (200, 880):                                                                      # kurnalar
+            d.pieslice((kx - 90, 980, kx + 90, 1140), 0, 180, fill=(235, 232, 225), outline=C, width=7)
+            d.rectangle((kx - 12, 920, kx + 12, 990), fill=(200, 170, 80), outline=C, width=4)    # pirinç musluk
+            d.line([(kx, 990), (kx, 1060)], fill=(150, 200, 230), width=6)                       # akan su
+        for j in range(6):                                                                         # buhar
+            bx, by = 180 + j * 150, 760 + (j % 3) * 60
+            d.ellipse((bx - 90, by - 40, bx + 90, by + 40), fill=(250, 250, 250))
         return
     elif yer == "kuafor":                                       # ampullü aynalar, tezgâh
         for x in (90, 600):

@@ -1428,6 +1428,24 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
                 d = np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(2 * np.pi * f * 2 * tt)
                 out[s0:s0 + uz] += (d * np.exp(-tt * 3.5) * 0.01)[: n - s0].astype(np.float32)
         return out.astype(np.float32)
+    if yer == "hamam":                                # hamam: yankılı damlalar, akan kurna suyu, ara ara buhar fısıltısı
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 300, 2000) * 0.004                  # kurnadan akan su
+        uz = int(0.25 * SR)
+        tt = np.arange(uz) / SR
+        for k in np.arange(rnd.uniform(0.2, 1.0), n / SR, rnd.uniform(0.6, 1.4)):                   # damlalar (yankılı)
+            s0 = int(k * SR)
+            f = rnd.uniform(900, 1600)
+            dam = np.sin(2 * np.pi * f * (1 + 2 * tt) * tt) * np.exp(-tt * 30) * 0.03
+            for gec, kaz in ((0, 1.0), (0.11, 0.4), (0.23, 0.18)):
+                a0 = s0 + int(gec * SR)
+                if a0 + uz < n:
+                    out[a0:a0 + uz] += (dam * kaz).astype(np.float32)
+        for k in np.arange(rnd.uniform(2.0, 4.0), n / SR, rnd.uniform(5.0, 8.0)):                   # buhar fısıltısı
+            s0, u2 = int(k * SR), int(1.2 * SR)
+            if s0 + u2 < n:
+                zarf = np.sin(np.pi * np.arange(u2) / u2)
+                out[s0:s0 + u2] += (_bant(rnd.standard_normal(u2).astype(np.float32), 2500, 7000) * zarf * 0.01).astype(np.float32)
+        return out.astype(np.float32)
     if yer == "kuafor":                               # kuaför: ara ara fön uğultusu + makas şıkırtısı
         out = oda.copy()
         for k in np.arange(rnd.uniform(0.5, 2.0), n / SR, rnd.uniform(5.0, 8.0)):

@@ -21,12 +21,12 @@ MODELLER = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.1-flash", "gemi
             "gemini-flash-lite-latest", "gemini-2.5-flash-lite"]
 YERLER = ["sokak", "ofis", "ev", "kafe", "okul", "banka", "park", "hastane", "siper", "havaalani", "ameliyathane", "sinema",
           "otobus", "mutfak", "karakol", "ucak", "mahkeme", "dugun", "market",
-          "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi", "yol", "istasyon", "kutuphane", "eczane", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru", "barinak", "fener", "kamp"]
+          "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi", "yol", "istasyon", "kutuphane", "eczane", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru", "barinak", "fener", "kamp", "hamam"]
 _YER_ES = {"barber": "kuafor", "hairdresser": "kuafor", "barbershop": "kuafor", "jewelry_store": "kuyumcu",
            "jeweler": "kuyumcu", "train_station": "istasyon", "gar": "istasyon", "tren_istasyonu": "istasyon",
            "operating_room": "ameliyathane", "surgery": "ameliyathane", "police_station": "karakol",
            "grocery": "market", "bakkal": "market", "construction_site": "insaat", "santiye": "insaat",
-           "camp": "kamp", "camping": "kamp", "kamp_atesi": "kamp", "campfire": "kamp", "cadir": "kamp", "graveyard": "mezarlik", "living_room": "ev", "apartment": "ev",
+           "turkish_bath": "hamam", "bathhouse": "hamam", "kese": "hamam", "sauna": "hamam", "camp": "kamp", "camping": "kamp", "kamp_atesi": "kamp", "campfire": "kamp", "cadir": "kamp", "graveyard": "mezarlik", "living_room": "ev", "apartment": "ev",
            "highway": "yol", "otoyol": "yol", "taxi": "yol", "car": "yol", "movie_theater": "sinema",
            "elevator": "asansor", "farm": "koy", "ciftlik": "koy", "bakery": "kafe", "firin": "kafe",
            "pastane": "kafe", "bar": "restoran", "pub": "restoran", "nightclub": "restoran", "classroom": "okul",
