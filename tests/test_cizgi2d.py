@@ -1468,3 +1468,10 @@ def test_ruzgarli_hava():
     a = c.kare("park|ruzgarli", [{"tr": tr, "ifade": "mutlu", "x": 0}], 2.0, True, None, 0, 1)
     b = c.kare("park", [{"tr": tr, "ifade": "mutlu", "x": 0}], 2.0, True, None, 0, 1)
     assert (a != b).any()
+
+
+def test_inek_hayvani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "inek" in hy.HAYVAN and "moo" in hy.EFEKT
+    assert len(hk._ses_efekti("moo")) > 0
+    assert c.hayvan_ciz("inek", 0, 1).shape[2] == 4
