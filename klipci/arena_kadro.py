@@ -715,6 +715,10 @@ UNLU = [
                                                             S("mayin", sekil="agtuzak", hasar=3, bek=2.6, en_fazla=3), T(7, bek=0.5)],
       "Ağ kraliçesi: yavru örümcek sürüsü salar; yere yapışkan ağ tuzakları kurar, basan bir an yapışır.",
       {"ten": 1, "sac": (60, 20, 70), "sac_tip": "uzun", "sapka": "cadi", "sapka_renk": (60, 20, 70)}),
+    K("ozel", "sandking", "SAND KING", (90, 170, 220), [S("hortum", sure=4.5, r=110, hiz=150, hasar=2, bek=3.0),
+                                                      B(110, 8, "mizrak", donme=1.8), T(7, bek=0.45)],
+      "Kum sultanı: rakibin peşine düşen bir kum hortumu çağırır; hortuma kapılan rakip ortasında döndürülüp kum yer. Mızrağını döndürür.",
+      {"ten": 3, "sac": (30, 30, 30), "sac_tip": "kisa", "sakal": True}),
     K("ozel", "portalmage", "PORTAL MAGE", (200, 110, 40), [S("portal", sure=3.5, hasar=6, sersem=0.45, bek=3.0),
                                                           B(105, 8, "asa", donme=1.9), T(7, bek=0.45)],
       "Kapı büyücüsü: rakibin yoluna mavi, kendi önüne turuncu kapı açar; mavi kapıya giren rakip sersemlemiş halde tam önüne düşer.",
@@ -1361,7 +1365,7 @@ for _k in TOPLAR + GUNLUK + OZEL:
         _k["tr"] = _k["tr"].rstrip() + " " + f_[1]
 
 # Yeni eklenenler: eşleşmelerde daha sık çıkar, açıklamada "YENİ SAVAŞÇI" yazar (eskiyince listeden çıkar)
-YENI = {"potter", "campfire", "portalmage", "archaeologist", "shadowball", "starweaver", "mime", "yarn", "earthwarden", "barista", "sponge", "bladedancer", "weatherman", "sunflower", "tidecaller", "fireworker", "piggy", "trapmaster", "juggler", "origami", "runeseer", "kiteflyer", "lens", "jailer", "dogwalker", "paintball", "soulbinder", "lifeguard", "rink", "ballerina", "gum", "porter", "yoyo", "miner", "spintop", "garbageman", "frog", "chestnut", "rewind", "referee", "darkball", "guitarist", "shellball", "yogi", "puffball", "discoball", "dentist", "lasergrid", "librarian", "hotpotato", "bowler", "raincloud", "pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
+YENI = {"sandking", "potter", "campfire", "portalmage", "archaeologist", "shadowball", "starweaver", "mime", "yarn", "earthwarden", "barista", "sponge", "bladedancer", "weatherman", "sunflower", "tidecaller", "fireworker", "piggy", "trapmaster", "juggler", "origami", "runeseer", "kiteflyer", "lens", "jailer", "dogwalker", "paintball", "soulbinder", "lifeguard", "rink", "ballerina", "gum", "porter", "yoyo", "miner", "spintop", "garbageman", "frog", "chestnut", "rewind", "referee", "darkball", "guitarist", "shellball", "yogi", "puffball", "discoball", "dentist", "lasergrid", "librarian", "hotpotato", "bowler", "raincloud", "pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
         "doner", "icecream", "balloon", "greengrocer", "tailor", "photographer", "shepherd", "watchman"}
 for _k in TOPLAR + GUNLUK + OZEL:
     if _k["id"] in YENI:

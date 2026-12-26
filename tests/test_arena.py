@@ -1085,3 +1085,10 @@ def test_comlekci_parcalari():
     k = ar.kadro("gunluk")
     kar, ol, z, bit, c = ar.dovus(k["potter"], k["boxer"], 5, True)
     assert any(m[2] == "kirik" for s in kar for m in s["mermi"])
+
+
+def test_kum_sultani_hortum():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["sandking"], k["bladedancer"], 5, True)
+    assert any(o[1] == "hortum" for o in ol)
