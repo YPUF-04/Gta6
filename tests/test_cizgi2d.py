@@ -1562,3 +1562,10 @@ def test_esek_hayvani():
     assert "esek" in hy.HAYVAN and "anirma" in hy.EFEKT
     assert c.hayvan_ciz("esek", 0, 1) is not None
     assert len(hk._ses_efekti("anirma")) > hk.SR
+
+
+def test_sarki_soyleme_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "sarki_soyleme" in hy.HAREKET and hy.hareket_duzelt("karaoke") == "sarki_soyleme"
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("tiyatro", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "sarki_soyleme"}], 1.0, True, None, 0, 1) is not None

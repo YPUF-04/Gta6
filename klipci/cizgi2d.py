@@ -372,7 +372,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
                "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
                 "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla",
-                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma", "semsiye_tutma": "semsiye_tutma", "baston": "baston", "yemek_pisirme": "yemek_pisirme", "resim_yapma": "resim_yapma", "balik_tutma": "balik_tutma"}
+                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma", "semsiye_tutma": "semsiye_tutma", "baston": "baston", "yemek_pisirme": "yemek_pisirme", "resim_yapma": "resim_yapma", "balik_tutma": "balik_tutma", "sarki_soyleme": "sarki_soyleme"}
 
 
 @lru_cache(maxsize=24)
@@ -1298,6 +1298,21 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         el2 = (cx - 40, oy + 250)
         k.kol([sol, (sol[0] - 40, oy + 280), (el2[0] - 40, el2[1] + 20)], renk, kal)
         _el(k, el2[0], el2[1], ten, acik=True, buyuk=0.8)
+    elif poz == "sarki_soyleme":                # şarkı söyleme: sağ elde ağzına tutulan mikrofon, sol kol açık, havada uçuşan notalar
+        el = (cx + 110, oy + 50)
+        k.kol([sag, (sag[0] + 110, oy + 220), (el[0], el[1])], renk, kal)
+        k.cizgi([(el[0] - 10, el[1] + 20), (el[0] - 50, el[1] - 60)], 18, (40, 40, 45))                 # mikrofon sapı
+        k.elips(el[0] - 60, el[1] - 85, 34, 34, (160, 160, 170), 7)                                      # mikrofon başı
+        for j in range(3):
+            k.cizgi([(el[0] - 85, el[1] - 95 + j * 14), (el[0] - 35, el[1] - 95 + j * 14)], 3, (110, 110, 120))
+        _el(k, el[0], el[1], ten, acik=False, buyuk=0.8)
+        el2 = (cx - 300, oy + 60)
+        k.kol([sol, (sol[0] - 120, oy + 150), (el2[0], el2[1])], renk, kal)
+        _el(k, el2[0], el2[1], ten, acik=True, sol=True, buyuk=0.8)
+        for nx, ny, rn in ((cx + 260, oy - 260, (200, 60, 120)), (cx + 380, oy - 120, (60, 120, 200)), (cx - 330, oy - 230, (230, 150, 40))):
+            k.elips(nx, ny, 26, 20, rn, 5)                                                                 # notalar
+            k.cizgi([(nx + 22, ny), (nx + 22, ny - 90)], 8, rn)
+            k.cizgi([(nx + 22, ny - 90), (nx + 60, ny - 65)], 8, rn)
     elif poz == "balik_tutma":                  # balık tutma: iki elle tutulan uzun olta, ucundan sarkan misina, kırmızı-beyaz şamandıra, makara
         el = (cx + 120, oy + 360)
         el2 = (cx + 20, oy + 420)
