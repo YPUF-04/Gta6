@@ -1262,3 +1262,10 @@ def test_ip_cambazi_tokezletir():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["tightrope"], k["bouldertitan"], 5, True)
     assert any(o[1] == "cambaz" for o in ol) and any(o[1] == "cambaz_takil" for o in ol)
+
+
+def test_patlamis_misir():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    ol = [o for s in (5, 6) for o in ar.dovus(k["popcorn"], k["matryoshka"], s, True)[1]]
+    assert any(o[1] == "misir_sac" for o in ol) and any(o[1] == "misir_pat" for o in ol)
