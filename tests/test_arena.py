@@ -1190,3 +1190,10 @@ def test_hakim_kursu():
     k = ar.kadro("gunluk")
     ol = [o for s in (5, 6) for o in ar.dovus(k["judge"], k["surfer"], s, True)[1]]
     assert any(o[1] == "tokmak" for o in ol) and any(o[1] == "tokmak_ceza" for o in ol)
+
+
+def test_kok_druidi_sarar():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    ol = [o for s in (5, 6) for o in ar.dovus(k["rootdruid"], k["beacon"], s, True)[1]]
+    assert any(o[1] == "kok" for o in ol) and any(o[1] == "kok_sar" for o in ol)
