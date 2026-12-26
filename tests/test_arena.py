@@ -1071,3 +1071,10 @@ def test_kapi_buyucusu_isinlar():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["portalmage"], k["windgiant"], 5, True)
     assert any(o[1] == "portal_gec" for o in ol)
+
+
+def test_kamp_atesi_topu():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["campfire"], k["rink"], 5, True)
+    assert any(o[1] == "ocak" for o in ol)
