@@ -854,3 +854,10 @@ def test_domino_ustasi():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["dominomaster"], k["candlekeeper"], 5, True)
     assert any(o[1] == "dizi" for o in ol) and any(o[1] == "domino" for o in ol)
+
+
+def test_sakiz_top():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["gum"], k["yoyo"], 5, True)
+    assert any(a["tur"] == "sakiz" for a in kar[90]["alan"])

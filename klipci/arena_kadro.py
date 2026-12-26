@@ -188,6 +188,9 @@ TOPLAR = [
       "Sıcak patates topu: rakibe tıkırdayan bomba yapıştırır; bomba değince karşıya geçer, süre dolunca kimdeyse onda patlar!"),
     K("top", "lasergrid", "LASERGRID", (210, 90, 40), [S("lazer_cit", bek=4.2, boy=260, hasar=3, sure=3.5), T(6, bek=0.45)],
       "Lazer çit topu: rakibin önünü kesen iki direk diker, aralarında yakıcı lazer ışını gerilir; geçen yanar."),
+    K("top", "gum", "GUM", (200, 140, 245), [S("sakiz", aralik=0.6, r=40, hasar=4, sure=4.0, en_fazla=5, balon_ara=3.0),
+                                           T(6, bek=0.45)],
+      "Sakız top: balon şişirip patlatır; geçtiği yere yapış yapış sakız bırakır, basan rakip bir an yapışıp kalır."),
     K("top", "spintop", "SPIN TOP", (230, 230, 235), [S("topac", artis=0.22, hasar=8), T(3, bek=0.6)],
       "Topaç: durmadan döner, döndükçe hızlanıp sertleşir; çarptığı an bütün dönüşünü vuruşa verir."),
     K("top", "frog", "FROG", (80, 170, 70), [S("sicra", sure=0.5, hasar=4, r=110, bek=2.2),
@@ -1240,7 +1243,7 @@ for _k in TOPLAR + GUNLUK + OZEL:
         _k["tr"] = _k["tr"].rstrip() + " " + f_[1]
 
 # Yeni eklenenler: eşleşmelerde daha sık çıkar, açıklamada "YENİ SAVAŞÇI" yazar (eskiyince listeden çıkar)
-YENI = {"porter", "yoyo", "miner", "spintop", "garbageman", "frog", "chestnut", "rewind", "referee", "darkball", "guitarist", "shellball", "yogi", "puffball", "discoball", "dentist", "lasergrid", "librarian", "hotpotato", "bowler", "raincloud", "pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
+YENI = {"gum", "porter", "yoyo", "miner", "spintop", "garbageman", "frog", "chestnut", "rewind", "referee", "darkball", "guitarist", "shellball", "yogi", "puffball", "discoball", "dentist", "lasergrid", "librarian", "hotpotato", "bowler", "raincloud", "pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
         "doner", "icecream", "balloon", "greengrocer", "tailor", "photographer", "shepherd", "watchman"}
 for _k in TOPLAR + GUNLUK + OZEL:
     if _k["id"] in YENI:
