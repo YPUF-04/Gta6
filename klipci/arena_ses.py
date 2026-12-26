@@ -308,6 +308,13 @@ def sfx(ad: str) -> np.ndarray:
         x = np.zeros(len(kuyruk), np.float32)
         x[:len(b)] += b
         return _norm(x + kuyruk, 0.95)
+    if ad == "para":         # para toplama: iki kısa, parlak metal "çiling"
+        t = _t(0.35)
+        x = np.zeros_like(t)
+        for bas, f in ((0.0, 1975.5), (0.07, 2637.0)):
+            tt = np.clip(t - bas, 0, None)
+            x += (np.sin(2 * np.pi * f * tt) + 0.4 * np.sin(2 * np.pi * f * 2.76 * tt)) * np.exp(-tt * 18) * (t >= bas)
+        return x * 0.25
     if ad == "zil":          # dövüş başlangıç gongu
         t = _t(1.8)
         x = sum(np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, d in ((220, 1.5), (331, 2), (447, 2.5), (662, 3)))
@@ -373,7 +380,7 @@ def _sinirla(x: np.ndarray, esik: float = 0.7) -> np.ndarray:
 _OLAY_SES = {"bicak": "kilic", "savus": "kilic", "temas": "yumruk", "isin": "lazer", "patlama": "patlama", "simsek": "yildirim",
              "alan_yildirim": None, "ko": "ko", "defter": "patlama", "tren": "tren", "ray": "ray", "evre": "guc",
              "ulti": "guc", "zaman": "zaman", "ag": "ag", "ag_takil": "ag_takil", "salin": "dokunac", "dil": "hiss",
-             "sicra": "whoosh", "inis": "smash", "gok": "whoosh", "karga": "karga", "isinlan": "isinlan", "kanca": "whoosh", "ruh_bag": "karanlik", "sarkac": "whoosh", "sarkac_vur": "kilic", "lobut": "yumruk", "turna": "whoosh", "turna_kalkan": "kirilma", "rune": "isinlan", "rune_pat": "patlama", "ucurtma": "ruzgar", "kafes": "smash", "kafes_cat": "kilic",
+             "sicra": "whoosh", "inis": "smash", "gok": "whoosh", "karga": "karga", "isinlan": "isinlan", "kanca": "whoosh", "ruh_bag": "karanlik", "para_al": "para", "kumbara": "patlama", "sarkac": "whoosh", "sarkac_vur": "kilic", "lobut": "yumruk", "turna": "whoosh", "turna_kalkan": "kirilma", "rune": "isinlan", "rune_pat": "patlama", "ucurtma": "ruzgar", "kafes": "smash", "kafes_cat": "kilic",
              "kacis": "whoosh", "araba": "araba", "duvar": "smash", "hucum": "whoosh", "alan_genis": "zaman", "tut": "dokunac", "firlat": "whoosh",
              "yalvar": "zaman", "dua": "guc", "vs_gel": "vs_gel", "vs_carp": "vs_carp", "yunus": "whoosh", "girdap": "whoosh",
              "optik": "lazer", "dalga": "patlama", "dalga_sarj": "guc", "muhur": "isinlan", "klon_ol": "isinlan", "nefes": "whoosh", "dirilis": "guc", "donus": "isinlan", "son_oyun": "isinlan", "joker": "isinlan", "ors": "kilic", "mermi_kursun": None,
