@@ -1092,3 +1092,10 @@ def test_kum_sultani_hortum():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["sandking"], k["bladedancer"], 5, True)
     assert any(o[1] == "hortum" for o in ol)
+
+
+def test_muzik_kutusu_notalari():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["musicbox"], k["rink"], 5, True)
+    assert any("nota" in repr(f.get("minyon", "")) for f in kar)
