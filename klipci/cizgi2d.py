@@ -372,7 +372,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
                "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
                 "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla",
-                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma", "semsiye_tutma": "semsiye_tutma", "baston": "baston", "yemek_pisirme": "yemek_pisirme", "resim_yapma": "resim_yapma"}
+                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma", "semsiye_tutma": "semsiye_tutma", "baston": "baston", "yemek_pisirme": "yemek_pisirme", "resim_yapma": "resim_yapma", "balik_tutma": "balik_tutma"}
 
 
 @lru_cache(maxsize=24)
@@ -1298,6 +1298,21 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         el2 = (cx - 40, oy + 250)
         k.kol([sol, (sol[0] - 40, oy + 280), (el2[0] - 40, el2[1] + 20)], renk, kal)
         _el(k, el2[0], el2[1], ten, acik=True, buyuk=0.8)
+    elif poz == "balik_tutma":                  # balık tutma: iki elle tutulan uzun olta, ucundan sarkan misina, kırmızı-beyaz şamandıra, makara
+        el = (cx + 120, oy + 360)
+        el2 = (cx + 20, oy + 420)
+        k.kol([sag, (sag[0] + 40, oy + 330), (el[0], el[1])], renk, kal)
+        k.kol([sol, (sol[0] - 20, oy + 380), (el2[0], el2[1])], renk, kal)
+        uc = (cx + 470, oy - 160)
+        k.cizgi([(el2[0] - 40, el2[1] + 40), uc], 13, (120, 80, 45))                                  # olta kamışı
+        k.elips(el[0] + 20, el[1] + 30, 26, 26, (170, 170, 180), 5)                                   # makara
+        sal = 0
+        k.cizgi([uc, (uc[0] + 20, oy + 520 + sal)], 3, (235, 235, 240))                               # misina
+        sx, sy = uc[0] + 20, oy + 520 + sal
+        k.elips(sx, sy, 20, 22, (220, 50, 50), 4)                                                     # şamandıra
+        k.poly([(sx - 20, sy), (sx + 20, sy), (sx + 14, sy + 16), (sx - 14, sy + 16)], (250, 250, 250), 3, yumusak=False)
+        _el(k, el[0], el[1], ten, acik=False, buyuk=0.8)
+        _el(k, el2[0], el2[1], ten, acik=False, sol=True, buyuk=0.8)
     elif poz == "resim_yapma":                  # resim yapma: sağda şövale ve tuval (güneşli tepe resmi), sağ elde fırça; sol elde boya paleti
         tx, ty = cx + 255, oy + 120
         for a_, b_ in (((tx - 40, ty + 420), (tx + 20, ty - 60)), ((tx + 200, ty + 420), (tx + 140, ty - 60)), ((tx + 80, ty + 430), (tx + 80, ty + 40))):

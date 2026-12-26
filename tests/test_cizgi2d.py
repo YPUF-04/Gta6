@@ -1527,3 +1527,10 @@ def test_harita_nesnesi():
     from klipci import cizgi2d as c, hikaye_yazar as hy
     assert "harita" in hy.NESNELER and hy.nesne_duzelt("treasure_map") == "harita"
     assert c.esya_ciz("harita") is not None
+
+
+def test_balik_tutma_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "balik_tutma" in hy.HAREKET and hy.hareket_duzelt("fishing") == "balik_tutma"
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.kare("kopru", [{"tr": tr, "ifade": "normal", "x": 0, "poz": "balik_tutma"}], 1.0, True, None, 0, 1) is not None
