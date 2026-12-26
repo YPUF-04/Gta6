@@ -955,3 +955,11 @@ def test_hokkabaz_lobut_kavisli():
     kar, ol, z, bit, c = ar.dovus(k["juggler"], k["boxer"], 5, True)
     lob = [x for s in kar for x in s["alan"] if x["sekil"] == "lobut" and x["tur"] == "gecikmeli"]
     assert lob and lob[0]["b"] is not None
+
+
+def test_tuzakci_sarkac_ve_kapan():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["trapmaster"], k["windgiant"], 5, True)
+    assert any(o[1] == "sarkac" for o in ol)
+    assert any(x["sekil"] == "kapan" for s in kar for x in s["alan"])

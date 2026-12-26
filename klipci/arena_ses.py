@@ -373,7 +373,7 @@ def _sinirla(x: np.ndarray, esik: float = 0.7) -> np.ndarray:
 _OLAY_SES = {"bicak": "kilic", "savus": "kilic", "temas": "yumruk", "isin": "lazer", "patlama": "patlama", "simsek": "yildirim",
              "alan_yildirim": None, "ko": "ko", "defter": "patlama", "tren": "tren", "ray": "ray", "evre": "guc",
              "ulti": "guc", "zaman": "zaman", "ag": "ag", "ag_takil": "ag_takil", "salin": "dokunac", "dil": "hiss",
-             "sicra": "whoosh", "inis": "smash", "gok": "whoosh", "karga": "karga", "isinlan": "isinlan", "kanca": "whoosh", "ruh_bag": "karanlik", "lobut": "yumruk", "turna": "whoosh", "turna_kalkan": "kirilma", "rune": "isinlan", "rune_pat": "patlama", "ucurtma": "ruzgar", "kafes": "smash", "kafes_cat": "kilic",
+             "sicra": "whoosh", "inis": "smash", "gok": "whoosh", "karga": "karga", "isinlan": "isinlan", "kanca": "whoosh", "ruh_bag": "karanlik", "sarkac": "whoosh", "sarkac_vur": "kilic", "lobut": "yumruk", "turna": "whoosh", "turna_kalkan": "kirilma", "rune": "isinlan", "rune_pat": "patlama", "ucurtma": "ruzgar", "kafes": "smash", "kafes_cat": "kilic",
              "kacis": "whoosh", "araba": "araba", "duvar": "smash", "hucum": "whoosh", "alan_genis": "zaman", "tut": "dokunac", "firlat": "whoosh",
              "yalvar": "zaman", "dua": "guc", "vs_gel": "vs_gel", "vs_carp": "vs_carp", "yunus": "whoosh", "girdap": "whoosh",
              "optik": "lazer", "dalga": "patlama", "dalga_sarj": "guc", "muhur": "isinlan", "klon_ol": "isinlan", "nefes": "whoosh", "dirilis": "guc", "donus": "isinlan", "son_oyun": "isinlan", "joker": "isinlan", "ors": "kilic", "mermi_kursun": None,
