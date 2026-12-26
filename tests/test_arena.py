@@ -840,3 +840,10 @@ def test_yoyo_ipli():
     assert k["yoyo"]["saldiri"][0]["t"] == "yoyo"
     kar, ol, z, bit, c = ar.dovus(k["yoyo"], k["frog"], 5, True)
     assert any(o[1] == "yoyo" for o in ol)
+
+
+def test_hamal_dolap():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["porter"], k["miner"], 5, True)
+    assert any(o[1] == "dolap" for o in ol)
