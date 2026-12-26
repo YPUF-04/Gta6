@@ -1134,3 +1134,10 @@ def test_at_sovalyesi_l_sicrar():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["chessknight"], k["magnetlord"], 5, True)
     assert sum(1 for o in ol if o[1] == "l_atla") >= 3
+
+
+def test_yapboz_kenetlenir():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    ol = [o for b in ("snowglobe", "musicbox", "campfire") for s in (5, 6) for o in ar.dovus(k["puzzle"], k[b], s, True)[1]]
+    assert any(o[1] == "yapboz" for o in ol) and any(o[1] == "yapboz_tam" for o in ol)
