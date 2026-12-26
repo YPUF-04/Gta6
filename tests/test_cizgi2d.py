@@ -1604,3 +1604,10 @@ def test_durbun_nesnesi():
     from klipci import cizgi2d as c, hikaye_yazar as hy
     assert "durbun" in hy.NESNELER and hy.nesne_duzelt("binoculars") == "durbun"
     assert c.esya_ciz("durbun") is not None
+
+
+def test_yildizli_gece_havasi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "yildizli" in hy.HAVA and hy.hava_duzelt("shooting_star") == "yildizli"
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.kare("dag|gece|yildizli", [{"tr": tr, "ifade": "mutlu", "x": 0}], 0.3, True, None, 0, 1) is not None
