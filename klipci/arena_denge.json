@@ -355,5 +355,6 @@
  "spring": 0.44,
  "chameleon": 1.05,
  "detective": 0.48,
- "scales": 0.64
+ "scales": 0.64,
+ "cartographer": 0.9
 }

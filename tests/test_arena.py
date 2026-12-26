@@ -1353,3 +1353,10 @@ def test_terazi_tartar():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["scales"], k["spring"], 5, True)
     assert any(o[1] == "terazi" for o in ol)
+
+
+def test_haritaci_katlar():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["cartographer"], k["chameleon"], 5, True)
+    assert any(o[1] == "harita" for o in ol)
