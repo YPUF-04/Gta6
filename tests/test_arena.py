@@ -911,3 +911,10 @@ def test_kopek_gezdirici():
     k = ar.kadro("gunluk")
     kar, ol, z, bit, c = ar.dovus(k["dogwalker"], k["boxer"], 5, True)
     assert any(m[3] == "kopek" for s in kar for m in s["minyon"])
+
+
+def test_zindanci_kafes():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["jailer"], k["windgiant"], 5, True)
+    assert any(o[1] == "kafes" for o in ol)
