@@ -1139,6 +1139,14 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
             if s0 + len(dd) < n:
                 out[s0:s0 + len(dd)] += dd
         return out.astype(np.float32)
+    if yer == "tiyatro":                              # tiyatro: salonda alçak uğultu, ara ara öksürük ve koltuk gıcırtısı
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 150, 900) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.15 * t)) * 0.008 + oda
+        for k in np.arange(rnd.uniform(1.0, 3.0), n / SR, rnd.uniform(4.0, 7.0)):
+            s0, uz = int(k * SR), int(0.18 * SR)
+            if s0 + uz < n:
+                tt = np.arange(uz) / SR
+                out[s0:s0 + uz] += (_bant(rnd.standard_normal(uz).astype(np.float32), 300, 2500) * np.exp(-tt * 18) * 0.05).astype(np.float32)
+        return out.astype(np.float32)
     if yer == "sinema":                               # sinema: projektör tıkırtılı vızıltısı, uzaktan film sesi
         out = (np.sign(np.sin(2 * np.pi * 24 * t)) * 0.5 + 0.5) * _bant(rnd.standard_normal(n).astype(np.float32),
                                                                          800, 3000) * 0.004

@@ -2605,6 +2605,22 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
             d.rounded_rectangle((420, 900, 660, 1100), 10, fill=(40, 45, 40), outline=(120, 80, 50), width=12)
             for y in range(940, 1080, 34):                    # tebeşirle yazılmış menü
                 d.line([(450, y), (450 + int(rng.integers(90, 180)), y)], fill=(235, 235, 225), width=5)
+    elif yer == "tiyatro":                                     # tiyatro sahnesi: kırmızı kadife perdeler, saçak, tahta sahne, spot ışıkları
+        d.rectangle((0, 100, W, 1200), fill=(40, 30, 40) if not gece else (25, 20, 30))
+        for sx in (420, 660):                                                            # spot ışık konileri (perdelerin arasında)
+            d.polygon([(sx - 20, 100), (sx + 20, 100), (sx + 150, 1180), (sx - 150, 1180)], fill=(95, 80, 60))
+        for x0, x1 in ((-20, 300), (780, W + 20)):                                     # yan perdeler (pileli)
+            d.rectangle((x0, 100, x1, 1200), fill=(160, 25, 35), outline=C, width=8)
+            for x in range(x0 + 40, x1, 60):
+                d.line([(x, 110), (x + 10, 1190)], fill=(120, 15, 25), width=10)
+        d.rectangle((-10, 60, W + 10, 230), fill=(170, 30, 40), outline=C, width=8)     # üst saçak
+        for x in range(0, W, 90):
+            d.pieslice((x - 10, 170, x + 100, 290), 0, 180, fill=(170, 30, 40), outline=C, width=5)
+            d.ellipse((x + 38, 270, x + 52, 284), fill=(230, 190, 60))
+        d.rectangle((0, 1180, W, 1260), fill=(120, 75, 40), outline=C, width=8)          # sahne önü
+        for x in range(0, W, 120):
+            d.line([(x, 1185), (x, 1255)], fill=(95, 60, 30), width=4)
+        return
     elif yer == "sinema":
         d.rectangle((60, 160, 1020, 760), fill=(235, 235, 245) if not gece else (200, 205, 220), outline=C, width=12)
         for x in (0, 960):

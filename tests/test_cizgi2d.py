@@ -1547,3 +1547,11 @@ def test_el_feneri_nesnesi():
     from klipci import cizgi2d as c, hikaye_yazar as hy
     assert "el_feneri" in hy.NESNELER and hy.nesne_duzelt("flashlight") == "el_feneri"
     assert c.esya_ciz("el_feneri") is not None
+
+
+def test_tiyatro_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "tiyatro" in hy.YERLER and hy.yer_duzelt("theater") == "tiyatro"
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.kare("tiyatro", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
+    assert len(hk._ortam("tiyatro", 3 * hk.SR, 1)) == 3 * hk.SR
