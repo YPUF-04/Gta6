@@ -771,3 +771,11 @@ def test_yercekimi_ustasi():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["gravitymaster"], k["acrobat"], 5, True)
     assert any(o[1] == "yercekimi" for o in ol)
+
+
+def test_kestaneci():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    assert any(s.get("sekil") == "tava" for s in k["chestnut"]["saldiri"])
+    kar, ol, z, bit, c = ar.dovus(k["chestnut"], k["referee"], 5, True)
+    assert any(o[1] == "atis" and o[2] == "kestane" for o in ol)
