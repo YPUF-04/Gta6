@@ -824,3 +824,11 @@ def test_mum_ustasi():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["candlekeeper"], k["windgiant"], 5, True)
     assert any(o[1] == "mum" for o in ol)
+
+
+def test_madenci():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    assert any(s.get("sekil") == "dinamit" for s in k["miner"]["saldiri"])
+    kar, ol, z, bit, c = ar.dovus(k["miner"], k["garbageman"], 5, True)
+    assert any(o[1] == "patlama" for o in ol)
