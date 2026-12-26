@@ -897,3 +897,10 @@ def test_ruh_baglayici_hasar_paylasir():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["soulbinder"], k["windgiant"], 5, True)
     assert any(o[1] == "ruh_bag" for o in ol)
+
+
+def test_boya_topu():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["paintball"], k["rink"], 5, True)
+    assert any(a["sekil"] == "boya" and a["renk"] is not None for a in kar[120]["alan"])
