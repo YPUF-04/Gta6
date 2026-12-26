@@ -926,3 +926,10 @@ def test_buyutec_isinir():
     kar, ol, z, bit, c = ar.dovus(k["lens"], k["rink"], 5, True)
     yanma = [o[2] for o in ol if o[1] == "yanma" and o[3] == 1]
     assert yanma and max(yanma) > min(yanma)
+
+
+def test_ucurtmaci():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["kiteflyer"], k["boxer"], 5, True)
+    assert any(o[1] == "ucurtma" for o in ol)
