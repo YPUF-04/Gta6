@@ -1715,3 +1715,10 @@ def test_pizza_nesnesi():
     from klipci import cizgi2d as c, hikaye_yazar as hy
     assert "pizza" in hy.NESNELER and c.NESNE_ESYA["pizza"] == "pizza"
     assert c.esya_ciz("pizza") is not None
+
+
+def test_ucurtma_ucurma_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "ucurtma_ucurma" in hy.HAREKET and hy.hareket_duzelt("flying_kite") == "ucurtma_ucurma"
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("park", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "ucurtma_ucurma"}], 1.0, True, None, 0, 1) is not None

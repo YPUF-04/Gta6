@@ -372,7 +372,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
                "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
                 "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla",
-                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma", "semsiye_tutma": "semsiye_tutma", "baston": "baston", "yemek_pisirme": "yemek_pisirme", "resim_yapma": "resim_yapma", "balik_tutma": "balik_tutma", "sarki_soyleme": "sarki_soyleme", "bebek_tutma": "bebek_tutma", "sulama": "sulama", "fotograf_cekme": "fotograf_cekme", "ip_atlama": "ip_atlama"}
+                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma", "semsiye_tutma": "semsiye_tutma", "baston": "baston", "yemek_pisirme": "yemek_pisirme", "resim_yapma": "resim_yapma", "balik_tutma": "balik_tutma", "sarki_soyleme": "sarki_soyleme", "bebek_tutma": "bebek_tutma", "sulama": "sulama", "fotograf_cekme": "fotograf_cekme", "ip_atlama": "ip_atlama", "ucurtma_ucurma": "ucurtma_ucurma"}
 
 
 @lru_cache(maxsize=24)
@@ -1315,6 +1315,26 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         k.kol([sol, (sol[0] - 50, oy + 380), (el2[0], el2[1])], renk, kal)
         _el(k, el[0], el[1], ten, acik=False, buyuk=0.8)
         _el(k, el2[0], el2[1], ten, acik=False, sol=True, buyuk=0.8)
+    elif poz == "ucurtma_ucurma":               # uçurtma uçurma: sağ el havada makarayı tutar, ip yukarıda dalgalanan renkli baklava uçurtmaya gider
+        el = (cx + 260, oy - 260)
+        k.kol([sag, (sag[0] + 120, oy - 40), (el[0], el[1])], renk, kal)
+        k.kol([sol, (sol[0] - 60, oy + 200), (cx - 90, oy + 320)], renk, kal)
+        ux, uy = cx + 360, oy - 640
+        pts = [(el[0] + (ux - el[0]) * u_ + 50 * math.sin(u_ * 6 + 2.0) * u_, el[1] + (uy + 130 - el[1]) * u_) for u_ in [j / 20 for j in range(21)]]
+        k.cizgi(pts, 5, (90, 90, 90))                                                                    # ip
+        k.poly([(ux, uy - 150), (ux + 110, uy), (ux, uy + 130), (ux - 110, uy)], (230, 70, 70), 8, yumusak=False)   # uçurtma
+        k.poly([(ux, uy - 150), (ux + 110, uy), (ux, uy)], (250, 200, 60), 0, yumusak=False)
+        k.poly([(ux, uy + 130), (ux - 110, uy), (ux, uy)], (70, 140, 220), 0, yumusak=False)
+        k.cizgi([(ux, uy - 150), (ux, uy + 130)], 5, (60, 40, 30))
+        k.cizgi([(ux - 110, uy), (ux + 110, uy)], 5, (60, 40, 30))
+        kuyruk = [(ux + 20 * math.sin(j * 0.9 + 2.8), uy + 130 + j * 45) for j in range(8)]
+        k.cizgi(kuyruk, 5, (90, 90, 90))                                                                 # kuyruk
+        for j in (2, 4, 6):
+            k.poly([(kuyruk[j][0] - 22, kuyruk[j][1] - 12), (kuyruk[j][0] + 22, kuyruk[j][1] + 12), (kuyruk[j][0] + 22, kuyruk[j][1] - 12),
+                    (kuyruk[j][0] - 22, kuyruk[j][1] + 12)], (230, 70, 70) if j % 4 else (70, 140, 220), 0, yumusak=False)
+        k.elips(el[0], el[1] + 40, 36, 30, (150, 100, 60), 5)                                            # makara
+        _el(k, el[0], el[1], ten, acik=False, buyuk=0.8)
+        _el(k, cx - 90, oy + 320, ten, acik=False, sol=True, buyuk=0.8)
     elif poz == "ip_atlama":                    # ip atlama: iki elde sap, ip başın üstünden kavis çizer, ayak altında toz çizgileri
         el, el2 = (cx + 330, oy + 300), (cx - 330, oy + 300)
         k.kol([sag, (sag[0] + 130, oy + 240), (el[0], el[1])], renk, kal)
