@@ -1269,3 +1269,10 @@ def test_patlamis_misir():
     k = ar.kadro("top")
     ol = [o for s in (5, 6) for o in ar.dovus(k["popcorn"], k["matryoshka"], s, True)[1]]
     assert any(o[1] == "misir_sac" for o in ol) and any(o[1] == "misir_pat" for o in ol)
+
+
+def test_eskrimci_karsilar():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    ol = [o for s in (5, 6) for o in ar.dovus(k["fencer"], k["trafficcop"], s, True)[1]]
+    assert any(o[1] == "eskrim_durus" for o in ol) and any(o[1] == "eskrim_parry" for o in ol)
