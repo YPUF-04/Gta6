@@ -1304,3 +1304,10 @@ def test_sancaktar_sancak_diker():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["bannerknight"], k["speedthief"], 5, True)
     assert any(o[1] == "sancak" for o in ol)
+
+
+def test_supurge_supurur():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["broom"], k["popcorn"], 5, True)
+    assert any(o[1] == "supur" for o in ol)

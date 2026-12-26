@@ -348,5 +348,6 @@
  "fencer": 0.5,
  "windup": 0.5,
  "weightlifter": 0.9,
- "bannerknight": 1.15
+ "bannerknight": 1.15,
+ "broom": 0.74
 }
