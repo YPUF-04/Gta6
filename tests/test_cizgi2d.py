@@ -1674,3 +1674,10 @@ def test_hazine_sandigi_nesnesi():
     from klipci import cizgi2d as c, hikaye_yazar as hy
     assert "sandik" in hy.NESNELER and hy.nesne_duzelt("treasure_chest") == "sandik"
     assert c.esya_ciz("sandik") is not None
+
+
+def test_ip_atlama_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "ip_atlama" in hy.HAREKET and hy.hareket_duzelt("jump_rope") == "ip_atlama"
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("park", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "ip_atlama"}], 1.0, True, None, 0, 1) is not None
