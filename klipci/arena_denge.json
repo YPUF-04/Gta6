@@ -312,5 +312,6 @@
  "sponge": 0.38,
  "barista": 0.75,
  "earthwarden": 0.97,
- "yarn": 0.5
+ "yarn": 0.5,
+ "mime": 0.85
 }

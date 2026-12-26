@@ -1036,3 +1036,10 @@ def test_yun_yumagi_dolar():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["yarn"], k["rink"], 5, True)
     assert any(o[1] == "dolan" for o in ol)
+
+
+def test_pandomimci_gorunmez_kutu():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["mime"], k["boxer"], 5, True)
+    assert any(o[1] == "kutu_cat" for o in ol)
