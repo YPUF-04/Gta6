@@ -1169,3 +1169,10 @@ def test_sorfcu_dalga():
     k = ar.kadro("gunluk")
     kar, ol, z, bit, c = ar.dovus(k["surfer"], k["glassblower"], 5, True)
     assert any(o[1] == "sorf" for o in ol) and any(o[1] == "sorf_kap" for o in ol)
+
+
+def test_fener_muhafizi_isik():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    ol = [o for s in (5, 6) for o in ar.dovus(k["beacon"], k["balloonjester"], s, True)[1]]
+    assert any(o[1] == "fener_kur" for o in ol) and any(o[1] == "fener_kamas" for o in ol)
