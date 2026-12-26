@@ -977,3 +977,10 @@ def test_havai_fisekci():
     k = ar.kadro("gunluk")
     kar, ol, z, bit, c = ar.dovus(k["fireworker"], k["boxer"], 5, True)
     assert any(o[1] == "fisek" for o in ol)
+
+
+def test_gelgit_dalgasi():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["tidecaller"], k["windgiant"], 5, True)
+    assert any(o[1] == "gelgit" for o in ol)
