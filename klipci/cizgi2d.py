@@ -2904,7 +2904,8 @@ HAYVAN_REN = {"kopek": [(190, 140, 90), (120, 80, 50), (230, 215, 190), (60, 55,
               "ordek": [(250, 250, 248), (250, 225, 90), (170, 130, 90), (245, 245, 240)],
               "inek": [(250, 250, 248), (245, 240, 235), (250, 248, 245), (240, 235, 230)],
               "at": [(150, 95, 55), (90, 60, 40), (225, 200, 160), (60, 55, 55)],
-              "esek": [(150, 145, 140), (120, 110, 100), (175, 165, 150), (100, 95, 95)]}
+              "esek": [(150, 145, 140), (120, 110, 100), (175, 165, 150), (100, 95, 95)],
+              "baykus": [(140, 105, 70), (170, 150, 120), (230, 225, 215), (110, 95, 80)]}
 
 
 @lru_cache(maxsize=8)
@@ -2941,6 +2942,29 @@ def hayvan_ciz(tur: str, renk_no: int = 0, kuyruk: int = 0):
         k.elips(252, 410 + egil, 7, 8, (30, 25, 25), 0)
         k.elips(230, 455 + egil, 16, 9, (190, 120, 120), 0)                                         # burun
         k.elips(230, 350 + egil, 45, 30, r, 5)                                                      # alnındaki yün
+        return np.asarray(k.bitir())
+    if tur == "baykus":                                # baykuş: dal üstünde tombul gövde, kocaman sarı gözler, kulak tüyleri; kuyruk karesinde göz kırpar
+        k.cizgi([(150, 640), (600, 640)], 26, (110, 80, 55))                                         # dal
+        k.elips(360, 470, 150, 175, r, KAL)                                                         # gövde
+        k.elips(360, 540, 95, 105, _ac(r, 0.4), 0)                                                  # açık göğüs
+        for j in range(3):
+            for q in range(3):
+                k.cizgi([(320 + q * 40 - 12, 500 + j * 45), (320 + q * 40, 512 + j * 45), (320 + q * 40 + 12, 500 + j * 45)], 4, _kar(r, 0.75))
+        for s_ in (-1, 1):
+            k.elips(360 + s_ * 150, 470, 45, 110, _kar(r, 0.85), 6)                                  # kanatlar
+            k.poly([(360 + s_ * 60, 330), (360 + s_ * 110, 240), (360 + s_ * 120, 345)], r, 6)       # kulak tüyleri
+            gx = 360 + s_ * 62
+            k.elips(gx, 390, 55, 55, (250, 245, 235), 6)
+            if kuyruk:
+                k.cizgi([(gx - 35, 392), (gx + 35, 392)], 8, (40, 30, 25))                         # göz kırpma
+            else:
+                k.elips(gx, 390, 34, 34, (250, 200, 50), 0)
+                k.elips(gx, 390, 17, 17, (20, 20, 20), 0)
+                k.elips(gx - 8, 382, 6, 6, (255, 255, 255), 0)
+        k.poly([(345, 425), (375, 425), (360, 465)], (230, 160, 60), 4)                             # gaga
+        for x in (320, 400):                                                                        # pençeler
+            for dx in (-14, 0, 14):
+                k.cizgi([(x, 630), (x + dx, 655)], 6, (230, 160, 60))
         return np.asarray(k.bitir())
     if tur == "esek":                                  # eşek: kısa bacak, tombul gri gövde, kocaman uzun kulaklar, açık renk burun; kuyruk karesinde başını kaldırıp anırır
         egil = -35 * kuyruk
@@ -3408,12 +3432,12 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
     if hayvan in HAYVAN_REN:                       # evcil hayvan önde, köşede oturur
         sag = len(kisiler) != 1 or yakin
         hx_ = W * (0.84 if sag else 0.16)
-        hayvan_yapistir(bg, hayvan, tt, hx_, H + 30, (1.0 if yakin else 0.85) * {"kus": 0.75, "marti": 0.9, "tavuk": 0.8, "kuzu": 0.9, "ordek": 0.75, "inek": 1.15, "at": 1.3, "esek": 1.1}.get(hayvan, 1.0),
+        hayvan_yapistir(bg, hayvan, tt, hx_, H + 30, (1.0 if yakin else 0.85) * {"kus": 0.75, "marti": 0.9, "tavuk": 0.8, "kuzu": 0.9, "ordek": 0.75, "inek": 1.15, "at": 1.3, "esek": 1.1, "baykus": 0.7}.get(hayvan, 1.0),
                         hayvan_renk)
-        ses_ = {"kopek": "havlama", "kedi": "miyav", "kus": "cik", "marti": "marti", "tavuk": "gidak", "kuzu": "mee", "ordek": "vak", "inek": "moo", "at": "kisneme", "esek": "anirma"}[hayvan]
+        ses_ = {"kopek": "havlama", "kedi": "miyav", "kus": "cik", "marti": "marti", "tavuk": "gidak", "kuzu": "mee", "ordek": "vak", "inek": "moo", "at": "kisneme", "esek": "anirma", "baykus": "huhu"}[hayvan]
         if efekt == ses_ and st is not None and 0.2 < st < 1.4:     # havlarken / miyavlarken balon
             yazi_ = {"kopek": ("HAV!", "WOOF!"), "kedi": ("MİYAV!", "MEOW!"),
-                     "kus": ("CİK CİK!", "TWEET!"), "marti": ("ÇIĞLIK!", "SQUAWK!"), "tavuk": ("GIDAK!", "CLUCK!"), "kuzu": ("MEEE!", "BAAA!"), "ordek": ("VAK VAK!", "QUACK!"), "inek": ("MÖÖÖ!", "MOO!"), "at": ("İHİHİHİ!", "NEIGH!"), "esek": ("Aİİİ-AAA!", "HEE-HAW!")}[hayvan][0 if _DIL[0] == "tr" else 1]
+                     "kus": ("CİK CİK!", "TWEET!"), "marti": ("ÇIĞLIK!", "SQUAWK!"), "tavuk": ("GIDAK!", "CLUCK!"), "kuzu": ("MEEE!", "BAAA!"), "ordek": ("VAK VAK!", "QUACK!"), "inek": ("MÖÖÖ!", "MOO!"), "at": ("İHİHİHİ!", "NEIGH!"), "esek": ("Aİİİ-AAA!", "HEE-HAW!"), "baykus": ("HU HUU!", "HOO HOO!")}[hayvan][0 if _DIL[0] == "tr" else 1]
             balon_ciz(bg, yazi_, hx_ + (-120 if sag else 120), H - 640, 0.2 < st < 0.35, sola=not sag)
     ekler = yer.split("|")[1:]
     if ("yagmur" in ekler or "kar" in ekler) and yer.split("|")[0] in DIS_YER:   # içeride yağmur/kar yağmaz
@@ -4507,8 +4531,8 @@ class Kareler:
         for i, s_ in enumerate(b["sahneler"]):
             ef = s_.get("efekt") or {"kosma": "adim", "kutlama": "alkis", "alkis": "alkis", "dans": "dans"}.get(
                 s_.get("hareket"))
-            if not ef and s_.get("hayvan") in ("kopek", "kedi", "kus", "marti", "tavuk", "kuzu", "ordek", "inek", "at", "esek") and s_["hayvan"] not in duyuldu:
-                ef = {"kopek": "havlama", "kedi": "miyav", "kus": "cik", "marti": "marti", "tavuk": "gidak", "kuzu": "mee", "ordek": "vak", "inek": "moo", "at": "kisneme", "esek": "anirma"}[s_["hayvan"]]
+            if not ef and s_.get("hayvan") in ("kopek", "kedi", "kus", "marti", "tavuk", "kuzu", "ordek", "inek", "at", "esek", "baykus") and s_["hayvan"] not in duyuldu:
+                ef = {"kopek": "havlama", "kedi": "miyav", "kus": "cik", "marti": "marti", "tavuk": "gidak", "kuzu": "mee", "ordek": "vak", "inek": "moo", "at": "kisneme", "esek": "anirma", "baykus": "huhu"}[s_["hayvan"]]
             if s_.get("hayvan"):
                 duyuldu.add(s_["hayvan"])
             if ef:

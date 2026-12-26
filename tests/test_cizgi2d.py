@@ -1611,3 +1611,10 @@ def test_yildizli_gece_havasi():
     assert "yildizli" in hy.HAVA and hy.hava_duzelt("shooting_star") == "yildizli"
     tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
     assert c.kare("dag|gece|yildizli", [{"tr": tr, "ifade": "mutlu", "x": 0}], 0.3, True, None, 0, 1) is not None
+
+
+def test_baykus_hayvani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "baykus" in hy.HAYVAN and "huhu" in hy.EFEKT
+    assert c.hayvan_ciz("baykus", 0, 1) is not None
+    assert len(hk._ses_efekti("huhu")) > hk.SR
