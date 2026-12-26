@@ -1492,3 +1492,10 @@ def test_yemek_pisirme_hareketi():
     assert hy.hareket_duzelt("cooking") == "yemek_pisirme"
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("mutfak", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "yemek_pisirme"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_dondurma_nesnesi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "dondurma" in hy.NESNELER and c.NESNE_ESYA["dondurma"] == "dondurma"
+    assert hy.nesne_duzelt("ice_cream") == "dondurma"
+    assert c.esya_ciz("dondurma") is not None
