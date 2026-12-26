@@ -1404,3 +1404,10 @@ def test_firtina_havasi():
     a = c.kare("sokak|yagmur|firtina", [{"tr": tr, "ifade": "korku", "x": 0}], c.FIRTINA_ARALIK + 0.03, True, None, 0, 1)
     b = c.kare("sokak|yagmur|firtina", [{"tr": tr, "ifade": "korku", "x": 0}], c.FIRTINA_ARALIK + 1.5, True, None, 0, 1)
     assert a.mean() > b.mean()     # şimşek anı daha aydınlık
+
+
+def test_berber_meslegi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "berber" in hy.MESLEK_KIYAFET and hy._MESLEK_ES["barber"] == "berber"
+    k = {"ad": "Hasan", "cinsiyet": "erkek", "meslek": "berber", **hy.MESLEK_KIYAFET["berber"]}
+    assert c.kare("kuafor", [{"tr": c.tarif("A", k), "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None

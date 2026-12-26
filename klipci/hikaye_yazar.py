@@ -931,6 +931,7 @@ MESLEK_KIYAFET = {
     "kasiyer": {"yaka": "yelek", "govde": [200, 45, 45], "gomlek": [240, 240, 240]},
     "taksici": {"yaka": "duz", "govde": [240, 200, 50], "sapka": "kasket", "sapka_renk": [60, 60, 70]},
     "futbolcu": {"yaka": "duz", "govde": [200, 40, 45], "gomlek": [245, 245, 245], "sapka": "yok"},
+    "berber": {"yaka": "yelek", "govde": [35, 35, 40], "gomlek": [240, 240, 240], "sapka": "yok"},
 }
 _MESLEK_ES = {"firefighter": "itfaiye", "itfaiyeci": "itfaiye", "soldier": "asker", "nurse": "hemsire", "waiter": "garson",
               "waitress": "garson", "bride": "gelin", "groom": "damat", "courier": "kurye", "delivery": "kurye",
@@ -943,7 +944,8 @@ _MESLEK_ES = {"firefighter": "itfaiye", "itfaiyeci": "itfaiye", "soldier": "aske
               "guard": "guvenlik", "güvenlik": "guvenlik", "bekçi": "guvenlik", "lawyer": "avukat", "attorney": "avukat",
               "student": "ogrenci", "öğrenci": "ogrenci", "cashier": "kasiyer", "taxi_driver": "taksici",
               "taksici": "taksici", "footballer": "futbolcu", "football_player": "futbolcu", "soccer_player": "futbolcu",
-              "futbolcu": "futbolcu", "kaleci": "futbolcu", "goalkeeper": "futbolcu"}
+              "futbolcu": "futbolcu", "kaleci": "futbolcu", "goalkeeper": "futbolcu",
+              "barber": "berber", "hairdresser": "berber", "kuafor": "berber", "kuaför": "berber", "berber": "berber"}
 
 
 _ROL_MESLEK = {"itfaiyeci": "itfaiye", "itfaiye": "itfaiye", "firefighter": "itfaiye", "asker": "asker", "soldier": "asker",

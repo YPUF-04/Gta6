@@ -647,6 +647,16 @@ def _meslek_detay(k, tr, cx, oy, omuz):
             w = k.d.textlength(yazi, font=f)
             k.d.text(((cx * S) - w / 2, (oy + 200) * S), yazi, font=f, fill=(250, 250, 250), stroke_width=int(5 * S),
                      stroke_fill=CIZGI)
+    elif m == "berber":                                   # göğüs cebinde tarak ve makas, omzunda beyaz havlu
+        bx, by = cx + 120, oy + 190
+        k.poly([(bx - 55, by), (bx + 55, by), (bx + 55, by + 80), (bx - 55, by + 80)], _kar(tr["govde"], 0.75), 4)
+        k.poly([(bx - 40, by - 70), (bx - 10, by - 70), (bx - 10, by + 20), (bx - 40, by + 20)], (60, 60, 65), 3)   # tarak
+        for j in range(6):
+            k.cizgi([(bx - 40, by - 60 + j * 13), (bx - 52, by - 60 + j * 13)], 4, (60, 60, 65))
+        for s_ in (-1, 1):                                                                                     # makas
+            k.cizgi([(bx + 22, by + 10), (bx + 22 + s_ * 14, by - 80)], 7, (200, 200, 210))
+            k.elips(bx + 22 + s_ * 16, by + 24, 13, 13, (200, 60, 60), 5)
+        k.poly([(cx - 230, oy + 10), (cx - 120, oy - 10), (cx - 140, oy + 230), (cx - 215, oy + 230)], (250, 250, 250), 5)  # havlu
     elif m == "pilot":                                    # altın kanat rozeti + kol şeritleri
         bx, by = cx + 120, oy + 150
         k.poly([(bx - 70, by), (bx - 20, by - 18), (bx, by + 6), (bx + 20, by - 18), (bx + 70, by), (bx + 18, by + 24),
