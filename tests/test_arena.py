@@ -764,3 +764,10 @@ def test_geri_sarma_topu():
             var = True
             break
     assert var
+
+
+def test_yercekimi_ustasi():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["gravitymaster"], k["acrobat"], 5, True)
+    assert any(o[1] == "yercekimi" for o in ol)
