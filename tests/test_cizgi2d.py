@@ -1625,3 +1625,11 @@ def test_sulama_hareketi():
     assert "sulama" in hy.HAREKET and hy.hareket_duzelt("watering") == "sulama"
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("ev", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "sulama"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_muze_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "muze" in hy.YERLER and hy.yer_duzelt("museum") == "muze"
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("muze", [{"tr": tr, "ifade": "saskin", "x": 0}], 1.0, True, None, 0, 1) is not None
+    assert len(hk._ortam("muze", 3 * hk.SR, 1)) == 3 * hk.SR

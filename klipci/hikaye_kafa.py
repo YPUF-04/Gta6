@@ -1139,6 +1139,17 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
             if s0 + len(dd) < n:
                 out[s0:s0 + len(dd)] += dd
         return out.astype(np.float32)
+    if yer == "muze":                                 # müze: geniş salonun yankılı sessizliği, uzaktan yavaş ayak sesleri, fısıltı
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 120, 700) * 0.004 + oda
+        uz = int(0.12 * SR)
+        tt = np.arange(uz) / SR
+        for k in np.arange(rnd.uniform(0.5, 1.5), n / SR, rnd.uniform(0.75, 0.95)):
+            s0 = int(k * SR)
+            if s0 + uz * 4 < n:
+                tik = _bant(rnd.standard_normal(uz).astype(np.float32), 400, 3000) * np.exp(-tt * 40) * 0.03
+                out[s0:s0 + uz] += tik.astype(np.float32)
+                out[s0 + uz:s0 + 2 * uz] += (tik * 0.35).astype(np.float32)                 # salon yankısı
+        return out.astype(np.float32)
     if yer == "pastane":                              # pastane: hafif kalabalık uğultusu, ara ara kapı zili "ding-dong", fırın vınlaması
         out = _bant(rnd.standard_normal(n).astype(np.float32), 200, 1500) * 0.006 + oda
         out = out + (np.sin(2 * np.pi * 120 * t) * 0.0015).astype(np.float32)
