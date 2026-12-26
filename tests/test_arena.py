@@ -1360,3 +1360,10 @@ def test_haritaci_katlar():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["cartographer"], k["chameleon"], 5, True)
     assert any(o[1] == "harita" for o in ol)
+
+
+def test_minigolf_delige_savurur():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["minigolf"], k["scales"], 5, True)
+    assert any(o[1] == "golf_vur" for o in ol)
