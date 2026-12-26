@@ -817,3 +817,10 @@ def test_kadroda_ayni_id_iki_kez_yok():
     ids = re.findall(r'K\("[a-z]+", "([a-z_]+)"', kaynak)
     from collections import Counter
     assert not [i for i, n in Counter(ids).items() if n > 1]
+
+
+def test_mum_ustasi():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["candlekeeper"], k["windgiant"], 5, True)
+    assert any(o[1] == "mum" for o in ol)
