@@ -1499,3 +1499,10 @@ def test_dondurma_nesnesi():
     assert "dondurma" in hy.NESNELER and c.NESNE_ESYA["dondurma"] == "dondurma"
     assert hy.nesne_duzelt("ice_cream") == "dondurma"
     assert c.esya_ciz("dondurma") is not None
+
+
+def test_resim_yapma_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "resim_yapma" in hy.HAREKET and hy.hareket_duzelt("painting") == "resim_yapma"
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.kare("park", [{"tr": tr, "ifade": "dusunceli", "x": 0, "poz": "resim_yapma"}], 1.0, True, None, 0, 1) is not None
