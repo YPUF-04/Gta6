@@ -1006,3 +1006,10 @@ def test_kilic_danscisi():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["bladedancer"], k["windgiant"], 5, True)
     assert any(o[1] == "bicak_dans" for o in ol)
+
+
+def test_sunger_emer_ve_sikar():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["sponge"], k["pistol"], 5, True)
+    assert any(o[1] == "sik" for o in ol)
