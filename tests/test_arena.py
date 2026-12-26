@@ -1099,3 +1099,10 @@ def test_muzik_kutusu_notalari():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["musicbox"], k["rink"], 5, True)
     assert any("nota" in repr(f.get("minyon", "")) for f in kar)
+
+
+def test_saatci_saat_kurar():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["clockmaker"], k["potter"], 5, True)
+    assert any(o[1] == "saat" for o in ol)
