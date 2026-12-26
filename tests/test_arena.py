@@ -1290,3 +1290,10 @@ def test_kurmali_top_firlar():
     k = ar.kadro("top")
     ol = [o for s in (5, 6) for o in ar.dovus(k["windup"], k["popcorn"], s, True)[1]]
     assert any(o[1] == "kurma_bosal" for o in ol) and any(o[1] == "kurma_carp" for o in ol)
+
+
+def test_halterci_carpar():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["weightlifter"], k["fencer"], 5, True)
+    assert any(o[1] == "halter_kaldir" for o in ol) and any(o[1] == "halter_carp" for o in ol)
