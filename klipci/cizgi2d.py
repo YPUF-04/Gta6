@@ -372,7 +372,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
                "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
                 "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla",
-                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma"}
+                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma"}
 
 
 @lru_cache(maxsize=24)
@@ -1298,6 +1298,26 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         el2 = (cx - 40, oy + 250)
         k.kol([sol, (sol[0] - 40, oy + 280), (el2[0] - 40, el2[1] + 20)], renk, kal)
         _el(k, el2[0], el2[1], ten, acik=True, buyuk=0.8)
+    elif poz == "gitar_calma":                  # gitar çalma: göğüs önünde çapraz akustik gitar, sol el sapta, sağ el tellerde, notalar
+        gx, gy = cx - 10, oy + 360
+        k.cizgi([(gx + 60, gy - 30), (gx - 330, gy - 250)], 34, (110, 70, 40))                   # sap
+        for j in range(5):
+            px, py = gx - 120 - j * 45, gy - 130 - j * 25
+            k.cizgi([(px - 4, py - 16), (px + 4, py + 16)], 4, (220, 210, 190))
+        k.poly([(gx - 360, gy - 270), (gx - 320, gy - 290), (gx - 300, gy - 240), (gx - 340, gy - 225)], (90, 55, 30), 5)
+        k.elips(gx + 40, gy + 30, 150, 125, (205, 140, 70), 8)                                     # gövde
+        k.elips(gx + 150, gy + 70, 120, 105, (205, 140, 70), 8)
+        k.elips(gx + 60, gy + 30, 42, 42, (60, 40, 25), 0)                                         # ses deliği
+        for j in range(3):
+            k.cizgi([(gx - 330 + j * 4, gy - 252 + j * 8), (gx + 190, gy + 75 + j * 8)], 2, (235, 230, 215))   # teller
+        k.kol([sol, (sol[0] - 80, oy + 260), (gx - 230, gy - 170)], renk, kal)
+        _el(k, gx - 230, gy - 180, ten, acik=False, sol=True, buyuk=0.8)
+        k.kol([sag, (sag[0] + 60, oy + 340), (gx + 60, gy + 20)], renk, kal)
+        _el(k, gx + 60, gy + 10, ten, acik=False, buyuk=0.8)
+        for j, (nx, ny) in enumerate(((cx + 260, hy - 120), (cx + 330, hy - 230), (cx + 220, hy - 300))):   # notalar
+            k.elips(nx, ny, 20, 15, (40, 40, 50), 0)
+            k.cizgi([(nx + 16, ny), (nx + 16, ny - 70)], 6, (40, 40, 50))
+            k.cizgi([(nx + 16, ny - 70), (nx + 40, ny - 48)], 7, (40, 40, 50))
     elif poz == "mesaj_yazma":                  # mesaj yazma: iki elle göğüs önünde tutulan telefon, ekran ışığı, "yazıyor..." balonu
         tx, ty = cx + 20, oy + 260
         for s_, o in ((-1, sol), (1, sag)):

@@ -1420,3 +1420,11 @@ def test_barinak_mekani():
     tr = c.tarif("A", {"ad": "Deniz", "cinsiyet": "kadin"})
     assert c.kare("barinak", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
     assert len(hk._ortam("barinak", 3 * hk.SR, 1)) == 3 * hk.SR
+
+
+def test_gitar_calma_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "gitar_calma" in hy.HAREKET and c.HAREKET_POZ["gitar_calma"] == "gitar_calma"
+    assert hy.hareket_duzelt("playing guitar") == "gitar_calma"
+    tr = c.tarif("A", {"ad": "Mert", "cinsiyet": "erkek"})
+    assert c.kare("park", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "gitar_calma"}], 1.0, True, None, 0, 1) is not None
