@@ -1064,3 +1064,10 @@ def test_arkeolog_kazar():
     k = ar.kadro("gunluk")
     kar, ol, z, bit, c = ar.dovus(k["archaeologist"], k["boxer"], 5, True)
     assert sum(1 for o in ol if o[1] == "kazi") >= 2
+
+
+def test_kapi_buyucusu_isinlar():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["portalmage"], k["windgiant"], 5, True)
+    assert any(o[1] == "portal_gec" for o in ol)
