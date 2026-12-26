@@ -1661,3 +1661,10 @@ def test_akvaryum_mekani():
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("akvaryum", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
     assert len(hk._ortam("akvaryum", 3 * hk.SR, 1)) == 3 * hk.SR
+
+
+def test_kurbaga_hayvani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "kurbaga" in hy.HAYVAN and "vrak" in hy.EFEKT
+    assert c.hayvan_ciz("kurbaga", 0, 1) is not None
+    assert len(hk._ses_efekti("vrak")) > 0
