@@ -3553,6 +3553,7 @@ ESYA_KELIME = {
     "simit": ("simit", "simid", "bagel"),
     "futbol_topu": ("futbol topu", "topu kaptı", "topa vur", "soccer ball", "football"),
     "oyuncak_ayi": ("oyuncak ayı", "ayıcı", "pelüş ayı", "teddy"),
+    "kestane": ("kestane", "közde kestane", "kebap kestane", "chestnut"),
     "cay": ("çay bardağ", "bir çay", "çayını", "çayı ", "tea glass", "cup of tea"),
 }       # "bebek" kelimeyle seçilmez ("bebeğim" sevgi sözü de olur): yalnız yazar nesne=bebek derse
 
@@ -3561,7 +3562,7 @@ NESNE_ESYA = {"para": "para", "telefon": "telefon", "zarf": "mektup", "mektup": 
               "gunluk": "gunluk", "anahtar": "anahtar", "yuzuk": "yuzuk", "kolye": "kolye", "hediye": "hediye",
               "koli": "koli", "bebek": "bebek", "kitap": "kitap", "bilet": "bilet", "canta": "cuzdan", "fotograf": "fotograf", "cicek": "cicek",
               "pasta": "pasta", "ilac": "ilac", "valiz": "valiz", "semsiye": "semsiye", "balon": "balon",
-              "kalem": "kalem", "simit": "simit", "cay": "cay", "futbol_topu": "futbol_topu", "oyuncak_ayi": "oyuncak_ayi"}     # hikaye yazarının "nesne" alanı
+              "kalem": "kalem", "simit": "simit", "cay": "cay", "futbol_topu": "futbol_topu", "oyuncak_ayi": "oyuncak_ayi", "kestane": "kestane"}     # hikaye yazarının "nesne" alanı
 
 
 HAREKET_ESYA = {"saat_bakma": "saat", "teklif": "yuzuk"}     # bu hareketlerde eşya yakın planı gelir
@@ -3593,6 +3594,16 @@ def esya_ciz(ad: str, ten: tuple = (222, 168, 125)):
             cx_, cy_ = sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4
             k.elips(cx_, cy_, 60, 60, (90, 140, 85), 6)
             k.elips(cx_, cy_, 30, 30, (200, 220, 170), 4)
+    elif ad == "kestane":                           # kâğıt külahta sıcak kestaneler, üstünden tüten buhar
+        k.poly([(c - 230, 420), (c + 230, 420), (c, 960)], (240, 225, 190), 10)                      # külah
+        k.cizgi([(c - 120, 600), (c + 120, 600)], 6, (200, 180, 140))
+        for dx, dy in ((-150, 390), (-60, 370), (40, 380), (130, 395), (-100, 310), (0, 300), (95, 315), (-40, 235), (55, 240)):
+            k.elips(c + dx, dy, 62, 54, (120, 70, 40), 8)                                          # kestane
+            k.elips(c + dx, dy + 28, 50, 22, (225, 195, 150), 0)                                     # açık dip
+            k.elips(c + dx - 18, dy - 18, 14, 10, (175, 120, 80), 0)                                  # parlama
+        for j in range(3):                                                                           # buhar
+            x0 = c - 90 + j * 90
+            k.cizgi([(x0, 170), (x0 + 25, 120), (x0 - 10, 70), (x0 + 20, 20)], 10, (240, 240, 245))
     elif ad == "oyuncak_ayi":                       # pelüş oyuncak ayı: tombul gövde, yuvarlak kulaklar, boynunda kurdele
         kah, ac_ = (175, 120, 75), (225, 185, 145)
         k.elips(c, 690, 230, 230, kah, 10)                                                         # gövde

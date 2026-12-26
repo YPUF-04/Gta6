@@ -1428,3 +1428,9 @@ def test_gitar_calma_hareketi():
     assert hy.hareket_duzelt("playing guitar") == "gitar_calma"
     tr = c.tarif("A", {"ad": "Mert", "cinsiyet": "erkek"})
     assert c.kare("park", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "gitar_calma"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_kestane_nesnesi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "kestane" in hy.NESNELER and hy.nesne_duzelt("roasted chestnuts") == "kestane"
+    assert c.esya_bul("Sıcak kestane aldı") == "kestane" and c.esya_ciz("kestane") is not None
