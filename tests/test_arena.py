@@ -786,3 +786,10 @@ def test_kurbaga_top():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["frog"], k["rewind"], 5, True)
     assert any(o[1] == "dil" for o in ol) and any(o[1] == "sicra" for o in ol)
+
+
+def test_ruzgar_devi():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["windgiant"], k["gravitymaster"], 5, True)
+    assert any(o[1] == "ufle" for o in ol)
