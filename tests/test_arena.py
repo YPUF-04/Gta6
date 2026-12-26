@@ -1197,3 +1197,11 @@ def test_kok_druidi_sarar():
     k = ar.kadro("ozel")
     ol = [o for s in (5, 6) for o in ar.dovus(k["rootdruid"], k["beacon"], s, True)[1]]
     assert any(o[1] == "kok" for o in ol) and any(o[1] == "kok_sar" for o in ol)
+
+
+def test_ay_topu_evreler():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["moonball"], k["giftbox"], 5, True)
+    adlar = {o[1] for o in ol}
+    assert {"ay_yeni", "ay_yarim", "ay_dolun"} <= adlar
