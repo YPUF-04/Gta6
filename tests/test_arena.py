@@ -1332,3 +1332,10 @@ def test_yay_topu_sekiyor():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["spring"], k["broom"], 5, True)
     assert sum(1 for o in ol if o[1] == "yay") >= 2
+
+
+def test_bukalemun_renk_degistirir():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["chameleon"], k["bannerknight"], 5, True)
+    assert len({o[2] for o in ol if o[1] == "bukalemun"}) >= 2
