@@ -984,3 +984,10 @@ def test_gelgit_dalgasi():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["tidecaller"], k["windgiant"], 5, True)
     assert any(o[1] == "gelgit" for o in ol)
+
+
+def test_aycicegi_kuleleri():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["sunflower"], k["rink"], 5, True)
+    assert any(o[1] == "atis" and o[2] == "cekirdek" for o in ol)
