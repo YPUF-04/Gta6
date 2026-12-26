@@ -372,7 +372,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
                "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
                 "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla",
-                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma", "semsiye_tutma": "semsiye_tutma", "baston": "baston", "yemek_pisirme": "yemek_pisirme", "resim_yapma": "resim_yapma", "balik_tutma": "balik_tutma", "sarki_soyleme": "sarki_soyleme", "bebek_tutma": "bebek_tutma", "sulama": "sulama"}
+                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma", "semsiye_tutma": "semsiye_tutma", "baston": "baston", "yemek_pisirme": "yemek_pisirme", "resim_yapma": "resim_yapma", "balik_tutma": "balik_tutma", "sarki_soyleme": "sarki_soyleme", "bebek_tutma": "bebek_tutma", "sulama": "sulama", "fotograf_cekme": "fotograf_cekme"}
 
 
 @lru_cache(maxsize=24)
@@ -1315,6 +1315,23 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         k.kol([sol, (sol[0] - 50, oy + 380), (el2[0], el2[1])], renk, kal)
         _el(k, el[0], el[1], ten, acik=False, buyuk=0.8)
         _el(k, el2[0], el2[1], ten, acik=False, sol=True, buyuk=0.8)
+    elif poz == "fotograf_cekme":               # fotoğraf çekme: iki elle öne tutulan fotoğraf makinesi, objektif karşıya bakar, flaş parlar
+        kx, ky = cx + 250, oy + 60
+        for s_, o in ((-1, sol), (1, sag)):
+            k.kol([o, (o[0] + s_ * 30 + 60, oy + 200), (kx + s_ * 120, ky + 60)], renk, kal)
+        k.poly([(kx - 150, ky - 80), (kx + 150, ky - 80), (kx + 150, ky + 110), (kx - 150, ky + 110)], (45, 45, 52), 8, yumusak=False)   # gövde
+        k.poly([(kx - 120, ky - 80), (kx - 40, ky - 80), (kx - 50, ky - 125), (kx - 110, ky - 125)], (45, 45, 52), 6, yumusak=False)    # vizör
+        k.poly([(kx + 70, ky - 80), (kx + 130, ky - 80), (kx + 125, ky - 105), (kx + 75, ky - 105)], (200, 60, 60), 5, yumusak=False)   # deklanşör
+        k.elips(kx + 10, ky + 15, 78, 78, (25, 25, 30), 8)                                               # objektif
+        k.elips(kx + 10, ky + 15, 52, 52, (80, 130, 190), 0)
+        k.elips(kx - 8, ky - 3, 16, 16, (220, 240, 255), 0)
+        k.poly([(kx - 140, ky - 70), (kx - 95, ky - 70), (kx - 95, ky - 40), (kx - 140, ky - 40)], (250, 245, 200), 0, yumusak=False)  # flaş
+        for j in range(8):                                                                                # flaş parlaması
+            a_ = j * math.pi / 4
+            k.cizgi([(kx - 118 + math.cos(a_) * 45, ky - 55 + math.sin(a_) * 45),
+                     (kx - 118 + math.cos(a_) * 95, ky - 55 + math.sin(a_) * 95)], 9, (255, 250, 190))
+        _el(k, kx - 120, ky + 60, ten, acik=False, sol=True, buyuk=0.8)
+        _el(k, kx + 120, ky + 60, ten, acik=False, buyuk=0.8)
     elif poz == "sulama":                       # çiçek sulama: sağ elde eğik yeşil kova, ağzından süzülen damlalar, yerde saksıda çiçek
         el = (cx + 110, oy + 160)
         k.kol([sag, (sag[0] + 80, oy + 220), (el[0], el[1])], renk, kal)

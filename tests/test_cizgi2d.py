@@ -1646,3 +1646,10 @@ def test_ates_bocegi_havasi():
     assert "atesbocegi" in hy.HAVA and hy.hava_duzelt("fireflies") == "atesbocegi"
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("park|gece|atesbocegi", [{"tr": tr, "ifade": "mutlu", "x": 0}], 0.7, True, None, 0, 1) is not None
+
+
+def test_fotograf_cekme_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "fotograf_cekme" in hy.HAREKET and hy.hareket_duzelt("taking_photo") == "fotograf_cekme"
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("park", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "fotograf_cekme"}], 1.0, True, None, 0, 1) is not None
