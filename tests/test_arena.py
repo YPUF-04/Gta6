@@ -1078,3 +1078,10 @@ def test_kamp_atesi_topu():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["campfire"], k["rink"], 5, True)
     assert any(o[1] == "ocak" for o in ol)
+
+
+def test_comlekci_parcalari():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["potter"], k["boxer"], 5, True)
+    assert any(m[2] == "kirik" for s in kar for m in s["mermi"])
