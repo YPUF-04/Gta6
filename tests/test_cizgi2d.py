@@ -1696,3 +1696,9 @@ def test_dolu_havasi():
     assert "dolu" in hy.HAVA and hy.hava_duzelt("hail") == "dolu"
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("sokak|dolu", [{"tr": tr, "ifade": "saskin", "x": 0}], 0.7, True, None, 0, 1) is not None
+
+
+def test_gazete_nesnesi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "gazete" in hy.NESNELER and hy.nesne_duzelt("newspaper") == "gazete"
+    assert c.esya_ciz("gazete") is not None
