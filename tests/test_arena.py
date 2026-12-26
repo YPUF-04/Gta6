@@ -1057,3 +1057,10 @@ def test_golge_top_izi():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["shadowball"], k["rink"], 5, True)
     assert any("'tur': 'golge_iz'" in repr(s["f"][0]) for s in kar[60:90])
+
+
+def test_arkeolog_kazar():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["archaeologist"], k["boxer"], 5, True)
+    assert sum(1 for o in ol if o[1] == "kazi") >= 2
