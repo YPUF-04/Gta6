@@ -1575,3 +1575,11 @@ def test_pusula_nesnesi():
     from klipci import cizgi2d as c, hikaye_yazar as hy
     assert "pusula" in hy.NESNELER and hy.nesne_duzelt("compass") == "pusula"
     assert c.esya_ciz("pusula") is not None
+
+
+def test_pastane_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "pastane" in hy.YERLER and hy.yer_duzelt("bakery") == "pastane"
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.kare("pastane", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
+    assert len(hk._ortam("pastane", 3 * hk.SR, 1)) == 3 * hk.SR
