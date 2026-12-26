@@ -1127,3 +1127,10 @@ def test_postaci_paketler():
     k = ar.kadro("gunluk")
     kar, ol, z, bit, c = ar.dovus(k["postman"], k["clockmaker"], 5, True)
     assert any(o[1] == "damga" for o in ol) and any(o[1] == "paketle" for o in ol)
+
+
+def test_at_sovalyesi_l_sicrar():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["chessknight"], k["magnetlord"], 5, True)
+    assert sum(1 for o in ol if o[1] == "l_atla") >= 3
