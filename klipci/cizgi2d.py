@@ -3737,6 +3737,7 @@ ESYA_KELIME = {
     "oyuncak_ayi": ("oyuncak ayı", "ayıcı", "pelüş ayı", "teddy"),
     "kestane": ("kestane", "közde kestane", "kebap kestane", "chestnut"),
     "dondurma": ("dondurma", "külah dondurma", "ice cream"),
+    "harita": ("hazine harita", "eski harita", "treasure map", "old map"),
     "cay": ("çay bardağ", "bir çay", "çayını", "çayı ", "tea glass", "cup of tea"),
 }       # "bebek" kelimeyle seçilmez ("bebeğim" sevgi sözü de olur): yalnız yazar nesne=bebek derse
 
@@ -3745,7 +3746,7 @@ NESNE_ESYA = {"para": "para", "telefon": "telefon", "zarf": "mektup", "mektup": 
               "gunluk": "gunluk", "anahtar": "anahtar", "yuzuk": "yuzuk", "kolye": "kolye", "hediye": "hediye",
               "koli": "koli", "bebek": "bebek", "kitap": "kitap", "bilet": "bilet", "canta": "cuzdan", "fotograf": "fotograf", "cicek": "cicek",
               "pasta": "pasta", "ilac": "ilac", "valiz": "valiz", "semsiye": "semsiye", "balon": "balon",
-              "kalem": "kalem", "simit": "simit", "cay": "cay", "futbol_topu": "futbol_topu", "oyuncak_ayi": "oyuncak_ayi", "kestane": "kestane", "dondurma": "dondurma"}     # hikaye yazarının "nesne" alanı
+              "kalem": "kalem", "simit": "simit", "cay": "cay", "futbol_topu": "futbol_topu", "oyuncak_ayi": "oyuncak_ayi", "kestane": "kestane", "dondurma": "dondurma", "harita": "harita"}     # hikaye yazarının "nesne" alanı
 
 
 HAREKET_ESYA = {"saat_bakma": "saat", "teklif": "yuzuk"}     # bu hareketlerde eşya yakın planı gelir
@@ -3777,6 +3778,22 @@ def esya_ciz(ad: str, ten: tuple = (222, 168, 125)):
             cx_, cy_ = sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4
             k.elips(cx_, cy_, 60, 60, (90, 140, 85), 6)
             k.elips(cx_, cy_, 30, 30, (200, 220, 170), 4)
+    elif ad == "harita":                            # hazine haritası: kenarları kıvrık eski parşömen, kesik çizgili yol, ada, kırmızı X
+        k.poly([(c - 360, 260), (c + 330, 230), (c + 370, 760), (c - 340, 790)], (235, 215, 165), 10)
+        k.elips(c - 345, 520, 40, 270, (215, 190, 135), 6)                                            # kıvrık kenarlar
+        k.elips(c + 355, 495, 40, 270, (215, 190, 135), 6)
+        k.poly([(c - 220, 420), (c - 60, 360), (c + 140, 400), (c + 200, 560), (c + 60, 660), (c - 180, 640), (c - 250, 540)],
+               (150, 190, 110), 6)                                                                    # ada
+        for j in range(7):                                                                            # kesik çizgili yol
+            x0, y0 = c - 180 + j * 45, 600 - j * 28 + (j % 2) * 18
+            k.cizgi([(x0, y0), (x0 + 25, y0 - 12)], 8, (120, 80, 50))
+        k.cizgi([(c + 120, 400), (c + 180, 460)], 14, (200, 40, 40))                                  # kırmızı X
+        k.cizgi([(c + 180, 400), (c + 120, 460)], 14, (200, 40, 40))
+        k.elips(c - 260, 330, 40, 40, (235, 215, 165), 5)                                             # pusula gülü
+        k.cizgi([(c - 260, 280), (c - 260, 380)], 5, (90, 60, 40))
+        k.cizgi([(c - 310, 330), (c - 210, 330)], 5, (90, 60, 40))
+        for dx, dy in ((-60, 0), (60, 30)):                                                           # dalgalar
+            k.cizgi([(c + 230 + dx, 700 + dy), (c + 250 + dx, 690 + dy), (c + 270 + dx, 700 + dy)], 5, (80, 130, 170))
     elif ad == "dondurma":                          # külah dondurma: kafes desenli külah, üç top (çilek, vanilya, çikolata), tepede kiraz
         k.poly([(c - 170, 560), (c + 170, 560), (c, 1000)], (215, 165, 95), 10)                     # külah
         for j in range(-6, 7):                                                                       # kafes deseni (külahın içinde kalır)

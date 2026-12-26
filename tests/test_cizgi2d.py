@@ -1521,3 +1521,9 @@ def test_hamam_mekani():
     tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
     assert c.kare("hamam", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
     assert len(hk._ortam("hamam", 3 * hk.SR, 1)) == 3 * hk.SR
+
+
+def test_harita_nesnesi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "harita" in hy.NESNELER and hy.nesne_duzelt("treasure_map") == "harita"
+    assert c.esya_ciz("harita") is not None
