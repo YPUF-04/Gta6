@@ -372,7 +372,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
                "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
                 "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla",
-                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma"}
+                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma", "semsiye_tutma": "semsiye_tutma"}
 
 
 @lru_cache(maxsize=24)
@@ -1298,6 +1298,26 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         el2 = (cx - 40, oy + 250)
         k.kol([sol, (sol[0] - 40, oy + 280), (el2[0] - 40, el2[1] + 20)], renk, kal)
         _el(k, el2[0], el2[1], ten, acik=True, buyuk=0.8)
+    elif poz == "semsiye_tutma":                # şemsiye tutma: sağ elde başın üstüne kaldırılmış renkli açık şemsiye
+        k.kol(yan(sol, -1), renk, kal)
+        el = (cx + 200, oy + 120)
+        k.kol([sag, (sag[0] + 90, oy + 260), (el[0] + 10, el[1] + 80)], renk, kal)
+        ux, uy = cx + 60, hy - 330
+        k.cizgi([(el[0], el[1] + 60), (ux, uy)], 12, (60, 50, 45))                                # sap
+        k.cizgi([(el[0], el[1] + 60), (el[0] - 10, el[1] + 110), (el[0] - 45, el[1] + 115)], 12, (60, 50, 45))
+        ren = (215, 50, 55)
+        pts = [(ux - 360, uy + 150)]
+        for j in range(21):
+            a_ = math.pi + j * math.pi / 20
+            pts.append((ux + math.cos(a_) * 360, uy + 150 + math.sin(a_) * 230))
+        for j in range(3, -1, -1):                                                                 # dalgalı alt kenar
+            pts.append((ux - 360 + j * 180 + 90, uy + 185))
+            pts.append((ux - 360 + j * 180, uy + 150))
+        k.poly(pts, ren, 8)
+        for dx in (-180, 0, 180):
+            k.cizgi([(ux, uy - 80), (ux + dx, uy + 165)], 5, _kar(ren, 0.75))
+        k.elips(ux, uy - 85, 14, 14, (60, 50, 45), 0)
+        _el(k, el[0], el[1] + 60, ten, acik=False, buyuk=0.85)
     elif poz == "gitar_calma":                  # gitar çalma: göğüs önünde çapraz akustik gitar, sol el sapta, sağ el tellerde, notalar
         gx, gy = cx - 10, oy + 360
         k.cizgi([(gx + 60, gy - 30), (gx - 330, gy - 250)], 34, (110, 70, 40))                   # sap

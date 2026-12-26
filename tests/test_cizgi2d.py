@@ -1434,3 +1434,11 @@ def test_kestane_nesnesi():
     from klipci import cizgi2d as c, hikaye_yazar as hy
     assert "kestane" in hy.NESNELER and hy.nesne_duzelt("roasted chestnuts") == "kestane"
     assert c.esya_bul("Sıcak kestane aldı") == "kestane" and c.esya_ciz("kestane") is not None
+
+
+def test_semsiye_tutma_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "semsiye_tutma" in hy.HAREKET and c.HAREKET_POZ["semsiye_tutma"] == "semsiye_tutma"
+    assert hy.hareket_duzelt("holding umbrella") == "semsiye_tutma"
+    tr = c.tarif("A", {"ad": "Elif", "cinsiyet": "kadin"})
+    assert c.kare("sokak|yagmur", [{"tr": tr, "ifade": "uzgun", "x": 0, "poz": "semsiye_tutma"}], 1.0, True, None, 0, 1) is not None

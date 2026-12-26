@@ -808,3 +808,12 @@ def test_topac():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["spintop"], k["frog"], 5, True)
     assert any(st.get("gor") and st["gor"].get("tur") == "topac" for st in kar[60]["f"][0]["durum"])
+
+
+def test_kadroda_ayni_id_iki_kez_yok():
+    import re
+    from pathlib import Path
+    kaynak = (Path(__file__).resolve().parents[1] / "klipci" / "arena_kadro.py").read_text(encoding="utf-8")
+    ids = re.findall(r'K\("[a-z]+", "([a-z_]+)"', kaynak)
+    from collections import Counter
+    assert not [i for i, n in Counter(ids).items() if n > 1]
