@@ -1120,3 +1120,10 @@ def test_kar_kuresi_kardan_adam():
     k = ar.kadro("top")
     ol = [o for s in range(5, 12) for o in ar.dovus(k["snowglobe"], k["musicbox"], s, True)[1]]
     assert any(o[1] == "kure" for o in ol) and any(o[1] == "kardan_adam" for o in ol)
+
+
+def test_postaci_paketler():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["postman"], k["clockmaker"], 5, True)
+    assert any(o[1] == "damga" for o in ol) and any(o[1] == "paketle" for o in ol)
