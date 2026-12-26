@@ -1722,3 +1722,11 @@ def test_ucurtma_ucurma_hareketi():
     assert "ucurtma_ucurma" in hy.HAREKET and hy.hareket_duzelt("flying_kite") == "ucurtma_ucurma"
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("park", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "ucurtma_ucurma"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_sera_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "sera" in hy.YERLER and hy.yer_duzelt("greenhouse") == "sera"
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("sera", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
+    assert len(hk._ortam("sera", 3 * hk.SR, 1)) == 3 * hk.SR

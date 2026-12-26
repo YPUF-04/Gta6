@@ -1139,6 +1139,19 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
             if s0 + len(dd) < n:
                 out[s0:s0 + len(dd)] += dd
         return out.astype(np.float32)
+    if yer == "sera":                                 # sera: hafif nemli uğultu, ara ara su damlası ve uzakta kuş cıvıltısı
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 300, 2500) * 0.005 + oda
+        for k in np.arange(rnd.uniform(0.5, 2.0), n / SR, rnd.uniform(1.5, 3.0)):
+            s0, uz = int(k * SR), int(0.12 * SR)
+            if s0 + uz < n:
+                tt = np.arange(uz) / SR
+                out[s0:s0 + uz] += (np.sin(2 * np.pi * (900 + 1400 * tt) * tt) * np.exp(-tt * 40) * 0.04).astype(np.float32)
+        for k in np.arange(rnd.uniform(2.0, 4.0), n / SR, rnd.uniform(4.0, 7.0)):
+            s0, uz = int(k * SR), int(0.35 * SR)
+            if s0 + uz < n:
+                tt = np.arange(uz) / SR
+                out[s0:s0 + uz] += (np.sin(2 * np.pi * (2600 + 600 * np.sin(2 * np.pi * 18 * tt)) * tt) * np.sin(np.pi * tt / tt[-1]) * 0.012).astype(np.float32)
+        return out.astype(np.float32)
     if yer == "sirk":                                 # sirk: kalabalık uğultusu, ara ara davul tremolosu ve kısa bando ezgisi
         out = _bant(rnd.standard_normal(n).astype(np.float32), 200, 1800) * 0.009 + oda
         for k in np.arange(rnd.uniform(1.0, 3.0), n / SR, rnd.uniform(5.0, 8.0)):
