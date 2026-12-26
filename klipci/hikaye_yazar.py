@@ -73,7 +73,7 @@ def hava_duzelt(hava) -> str:
     return _HAVA_ES.get(h) or next((v for k, v in _HAVA_ES.items() if len(k) >= 4 and k in h), "")
 
 
-_HAREKET_ES = {"flying_kite": "ucurtma_ucurma", "kite_flying": "ucurtma_ucurma", "ucurtma": "ucurtma_ucurma", "ucurtma_ucurmak": "ucurtma_ucurma", "jump_rope": "ip_atlama", "skipping_rope": "ip_atlama", "ip_atla": "ip_atlama", "ipatlama": "ip_atlama",
+_HAREKET_ES = {"dribbling": "top_sektirme", "dribble": "top_sektirme", "basketbol_oynama": "top_sektirme", "top_zipla": "top_sektirme", "flying_kite": "ucurtma_ucurma", "kite_flying": "ucurtma_ucurma", "ucurtma": "ucurtma_ucurma", "ucurtma_ucurmak": "ucurtma_ucurma", "jump_rope": "ip_atlama", "skipping_rope": "ip_atlama", "ip_atla": "ip_atlama", "ipatlama": "ip_atlama",
                "taking_photo": "fotograf_cekme", "photographing": "fotograf_cekme", "foto_cekme": "fotograf_cekme",
                "fotograf_cekmek": "fotograf_cekme", "kamera": "fotograf_cekme", "watering": "sulama", "watering_plants": "sulama", "cicek_sulama": "sulama", "bitki_sulama": "sulama",
                "sulamak": "sulama", "holding_baby": "bebek_tutma", "baby_holding": "bebek_tutma", "bebek_sallama": "bebek_tutma", "kucakta_bebek": "bebek_tutma",
@@ -249,7 +249,7 @@ KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "i
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme", "isaret_etme",
            "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat", "evet", "hayir", "gitme", "teklif", "bayilma",
            "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi", "sus", "dua", "esneme", "yemek", "para_sayma", "kitap_okuma", "yazma", "supurme", "kapi_calma", "icme", "asker_selami",
-           "yumruk_salla", "besleme", "kartopu", "mum_ufleme", "valiz_cekme", "gozyasi_silme", "cicek_verme", "mesaj_yazma", "gitar_calma", "semsiye_tutma", "baston", "yemek_pisirme", "resim_yapma", "balik_tutma", "sarki_soyleme", "bebek_tutma", "sulama", "fotograf_cekme", "ip_atlama", "ucurtma_ucurma"]
+           "yumruk_salla", "besleme", "kartopu", "mum_ufleme", "valiz_cekme", "gozyasi_silme", "cicek_verme", "mesaj_yazma", "gitar_calma", "semsiye_tutma", "baston", "yemek_pisirme", "resim_yapma", "balik_tutma", "sarki_soyleme", "bebek_tutma", "sulama", "fotograf_cekme", "ip_atlama", "ucurtma_ucurma", "top_sektirme"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis", "gokkusagi", "firtina", "ruzgarli", "sicak", "yildizli", "atesbocegi", "dolu", "aurora"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok", "cik", "marti", "gidak", "mee", "vak", "moo", "kisneme", "anirma", "huhu", "vrak", "tup"]
 HAYVAN = ["kopek", "kedi", "kus", "marti", "tavuk", "kuzu", "ordek", "inek", "at", "esek", "baykus", "kurbaga", "tavsan", "sincap"]
@@ -786,7 +786,8 @@ HAREKET_YUZ = {"yuz_kapama": ("aglama", "uzgun", "utangac"), "tokat": ("kizgin",
                "sulama": ("mutlu", "normal", "dusunceli", "yorgun", "uzgun"),
                "fotograf_cekme": ("mutlu", "normal", "saskin", "dusunceli", "kizgin"),
                "ip_atlama": ("mutlu", "yorgun", "normal", "kizgin"),
-               "ucurtma_ucurma": ("mutlu", "kahkaha", "normal", "saskin")}
+               "ucurtma_ucurma": ("mutlu", "kahkaha", "normal", "saskin"),
+               "top_sektirme": ("normal", "mutlu", "ciddi", "gurur")}
 
 
 _TIRNAK = re.compile(r'[“"«„]([^“”"«»„]{2,})[”"»“]')

@@ -372,7 +372,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
                "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
                 "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla",
-                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma", "semsiye_tutma": "semsiye_tutma", "baston": "baston", "yemek_pisirme": "yemek_pisirme", "resim_yapma": "resim_yapma", "balik_tutma": "balik_tutma", "sarki_soyleme": "sarki_soyleme", "bebek_tutma": "bebek_tutma", "sulama": "sulama", "fotograf_cekme": "fotograf_cekme", "ip_atlama": "ip_atlama", "ucurtma_ucurma": "ucurtma_ucurma"}
+                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma", "semsiye_tutma": "semsiye_tutma", "baston": "baston", "yemek_pisirme": "yemek_pisirme", "resim_yapma": "resim_yapma", "balik_tutma": "balik_tutma", "sarki_soyleme": "sarki_soyleme", "bebek_tutma": "bebek_tutma", "sulama": "sulama", "fotograf_cekme": "fotograf_cekme", "ip_atlama": "ip_atlama", "ucurtma_ucurma": "ucurtma_ucurma", "top_sektirme": "top_sektirme"}
 
 
 @lru_cache(maxsize=24)
@@ -1315,6 +1315,19 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         k.kol([sol, (sol[0] - 50, oy + 380), (el2[0], el2[1])], renk, kal)
         _el(k, el[0], el[1], ten, acik=False, buyuk=0.8)
         _el(k, el2[0], el2[1], ten, acik=False, sol=True, buyuk=0.8)
+    elif poz == "top_sektirme":                 # basketbol topu sektirme: sağ el aşağıda açık, altında turuncu top, yerde sekme çizgileri
+        el = (cx + 250, oy + 430)
+        k.kol([sag, (sag[0] + 120, oy + 260), (el[0], el[1])], renk, kal)
+        k.kol(yan(sol, -1), renk, kal)
+        bx, by = el[0] + 10, oy + 650
+        k.elips(bx, by, 95, 95, (230, 120, 40), 8)                                                     # top
+        k.cizgi([(bx - 95, by), (bx + 95, by)], 6, (60, 30, 20))
+        k.cizgi([(bx, by - 95), (bx, by + 95)], 6, (60, 30, 20))
+        k.cizgi([(bx - 65, by - 70), (bx - 30, by), (bx - 65, by + 70)], 5, (60, 30, 20))
+        k.cizgi([(bx + 65, by - 70), (bx + 30, by), (bx + 65, by + 70)], 5, (60, 30, 20))
+        for dx in (-90, 0, 90):                                                                          # sekme çizgileri
+            k.cizgi([(bx + dx, by + 120), (bx + dx * 1.4, by + 170)], 7, (120, 120, 120))
+        _el(k, el[0], el[1], ten, acik=True, buyuk=0.85)
     elif poz == "ucurtma_ucurma":               # uçurtma uçurma: sağ el havada makarayı tutar, ip yukarıda dalgalanan renkli baklava uçurtmaya gider
         el = (cx + 260, oy - 260)
         k.kol([sag, (sag[0] + 120, oy - 40), (el[0], el[1])], renk, kal)

@@ -1749,3 +1749,10 @@ def test_tac_nesnesi():
     from klipci import cizgi2d as c, hikaye_yazar as hy
     assert "tac" in hy.NESNELER and c.NESNE_ESYA["tac"] == "tac"
     assert c.esya_ciz("tac") is not None
+
+
+def test_top_sektirme_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "top_sektirme" in hy.HAREKET and hy.hareket_duzelt("dribbling") == "top_sektirme"
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.kare("park", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "top_sektirme"}], 1.0, True, None, 0, 1) is not None
