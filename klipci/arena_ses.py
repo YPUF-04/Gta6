@@ -308,6 +308,13 @@ def sfx(ad: str) -> np.ndarray:
         x = np.zeros(len(kuyruk), np.float32)
         x[:len(b)] += b
         return _norm(x + kuyruk, 0.95)
+    if ad == "fisek":        # havai fişek: tiz ıslıkla yükselir, "güm" patlar, ardından çıtır çıtır kıvılcım
+        t = _t(1.1)
+        f0 = 1800 + 900 * np.clip(t / 0.35, 0, 1)
+        isik = np.sin(2 * np.pi * np.cumsum(f0) / SR) * (t < 0.35) * 0.15
+        gum = np.random.default_rng(5).standard_normal(len(t)) * np.exp(-np.clip(t - 0.35, 0, None) * 9) * (t >= 0.35) * 0.5
+        citir = np.random.default_rng(6).standard_normal(len(t)) * (np.random.default_rng(7).random(len(t)) > 0.985) * (t > 0.45) * 0.6
+        return isik + gum + citir
     if ad == "para":         # para toplama: iki kısa, parlak metal "çiling"
         t = _t(0.35)
         x = np.zeros_like(t)
@@ -380,7 +387,7 @@ def _sinirla(x: np.ndarray, esik: float = 0.7) -> np.ndarray:
 _OLAY_SES = {"bicak": "kilic", "savus": "kilic", "temas": "yumruk", "isin": "lazer", "patlama": "patlama", "simsek": "yildirim",
              "alan_yildirim": None, "ko": "ko", "defter": "patlama", "tren": "tren", "ray": "ray", "evre": "guc",
              "ulti": "guc", "zaman": "zaman", "ag": "ag", "ag_takil": "ag_takil", "salin": "dokunac", "dil": "hiss",
-             "sicra": "whoosh", "inis": "smash", "gok": "whoosh", "karga": "karga", "isinlan": "isinlan", "kanca": "whoosh", "ruh_bag": "karanlik", "para_al": "para", "kumbara": "patlama", "sarkac": "whoosh", "sarkac_vur": "kilic", "lobut": "yumruk", "turna": "whoosh", "turna_kalkan": "kirilma", "rune": "isinlan", "rune_pat": "patlama", "ucurtma": "ruzgar", "kafes": "smash", "kafes_cat": "kilic",
+             "sicra": "whoosh", "inis": "smash", "gok": "whoosh", "karga": "karga", "isinlan": "isinlan", "kanca": "whoosh", "ruh_bag": "karanlik", "fisek": "fisek", "para_al": "para", "kumbara": "patlama", "sarkac": "whoosh", "sarkac_vur": "kilic", "lobut": "yumruk", "turna": "whoosh", "turna_kalkan": "kirilma", "rune": "isinlan", "rune_pat": "patlama", "ucurtma": "ruzgar", "kafes": "smash", "kafes_cat": "kilic",
              "kacis": "whoosh", "araba": "araba", "duvar": "smash", "hucum": "whoosh", "alan_genis": "zaman", "tut": "dokunac", "firlat": "whoosh",
              "yalvar": "zaman", "dua": "guc", "vs_gel": "vs_gel", "vs_carp": "vs_carp", "yunus": "whoosh", "girdap": "whoosh",
              "optik": "lazer", "dalga": "patlama", "dalga_sarj": "guc", "muhur": "isinlan", "klon_ol": "isinlan", "nefes": "whoosh", "dirilis": "guc", "donus": "isinlan", "son_oyun": "isinlan", "joker": "isinlan", "ors": "kilic", "mermi_kursun": None,

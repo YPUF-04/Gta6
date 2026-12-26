@@ -970,3 +970,10 @@ def test_kumbara_para_toplar_ve_patlar():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["piggy"], k["rink"], 5, True)
     assert any(o[1] == "para_al" for o in ol) and any(o[1] == "kumbara" for o in ol)
+
+
+def test_havai_fisekci():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["fireworker"], k["boxer"], 5, True)
+    assert any(o[1] == "fisek" for o in ol)
