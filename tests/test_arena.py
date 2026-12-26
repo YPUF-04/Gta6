@@ -1234,3 +1234,10 @@ def test_hipnozcu_ceker():
     k = ar.kadro("gunluk")
     ol = [o for s in (5, 6) for o in ar.dovus(k["hypnotist"], k["pharmacist"], s, True)[1]]
     assert any(o[1] == "hipnoz" for o in ol) and any(o[1] == "hipnoz_uyan" for o in ol)
+
+
+def test_kaya_devi_yuvarlar():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    ol = [o for s in (5, 6) for o in ar.dovus(k["bouldertitan"], k["hourglass"], s, True)[1]]
+    assert any(o[1] == "kaya_it" for o in ol) and any(o[1] == "kaya_ez" for o in ol)
