@@ -1730,3 +1730,10 @@ def test_sera_mekani():
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("sera", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
     assert len(hk._ortam("sera", 3 * hk.SR, 1)) == 3 * hk.SR
+
+
+def test_aurora_havasi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "aurora" in hy.HAVA and hy.hava_duzelt("northern_lights") == "aurora"
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("park|aurora", [{"tr": tr, "ifade": "saskin", "x": 0}], 0.7, True, None, 0, 1) is not None

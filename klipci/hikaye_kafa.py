@@ -2740,6 +2740,11 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
                     tt_ = np.arange(s1 - s0) / SR
                     o = o + _bant(np.random.default_rng(i + 31).standard_normal(s1 - s0).astype(np.float32), 120, 1400) \
                         * (0.02 + 0.03 * np.clip(np.sin(2 * np.pi * tt_ / 3.7 + i), 0, 1) ** 2)
+                if s.get("hava") == "aurora" and s.get("yer", "sokak") in DIS_YERLER:   # kutup ışıkları: sessiz soğuk gece, yumuşak cam çanı tınısı
+                    n_ = s1 - s0
+                    tt_ = np.arange(n_) / SR
+                    o = o + (np.sin(2 * np.pi * 523 * tt_) * 0.5 + np.sin(2 * np.pi * 784 * tt_) * 0.3).astype(np.float32) * \
+                        (0.004 * (0.5 + 0.5 * np.sin(2 * np.pi * 0.25 * tt_))).astype(np.float32)
                 if s.get("hava") == "dolu" and s.get("yer", "sokak") in DIS_YERLER:     # dolu: sert, yoğun tıkırtılar (çatıya, yere seken buz)
                     rng_ = np.random.default_rng(i + 71)
                     n_ = s1 - s0
