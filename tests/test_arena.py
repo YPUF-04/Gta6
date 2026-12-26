@@ -1148,3 +1148,10 @@ def test_camci_fanus_kirilir():
     k = ar.kadro("gunluk")
     kar, ol, z, bit, c = ar.dovus(k["glassblower"], k["postman"], 5, True)
     assert any(o[1] == "fanus_hazir" for o in ol) and any(o[1] == "fanus_kir" for o in ol)
+
+
+def test_balon_soytarisi_ucurur():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["balloonjester"], k["chessknight"], 5, True)
+    assert any(o[1] == "balon_bag" for o in ol) and any(o[1] == "balon_uc" for o in ol)
