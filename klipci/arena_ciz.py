@@ -1903,6 +1903,23 @@ def alan_ciz(img, z, t) -> np.ndarray:
     return img
 
 
+def _kafes_ciz(img, g_):
+    """Demir kafes: yukarıdan iner, dikey parmaklıklar, üst-alt kalın çerçeve, köşede kilit (dövüşçülerin ÜSTÜNE çizilir)."""
+    import cv2
+    LA = cv2.LINE_AA
+    kx, ky, R = int(g_["hp"][0]), int(g_["hp"][1]), int(g_["r"])
+    in_ = int((1 - g_["u"]) * 260)
+    ust, alt = ky - R - in_, ky + R - in_
+    for q_ in range(-R, R + 1, R // 4):
+        cv2.line(img, (kx + q_, ust), (kx + q_, alt), (25, 25, 30), 9, LA)
+        cv2.line(img, (kx + q_, ust), (kx + q_, alt), (150, 150, 160), 4, LA)
+    for yy_ in (ust, alt):
+        cv2.rectangle(img, (kx - R - 8, yy_ - 9), (kx + R + 8, yy_ + 9), (25, 25, 30), -1, LA)
+        cv2.rectangle(img, (kx - R - 5, yy_ - 6), (kx + R + 5, yy_ + 6), (110, 110, 120), -1, LA)
+    cv2.rectangle(img, (kx + R - 20, ky - in_ - 12), (kx + R + 12, ky - in_ + 18), (40, 170, 220), -1, LA)    # kilit
+    cv2.circle(img, (kx + R - 4, ky - in_ - 12), 11, (40, 170, 220), 4, LA)
+
+
 def minyon_ciz(img, p, r, renk, sekil, t) -> None:
     import cv2
     LA = cv2.LINE_AA
@@ -3766,18 +3783,8 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
                         yk = (t * 1.5 + q_ / 3) % 1.0
                         img = _halka(img, (hx + int(8 * math.sin(t * 5 + q_)), hy - int(60 * yk)), 8 + int(10 * yk), (150, 150, 155), -1,
                                      0.45 * (1 - yk))
-            elif g_["tur"] == "kafes":         # demir kafes: yukarıdan iner, dikey parmaklıklar, üst-alt kalın çerçeve, köşede kilit
-                kx, ky, R = int(g_["hp"][0]), int(g_["hp"][1]), int(g_["r"])
-                in_ = int((1 - g_["u"]) * 260)
-                ust, alt = ky - R - in_, ky + R - in_
-                for q_ in range(-R, R + 1, R // 4):
-                    cv2.line(img, (kx + q_, ust), (kx + q_, alt), (25, 25, 30), 9, LA)
-                    cv2.line(img, (kx + q_, ust), (kx + q_, alt), (150, 150, 160), 4, LA)
-                for yy_ in (ust, alt):
-                    cv2.rectangle(img, (kx - R - 8, yy_ - 9), (kx + R + 8, yy_ + 9), (25, 25, 30), -1, LA)
-                    cv2.rectangle(img, (kx - R - 5, yy_ - 6), (kx + R + 5, yy_ + 6), (110, 110, 120), -1, LA)
-                cv2.rectangle(img, (kx + R - 20, ky - in_ - 12), (kx + R + 12, ky - in_ + 18), (40, 170, 220), -1, LA)    # kilit
-                cv2.circle(img, (kx + R - 4, ky - in_ - 12), 11, (40, 170, 220), 4, LA)
+            elif g_["tur"] == "kafes":         # kafes sonra, dövüşçülerin üstüne çizilir (içerideki parmaklık arkasında görünsün)
+                pass
             elif g_["tur"] == "ruh_bag":       # ruh zinciri: iki top arasında dalgalanan mor halkalı zincir
                 hx, hy = int(g_["hp"][0]), int(g_["hp"][1])
                 n_ = max(4, int(math.hypot(hx - x, hy - yy) / 26))
@@ -3908,6 +3915,10 @@ def _sahne(kare, adlar, seri, tema="lacivert", ust=None, ek=None) -> np.ndarray:
                 cv2.ellipse(img, (gx + s_ * int(gr * 0.32), gy - int(gr * 0.12)), (int(gr * 0.13), int(gr * 0.09)), 0, 0, 360,
                             (120, 140, 255), -1, LA)
             break
+    for f_ in kare["f"]:                                       # zindancı kafesi: içerideki topun önünde
+        for st_ in f_.get("durum", []):
+            if st_.get("gor") and st_["gor"].get("tur") == "kafes":
+                _kafes_ciz(img, st_["gor"])
     # kısa efektler: POW!, dil darbesi, ışınlanma, kanca
     for x_ in kare.get("fx", []):
         yas = t - x_["t"]
