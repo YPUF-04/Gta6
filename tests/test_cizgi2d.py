@@ -1633,3 +1633,9 @@ def test_muze_mekani():
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("muze", [{"tr": tr, "ifade": "saskin", "x": 0}], 1.0, True, None, 0, 1) is not None
     assert len(hk._ortam("muze", 3 * hk.SR, 1)) == 3 * hk.SR
+
+
+def test_kupa_nesnesi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "kupa" in hy.NESNELER and hy.nesne_duzelt("trophy") == "kupa"
+    assert c.esya_ciz("kupa") is not None
