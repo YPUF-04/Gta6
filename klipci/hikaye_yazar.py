@@ -21,7 +21,7 @@ MODELLER = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.1-flash", "gemi
             "gemini-flash-lite-latest", "gemini-2.5-flash-lite"]
 YERLER = ["sokak", "ofis", "ev", "kafe", "okul", "banka", "park", "hastane", "siper", "havaalani", "ameliyathane", "sinema",
           "otobus", "mutfak", "karakol", "ucak", "mahkeme", "dugun", "market",
-          "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi", "yol", "istasyon", "kutuphane", "eczane", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru", "barinak", "fener", "kamp", "hamam", "tiyatro", "pastane", "dag", "muze", "akvaryum"]
+          "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi", "yol", "istasyon", "kutuphane", "eczane", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru", "barinak", "fener", "kamp", "hamam", "tiyatro", "pastane", "dag", "muze", "akvaryum", "sirk"]
 _YER_ES = {"barber": "kuafor", "hairdresser": "kuafor", "barbershop": "kuafor", "jewelry_store": "kuyumcu",
            "jeweler": "kuyumcu", "train_station": "istasyon", "gar": "istasyon", "tren_istasyonu": "istasyon",
            "operating_room": "ameliyathane", "surgery": "ameliyathane", "police_station": "karakol",
@@ -37,7 +37,7 @@ _YER_ES = {"barber": "kuafor", "hairdresser": "kuafor", "barbershop": "kuafor", 
            "arena_stadium": "stadyum", "ski": "kayak", "ski_resort": "kayak", "kayak_merkezi": "kayak", "kayak_pisti": "kayak", "uludag": "kayak",
            "karli_dag": "kayak", "snowy_mountain": "kayak", "ski_slope": "kayak", "ferry": "vapur", "boat": "vapur", "tekne": "vapur",
            "feribot": "vapur", "deniz_otobusu": "vapur", "ship_deck": "vapur", "guverte": "vapur", "beach": "plaj", "kumsal": "plaj", "hapishane": "cezaevi",
-           "prison": "cezaevi", "jail": "cezaevi", "aquarium": "akvaryum", "akvaryumda": "akvaryum", "oceanarium": "akvaryum", "museum": "muze", "muzede": "muze", "müze": "muze", "natural_history_museum": "muze", "stadyum": "spor",
+           "prison": "cezaevi", "jail": "cezaevi", "circus": "sirk", "sirkte": "sirk", "sirk_cadiri": "sirk", "big_top": "sirk", "aquarium": "akvaryum", "akvaryumda": "akvaryum", "oceanarium": "akvaryum", "museum": "muze", "muzede": "muze", "müze": "muze", "natural_history_museum": "muze", "stadyum": "spor",
            "spor_salonu": "spor", "gym": "spor", "library": "kutuphane", "okuma_salonu": "kutuphane", "sinif": "okul",
            "universite": "okul", "school": "okul", "lokanta": "restoran", "kafeterya": "restoran", "kahve": "kafe",
            "cafe": "kafe", "is_yeri": "ofis", "office": "ofis", "sirket": "ofis", "polis": "karakol",
