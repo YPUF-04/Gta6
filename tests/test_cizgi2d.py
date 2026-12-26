@@ -1737,3 +1737,9 @@ def test_aurora_havasi():
     assert "aurora" in hy.HAVA and hy.hava_duzelt("northern_lights") == "aurora"
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("park|aurora", [{"tr": tr, "ifade": "saskin", "x": 0}], 0.7, True, None, 0, 1) is not None
+
+
+def test_sincap_hayvani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "sincap" in hy.HAYVAN
+    assert c.hayvan_ciz("sincap", 0, 1) is not None

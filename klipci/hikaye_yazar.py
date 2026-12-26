@@ -252,7 +252,7 @@ HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silk
            "yumruk_salla", "besleme", "kartopu", "mum_ufleme", "valiz_cekme", "gozyasi_silme", "cicek_verme", "mesaj_yazma", "gitar_calma", "semsiye_tutma", "baston", "yemek_pisirme", "resim_yapma", "balik_tutma", "sarki_soyleme", "bebek_tutma", "sulama", "fotograf_cekme", "ip_atlama", "ucurtma_ucurma"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis", "gokkusagi", "firtina", "ruzgarli", "sicak", "yildizli", "atesbocegi", "dolu", "aurora"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok", "cik", "marti", "gidak", "mee", "vak", "moo", "kisneme", "anirma", "huhu", "vrak", "tup"]
-HAYVAN = ["kopek", "kedi", "kus", "marti", "tavuk", "kuzu", "ordek", "inek", "at", "esek", "baykus", "kurbaga", "tavsan"]
+HAYVAN = ["kopek", "kedi", "kus", "marti", "tavuk", "kuzu", "ordek", "inek", "at", "esek", "baykus", "kurbaga", "tavsan", "sincap"]
 _BITEN: dict[str, str] = {}      # model -> gün (bugünkü ücretsiz kotası bitti)
 
 SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
@@ -653,7 +653,7 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
                                                          "donkey": "esek", "esegi": "esek", "merkep": "esek", "mule": "esek", "katir": "esek",
                                                          "owl": "baykus", "baykuslar": "baykus", "baykusu": "baykus",
                                                          "frog": "kurbaga", "kurbagalar": "kurbaga", "kurbagasi": "kurbaga", "toad": "kurbaga",
-                                                         "rabbit": "tavsan", "bunny": "tavsan", "tavsanlar": "tavsan", "tavsani": "tavsan"}, "")
+                                                         "rabbit": "tavsan", "bunny": "tavsan", "tavsanlar": "tavsan", "tavsani": "tavsan", "squirrel": "sincap", "sincaplar": "sincap", "sincabi": "sincap"}, "")
         if s.get("hava") not in HAVA:
             h_ = hava_duzelt(s.get("hava"))
             if h_:
