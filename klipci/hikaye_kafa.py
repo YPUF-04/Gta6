@@ -2626,6 +2626,11 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
                     tt_ = np.arange(s1 - s0) / SR
                     o = o + _bant(np.random.default_rng(i + 31).standard_normal(s1 - s0).astype(np.float32), 120, 1400) \
                         * (0.02 + 0.03 * np.clip(np.sin(2 * np.pi * tt_ / 3.7 + i), 0, 1) ** 2)
+                if s.get("hava") == "sicak" and s.get("yer", "sokak") in DIS_YERLER:     # sıcak: ağustos böceklerinin cızırtısı
+                    tt_ = np.arange(s1 - s0) / SR
+                    cir_ = np.sin(2 * np.pi * 5200 * tt_) * (0.5 + 0.5 * np.sin(2 * np.pi * 55 * tt_)) \
+                        * np.clip(np.sin(2 * np.pi * tt_ / 4.3 + i), 0.15, 1)
+                    o = o + (cir_ * 0.008).astype(np.float32)
                 if s.get("hava") == "firtina":       # fırtına: güçlü yağmur + şimşeklerin hemen ardından gök gürültüsü
                     y_ = _yagmur_sesi(s1 - s0, i) * 1.4
                     if s.get("yer", "sokak") not in DIS_YERLER:

@@ -3319,6 +3319,16 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
             _cv.ellipse(bg, (int(x_), int(y_)), (34, 15), a_, 0, 360, ren_, -1, _cv.LINE_AA)
             _cv.line(bg, (int(x_ - 34 * math.cos(math.radians(a_))), int(y_ - 22 * math.sin(math.radians(a_)))),
                      (int(x_ + 22 * math.cos(math.radians(a_))), int(y_ + 22 * math.sin(math.radians(a_)))), (20, 60, 110), 2, _cv.LINE_AA)
+    if "sicak" in ekler and yer.split("|")[0] in DIS_YER:      # sıcak: sağ üstte dönen ışınlı kocaman güneş, sıcak turuncu ton
+        import cv2 as _cv
+        gx_, gy_ = 880, 260
+        for j in range(12):
+            a_ = j * math.pi / 6 + tt * 0.4
+            _cv.line(bg, (int(gx_ + math.cos(a_) * 150), int(gy_ + math.sin(a_) * 150)),
+                     (int(gx_ + math.cos(a_) * 230), int(gy_ + math.sin(a_) * 230)), (90, 215, 255), 14, _cv.LINE_AA)
+        _cv.circle(bg, (gx_, gy_), 125, (110, 225, 255), -1, _cv.LINE_AA)
+        _cv.circle(bg, (gx_, gy_), 125, (60, 170, 240), 6, _cv.LINE_AA)
+        bg[:] = (bg * 0.9 + np.array([60, 150, 255]) * 0.1).astype(np.uint8)
     if "firtina" in ekler:                                     # fırtına: ara ara şimşek çakar, her yer bir an aydınlanır
         faz = tt % FIRTINA_ARALIK
         if faz < 0.16:
@@ -4239,7 +4249,7 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
                     kis = [{"tr": trf[kim if kim in trf else ilk], "ifade": "normal", "x": 0, "poz": poz}]
                 hava = str(s.get("hava") or "")
                 yer_ = str(s.get("yer", "")) + ("|gece" if hava == "gece" or gece_mi(s) else "") + ("|fisek" if fisek_mi(s) else "") + \
-                    (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi", "gokkusagi", "ruzgarli") else "") + ("|yagmur|firtina" if hava == "firtina" else "") + \
+                    (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi", "gokkusagi", "ruzgarli", "sicak") else "") + ("|yagmur|firtina" if hava == "firtina" else "") + \
             ("|tv" if isinstance(s.get("haber"), dict) else "")
                 if c.get("esya") and not kart:
                     img = esya_karesi(yer_, c["esya"], tt, (tt - c["bas"]) / max(0.3, c["son"] - c["bas"]),
@@ -4384,7 +4394,7 @@ class Kareler:
             kis = [{"tr": self.trf[kim or self.ilk], "ifade": "normal", "x": 0, "poz": poz}]
         hava = str(s.get("hava") or "")
         yer = str(s.get("yer", "")) + ("|gece" if hava == "gece" or gece_mi(s) else "") + ("|fisek" if fisek_mi(s) else "") + \
-            (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi", "gokkusagi", "ruzgarli") else "") + ("|yagmur|firtina" if hava == "firtina" else "") + \
+            (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi", "gokkusagi", "ruzgarli", "sicak") else "") + ("|yagmur|firtina" if hava == "firtina" else "") + \
             ("|tv" if isinstance(s.get("haber"), dict) else "")
         ag = int(self.agiz[min(f, len(self.agiz) - 1)]) if not kart else 0
         if c.get("esya") and not kart:
