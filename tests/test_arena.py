@@ -801,3 +801,10 @@ def test_copcu():
     assert any(s.get("gorsel") == "cop_kapak" for s in k["garbageman"]["saldiri"])
     kar, ol, z, bit, c = ar.dovus(k["garbageman"], k["chestnut"], 5, True)
     assert any(o[1] == "atis" and o[2] == "cop_torbasi" for o in ol)
+
+
+def test_topac():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["spintop"], k["frog"], 5, True)
+    assert any(st.get("gor") and st["gor"].get("tur") == "topac" for st in kar[60]["f"][0]["durum"])
