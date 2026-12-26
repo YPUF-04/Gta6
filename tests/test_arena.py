@@ -1029,3 +1029,10 @@ def test_toprak_muhafizi_sutun_firlatir():
     kar, ol, z, bit, c = ar.dovus(k["earthwarden"], k["windgiant"], 5, True)
     assert any(o[1] == "sutun" for o in ol)
     assert any(f["hava"] > 0 for s in kar for f in s["f"][1:2])
+
+
+def test_yun_yumagi_dolar():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["yarn"], k["rink"], 5, True)
+    assert any(o[1] == "dolan" for o in ol)
