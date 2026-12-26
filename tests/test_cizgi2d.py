@@ -1590,3 +1590,11 @@ def test_bebek_tutma_hareketi():
     assert "bebek_tutma" in hy.HAREKET and hy.hareket_duzelt("holding_baby") == "bebek_tutma"
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("ev", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "bebek_tutma"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_dag_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "dag" in hy.YERLER and "dag" in c.DIS_YER and hy.yer_duzelt("mountain") == "dag"
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.kare("dag|kar", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
+    assert len(hk._ortam("dag", 3 * hk.SR, 1)) == 3 * hk.SR

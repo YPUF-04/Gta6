@@ -21,7 +21,7 @@ MODELLER = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.1-flash", "gemi
             "gemini-flash-lite-latest", "gemini-2.5-flash-lite"]
 YERLER = ["sokak", "ofis", "ev", "kafe", "okul", "banka", "park", "hastane", "siper", "havaalani", "ameliyathane", "sinema",
           "otobus", "mutfak", "karakol", "ucak", "mahkeme", "dugun", "market",
-          "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi", "yol", "istasyon", "kutuphane", "eczane", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru", "barinak", "fener", "kamp", "hamam", "tiyatro", "pastane"]
+          "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi", "yol", "istasyon", "kutuphane", "eczane", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru", "barinak", "fener", "kamp", "hamam", "tiyatro", "pastane", "dag"]
 _YER_ES = {"barber": "kuafor", "hairdresser": "kuafor", "barbershop": "kuafor", "jewelry_store": "kuyumcu",
            "jeweler": "kuyumcu", "train_station": "istasyon", "gar": "istasyon", "tren_istasyonu": "istasyon",
            "operating_room": "ameliyathane", "surgery": "ameliyathane", "police_station": "karakol",
@@ -43,7 +43,7 @@ _YER_ES = {"barber": "kuafor", "hairdresser": "kuafor", "barbershop": "kuafor", 
            "cafe": "kafe", "is_yeri": "ofis", "office": "ofis", "sirket": "ofis", "polis": "karakol",
            "karakol_onu": "karakol", "oda": "yatak_odasi", "bedroom": "yatak_odasi", "yatak": "yatak_odasi",
            "salon": "ev", "evde": "ev", "home": "ev", "cadde": "sokak", "street": "sokak", "mahalle": "sokak",
-           "otopark": "sokak", "orman_yolu": "orman", "kamp": "orman", "dag": "orman", "koyde": "koy",
+           "otopark": "sokak", "orman_yolu": "orman", "mountain": "dag", "zirve": "dag", "dag_basi": "dag", "summit": "dag", "peak": "dag", "koyde": "koy",
            "kasaba": "koy", "ciftlik": "koy", "garden": "park", "bahce": "park", "havalimani": "havaalani",
            "airport": "havaalani", "terminal": "istasyon", "gar": "istasyon", "tren": "istasyon",
            "otogar": "istasyon", "taksi": "yol", "araba": "yol", "otoyol": "yol", "berber": "kuafor",
