@@ -1639,3 +1639,10 @@ def test_kupa_nesnesi():
     from klipci import cizgi2d as c, hikaye_yazar as hy
     assert "kupa" in hy.NESNELER and hy.nesne_duzelt("trophy") == "kupa"
     assert c.esya_ciz("kupa") is not None
+
+
+def test_ates_bocegi_havasi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "atesbocegi" in hy.HAVA and hy.hava_duzelt("fireflies") == "atesbocegi"
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("park|gece|atesbocegi", [{"tr": tr, "ifade": "mutlu", "x": 0}], 0.7, True, None, 0, 1) is not None

@@ -3520,6 +3520,24 @@ def kare(yer: str, kisiler: list[dict], tt: float, yakin: bool, konusan: str | N
         _cv.circle(bg, (gx_, gy_), 125, (110, 225, 255), -1, _cv.LINE_AA)
         _cv.circle(bg, (gx_, gy_), 125, (60, 170, 240), 6, _cv.LINE_AA)
         bg[:] = (bg * 0.9 + np.array([60, 150, 255]) * 0.1).astype(np.uint8)
+    if "atesbocegi" in ekler and yer.split("|")[0] in DIS_YER:  # ateş böcekleri: karanlıkta süzülen, yanıp sönen sarı-yeşil ışıklar
+        import cv2 as _cv
+        rs = np.random.default_rng(91)
+        for j in range(22):
+            if j % 2 == 0:                                       # yarısı gökyüzünde, yarısı iki kenarda: yüzlerin üstüne binmesin
+                x0_, y0_ = rs.uniform(60, 1020), rs.uniform(180, 600)
+            else:
+                x0_, y0_ = rs.choice([rs.uniform(30, 150), rs.uniform(930, 1050)]), rs.uniform(650, 1500)
+            f_ = rs.uniform(0, 6.28)
+            x_ = x0_ + (70 if j % 2 == 0 else 30) * math.sin(tt * 0.6 + f_) + 20 * math.sin(tt * 1.7 + j)
+            y_ = y0_ + 50 * math.cos(tt * 0.5 + f_ * 1.3)
+            par_ = max(0.0, math.sin(tt * 2.2 + f_ * 3)) ** 2
+            if par_ < 0.05:
+                continue
+            hale_ = bg.copy()
+            _cv.circle(hale_, (int(x_), int(y_)), 38, (110, 255, 200), -1, _cv.LINE_AA)
+            bg[:] = _cv.addWeighted(hale_, 0.35 * par_, bg, 1 - 0.35 * par_, 0)
+            _cv.circle(bg, (int(x_), int(y_)), 11, (190, 255, 235), -1, _cv.LINE_AA)
     if "yildizli" in ekler and yer.split("|")[0] in DIS_YER:   # yıldızlı gece: ara ara gökyüzünü çizen kayan yıldız
         import cv2 as _cv
         faz_ = tt % 2.6
@@ -4504,8 +4522,8 @@ def bolum_video(hid: str, bolum, cikti: Path, dil: str = "tr", kanca: bool = Tru
                 if not kis:
                     kis = [{"tr": trf[kim if kim in trf else ilk], "ifade": "normal", "x": 0, "poz": poz}]
                 hava = str(s.get("hava") or "")
-                yer_ = str(s.get("yer", "")) + ("|gece" if hava in ("gece", "yildizli") or gece_mi(s) else "") + ("|fisek" if fisek_mi(s) else "") + \
-                    (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi", "gokkusagi", "ruzgarli", "sicak", "yildizli") else "") + ("|yagmur|firtina" if hava == "firtina" else "") + \
+                yer_ = str(s.get("yer", "")) + ("|gece" if hava in ("gece", "yildizli", "atesbocegi") or gece_mi(s) else "") + ("|fisek" if fisek_mi(s) else "") + \
+                    (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi", "gokkusagi", "ruzgarli", "sicak", "yildizli", "atesbocegi") else "") + ("|yagmur|firtina" if hava == "firtina" else "") + \
             ("|tv" if isinstance(s.get("haber"), dict) else "")
                 if c.get("esya") and not kart:
                     img = esya_karesi(yer_, c["esya"], tt, (tt - c["bas"]) / max(0.3, c["son"] - c["bas"]),
@@ -4649,8 +4667,8 @@ class Kareler:
         if not kis and self.ilk:
             kis = [{"tr": self.trf[kim or self.ilk], "ifade": "normal", "x": 0, "poz": poz}]
         hava = str(s.get("hava") or "")
-        yer = str(s.get("yer", "")) + ("|gece" if hava in ("gece", "yildizli") or gece_mi(s) else "") + ("|fisek" if fisek_mi(s) else "") + \
-            (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi", "gokkusagi", "ruzgarli", "sicak", "yildizli") else "") + ("|yagmur|firtina" if hava == "firtina" else "") + \
+        yer = str(s.get("yer", "")) + ("|gece" if hava in ("gece", "yildizli", "atesbocegi") or gece_mi(s) else "") + ("|fisek" if fisek_mi(s) else "") + \
+            (f"|{hava}" if hava in ("yagmur", "kar", "sis", "gun_batimi", "gokkusagi", "ruzgarli", "sicak", "yildizli", "atesbocegi") else "") + ("|yagmur|firtina" if hava == "firtina" else "") + \
             ("|tv" if isinstance(s.get("haber"), dict) else "")
         ag = int(self.agiz[min(f, len(self.agiz) - 1)]) if not kart else 0
         if c.get("esya") and not kart:
