@@ -1141,3 +1141,10 @@ def test_yapboz_kenetlenir():
     k = ar.kadro("top")
     ol = [o for b in ("snowglobe", "musicbox", "campfire") for s in (5, 6) for o in ar.dovus(k["puzzle"], k[b], s, True)[1]]
     assert any(o[1] == "yapboz" for o in ol) and any(o[1] == "yapboz_tam" for o in ol)
+
+
+def test_camci_fanus_kirilir():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["glassblower"], k["postman"], 5, True)
+    assert any(o[1] == "fanus_hazir" for o in ol) and any(o[1] == "fanus_kir" for o in ol)
