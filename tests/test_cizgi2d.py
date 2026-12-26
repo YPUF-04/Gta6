@@ -1689,3 +1689,10 @@ def test_sirk_mekani():
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("sirk", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
     assert len(hk._ortam("sirk", 3 * hk.SR, 1)) == 3 * hk.SR
+
+
+def test_dolu_havasi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "dolu" in hy.HAVA and hy.hava_duzelt("hail") == "dolu"
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("sokak|dolu", [{"tr": tr, "ifade": "saskin", "x": 0}], 0.7, True, None, 0, 1) is not None

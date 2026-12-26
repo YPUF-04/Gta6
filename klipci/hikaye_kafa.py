@@ -2718,6 +2718,13 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
                     tt_ = np.arange(s1 - s0) / SR
                     o = o + _bant(np.random.default_rng(i + 31).standard_normal(s1 - s0).astype(np.float32), 120, 1400) \
                         * (0.02 + 0.03 * np.clip(np.sin(2 * np.pi * tt_ / 3.7 + i), 0, 1) ** 2)
+                if s.get("hava") == "dolu" and s.get("yer", "sokak") in DIS_YERLER:     # dolu: sert, yoğun tıkırtılar (çatıya, yere seken buz)
+                    rng_ = np.random.default_rng(i + 71)
+                    n_ = s1 - s0
+                    tik_ = np.zeros(n_, np.float32)
+                    for k_ in rng_.integers(0, max(1, n_ - 400), size=int(n_ / SR * 35)):
+                        tik_[k_:k_ + 300] += (rng_.standard_normal(300) * np.exp(-np.arange(300) / 40.0)).astype(np.float32)
+                    o = o + _bant(tik_, 1500, 7000) * 0.03
                 if s.get("hava") == "atesbocegi" and s.get("yer", "sokak") in DIS_YERLER:   # yaz gecesi: cırcır böceklerinin ritmik cırıltısı
                     tt_ = np.arange(s1 - s0) / SR
                     cir_ = np.sin(2 * np.pi * 4300 * tt_) * (np.sin(2 * np.pi * 2.6 * tt_ + i) > 0.55) * (0.5 + 0.5 * np.sin(2 * np.pi * 30 * tt_))
