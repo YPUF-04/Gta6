@@ -1484,3 +1484,11 @@ def test_kamp_mekani():
     tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
     assert c.kare("kamp|gece", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
     assert len(hk._ortam("kamp", 3 * hk.SR, 1)) == 3 * hk.SR
+
+
+def test_yemek_pisirme_hareketi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "yemek_pisirme" in hy.HAREKET and c.HAREKET_POZ["yemek_pisirme"] == "yemek_pisirme"
+    assert hy.hareket_duzelt("cooking") == "yemek_pisirme"
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("mutfak", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "yemek_pisirme"}], 1.0, True, None, 0, 1) is not None

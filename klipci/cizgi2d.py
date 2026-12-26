@@ -372,7 +372,7 @@ HAREKET_POZ = {"el_sallama": "selam", "isaret_etme": "isaret", "kol_kavusturma":
                "omuz_silkme": "avuc", "el_ovusturma": "alkis", "selfie": "selfie", "saat_bakma": "saat", "dua": "dua", "esneme": "esneme", "yemek": "yemek", "para_sayma": "para_sayma",
                "kitap_okuma": "kitap", "yazma": "yazma", "supurme": "supurme", "kapi_calma": "kapi_calma",
                 "icme": "icme", "asker_selami": "asker_selami", "yumruk_salla": "yumruk_salla",
-                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma", "semsiye_tutma": "semsiye_tutma", "baston": "baston"}
+                "besleme": "besleme", "kartopu": "kartopu", "mum_ufleme": "mum_ufleme", "valiz_cekme": "valiz_cekme", "gozyasi_silme": "gozyasi_silme", "cicek_verme": "cicek_verme", "mesaj_yazma": "mesaj_yazma", "gitar_calma": "gitar_calma", "semsiye_tutma": "semsiye_tutma", "baston": "baston", "yemek_pisirme": "yemek_pisirme"}
 
 
 @lru_cache(maxsize=24)
@@ -1298,6 +1298,22 @@ def _kollar(k, tr, cx, hy, oy, omuz, poz, renk, hry=222):
         el2 = (cx - 40, oy + 250)
         k.kol([sol, (sol[0] - 40, oy + 280), (el2[0] - 40, el2[1] + 20)], renk, kal)
         _el(k, el2[0], el2[1], ten, acik=True, buyuk=0.8)
+    elif poz == "yemek_pisirme":                # yemek pişirme: sağ elde tava, havada dönen omlet/krep, tütmekte buhar; sol elde spatula
+        el = (cx + 150, oy + 330)
+        k.kol([sag, (sag[0] + 80, oy + 260), (el[0], el[1])], renk, kal)
+        k.cizgi([(el[0] - 10, el[1] + 5), (el[0] + 70, el[1] - 20)], 16, (40, 40, 45))                 # tava sapı
+        k.elips(el[0] + 160, el[1] - 40, 110, 36, (55, 55, 60), 9)                                       # tava
+        k.elips(el[0] + 160, el[1] - 210, 66, 24, (250, 215, 110), 6)                                    # havada krep
+        for j in range(3):
+            x0 = el[0] + 105 + j * 55
+            k.cizgi([(x0, el[1] - 90), (x0 + 15, el[1] - 120), (x0 - 5, el[1] - 150)], 6, (235, 235, 240))  # buhar
+        _el(k, el[0], el[1], ten, acik=False, buyuk=0.85)
+        el2 = (cx - 200, oy + 300)
+        k.kol([sol, (sol[0] - 70, oy + 260), (el2[0], el2[1])], renk, kal)
+        k.cizgi([(el2[0], el2[1]), (el2[0] - 40, el2[1] - 170)], 10, (120, 80, 50))                      # spatula
+        k.poly([(el2[0] - 75, el2[1] - 170), (el2[0] - 5, el2[1] - 170), (el2[0] - 15, el2[1] - 250), (el2[0] - 65, el2[1] - 250)],
+               (200, 200, 205), 5, yumusak=False)
+        _el(k, el2[0], el2[1], ten, acik=False, sol=True, buyuk=0.8)
     elif poz == "baston":                       # bastona dayanma: sağ elde kıvrık saplı ahşap baston yere değer, sol el belde
         el = (cx + 300, oy + 420)
         k.kol([sag, (sag[0] + 80, oy + 230), (el[0] - 5, el[1] - 20)], renk, kal)

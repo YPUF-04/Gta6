@@ -70,7 +70,8 @@ def hava_duzelt(hava) -> str:
     return _HAVA_ES.get(h) or next((v for k, v in _HAVA_ES.items() if len(k) >= 4 and k in h), "")
 
 
-_HAREKET_ES = {"walking_cane": "baston", "cane": "baston", "walking_stick": "baston", "bastonla": "baston", "bastona_dayanma": "baston",
+_HAREKET_ES = {"cooking": "yemek_pisirme", "cook": "yemek_pisirme", "yemek_yapma": "yemek_pisirme", "pisirme": "yemek_pisirme",
+               "krep": "yemek_pisirme", "tava": "yemek_pisirme", "walking_cane": "baston", "cane": "baston", "walking_stick": "baston", "bastonla": "baston", "bastona_dayanma": "baston",
                "bastonla_yurume": "baston", "holding_umbrella": "semsiye_tutma", "umbrella": "semsiye_tutma", "semsiye_acma": "semsiye_tutma",
                "semsiyeyle": "semsiye_tutma", "semsiye_altinda": "semsiye_tutma", "playing_guitar": "gitar_calma", "play_guitar": "gitar_calma", "guitar": "gitar_calma", "serenade": "gitar_calma",
                "serenat": "gitar_calma", "sarki_soyleme": "gitar_calma", "gitar": "gitar_calma", "saz_calma": "gitar_calma", "baglama": "gitar_calma", "texting": "mesaj_yazma", "typing_message": "mesaj_yazma", "send_message": "mesaj_yazma", "mesaj_atma": "mesaj_yazma",
@@ -238,7 +239,7 @@ KONU_TURLERI = ["aile", "ask", "intikam", "gizem", "zengin_fakir", "degisim", "i
 HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silkme", "diz_cokme", "isaret_etme",
            "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat", "evet", "hayir", "gitme", "teklif", "bayilma",
            "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi", "sus", "dua", "esneme", "yemek", "para_sayma", "kitap_okuma", "yazma", "supurme", "kapi_calma", "icme", "asker_selami",
-           "yumruk_salla", "besleme", "kartopu", "mum_ufleme", "valiz_cekme", "gozyasi_silme", "cicek_verme", "mesaj_yazma", "gitar_calma", "semsiye_tutma", "baston"]
+           "yumruk_salla", "besleme", "kartopu", "mum_ufleme", "valiz_cekme", "gozyasi_silme", "cicek_verme", "mesaj_yazma", "gitar_calma", "semsiye_tutma", "baston", "yemek_pisirme"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis", "gokkusagi", "firtina", "ruzgarli"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok", "cik", "marti", "gidak", "mee", "vak", "moo"]
 HAYVAN = ["kopek", "kedi", "kus", "marti", "tavuk", "kuzu", "ordek", "inek"]
@@ -761,7 +762,8 @@ HAREKET_YUZ = {"yuz_kapama": ("aglama", "uzgun", "utangac"), "tokat": ("kizgin",
                "mesaj_yazma": ("normal", "dusunceli", "uzgun", "mutlu", "kizgin", "saskin", "sinsi"),
                "gitar_calma": ("mutlu", "uzgun", "dusunceli", "normal", "utangac"),
                "semsiye_tutma": ("normal", "uzgun", "mutlu", "dusunceli", "yorgun"),
-               "baston": ("yorgun", "normal", "uzgun", "mutlu", "dusunceli", "kizgin")}
+               "baston": ("yorgun", "normal", "uzgun", "mutlu", "dusunceli", "kizgin"),
+               "yemek_pisirme": ("mutlu", "normal", "dusunceli", "saskin", "yorgun", "sinsi")}
 
 
 _TIRNAK = re.compile(r'[“"«„]([^“”"«»„]{2,})[”"»“]')
