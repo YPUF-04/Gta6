@@ -933,3 +933,10 @@ def test_ucurtmaci():
     k = ar.kadro("gunluk")
     kar, ol, z, bit, c = ar.dovus(k["kiteflyer"], k["boxer"], 5, True)
     assert any(o[1] == "ucurtma" for o in ol)
+
+
+def test_run_kahini_muhur_patlar():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["runeseer"], k["windgiant"], 5, True)
+    assert any(o[1] == "rune" for o in ol) and any(o[1] == "rune_pat" for o in ol)
