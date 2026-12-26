@@ -947,3 +947,11 @@ def test_origami_turnalar_mermi_yakalar():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["origami"], k["pistol"], 5, True)
     assert any(o[1] == "turna_kalkan" for o in ol) and any(o[1] == "turna" for o in ol)
+
+
+def test_hokkabaz_lobut_kavisli():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["juggler"], k["boxer"], 5, True)
+    lob = [x for s in kar for x in s["alan"] if x["sekil"] == "lobut" and x["tur"] == "gecikmeli"]
+    assert lob and lob[0]["b"] is not None
