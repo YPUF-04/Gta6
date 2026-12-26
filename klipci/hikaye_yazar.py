@@ -166,7 +166,7 @@ _DUYGU_ES = {"gerilim": "korku", "tension": "korku", "fear": "korku", "excited":
 _KAMERA_ES = {"close": "yakin", "close_up": "yakin", "closeup": "yakin", "yakin_cekim": "yakin", "medium": "genis",
               "wide": "genis", "genis_aci": "genis", "uzak": "genis", "extreme_close_up": "cok_yakin",
               "cok_yakin_cekim": "cok_yakin", "detay": "cok_yakin"}
-_EFEKT_ES = {"door": "kapi", "kapi_sesi": "kapi", "kapi_carpma": "kapi", "phone": "telefon", "telefon_zili": "telefon",
+_EFEKT_ES = {"neigh": "kisneme", "kisnemek": "kisneme", "horse_neigh": "kisneme", "door": "kapi", "kapi_sesi": "kapi", "kapi_carpma": "kapi", "phone": "telefon", "telefon_zili": "telefon",
              "ringtone": "telefon", "breath": "nefes", "money": "para", "coins": "para", "steps": "adim",
              "ayak_sesi": "adim", "footsteps": "adim", "applause": "alkis", "glass": "cam", "cam_kirilmasi": "cam",
              "sigh": "ofli", "of": "ofli", "iç_cekme": "ofli", "ic_cekme": "ofli", "bark": "havlama", "kopek": "havlama",
@@ -242,8 +242,8 @@ HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silk
            "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi", "sus", "dua", "esneme", "yemek", "para_sayma", "kitap_okuma", "yazma", "supurme", "kapi_calma", "icme", "asker_selami",
            "yumruk_salla", "besleme", "kartopu", "mum_ufleme", "valiz_cekme", "gozyasi_silme", "cicek_verme", "mesaj_yazma", "gitar_calma", "semsiye_tutma", "baston", "yemek_pisirme", "resim_yapma"]
 HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis", "gokkusagi", "firtina", "ruzgarli"]
-EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok", "cik", "marti", "gidak", "mee", "vak", "moo"]
-HAYVAN = ["kopek", "kedi", "kus", "marti", "tavuk", "kuzu", "ordek", "inek"]
+EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok", "cik", "marti", "gidak", "mee", "vak", "moo", "kisneme"]
+HAYVAN = ["kopek", "kedi", "kus", "marti", "tavuk", "kuzu", "ordek", "inek", "at"]
 _BITEN: dict[str, str] = {}      # model -> gün (bugünkü ücretsiz kotası bitti)
 
 SEMA = f"""Output ONLY one JSON object, no markdown. Episode format:
@@ -639,7 +639,8 @@ def bolum_duzelt(b: dict, karakterler: dict) -> dict:
                                                          "hen": "tavuk", "horoz": "tavuk", "rooster": "tavuk", "tavugu": "tavuk",
                                                          "lamb": "kuzu", "sheep": "kuzu", "koyun": "kuzu", "kuzucuk": "kuzu",
                                                          "duck": "ordek", "duckling": "ordek", "ordekler": "ordek", "yavru_ordek": "ordek", "ordegi": "ordek",
-                                                         "cow": "inek", "inegi": "inek", "buzagi": "inek", "calf": "inek", "dana": "inek"}, "")
+                                                         "cow": "inek", "inegi": "inek", "buzagi": "inek", "calf": "inek", "dana": "inek",
+                                                         "horse": "at", "pony": "at", "midilli": "at", "tay": "at", "atlar": "at", "foal": "at"}, "")
         if s.get("hava") not in HAVA:
             h_ = hava_duzelt(s.get("hava"))
             if h_:

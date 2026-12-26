@@ -1577,6 +1577,16 @@ def _ses_efekti(tur: str) -> np.ndarray:
             out[int(bas * SR):int(bas * SR) + len(tt)] += (np.sin(2 * np.pi * f * tt)
                                                            + 0.5 * np.sin(2 * np.pi * f * 1.5 * tt)) * np.exp(-tt * 35) * 0.12
         return out.astype(np.float32)
+    if tur == "kisneme":    # at: titreyen yüksek "ihihihi" kişnemesi, sonunda burundan "pfff"
+        tt = np.arange(int(1.2 * SR)) / SR
+        f0 = (620 - 260 * tt / tt[-1]) * (1 + 0.06 * np.sin(2 * np.pi * 14 * tt))
+        faz = 2 * np.pi * np.cumsum(f0) / SR
+        ses = np.sin(faz) + 0.5 * np.sin(2 * faz) + 0.3 * np.sin(3 * faz)
+        ses *= np.minimum(1, tt / 0.05) * np.minimum(1, (tt[-1] - tt) / 0.25)
+        out = (ses * 0.08).astype(np.float32)
+        nf = int(0.35 * SR)
+        pf = np.random.default_rng(3).standard_normal(nf).astype(np.float32) * np.exp(-np.arange(nf) / SR * 8) * 0.05
+        return np.concatenate([out, pf]).astype(np.float32)
     if tur == "moo":        # inek: alçak, uzun, burnundan "mööööö"
         tt = np.arange(int(1.4 * SR)) / SR
         f0 = 130 * (1 + 0.12 * np.sin(np.pi * tt / tt[-1])) * (1 - 0.15 * tt / tt[-1])
@@ -2638,8 +2648,8 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
                 efekt = "horlama"                        # uyuyan karakter horlar (konuşma yoksa)
             if not efekt and _fisekli(s):
                 efekt = "fisek"                          # yılbaşı gecesi dışarıda: havai fişek sesi
-            if not efekt and s.get("hayvan") in ("kopek", "kedi", "kus", "marti", "tavuk", "kuzu", "ordek", "inek") and s["hayvan"] not in hayvan_duyuldu:
-                efekt = {"kopek": "havlama", "kedi": "miyav", "kus": "cik", "marti": "marti", "tavuk": "gidak", "kuzu": "mee", "ordek": "vak", "inek": "moo"}[s["hayvan"]]    # hayvan ilk göründüğünde sesini duyur
+            if not efekt and s.get("hayvan") in ("kopek", "kedi", "kus", "marti", "tavuk", "kuzu", "ordek", "inek", "at") and s["hayvan"] not in hayvan_duyuldu:
+                efekt = {"kopek": "havlama", "kedi": "miyav", "kus": "cik", "marti": "marti", "tavuk": "gidak", "kuzu": "mee", "ordek": "vak", "inek": "moo", "at": "kisneme"}[s["hayvan"]]    # hayvan ilk göründüğünde sesini duyur
             if s.get("hayvan"):
                 hayvan_duyuldu.add(s["hayvan"])
             if efekt:

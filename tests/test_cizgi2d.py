@@ -1506,3 +1506,10 @@ def test_resim_yapma_hareketi():
     assert "resim_yapma" in hy.HAREKET and hy.hareket_duzelt("painting") == "resim_yapma"
     tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
     assert c.kare("park", [{"tr": tr, "ifade": "dusunceli", "x": 0, "poz": "resim_yapma"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_at_hayvani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "at" in hy.HAYVAN and "kisneme" in hy.EFEKT
+    assert c.hayvan_ciz("at", 0, 1) is not None
+    assert len(hk._ses_efekti("kisneme")) > hk.SR
