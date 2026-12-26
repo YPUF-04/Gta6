@@ -1176,3 +1176,10 @@ def test_fener_muhafizi_isik():
     k = ar.kadro("ozel")
     ol = [o for s in (5, 6) for o in ar.dovus(k["beacon"], k["balloonjester"], s, True)[1]]
     assert any(o[1] == "fener_kur" for o in ol) and any(o[1] == "fener_kamas" for o in ol)
+
+
+def test_surpriz_kutusu_acilir():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    ol = [o for s in (5, 6) for o in ar.dovus(k["giftbox"], k["cueball"], s, True)[1]]
+    assert any(o[1] == "surpriz_birak" for o in ol) and any(o[1].startswith("surpriz_") and o[1] != "surpriz_birak" for o in ol)
