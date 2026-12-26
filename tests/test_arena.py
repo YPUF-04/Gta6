@@ -1050,3 +1050,10 @@ def test_yildiz_dokuyucu_ucgen():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["starweaver"], k["windgiant"], 5, True)
     assert sum(1 for o in ol if o[1] == "yildiz_cak") >= 3 and any(o[1] == "takimyildiz" for o in ol)
+
+
+def test_golge_top_izi():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["shadowball"], k["rink"], 5, True)
+    assert any("'tur': 'golge_iz'" in repr(s["f"][0]) for s in kar[60:90])
