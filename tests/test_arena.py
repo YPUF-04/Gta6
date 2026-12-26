@@ -1220,3 +1220,10 @@ def test_kum_saati_geri_ceker():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["hourglass"], k["rootdruid"], 5, True)
     assert any(o[1] == "kum_saati" for o in ol) and any(o[1] == "kum_geri" for o in ol)
+
+
+def test_kaleydoskop_bas_dondurur():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["kaleidoscope"], k["moonball"], 5, True)
+    assert any(o[1] == "kaleydo" for o in ol)
