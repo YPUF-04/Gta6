@@ -1475,3 +1475,12 @@ def test_inek_hayvani():
     assert "inek" in hy.HAYVAN and "moo" in hy.EFEKT
     assert len(hk._ses_efekti("moo")) > 0
     assert c.hayvan_ciz("inek", 0, 1).shape[2] == 4
+
+
+def test_kamp_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "kamp" in hy.YERLER and "kamp" in c.DIS_YER and "kamp" in hk.DIS_YERLER
+    assert hy.yer_duzelt("camping") == "kamp"
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.kare("kamp|gece", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
+    assert len(hk._ortam("kamp", 3 * hk.SR, 1)) == 3 * hk.SR

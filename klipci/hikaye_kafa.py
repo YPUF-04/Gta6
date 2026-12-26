@@ -1041,7 +1041,7 @@ def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
 
 
 DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik", "cati", "yol", "istasyon",
-              "pazar", "bahce", "kampus", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru", "barinak", "fener"}
+              "pazar", "bahce", "kampus", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru", "barinak", "fener", "kamp"}
 
 
 def _yagmur_sesi(n: int, tohum: int) -> np.ndarray:
@@ -1233,6 +1233,15 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
             faz = 2 * np.pi * np.cumsum(rnd.uniform(1100, 1500) * (1 - 0.25 * tt / tt[-1])) / SR
             out[a0:a0 + uz] += (np.sign(np.sin(faz)) * 0.3 + np.sin(faz)) * np.sin(np.pi * tt / tt[-1]) * 0.006
         return out.astype(np.float32)
+    if yer == "kamp":                                 # kamp: çıtırdayan ateş + cırcır böcekleri + hafif rüzgâr
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 200, 1200) * 0.006
+        for k in np.arange(0.0, n / SR, rnd.uniform(0.05, 0.15)):              # çıtırtılar
+            a0 = int(k * SR) + int(rnd.uniform(0, 0.1) * SR)
+            uz = int(0.01 * SR)
+            if a0 + uz < n and rnd.random() < 0.5:
+                out[a0:a0 + uz] += rnd.standard_normal(uz).astype(np.float32) * rnd.uniform(0.02, 0.08)
+        cir = np.sin(2 * np.pi * 4300 * t) * (np.sin(2 * np.pi * 28 * t) > 0.3) * (np.sin(2 * np.pi * 0.7 * t) > -0.2) * 0.006
+        return (out + cir).astype(np.float32)
     if yer == "barinak":                              # barınak: hafif rüzgâr, uzaktan ara ara havlamalar, zincir şıkırtısı
         out = _bant(rnd.standard_normal(n).astype(np.float32), 60, 500) * 0.012
         hav = _ses_efekti("havlama") * 0.25
