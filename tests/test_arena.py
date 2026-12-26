@@ -868,3 +868,10 @@ def test_balerin_piruet():
     k = ar.kadro("gunluk")
     kar, ol, z, bit, c = ar.dovus(k["ballerina"], k["porter"], 5, True)
     assert any(o[1] == "piruet" for o in ol)
+
+
+def test_ag_kralicesi():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["weaverqueen"], k["dominomaster"], 5, True)
+    assert any(a["sekil"] == "agtuzak" for a in kar[200]["alan"])
