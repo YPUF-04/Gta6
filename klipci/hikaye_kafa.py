@@ -1041,7 +1041,7 @@ def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
 
 
 DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik", "cati", "yol", "istasyon",
-              "pazar", "bahce", "kampus", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru"}
+              "pazar", "bahce", "kampus", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru", "barinak"}
 
 
 def _yagmur_sesi(n: int, tohum: int) -> np.ndarray:
@@ -1230,6 +1230,13 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
             tt = np.arange(uz) / SR
             faz = 2 * np.pi * np.cumsum(rnd.uniform(1100, 1500) * (1 - 0.25 * tt / tt[-1])) / SR
             out[a0:a0 + uz] += (np.sign(np.sin(faz)) * 0.3 + np.sin(faz)) * np.sin(np.pi * tt / tt[-1]) * 0.006
+        return out.astype(np.float32)
+    if yer == "barinak":                              # barınak: hafif rüzgâr, uzaktan ara ara havlamalar, zincir şıkırtısı
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 60, 500) * 0.012
+        hav = _ses_efekti("havlama") * 0.25
+        for k in np.arange(rnd.uniform(0.8, 2.0), n / SR - 1.0, rnd.uniform(2.2, 3.6)):
+            a0 = int(k * SR)
+            out[a0:a0 + len(hav)] += hav[: max(0, n - a0)]
         return out.astype(np.float32)
     if yer == "kopru":                                # köprü: sürekli rüzgâr, alttan geçen araçların uğultusu, uzakta vapur düdüğü
         out = _bant(rnd.standard_normal(n).astype(np.float32), 80, 700) * (0.02 + 0.01 * np.sin(2 * np.pi * t / 4.0))

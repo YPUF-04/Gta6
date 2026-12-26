@@ -21,7 +21,7 @@ MODELLER = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.1-flash", "gemi
             "gemini-flash-lite-latest", "gemini-2.5-flash-lite"]
 YERLER = ["sokak", "ofis", "ev", "kafe", "okul", "banka", "park", "hastane", "siper", "havaalani", "ameliyathane", "sinema",
           "otobus", "mutfak", "karakol", "ucak", "mahkeme", "dugun", "market",
-          "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi", "yol", "istasyon", "kutuphane", "eczane", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru"]
+          "malikane", "restoran", "koy", "plaj", "insaat", "galeri", "otel", "kuyumcu", "spor", "kuafor", "asansor", "metro", "mezarlik", "cezaevi", "cati", "orman", "yatak_odasi", "yol", "istasyon", "kutuphane", "eczane", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru", "barinak"]
 _YER_ES = {"barber": "kuafor", "hairdresser": "kuafor", "barbershop": "kuafor", "jewelry_store": "kuyumcu",
            "jeweler": "kuyumcu", "train_station": "istasyon", "gar": "istasyon", "tren_istasyonu": "istasyon",
            "operating_room": "ameliyathane", "surgery": "ameliyathane", "police_station": "karakol",
@@ -33,7 +33,7 @@ _YER_ES = {"barber": "kuafor", "hairdresser": "kuafor", "barbershop": "kuafor", 
            "funfair": "lunapark", "fair": "lunapark", "amusement_park": "lunapark", "carnival": "lunapark",
            "theme_park": "lunapark", "bazaar": "pazar", "semt_pazari": "pazar", "pazar_yeri": "pazar", "street_market": "pazar",
            "farmers_market": "pazar", "pharmacy": "eczane", "drugstore": "eczane", "chemist": "eczane", "sahil": "plaj", "deniz": "plaj", "tea_garden": "cay_bahcesi", "cay_ocagi": "cay_bahcesi", "kahvehane": "cay_bahcesi", "kiraathane": "cay_bahcesi",
-           "bridge": "kopru", "koprude": "kopru", "kopru_ustu": "kopru", "bogaz_koprusu": "kopru", "asma_kopru": "kopru", "tea_house": "cay_bahcesi", "bus_stop": "durak", "otobus_duragi": "durak", "durakta": "durak", "bus_shelter": "durak", "stadium": "stadyum", "stadyumu": "stadyum", "football_stadium": "stadyum", "tribun": "stadyum",
+           "animal_shelter": "barinak", "shelter": "barinak", "hayvan_barinagi": "barinak", "kopek_barinagi": "barinak", "bridge": "kopru", "koprude": "kopru", "kopru_ustu": "kopru", "bogaz_koprusu": "kopru", "asma_kopru": "kopru", "tea_house": "cay_bahcesi", "bus_stop": "durak", "otobus_duragi": "durak", "durakta": "durak", "bus_shelter": "durak", "stadium": "stadyum", "stadyumu": "stadyum", "football_stadium": "stadyum", "tribun": "stadyum",
            "arena_stadium": "stadyum", "ski": "kayak", "ski_resort": "kayak", "kayak_merkezi": "kayak", "kayak_pisti": "kayak", "uludag": "kayak",
            "karli_dag": "kayak", "snowy_mountain": "kayak", "ski_slope": "kayak", "ferry": "vapur", "boat": "vapur", "tekne": "vapur",
            "feribot": "vapur", "deniz_otobusu": "vapur", "ship_deck": "vapur", "guverte": "vapur", "beach": "plaj", "kumsal": "plaj", "hapishane": "cezaevi",

@@ -1493,8 +1493,8 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
         d.rectangle((x - 20, y + h, x + w + 20, y + h + 30), fill=(210, 190, 150), outline=C, width=6)
 
     disari = yer in ("sokak", "park", "plaj", "koy", "cati", "orman", "kampus", "mezarlik", "bahce", "yol", "istasyon",
-                     "siper", "insaat", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru")
-    if disari and yer in ("plaj", "siper", "koy", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru"):
+                     "siper", "insaat", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru", "barinak")
+    if disari and yer in ("plaj", "siper", "koy", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru", "barinak"):
         gok()
         _ozel_dis(d, yer, rng, gece, W, H, C)
     elif disari:
@@ -1773,7 +1773,7 @@ def _arka_insanlar(d, rng, zemin: int, gece: bool = False, hava: str = "") -> No
 
 
 SEHIR_YER = ("sokak", "cati", "kampus", "koy", "yol", "istasyon", "insaat")
-DIS_YER = SEHIR_YER + ("park", "plaj", "orman", "mezarlik", "bahce", "siper", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru")
+DIS_YER = SEHIR_YER + ("park", "plaj", "orman", "mezarlik", "bahce", "siper", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru", "barinak")
 
 
 def zemin_y(yer: str) -> int:
@@ -1849,6 +1849,29 @@ def yuruyenler_ciz(img, tt: float, tohum: int, gece: bool = False, zemin: int = 
 def _ozel_dis(d, yer: str, rng, gece: bool, W: int, H: int, C) -> None:
     """Dış mekânları birbirinden ayıran ayrıntılar (plaj, köy, siper, mezarlık, inşaat, yol)."""
     k_ = (lambda c: _kar(c, 0.55)) if gece else (lambda c: c)
+    if yer == "barinak":                                      # hayvan barınağı: tel çit, renkli kulübeler, mama kapları, tabela
+        d.rectangle((0, 1150, W, H), fill=k_((150, 170, 110)))            # çimen/toprak avlu
+        for j in range(90):
+            gx, gy = int(rng.integers(0, W)), int(rng.integers(1160, H))
+            d.line([(gx, gy), (gx + 4, gy - 16)], fill=k_((110, 140, 80)), width=3)
+        for j, kx in enumerate((40, 400, 760)):                             # kulübeler
+            ren = [(200, 80, 70), (70, 130, 200), (230, 180, 60)][j]
+            d.rectangle((kx, 930, kx + 280, 1150), fill=k_(ren), outline=C, width=6)
+            d.polygon([(kx - 30, 940), (kx + 140, 790), (kx + 310, 940)], fill=k_(_kar(ren, 0.7)), outline=C)
+            d.ellipse((kx + 80, 1000, kx + 200, 1150), fill=k_((40, 35, 35)), outline=C, width=5)
+            d.rectangle((kx + 80, 1075, kx + 200, 1150), fill=k_((40, 35, 35)))
+            d.ellipse((kx + 200, 1160, kx + 290, 1200), fill=k_((170, 170, 180)), outline=C, width=4)   # mama kabı
+            d.ellipse((kx + 212, 1162, kx + 278, 1182), fill=k_((150, 100, 60)))
+        for x in range(0, W + 1, 60):                                       # tel çit
+            d.line([(x, 560), (x + 60, 760)], fill=k_((150, 155, 160)), width=3)
+            d.line([(x + 60, 560), (x, 760)], fill=k_((150, 155, 160)), width=3)
+        for px in range(0, W + 1, 240):
+            d.rectangle((px - 8, 540, px + 8, 790), fill=k_((110, 115, 120)), outline=C, width=3)
+        d.line([(0, 560), (W, 560)], fill=C, width=5)
+        d.rounded_rectangle((330, 420, 750, 520), 16, fill=k_((250, 245, 230)), outline=C, width=6)   # tabela + pati izi
+        for dx, dy, rr in ((540, 480, 28), (505, 440, 11), (530, 430, 11), (555, 430, 11), (580, 440, 11)):
+            d.ellipse((dx - rr, dy - rr, dx + rr, dy + rr), fill=k_((150, 90, 60)))
+        return
     if yer == "kopru":                                        # köprü: aşağıda deniz, karşı kıyıda tepeler ve ışıklar, kablolar, korkuluk, fenerler
         d.rectangle((0, 760, W, H), fill=k_((60, 110, 160)))            # deniz
         for j in range(60):

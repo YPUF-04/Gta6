@@ -1411,3 +1411,12 @@ def test_berber_meslegi():
     assert "berber" in hy.MESLEK_KIYAFET and hy._MESLEK_ES["barber"] == "berber"
     k = {"ad": "Hasan", "cinsiyet": "erkek", "meslek": "berber", **hy.MESLEK_KIYAFET["berber"]}
     assert c.kare("kuafor", [{"tr": c.tarif("A", k), "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
+
+
+def test_barinak_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "barinak" in hy.YERLER and "barinak" in c.DIS_YER and "barinak" in hk.DIS_YERLER
+    assert hy.yer_duzelt("animal shelter") == "barinak"
+    tr = c.tarif("A", {"ad": "Deniz", "cinsiyet": "kadin"})
+    assert c.kare("barinak", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
+    assert len(hk._ortam("barinak", 3 * hk.SR, 1)) == 3 * hk.SR
