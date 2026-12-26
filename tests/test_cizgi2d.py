@@ -1442,3 +1442,12 @@ def test_semsiye_tutma_hareketi():
     assert hy.hareket_duzelt("holding umbrella") == "semsiye_tutma"
     tr = c.tarif("A", {"ad": "Elif", "cinsiyet": "kadin"})
     assert c.kare("sokak|yagmur", [{"tr": tr, "ifade": "uzgun", "x": 0, "poz": "semsiye_tutma"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_deniz_feneri_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "fener" in hy.YERLER and "fener" in c.DIS_YER and "fener" in hk.DIS_YERLER
+    assert hy.yer_duzelt("lighthouse") == "fener"
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.kare("fener|gece", [{"tr": tr, "ifade": "dusunceli", "x": 0}], 1.0, True, None, 0, 1) is not None
+    assert len(hk._ortam("fener", 3 * hk.SR, 1)) == 3 * hk.SR

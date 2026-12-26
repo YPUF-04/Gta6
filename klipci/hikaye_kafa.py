@@ -1041,7 +1041,7 @@ def _bant(x: np.ndarray, f0: float, f1: float) -> np.ndarray:
 
 
 DIS_YERLER = {"sokak", "park", "siper", "havaalani", "otobus", "koy", "plaj", "insaat", "orman", "mezarlik", "cati", "yol", "istasyon",
-              "pazar", "bahce", "kampus", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru", "barinak"}
+              "pazar", "bahce", "kampus", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi", "kopru", "barinak", "fener"}
 
 
 def _yagmur_sesi(n: int, tohum: int) -> np.ndarray:
@@ -1068,6 +1068,8 @@ def _sis_sesi(n: int, tohum: int) -> np.ndarray:
 
 def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
     """Mekân sesi: sokakta trafik uğultusu ve geçen arabalar, barda kalabalık mırıltısı, odada hafif oda sesi + saat."""
+    if yer == "fener":                 # deniz feneri: kıyıya vuran dalgalar ve martılar (plaj sesi)
+        yer = "plaj"
     rnd = np.random.default_rng(tohum)
     t = np.arange(n) / SR
     oda = _bant(rnd.standard_normal(n).astype(np.float32), 80, 900) * 0.010
