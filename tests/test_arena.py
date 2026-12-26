@@ -793,3 +793,11 @@ def test_ruzgar_devi():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["windgiant"], k["gravitymaster"], 5, True)
     assert any(o[1] == "ufle" for o in ol)
+
+
+def test_copcu():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    assert any(s.get("gorsel") == "cop_kapak" for s in k["garbageman"]["saldiri"])
+    kar, ol, z, bit, c = ar.dovus(k["garbageman"], k["chestnut"], 5, True)
+    assert any(o[1] == "atis" and o[2] == "cop_torbasi" for o in ol)
