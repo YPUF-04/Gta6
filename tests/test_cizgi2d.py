@@ -1555,3 +1555,10 @@ def test_tiyatro_mekani():
     tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
     assert c.kare("tiyatro", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
     assert len(hk._ortam("tiyatro", 3 * hk.SR, 1)) == 3 * hk.SR
+
+
+def test_esek_hayvani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "esek" in hy.HAYVAN and "anirma" in hy.EFEKT
+    assert c.hayvan_ciz("esek", 0, 1) is not None
+    assert len(hk._ses_efekti("anirma")) > hk.SR
