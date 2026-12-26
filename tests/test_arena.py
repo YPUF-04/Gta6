@@ -1318,3 +1318,10 @@ def test_muhasebeci_vergi():
     k = ar.kadro("gunluk")
     kar, ol, z, bit, c = ar.dovus(k["accountant"], k["weightlifter"], 5, True)
     assert any(o[1] == "vergi" for o in ol)
+
+
+def test_kaleci_plonjon():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["goalkeeper"], k["accountant"], 5, True)
+    assert any(o[1] == "kaleci" for o in ol)
