@@ -1297,3 +1297,10 @@ def test_halterci_carpar():
     k = ar.kadro("gunluk")
     kar, ol, z, bit, c = ar.dovus(k["weightlifter"], k["fencer"], 5, True)
     assert any(o[1] == "halter_kaldir" for o in ol) and any(o[1] == "halter_carp" for o in ol)
+
+
+def test_sancaktar_sancak_diker():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["bannerknight"], k["speedthief"], 5, True)
+    assert any(o[1] == "sancak" for o in ol)
