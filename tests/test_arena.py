@@ -1021,3 +1021,11 @@ def test_barista_kahve_ve_kafein():
     kar, ol, z, bit, c = ar.dovus(k["barista"], k["boxer"], 5, True)
     assert any(o[1] == "kafein" for o in ol)
     assert any(x["sekil"] == "kahve" for s in kar for x in s["alan"])
+
+
+def test_toprak_muhafizi_sutun_firlatir():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["earthwarden"], k["windgiant"], 5, True)
+    assert any(o[1] == "sutun" for o in ol)
+    assert any(f["hava"] > 0 for s in kar for f in s["f"][1:2])
