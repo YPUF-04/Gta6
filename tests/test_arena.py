@@ -1367,3 +1367,10 @@ def test_minigolf_delige_savurur():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["minigolf"], k["scales"], 5, True)
     assert any(o[1] == "golf_vur" for o in ol)
+
+
+def test_camasirci_carsaf_atar():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["laundry"], k["detective"], 5, True)
+    assert any(o[1] == "carsaf" for o in ol)
