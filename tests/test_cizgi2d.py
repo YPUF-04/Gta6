@@ -1653,3 +1653,11 @@ def test_fotograf_cekme_hareketi():
     assert "fotograf_cekme" in hy.HAREKET and hy.hareket_duzelt("taking_photo") == "fotograf_cekme"
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("park", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "fotograf_cekme"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_akvaryum_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "akvaryum" in hy.YERLER and hy.yer_duzelt("aquarium") == "akvaryum"
+    tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
+    assert c.kare("akvaryum", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
+    assert len(hk._ortam("akvaryum", 3 * hk.SR, 1)) == 3 * hk.SR

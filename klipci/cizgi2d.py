@@ -1726,7 +1726,7 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
                  "banka": (195, 185, 165), "cezaevi": (130, 125, 120), "saray": (205, 155, 90),
                  "asansor": (160, 150, 140), "ucak": (230, 228, 220), "otobus": (210, 210, 205),
                  "metro": (200, 205, 210), "kuafor": (235, 220, 225), "karakol": (200, 205, 210),
-                 "ameliyathane": (175, 210, 205), "eczane": (215, 232, 222), "hamam": (232, 228, 218), "pastane": (245, 215, 220), "muze": (222, 214, 196)}.get(yer, (205, 160, 115))
+                 "ameliyathane": (175, 210, 205), "eczane": (215, 232, 222), "hamam": (232, 228, 218), "pastane": (245, 215, 220), "muze": (222, 214, 196), "akvaryum": (60, 90, 130)}.get(yer, (205, 160, 115))
         if gece:
             duvar = _kar(duvar, 0.7)
         if yer in ("cezaevi", "kafe", "saray", "koy") or (yer not in DUZ_DUVAR and rng.random() < 0.35):
@@ -1738,7 +1738,7 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
                     d.ellipse((x - 14, y - 14, x + 14, y + 14), fill=_kar(duvar, 0.9))
         aplik_x = [240, 840]
         if yer not in ("okul", "cezaevi", "asansor", "market", "sinema", "havaalani", "mahkeme", "kuyumcu", "spor",
-                       "galeri", "ucak", "otobus", "metro", "kuafor", "ameliyathane", "kutuphane", "hastane", "eczane", "hamam", "pastane", "muze"):
+                       "galeri", "ucak", "otobus", "metro", "kuafor", "ameliyathane", "kutuphane", "hastane", "eczane", "hamam", "pastane", "muze", "akvaryum"):
             wx = 80 if yer in ("banka", "ofis", "karakol") else int(rng.choice([80, 640]))   # sağda kasa / grafik / pano
             if yer == "yatak_odasi":
                 wx = 640                                       # solda gardırop var: pencere sağda
@@ -1910,7 +1910,7 @@ def _bulanik_sahne(yer: str, tohum: int = 0):
 
 
 DUZ_DUVAR = ("eczane", "hastane", "ameliyathane", "ucak", "otobus", "metro", "asansor", "havaalani", "kuyumcu",
-             "kuafor", "hamam", "pastane", "muze")              # bu iç mekânlarda taş/tuğla duvar olmaz (uçakta tuğla olmaz)
+             "kuafor", "hamam", "pastane", "muze", "akvaryum")              # bu iç mekânlarda taş/tuğla duvar olmaz (uçakta tuğla olmaz)
 KALABALIK_YER = ("sokak", "park", "kampus", "istasyon", "havaalani", "market", "kafe", "restoran", "metro", "plaj",
                  "dugun", "okul", "hastane", "banka", "galeri", "spor", "kutuphane", "pazar", "lunapark", "vapur", "kayak", "stadyum", "durak", "cay_bahcesi")
 
@@ -2450,6 +2450,27 @@ def _mekan_esyalari(d, yer: str, duvar: tuple, rng, gece: bool = False) -> None:
         for x in range(-30, W, 250):
             d.rounded_rectangle((x, 1150, x + 210, 1460), 30, fill=(180, 60, 60) if yer == "otobus" else (60, 120, 170),
                                 outline=C, width=6)
+        return
+    elif yer == "akvaryum":                                     # akvaryum: duvar boyu mavi cam tank, yosunlar, kabarcıklar, renkli balıklar, köpekbalığı silueti
+        d.rectangle((40, 140, W - 40, 1180), fill=(40, 120, 190), outline=C, width=12)              # tank
+        for y in range(140, 1180, 70):
+            d.rectangle((52, y, W - 52, y + 35), fill=(50, 135, 205))                                  # ışık bantları
+        d.polygon([(52, 1180), (W - 52, 1180), (W - 52, 1080), (800, 1040), (500, 1090), (200, 1050), (52, 1090)], fill=(220, 200, 150))   # kum
+        for x in (120, 260, 820, 960):                                                                # yosunlar
+            pts = [(x + 25 * math.sin(j * 0.8 + x), 1080 - j * 60) for j in range(9)]
+            d.line(pts, fill=(60, 160, 90), width=22)
+        d.polygon([(360, 330), (640, 300), (720, 340), (640, 380), (360, 360), (300, 300)], fill=(70, 90, 120))     # köpekbalığı silueti
+        d.polygon([(520, 300), (560, 230), (590, 305)], fill=(70, 90, 120))
+        for i_, (bx, by, ren) in enumerate(((220, 520, (250, 150, 40)), (780, 460, (240, 220, 60)), (600, 640, (230, 90, 110)),
+                                            (330, 760, (250, 150, 40)), (880, 720, (120, 200, 240)), (500, 880, (240, 220, 60)))):
+            yon = 1 if i_ % 2 == 0 else -1
+            d.ellipse((bx - 45, by - 25, bx + 45, by + 25), fill=ren, outline=C, width=4)            # balık gövdesi
+            d.polygon([(bx - yon * 40, by), (bx - yon * 80, by - 28), (bx - yon * 80, by + 28)], fill=ren, outline=C)   # kuyruk
+            d.ellipse((bx + yon * 22 - 6, by - 10, bx + yon * 22 + 6, by + 2), fill=(20, 20, 20))     # göz
+        for j in range(22):                                                                           # kabarcıklar
+            x_, y_ = 90 + (j * 157) % 900, 1000 - (j * 97) % 820
+            d.ellipse((x_ - 9, y_ - 9, x_ + 9, y_ + 9), outline=(200, 235, 255), width=3)
+        d.rectangle((0, 1180, W, 1260), fill=(50, 60, 80), outline=C, width=6)                       # tank altı
         return
     elif yer == "muze":                                         # müze: yüksek salon, ortada dinozor iskeleti, kadife kordonlu direkler, kaideler
         for x in (60, 1020):                                                                       # sütunlar
