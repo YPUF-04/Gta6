@@ -1569,3 +1569,9 @@ def test_sarki_soyleme_hareketi():
     assert "sarki_soyleme" in hy.HAREKET and hy.hareket_duzelt("karaoke") == "sarki_soyleme"
     tr = c.tarif("A", {"ad": "Ayse", "cinsiyet": "kadin"})
     assert c.kare("tiyatro", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "sarki_soyleme"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_pusula_nesnesi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "pusula" in hy.NESNELER and hy.nesne_duzelt("compass") == "pusula"
+    assert c.esya_ciz("pusula") is not None
