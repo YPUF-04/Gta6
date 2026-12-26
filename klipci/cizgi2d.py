@@ -4114,6 +4114,7 @@ ESYA_KELIME = {
     "kupa": ("kupayı", "kupa kazan", "şampiyonluk kupa", "altın kupa", "trophy"),
     "sandik": ("hazine sandı", "sandığı aç", "eski sandık", "treasure chest"),
     "gazete": ("gazete", "manşet", "newspaper", "headline"),
+    "pizza": ("pizza", "pizzayı", "pizza kutusu", "dilim pizza"),
     "cay": ("çay bardağ", "bir çay", "çayını", "çayı ", "tea glass", "cup of tea"),
 }       # "bebek" kelimeyle seçilmez ("bebeğim" sevgi sözü de olur): yalnız yazar nesne=bebek derse
 
@@ -4122,7 +4123,7 @@ NESNE_ESYA = {"para": "para", "telefon": "telefon", "zarf": "mektup", "mektup": 
               "gunluk": "gunluk", "anahtar": "anahtar", "yuzuk": "yuzuk", "kolye": "kolye", "hediye": "hediye",
               "koli": "koli", "bebek": "bebek", "kitap": "kitap", "bilet": "bilet", "canta": "cuzdan", "fotograf": "fotograf", "cicek": "cicek",
               "pasta": "pasta", "ilac": "ilac", "valiz": "valiz", "semsiye": "semsiye", "balon": "balon",
-              "kalem": "kalem", "simit": "simit", "cay": "cay", "futbol_topu": "futbol_topu", "oyuncak_ayi": "oyuncak_ayi", "kestane": "kestane", "dondurma": "dondurma", "harita": "harita", "el_feneri": "el_feneri", "pusula": "pusula", "kupa": "kupa", "sandik": "sandik", "gazete": "gazete", "durbun": "durbun"}     # hikaye yazarının "nesne" alanı
+              "kalem": "kalem", "simit": "simit", "cay": "cay", "futbol_topu": "futbol_topu", "oyuncak_ayi": "oyuncak_ayi", "kestane": "kestane", "dondurma": "dondurma", "harita": "harita", "el_feneri": "el_feneri", "pusula": "pusula", "kupa": "kupa", "sandik": "sandik", "gazete": "gazete", "pizza": "pizza", "durbun": "durbun"}     # hikaye yazarının "nesne" alanı
 
 
 HAREKET_ESYA = {"saat_bakma": "saat", "teklif": "yuzuk"}     # bu hareketlerde eşya yakın planı gelir
@@ -4154,6 +4155,25 @@ def esya_ciz(ad: str, ten: tuple = (222, 168, 125)):
             cx_, cy_ = sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4
             k.elips(cx_, cy_, 60, 60, (90, 140, 85), 6)
             k.elips(cx_, cy_, 30, 30, (200, 220, 170), 4)
+    elif ad == "pizza":                             # pizza: açık karton kutuda dilimli pizza, bir dilim peynir uzatarak kalkıyor
+        k.poly([(c - 360, 300), (c + 360, 300), (c + 360, 860), (c - 360, 860)], (200, 160, 110), 9, yumusak=False)     # kutu
+        k.poly([(c - 330, 330), (c + 330, 330), (c + 330, 830), (c - 330, 830)], (225, 190, 140), 0, yumusak=False)
+        cy_ = 580
+        k.elips(c, cy_, 240, 230, (215, 150, 70), 9)                                                             # hamur kenarı
+        k.elips(c, cy_, 205, 195, (230, 80, 50), 0)                                                              # sos
+        k.elips(c, cy_, 190, 180, (250, 215, 110), 0)                                                            # peynir
+        for ax_, ay_ in ((-90, -80), (60, -110), (110, 20), (-30, 60), (-120, 40), (40, 120), (130, -60)):      # sucuk
+            k.elips(c + ax_, cy_ + ay_, 26, 24, (180, 50, 40), 4)
+        for ax_, ay_ in ((-10, -40), (80, 80), (-80, 110), (20, -130)):                                         # zeytin / yeşillik
+            k.elips(c + ax_, cy_ + ay_, 12, 12, (60, 120, 60), 0)
+        for j in range(4):                                                                                       # dilim çizgileri
+            a_ = j * 3.14159 / 4
+            k.cizgi([(c - 205 * np.cos(a_), cy_ - 195 * np.sin(a_)), (c + 205 * np.cos(a_), cy_ + 195 * np.sin(a_))], 5, (200, 130, 60))
+        k.poly([(c + 70, 470), (c + 230, 250), (c + 340, 330)], (250, 215, 110), 8, yumusak=False)                # kalkan dilim
+        k.cizgi([(c + 230, 250), (c + 340, 330)], 22, (215, 150, 70))                                           # dilimin kenarı
+        k.elips(c + 230, 340, 20, 18, (180, 50, 40), 4)
+        for j in range(3):                                                                                       # uzayan peynir
+            k.cizgi([(c + 80 + j * 22, 470 - j * 30), (c + 40 + j * 22, 540 - j * 20)], 6, (250, 225, 140))
     elif ad == "gazete":                            # gazete: katlanmış kâğıt, kalın manşet çubuğu, fotoğraf kutusu, sütun çizgileri
         k.poly([(c - 330, 220), (c + 330, 220), (c + 340, 860), (c - 320, 870)], (240, 236, 225), 9, yumusak=False)   # sayfa
         k.poly([(c - 290, 260), (c + 290, 260), (c + 290, 300), (c - 290, 300)], (40, 40, 45), 0, yumusak=False)      # gazete adı şeridi

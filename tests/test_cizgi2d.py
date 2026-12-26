@@ -1709,3 +1709,9 @@ def test_tavsan_hayvani():
     assert "tavsan" in hy.HAYVAN and "tup" in hy.EFEKT
     assert c.hayvan_ciz("tavsan", 0, 1) is not None
     assert len(hk._ses_efekti("tup")) > 0
+
+
+def test_pizza_nesnesi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "pizza" in hy.NESNELER and c.NESNE_ESYA["pizza"] == "pizza"
+    assert c.esya_ciz("pizza") is not None
