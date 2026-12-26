@@ -752,3 +752,15 @@ def test_hakem_kart():
     kar, ol, z, bit, c = ar.dovus(k["referee"], k["guitarist"], 5, True)
     assert sum(1 for o in ol if o[1] == "kart") >= 3
     assert ar.yorum_isimleri("hakem vs gitarist", "gunluk") == ["referee", "guitarist"]
+
+
+def test_geri_sarma_topu():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    var = False
+    for sd in range(5, 30):
+        kar, ol, z, bit, c = ar.dovus(k["rewind"], k["darkball"], sd, True)
+        if any(o[1] == "geri_sar" for o in ol):
+            var = True
+            break
+    assert var

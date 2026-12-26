@@ -187,6 +187,8 @@ TOPLAR = [
       "Sıcak patates topu: rakibe tıkırdayan bomba yapıştırır; bomba değince karşıya geçer, süre dolunca kimdeyse onda patlar!"),
     K("top", "lasergrid", "LASERGRID", (210, 90, 40), [S("lazer_cit", bek=4.2, boy=260, hasar=3, sure=3.5), T(6, bek=0.45)],
       "Lazer çit topu: rakibin önünü kesen iki direk diker, aralarında yakıcı lazer ışını gerilir; geçen yanar."),
+    K("top", "rewind", "REWIND", (230, 190, 120), [S("geri_sar", sure=2.5, esik=0.16, oran=0.55, bek=9.0), T(8, bek=0.45)],
+      "Geri sarma topu: kısa sürede çok can kaybedince zamanı geri sarar, birkaç saniye önceki yerine ve canına döner."),
     K("top", "darkball", "DARKBALL", (60, 35, 45), [S("karanlik", sure=2.8, aralik=0.45, hiz=1.5, bek=5.0), T(7, bek=0.4)],
       "Karanlık top: ışıkları söndürür; rakip karanlıkta yolunu şaşırır, o ise parlayan gözleriyle görüp saldırır."),
     K("top", "shellball", "SHELLBALL", (90, 170, 110), [S("kabuk", sure=1.8, hiz=2.0, hasar=4, bek=4.5),
@@ -1201,7 +1203,7 @@ for _k in TOPLAR + GUNLUK + OZEL:
         _k["tr"] = _k["tr"].rstrip() + " " + f_[1]
 
 # Yeni eklenenler: eşleşmelerde daha sık çıkar, açıklamada "YENİ SAVAŞÇI" yazar (eskiyince listeden çıkar)
-YENI = {"referee", "darkball", "guitarist", "shellball", "yogi", "puffball", "discoball", "dentist", "lasergrid", "librarian", "hotpotato", "bowler", "raincloud", "pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
+YENI = {"rewind", "referee", "darkball", "guitarist", "shellball", "yogi", "puffball", "discoball", "dentist", "lasergrid", "librarian", "hotpotato", "bowler", "raincloud", "pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
         "doner", "icecream", "balloon", "greengrocer", "tailor", "photographer", "shepherd", "watchman"}
 for _k in TOPLAR + GUNLUK + OZEL:
     if _k["id"] in YENI:
