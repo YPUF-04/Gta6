@@ -1276,3 +1276,10 @@ def test_eskrimci_karsilar():
     k = ar.kadro("gunluk")
     ol = [o for s in (5, 6) for o in ar.dovus(k["fencer"], k["trafficcop"], s, True)[1]]
     assert any(o[1] == "eskrim_durus" for o in ol) and any(o[1] == "eskrim_parry" for o in ol)
+
+
+def test_hiz_hirsizi_calar_ve_geri_verir():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["speedthief"], k["tightrope"], 5, True)
+    assert any(o[1] == "hiz_cal" for o in ol)
