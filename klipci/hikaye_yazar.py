@@ -54,7 +54,8 @@ _YER_ES = {"barber": "kuafor", "hairdresser": "kuafor", "barbershop": "kuafor", 
            "subway": "metro", "kitchen": "mutfak", "cemetery": "mezarlik", "kabristan": "mezarlik"}
 
 
-_HAVA_ES = {"thunderstorm": "firtina", "thunder": "firtina", "lightning": "firtina", "firtinali": "firtina",
+_HAVA_ES = {"windy": "ruzgarli", "wind": "ruzgarli", "ruzgar": "ruzgarli", "sonbahar": "ruzgarli", "autumn": "ruzgarli", "fall": "ruzgarli",
+            "yaprak": "ruzgarli", "thunderstorm": "firtina", "thunder": "firtina", "lightning": "firtina", "firtinali": "firtina",
             "simsek": "firtina", "yildirim": "firtina", "bora": "firtina", "rainbow": "gokkusagi", "gok_kusagi": "gokkusagi", "after_rain": "gokkusagi", "aksam": "gun_batimi", "gunbatimi": "gun_batimi", "gun_batimi": "gun_batimi", "sunset": "gun_batimi",
             "dusk": "gun_batimi", "sunrise": "gun_batimi", "safak": "gun_batimi", "night": "gece", "gece_yarisi": "gece",
             "karanlik": "gece", "rain": "yagmur", "yagmurlu": "yagmur", "saganak": "yagmur", "firtina": "yagmur",
@@ -238,7 +239,7 @@ HAREKET = ["sarilma", "el_sikisma", "kosma", "kutlama", "el_sallama", "omuz_silk
            "kol_kavusturma", "yuz_kapama", "telefon_konusma", "tokat", "evet", "hayir", "gitme", "teklif", "bayilma",
            "kafa_kasima", "alkis", "fikir", "el_ovusturma", "dans", "selfie", "saat_bakma", "kalp_kirilmasi", "sus", "dua", "esneme", "yemek", "para_sayma", "kitap_okuma", "yazma", "supurme", "kapi_calma", "icme", "asker_selami",
            "yumruk_salla", "besleme", "kartopu", "mum_ufleme", "valiz_cekme", "gozyasi_silme", "cicek_verme", "mesaj_yazma", "gitar_calma", "semsiye_tutma", "baston"]
-HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis", "gokkusagi", "firtina"]
+HAVA = ["gece", "yagmur", "kar", "gun_batimi", "sis", "gokkusagi", "firtina", "ruzgarli"]
 EFEKT = ["kapi", "telefon", "nefes", "para", "adim", "alkis", "cam", "ofli", "havlama", "miyav", "zil", "carpma", "gok", "cik", "marti", "gidak", "mee", "vak"]
 HAYVAN = ["kopek", "kedi", "kus", "marti", "tavuk", "kuzu", "ordek"]
 _BITEN: dict[str, str] = {}      # model -> gün (bugünkü ücretsiz kotası bitti)

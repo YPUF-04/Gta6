@@ -2578,6 +2578,10 @@ def bolum_video(hid: str, bolum: int | str, cikti: Path, dil: str = "tr", kanca:
             s1 = int((sahne_bas[i + 1] if i + 1 < len(sahne_bas) else sure) * SR)
             if s1 - s0 > SR // 4:
                 o = _ortam(s.get("yer", "sokak"), s1 - s0, i)
+                if s.get("hava") == "ruzgarli" and s.get("yer", "sokak") in DIS_YERLER:   # rüzgâr: inip kalkan uğultu + yaprak hışırtısı
+                    tt_ = np.arange(s1 - s0) / SR
+                    o = o + _bant(np.random.default_rng(i + 31).standard_normal(s1 - s0).astype(np.float32), 120, 1400) \
+                        * (0.02 + 0.03 * np.clip(np.sin(2 * np.pi * tt_ / 3.7 + i), 0, 1) ** 2)
                 if s.get("hava") == "firtina":       # fırtına: güçlü yağmur + şimşeklerin hemen ardından gök gürültüsü
                     y_ = _yagmur_sesi(s1 - s0, i) * 1.4
                     if s.get("yer", "sokak") not in DIS_YERLER:

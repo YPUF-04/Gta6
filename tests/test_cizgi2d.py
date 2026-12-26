@@ -1459,3 +1459,12 @@ def test_baston_hareketi():
     assert hy.hareket_duzelt("walking cane") == "baston"
     tr = c.tarif("A", {"ad": "Nuri", "cinsiyet": "erkek"})
     assert c.kare("park", [{"tr": tr, "ifade": "yorgun", "x": 0, "poz": "baston"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_ruzgarli_hava():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "ruzgarli" in hy.HAVA and hy._HAVA_ES["windy"] == "ruzgarli"
+    tr = c.tarif("A", {"ad": "Ece", "cinsiyet": "kadin"})
+    a = c.kare("park|ruzgarli", [{"tr": tr, "ifade": "mutlu", "x": 0}], 2.0, True, None, 0, 1)
+    b = c.kare("park", [{"tr": tr, "ifade": "mutlu", "x": 0}], 2.0, True, None, 0, 1)
+    assert (a != b).any()
