@@ -1756,3 +1756,11 @@ def test_top_sektirme_hareketi():
     assert "top_sektirme" in hy.HAREKET and hy.hareket_duzelt("dribbling") == "top_sektirme"
     tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
     assert c.kare("park", [{"tr": tr, "ifade": "mutlu", "x": 0, "poz": "top_sektirme"}], 1.0, True, None, 0, 1) is not None
+
+
+def test_bowling_mekani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "bowling" in hy.YERLER and hy.yer_duzelt("bowling_alley") == "bowling"
+    tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
+    assert c.kare("bowling", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
+    assert len(hk._ortam("bowling", 3 * hk.SR, 1)) == 3 * hk.SR

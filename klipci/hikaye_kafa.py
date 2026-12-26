@@ -1139,6 +1139,20 @@ def _ortam(yer: str, n: int, tohum: int) -> np.ndarray:
             if s0 + len(dd) < n:
                 out[s0:s0 + len(dd)] += dd
         return out.astype(np.float32)
+    if yer == "bowling":                              # bowling: salon uğultusu, uzun yuvarlanma gürültüsü, ardından lobut çarpışma takırtısı
+        out = _bant(rnd.standard_normal(n).astype(np.float32), 150, 1500) * 0.008 + oda
+        for k in np.arange(rnd.uniform(1.0, 2.5), n / SR, rnd.uniform(4.0, 6.5)):
+            s0, uz = int(k * SR), int(2.2 * SR)
+            if s0 + uz < n:
+                tt = np.arange(uz) / SR
+                yuv_ = _bant(rnd.standard_normal(uz).astype(np.float32), 40, 300) * np.clip(tt / 1.6, 0, 1) * (tt < 1.7) * 0.06
+                carp_ = np.zeros(uz, np.float32)
+                for q in range(8):
+                    c0 = int((1.7 + q * 0.04 + rnd.uniform(0, 0.03)) * SR)
+                    if c0 + 600 < uz:
+                        carp_[c0:c0 + 600] += (rnd.standard_normal(600) * np.exp(-np.arange(600) / 90.0)).astype(np.float32)
+                out[s0:s0 + uz] += (yuv_ + _bant(carp_, 800, 5000) * 0.05).astype(np.float32)
+        return out.astype(np.float32)
     if yer == "sera":                                 # sera: hafif nemli uğultu, ara ara su damlası ve uzakta kuş cıvıltısı
         out = _bant(rnd.standard_normal(n).astype(np.float32), 300, 2500) * 0.005 + oda
         for k in np.arange(rnd.uniform(0.5, 2.0), n / SR, rnd.uniform(1.5, 3.0)):
