@@ -1000,6 +1000,11 @@ GUNLUK = [
                                                           S("sicra", sure=0.7, hasar=6, r=120, bek=4.5), T(4, bek=0.5)],
       "Balerin: rakip yaklaşınca piruet atıp zarifçe kaçar, dönerken tekme savurur; havada süzülüp üstüne iner.",
       {"ten": 1, "sac": (60, 40, 30), "sac_tip": "topuz"}, takim="SERVICE"),
+    K("gunluk", "lifeguard", "LIFEGUARD", (40, 40, 220), [S("kanca_cek", hasar=7, bek=3.0, menzil=540),
+                                                        S("flas", gorsel="duduk", menzil=320, sersem=0.6, hasar=3, bek=4.5, yazi="TWEET!"),
+                                                        T(6, bek=0.5)],
+      "Cankurtaran: can simidini fırlatıp rakibi kendine çeker; düdüğünü öttürüp sersemletir.",
+      {"ten": 2, "sac": (90, 200, 240), "sac_tip": "dagnik"}, takim="SPORTS"),
     K("gunluk", "watchman", "WATCHMAN", (90, 60, 40), [S("flas", gorsel="duduk", menzil=340, sersem=0.6, hasar=3, bek=3.0,
                                                           yazi="PRRRT!"), B(120, 8, "sopa", donme=1.1), T(5, bek=0.5)],
       "Mahalle bekçisi: düdüğünü öttürür, ses dalgasına yakalanan donakalır; copuyla vurur.",
@@ -1255,7 +1260,7 @@ for _k in TOPLAR + GUNLUK + OZEL:
         _k["tr"] = _k["tr"].rstrip() + " " + f_[1]
 
 # Yeni eklenenler: eşleşmelerde daha sık çıkar, açıklamada "YENİ SAVAŞÇI" yazar (eskiyince listeden çıkar)
-YENI = {"rink", "ballerina", "gum", "porter", "yoyo", "miner", "spintop", "garbageman", "frog", "chestnut", "rewind", "referee", "darkball", "guitarist", "shellball", "yogi", "puffball", "discoball", "dentist", "lasergrid", "librarian", "hotpotato", "bowler", "raincloud", "pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
+YENI = {"lifeguard", "rink", "ballerina", "gum", "porter", "yoyo", "miner", "spintop", "garbageman", "frog", "chestnut", "rewind", "referee", "darkball", "guitarist", "shellball", "yogi", "puffball", "discoball", "dentist", "lasergrid", "librarian", "hotpotato", "bowler", "raincloud", "pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
         "doner", "icecream", "balloon", "greengrocer", "tailor", "photographer", "shepherd", "watchman"}
 for _k in TOPLAR + GUNLUK + OZEL:
     if _k["id"] in YENI:

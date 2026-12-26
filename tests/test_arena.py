@@ -882,3 +882,11 @@ def test_buz_pisti_top():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["rink"], k["gum"], 5, True)
     assert any(a["sekil"] == "buz_iz" for a in kar[90]["alan"])
+
+
+def test_cankurtaran():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    assert "lifeguard" in k
+    tur = {s["t"] for s in k["lifeguard"]["saldiri"]}
+    assert {"kanca_cek", "flas"} <= tur
