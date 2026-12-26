@@ -1241,3 +1241,10 @@ def test_kaya_devi_yuvarlar():
     k = ar.kadro("ozel")
     ol = [o for s in (5, 6) for o in ar.dovus(k["bouldertitan"], k["hourglass"], s, True)[1]]
     assert any(o[1] == "kaya_it" for o in ol) and any(o[1] == "kaya_ez" for o in ol)
+
+
+def test_matruska_kabuk_acar():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    ol = [o for s in (5, 6) for o in ar.dovus(k["matryoshka"], k["kaleidoscope"], s, True)[1]]
+    assert any(o[1] == "matrus_ac" for o in ol)
