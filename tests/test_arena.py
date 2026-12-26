@@ -1227,3 +1227,10 @@ def test_kaleydoskop_bas_dondurur():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["kaleidoscope"], k["moonball"], 5, True)
     assert any(o[1] == "kaleydo" for o in ol)
+
+
+def test_hipnozcu_ceker():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    ol = [o for s in (5, 6) for o in ar.dovus(k["hypnotist"], k["pharmacist"], s, True)[1]]
+    assert any(o[1] == "hipnoz" for o in ol) and any(o[1] == "hipnoz_uyan" for o in ol)
