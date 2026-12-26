@@ -1213,3 +1213,10 @@ def test_eczaci_haplar():
     kar, ol, z, bit, c = ar.dovus(k["pharmacist"], k["judge"], 5, True)
     adlar = {o[1] for o in ol}
     assert {"hap_kirmizi", "hap_mavi", "hap_yesil"} <= adlar
+
+
+def test_kum_saati_geri_ceker():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["hourglass"], k["rootdruid"], 5, True)
+    assert any(o[1] == "kum_saati" for o in ol) and any(o[1] == "kum_geri" for o in ol)
