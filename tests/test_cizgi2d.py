@@ -1743,3 +1743,9 @@ def test_sincap_hayvani():
     from klipci import cizgi2d as c, hikaye_yazar as hy
     assert "sincap" in hy.HAYVAN
     assert c.hayvan_ciz("sincap", 0, 1) is not None
+
+
+def test_tac_nesnesi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "tac" in hy.NESNELER and c.NESNE_ESYA["tac"] == "tac"
+    assert c.esya_ciz("tac") is not None

@@ -4199,6 +4199,7 @@ ESYA_KELIME = {
     "sandik": ("hazine sandı", "sandığı aç", "eski sandık", "treasure chest"),
     "gazete": ("gazete", "manşet", "newspaper", "headline"),
     "pizza": ("pizza", "pizzayı", "pizza kutusu", "dilim pizza"),
+    "tac": ("taç", "tacı", "tacını", "crown", "kraliçe tacı", "kral tacı"),
     "cay": ("çay bardağ", "bir çay", "çayını", "çayı ", "tea glass", "cup of tea"),
 }       # "bebek" kelimeyle seçilmez ("bebeğim" sevgi sözü de olur): yalnız yazar nesne=bebek derse
 
@@ -4207,7 +4208,7 @@ NESNE_ESYA = {"para": "para", "telefon": "telefon", "zarf": "mektup", "mektup": 
               "gunluk": "gunluk", "anahtar": "anahtar", "yuzuk": "yuzuk", "kolye": "kolye", "hediye": "hediye",
               "koli": "koli", "bebek": "bebek", "kitap": "kitap", "bilet": "bilet", "canta": "cuzdan", "fotograf": "fotograf", "cicek": "cicek",
               "pasta": "pasta", "ilac": "ilac", "valiz": "valiz", "semsiye": "semsiye", "balon": "balon",
-              "kalem": "kalem", "simit": "simit", "cay": "cay", "futbol_topu": "futbol_topu", "oyuncak_ayi": "oyuncak_ayi", "kestane": "kestane", "dondurma": "dondurma", "harita": "harita", "el_feneri": "el_feneri", "pusula": "pusula", "kupa": "kupa", "sandik": "sandik", "gazete": "gazete", "pizza": "pizza", "durbun": "durbun"}     # hikaye yazarının "nesne" alanı
+              "kalem": "kalem", "simit": "simit", "cay": "cay", "futbol_topu": "futbol_topu", "oyuncak_ayi": "oyuncak_ayi", "kestane": "kestane", "dondurma": "dondurma", "harita": "harita", "el_feneri": "el_feneri", "pusula": "pusula", "kupa": "kupa", "sandik": "sandik", "gazete": "gazete", "pizza": "pizza", "tac": "tac", "durbun": "durbun"}     # hikaye yazarının "nesne" alanı
 
 
 HAREKET_ESYA = {"saat_bakma": "saat", "teklif": "yuzuk"}     # bu hareketlerde eşya yakın planı gelir
@@ -4239,6 +4240,25 @@ def esya_ciz(ad: str, ten: tuple = (222, 168, 125)):
             cx_, cy_ = sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4
             k.elips(cx_, cy_, 60, 60, (90, 140, 85), 6)
             k.elips(cx_, cy_, 30, 30, (200, 220, 170), 4)
+    elif ad == "tac":                               # taç: kadife yastık üstünde altın taç, sivri uçlarda incili toplar, ortada kırmızı ve mavi taşlar
+        k.elips(c, 780, 330, 90, (150, 40, 60), 9)                                                       # kadife yastık
+        k.elips(c, 760, 300, 60, (180, 60, 80), 0)
+        for x_ in (c - 320, c + 320):
+            k.elips(x_, 800, 30, 30, (240, 200, 70), 5)                                                  # püsküller
+        A_ = (245, 195, 60)
+        uc_ = [(c - 250, 680), (c - 260, 360), (c - 140, 500), (c, 300), (c + 140, 500), (c + 260, 360), (c + 250, 680)]
+        k.poly(uc_, A_, 9, yumusak=False)                                                                  # gövde ve sivri uçlar
+        k.poly([(c - 250, 600), (c + 250, 600), (c + 250, 690), (c - 250, 690)], (225, 170, 40), 7, yumusak=False)   # alt bant
+        for x_, y_ in ((c - 260, 345), (c, 285), (c + 260, 345)):
+            k.elips(x_, y_, 30, 30, (250, 250, 245), 6)                                                  # inciler
+        for x_, renk_ in ((c - 150, (60, 90, 220)), (c, (220, 40, 60)), (c + 150, (60, 170, 90))):
+            k.elips(x_, 645, 34, 28, renk_, 6)                                                           # taşlar
+            k.elips(x_ - 10, 635, 9, 7, (255, 255, 255), 0)
+        k.elips(c, 470, 40, 52, (220, 40, 60), 7)                                                        # ortadaki büyük yakut
+        k.elips(c - 12, 452, 12, 14, (255, 255, 255), 0)
+        for x_, y_ in ((c - 330, 300), (c + 340, 260), (c + 300, 520)):                                   # parıltılar
+            k.cizgi([(x_ - 30, y_), (x_ + 30, y_)], 6, (255, 240, 170))
+            k.cizgi([(x_, y_ - 30), (x_, y_ + 30)], 6, (255, 240, 170))
     elif ad == "pizza":                             # pizza: açık karton kutuda dilimli pizza, bir dilim peynir uzatarak kalkıyor
         k.poly([(c - 360, 300), (c + 360, 300), (c + 360, 860), (c - 360, 860)], (200, 160, 110), 9, yumusak=False)     # kutu
         k.poly([(c - 330, 330), (c + 330, 330), (c + 330, 830), (c - 330, 830)], (225, 190, 140), 0, yumusak=False)
