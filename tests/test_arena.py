@@ -1106,3 +1106,10 @@ def test_saatci_saat_kurar():
     k = ar.kadro("gunluk")
     kar, ol, z, bit, c = ar.dovus(k["clockmaker"], k["potter"], 5, True)
     assert any(o[1] == "saat" for o in ol)
+
+
+def test_miknatis_lordu_kutup():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["magnetlord"], k["sandking"], 5, True)
+    assert any(o[1] == "kutup" for o in ol) and any(o[1] in ("kutup_cek", "kutup_it") for o in ol)
