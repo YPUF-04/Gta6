@@ -191,6 +191,9 @@ TOPLAR = [
     K("top", "gum", "GUM", (200, 140, 245), [S("sakiz", aralik=0.6, r=40, hasar=4, sure=4.0, en_fazla=5, balon_ara=3.0),
                                            T(6, bek=0.45)],
       "Sakız top: balon şişirip patlatır; geçtiği yere yapış yapış sakız bırakır, basan rakip bir an yapışıp kalır."),
+    K("top", "spring", "SPRING", (150, 160, 175), [S("yay", menzil=700, sikis=0.5, sure=0.6, r=150, hasar=7, bek=3.8), T(7, bek=0.45)],
+      "Yay topu: yayının üstünde sıkışıp BOİNG diye rakibin üstüne fırlar; üst üste üç sekme, her inişte yer sarsılır.",
+      hiz=1.0),
     K("top", "broom", "BROOM", (60, 100, 150), [S("supur", menzil=300, r=260, hasar=7, savur=0.5, bek=1.8), T(7, bek=0.45)],
       "Süpürge topu: önündeki yarım daireyi kocaman süpürgesiyle süpürür; rakibi toz bulutuyla savurur, rakibin tuzaklarını ve havadaki mermilerini de süpürüp yok eder.",
       hiz=1.0),
@@ -1482,7 +1485,7 @@ for _k in TOPLAR + GUNLUK + OZEL:
         _k["tr"] = _k["tr"].rstrip() + " " + f_[1]
 
 # Yeni eklenenler: eşleşmelerde daha sık çıkar, açıklamada "YENİ SAVAŞÇI" yazar (eskiyince listeden çıkar)
-YENI = {"goalkeeper", "accountant", "broom", "bannerknight", "weightlifter", "windup", "speedthief", "fencer", "popcorn", "tightrope", "trafficcop", "matryoshka", "bouldertitan", "hypnotist", "kaleidoscope", "hourglass", "pharmacist", "moonball", "rootdruid", "judge", "giftbox", "beacon", "surfer", "cueball", "balloonjester", "glassblower", "puzzle", "chessknight", "postman", "snowglobe", "magnetlord", "clockmaker", "musicbox", "sandking", "potter", "campfire", "portalmage", "archaeologist", "shadowball", "starweaver", "mime", "yarn", "earthwarden", "barista", "sponge", "bladedancer", "weatherman", "sunflower", "tidecaller", "fireworker", "piggy", "trapmaster", "juggler", "origami", "runeseer", "kiteflyer", "lens", "jailer", "dogwalker", "paintball", "soulbinder", "lifeguard", "rink", "ballerina", "gum", "porter", "yoyo", "miner", "spintop", "garbageman", "frog", "chestnut", "rewind", "referee", "darkball", "guitarist", "shellball", "yogi", "puffball", "discoball", "dentist", "lasergrid", "librarian", "hotpotato", "bowler", "raincloud", "pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
+YENI = {"spring", "goalkeeper", "accountant", "broom", "bannerknight", "weightlifter", "windup", "speedthief", "fencer", "popcorn", "tightrope", "trafficcop", "matryoshka", "bouldertitan", "hypnotist", "kaleidoscope", "hourglass", "pharmacist", "moonball", "rootdruid", "judge", "giftbox", "beacon", "surfer", "cueball", "balloonjester", "glassblower", "puzzle", "chessknight", "postman", "snowglobe", "magnetlord", "clockmaker", "musicbox", "sandking", "potter", "campfire", "portalmage", "archaeologist", "shadowball", "starweaver", "mime", "yarn", "earthwarden", "barista", "sponge", "bladedancer", "weatherman", "sunflower", "tidecaller", "fireworker", "piggy", "trapmaster", "juggler", "origami", "runeseer", "kiteflyer", "lens", "jailer", "dogwalker", "paintball", "soulbinder", "lifeguard", "rink", "ballerina", "gum", "porter", "yoyo", "miner", "spintop", "garbageman", "frog", "chestnut", "rewind", "referee", "darkball", "guitarist", "shellball", "yogi", "puffball", "discoball", "dentist", "lasergrid", "librarian", "hotpotato", "bowler", "raincloud", "pilotguy", "echo", "carpenter", "mole", "florist", "glass", "magma", "hook", "anchor", "ricochet", "ghost", "splitter", "slime", "swapper", "tether", "pinball", "bubble", "ivy",
         "doner", "icecream", "balloon", "greengrocer", "tailor", "photographer", "shepherd", "watchman"}
 for _k in TOPLAR + GUNLUK + OZEL:
     if _k["id"] in YENI:

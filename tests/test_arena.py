@@ -1325,3 +1325,10 @@ def test_kaleci_plonjon():
     k = ar.kadro("gunluk")
     kar, ol, z, bit, c = ar.dovus(k["goalkeeper"], k["accountant"], 5, True)
     assert any(o[1] == "kaleci" for o in ol)
+
+
+def test_yay_topu_sekiyor():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["spring"], k["broom"], 5, True)
+    assert sum(1 for o in ol if o[1] == "yay") >= 2
