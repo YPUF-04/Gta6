@@ -1339,3 +1339,10 @@ def test_bukalemun_renk_degistirir():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["chameleon"], k["bannerknight"], 5, True)
     assert len({o[2] for o in ol if o[1] == "bukalemun"}) >= 2
+
+
+def test_dedektif_ipucu_toplar():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["detective"], k["goalkeeper"], 5, True)
+    assert any(o[1] == "ipucu" for o in ol)
