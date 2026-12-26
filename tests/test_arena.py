@@ -847,3 +847,10 @@ def test_hamal_dolap():
     k = ar.kadro("gunluk")
     kar, ol, z, bit, c = ar.dovus(k["porter"], k["miner"], 5, True)
     assert any(o[1] == "dolap" for o in ol)
+
+
+def test_domino_ustasi():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["dominomaster"], k["candlekeeper"], 5, True)
+    assert any(o[1] == "dizi" for o in ol) and any(o[1] == "domino" for o in ol)
