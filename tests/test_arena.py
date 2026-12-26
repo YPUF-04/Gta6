@@ -1183,3 +1183,10 @@ def test_surpriz_kutusu_acilir():
     k = ar.kadro("top")
     ol = [o for s in (5, 6) for o in ar.dovus(k["giftbox"], k["cueball"], s, True)[1]]
     assert any(o[1] == "surpriz_birak" for o in ol) and any(o[1].startswith("surpriz_") and o[1] != "surpriz_birak" for o in ol)
+
+
+def test_hakim_kursu():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    ol = [o for s in (5, 6) for o in ar.dovus(k["judge"], k["surfer"], s, True)[1]]
+    assert any(o[1] == "tokmak" for o in ol) and any(o[1] == "tokmak_ceza" for o in ol)
