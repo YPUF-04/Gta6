@@ -1205,3 +1205,11 @@ def test_ay_topu_evreler():
     kar, ol, z, bit, c = ar.dovus(k["moonball"], k["giftbox"], 5, True)
     adlar = {o[1] for o in ol}
     assert {"ay_yeni", "ay_yarim", "ay_dolun"} <= adlar
+
+
+def test_eczaci_haplar():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["pharmacist"], k["judge"], 5, True)
+    adlar = {o[1] for o in ol}
+    assert {"hap_kirmizi", "hap_mavi", "hap_yesil"} <= adlar
