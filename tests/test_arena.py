@@ -1155,3 +1155,10 @@ def test_balon_soytarisi_ucurur():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["balloonjester"], k["chessknight"], 5, True)
     assert any(o[1] == "balon_bag" for o in ol) and any(o[1] == "balon_uc" for o in ol)
+
+
+def test_bilardo_topu_isteka():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    kar, ol, z, bit, c = ar.dovus(k["cueball"], k["puzzle"], 5, True)
+    assert any(o[1] == "isteka_vur" for o in ol) and any(o[1] == "bilardo_carp" for o in ol)
