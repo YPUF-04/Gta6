@@ -1388,3 +1388,10 @@ def test_kirpi_yuvarlanir():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["hedgehog"], k["minigolf"], 5, True)
     assert any(o[1] == "kirpi" for o in ol)
+
+
+def test_pinpon_rallisi():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["pingpong"], k["laundry"], 5, True)
+    assert any(o[1] == "pinpon" for o in ol)
