@@ -1702,3 +1702,10 @@ def test_gazete_nesnesi():
     from klipci import cizgi2d as c, hikaye_yazar as hy
     assert "gazete" in hy.NESNELER and hy.nesne_duzelt("newspaper") == "gazete"
     assert c.esya_ciz("gazete") is not None
+
+
+def test_tavsan_hayvani():
+    from klipci import cizgi2d as c, hikaye_yazar as hy, hikaye_kafa as hk
+    assert "tavsan" in hy.HAYVAN and "tup" in hy.EFEKT
+    assert c.hayvan_ciz("tavsan", 0, 1) is not None
+    assert len(hk._ses_efekti("tup")) > 0
