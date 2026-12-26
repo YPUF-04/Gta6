@@ -1283,3 +1283,10 @@ def test_hiz_hirsizi_calar_ve_geri_verir():
     k = ar.kadro("ozel")
     kar, ol, z, bit, c = ar.dovus(k["speedthief"], k["tightrope"], 5, True)
     assert any(o[1] == "hiz_cal" for o in ol)
+
+
+def test_kurmali_top_firlar():
+    from klipci import arena as ar
+    k = ar.kadro("top")
+    ol = [o for s in (5, 6) for o in ar.dovus(k["windup"], k["popcorn"], s, True)[1]]
+    assert any(o[1] == "kurma_bosal" for o in ol) and any(o[1] == "kurma_carp" for o in ol)
