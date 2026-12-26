@@ -4240,6 +4240,7 @@ ESYA_KELIME = {
     "gazete": ("gazete", "manşet", "newspaper", "headline"),
     "pizza": ("pizza", "pizzayı", "pizza kutusu", "dilim pizza"),
     "tac": ("taç", "tacı", "tacını", "crown", "kraliçe tacı", "kral tacı"),
+    "mikrofon": ("mikrofon", "mikrofonu", "microphone", "sahneye çık"),
     "cay": ("çay bardağ", "bir çay", "çayını", "çayı ", "tea glass", "cup of tea"),
 }       # "bebek" kelimeyle seçilmez ("bebeğim" sevgi sözü de olur): yalnız yazar nesne=bebek derse
 
@@ -4248,7 +4249,7 @@ NESNE_ESYA = {"para": "para", "telefon": "telefon", "zarf": "mektup", "mektup": 
               "gunluk": "gunluk", "anahtar": "anahtar", "yuzuk": "yuzuk", "kolye": "kolye", "hediye": "hediye",
               "koli": "koli", "bebek": "bebek", "kitap": "kitap", "bilet": "bilet", "canta": "cuzdan", "fotograf": "fotograf", "cicek": "cicek",
               "pasta": "pasta", "ilac": "ilac", "valiz": "valiz", "semsiye": "semsiye", "balon": "balon",
-              "kalem": "kalem", "simit": "simit", "cay": "cay", "futbol_topu": "futbol_topu", "oyuncak_ayi": "oyuncak_ayi", "kestane": "kestane", "dondurma": "dondurma", "harita": "harita", "el_feneri": "el_feneri", "pusula": "pusula", "kupa": "kupa", "sandik": "sandik", "gazete": "gazete", "pizza": "pizza", "tac": "tac", "durbun": "durbun"}     # hikaye yazarının "nesne" alanı
+              "kalem": "kalem", "simit": "simit", "cay": "cay", "futbol_topu": "futbol_topu", "oyuncak_ayi": "oyuncak_ayi", "kestane": "kestane", "dondurma": "dondurma", "harita": "harita", "el_feneri": "el_feneri", "pusula": "pusula", "kupa": "kupa", "sandik": "sandik", "gazete": "gazete", "pizza": "pizza", "tac": "tac", "mikrofon": "mikrofon", "durbun": "durbun"}     # hikaye yazarının "nesne" alanı
 
 
 HAREKET_ESYA = {"saat_bakma": "saat", "teklif": "yuzuk"}     # bu hareketlerde eşya yakın planı gelir
@@ -4280,6 +4281,22 @@ def esya_ciz(ad: str, ten: tuple = (222, 168, 125)):
             cx_, cy_ = sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4
             k.elips(cx_, cy_, 60, 60, (90, 140, 85), 6)
             k.elips(cx_, cy_, 30, 30, (200, 220, 170), 4)
+    elif ad == "mikrofon":                          # mikrofon: sahne ayağında gümüş ızgaralı mikrofon, kablo, arkada spot ışığı ve notalar
+        k.poly([(c - 360, 120), (c + 360, 120), (c + 200, 980), (c - 200, 980)], (255, 240, 190), 0, yumusak=False)   # spot ışığı
+        k.cizgi([(c, 560), (c, 900)], 22, (60, 60, 70))                                                   # ayak
+        k.elips(c, 910, 170, 30, (50, 50, 60), 7)                                                        # taban
+        k.poly([(c - 40, 430), (c + 40, 430), (c + 30, 600), (c - 30, 600)], (40, 40, 50), 8, yumusak=False)   # sap
+        k.elips(c, 330, 120, 140, (190, 195, 205), 9)                                                    # başlık
+        for j in range(-4, 5):                                                                            # ızgara
+            k.cizgi([(c + j * 24, 210 + abs(j) * 6), (c + j * 24, 450 - abs(j) * 6)], 4, (120, 125, 140))
+        for j in range(-4, 5):
+            k.cizgi([(c - 110 + abs(j) * 6, 330 + j * 26), (c + 110 - abs(j) * 6, 330 + j * 26)], 4, (120, 125, 140))
+        k.poly([(c - 125, 400), (c + 125, 400), (c + 125, 440), (c - 125, 440)], (220, 60, 70), 6, yumusak=False)   # kırmızı halka
+        k.cizgi([(c + 30, 600), (c + 140, 760), (c + 260, 720), (c + 330, 900)], 9, (40, 40, 50))       # kablo
+        for x_, y_ in ((c - 300, 260), (c + 300, 200), (c + 260, 470)):                                  # notalar
+            k.elips(x_, y_, 30, 22, (60, 60, 200), 0)
+            k.cizgi([(x_ + 26, y_), (x_ + 26, y_ - 100)], 8, (60, 60, 200))
+            k.cizgi([(x_ + 26, y_ - 100), (x_ + 70, y_ - 70)], 8, (60, 60, 200))
     elif ad == "tac":                               # taç: kadife yastık üstünde altın taç, sivri uçlarda incili toplar, ortada kırmızı ve mavi taşlar
         k.elips(c, 780, 330, 90, (150, 40, 60), 9)                                                       # kadife yastık
         k.elips(c, 760, 300, 60, (180, 60, 80), 0)

@@ -1764,3 +1764,9 @@ def test_bowling_mekani():
     tr = c.tarif("A", {"ad": "Ali", "cinsiyet": "erkek"})
     assert c.kare("bowling", [{"tr": tr, "ifade": "mutlu", "x": 0}], 1.0, True, None, 0, 1) is not None
     assert len(hk._ortam("bowling", 3 * hk.SR, 1)) == 3 * hk.SR
+
+
+def test_mikrofon_nesnesi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "mikrofon" in hy.NESNELER and c.NESNE_ESYA["mikrofon"] == "mikrofon"
+    assert c.esya_ciz("mikrofon") is not None
