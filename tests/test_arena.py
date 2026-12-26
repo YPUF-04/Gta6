@@ -1311,3 +1311,10 @@ def test_supurge_supurur():
     k = ar.kadro("top")
     kar, ol, z, bit, c = ar.dovus(k["broom"], k["popcorn"], 5, True)
     assert any(o[1] == "supur" for o in ol)
+
+
+def test_muhasebeci_vergi():
+    from klipci import arena as ar
+    k = ar.kadro("gunluk")
+    kar, ol, z, bit, c = ar.dovus(k["accountant"], k["weightlifter"], 5, True)
+    assert any(o[1] == "vergi" for o in ol)
