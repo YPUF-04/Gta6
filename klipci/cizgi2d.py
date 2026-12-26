@@ -4045,6 +4045,7 @@ ESYA_KELIME = {
     "pusula": ("pusula", "compass"),
     "durbun": ("dürbün", "binocular"),
     "kupa": ("kupayı", "kupa kazan", "şampiyonluk kupa", "altın kupa", "trophy"),
+    "sandik": ("hazine sandı", "sandığı aç", "eski sandık", "treasure chest"),
     "cay": ("çay bardağ", "bir çay", "çayını", "çayı ", "tea glass", "cup of tea"),
 }       # "bebek" kelimeyle seçilmez ("bebeğim" sevgi sözü de olur): yalnız yazar nesne=bebek derse
 
@@ -4053,7 +4054,7 @@ NESNE_ESYA = {"para": "para", "telefon": "telefon", "zarf": "mektup", "mektup": 
               "gunluk": "gunluk", "anahtar": "anahtar", "yuzuk": "yuzuk", "kolye": "kolye", "hediye": "hediye",
               "koli": "koli", "bebek": "bebek", "kitap": "kitap", "bilet": "bilet", "canta": "cuzdan", "fotograf": "fotograf", "cicek": "cicek",
               "pasta": "pasta", "ilac": "ilac", "valiz": "valiz", "semsiye": "semsiye", "balon": "balon",
-              "kalem": "kalem", "simit": "simit", "cay": "cay", "futbol_topu": "futbol_topu", "oyuncak_ayi": "oyuncak_ayi", "kestane": "kestane", "dondurma": "dondurma", "harita": "harita", "el_feneri": "el_feneri", "pusula": "pusula", "kupa": "kupa", "durbun": "durbun"}     # hikaye yazarının "nesne" alanı
+              "kalem": "kalem", "simit": "simit", "cay": "cay", "futbol_topu": "futbol_topu", "oyuncak_ayi": "oyuncak_ayi", "kestane": "kestane", "dondurma": "dondurma", "harita": "harita", "el_feneri": "el_feneri", "pusula": "pusula", "kupa": "kupa", "sandik": "sandik", "durbun": "durbun"}     # hikaye yazarının "nesne" alanı
 
 
 HAREKET_ESYA = {"saat_bakma": "saat", "teklif": "yuzuk"}     # bu hareketlerde eşya yakın planı gelir
@@ -4085,6 +4086,21 @@ def esya_ciz(ad: str, ten: tuple = (222, 168, 125)):
             cx_, cy_ = sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4
             k.elips(cx_, cy_, 60, 60, (90, 140, 85), 6)
             k.elips(cx_, cy_, 30, 30, (200, 220, 170), 4)
+    elif ad == "sandik":                            # hazine sandığı: tahta gövde, demir kuşaklar, yarı açık kapak, taşan altınlar ve parıltı
+        T_, D_ = (150, 95, 50), (90, 90, 100)
+        k.poly([(c - 300, 480), (c + 300, 480), (c + 300, 820), (c - 300, 820)], T_, 10, yumusak=False)        # gövde
+        k.poly([(c - 300, 480), (c + 300, 480), (c + 260, 260), (c - 260, 260)], _ac(T_, 0.15), 10, yumusak=False)   # açık kapak
+        for x_ in (c - 220, c + 220):                                                                         # demir kuşaklar
+            k.poly([(x_ - 26, 480), (x_ + 26, 480), (x_ + 26, 820), (x_ - 26, 820)], D_, 6, yumusak=False)
+            k.poly([(x_ - 22, 300), (x_ + 22, 300), (x_ + 26, 480), (x_ - 26, 480)], D_, 6, yumusak=False)
+        k.poly([(c - 50, 560), (c + 50, 560), (c + 50, 660), (c - 50, 660)], (220, 180, 60), 6, yumusak=False)   # kilit
+        k.elips(c, 600, 14, 20, (40, 30, 20), 0)
+        for x_, y_ in ((c - 180, 470), (c - 90, 450), (c, 440), (c + 90, 455), (c + 180, 470), (c - 130, 420), (c + 40, 410), (c + 140, 425)):
+            k.elips(x_, y_, 48, 26, (240, 195, 60), 5)                                                       # taşan altınlar
+            k.elips(x_ - 10, y_ - 6, 14, 6, (255, 240, 170), 0)
+        for x_, y_ in ((c - 300, 300), (c + 320, 340), (c - 40, 300)):                                      # parıltılar
+            k.poly([(x_, y_ - 40), (x_ + 10, y_ - 10), (x_ + 40, y_), (x_ + 10, y_ + 10), (x_, y_ + 40), (x_ - 10, y_ + 10), (x_ - 40, y_), (x_ - 10, y_ - 10)],
+                   (255, 245, 180), 0, yumusak=False)
     elif ad == "kupa":                              # kupa: parlak altın kupa, iki kulp, ayak ve kaide, üstünde yıldız
         AL = (235, 185, 50)
         k.poly([(c - 190, 300), (c + 190, 300), (c + 150, 560), (c + 60, 640), (c - 60, 640), (c - 150, 560)], AL, 10)   # hazne

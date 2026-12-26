@@ -1668,3 +1668,9 @@ def test_kurbaga_hayvani():
     assert "kurbaga" in hy.HAYVAN and "vrak" in hy.EFEKT
     assert c.hayvan_ciz("kurbaga", 0, 1) is not None
     assert len(hk._ses_efekti("vrak")) > 0
+
+
+def test_hazine_sandigi_nesnesi():
+    from klipci import cizgi2d as c, hikaye_yazar as hy
+    assert "sandik" in hy.NESNELER and hy.nesne_duzelt("treasure_chest") == "sandik"
+    assert c.esya_ciz("sandik") is not None
