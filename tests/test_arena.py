@@ -890,3 +890,10 @@ def test_cankurtaran():
     assert "lifeguard" in k
     tur = {s["t"] for s in k["lifeguard"]["saldiri"]}
     assert {"kanca_cek", "flas"} <= tur
+
+
+def test_ruh_baglayici_hasar_paylasir():
+    from klipci import arena as ar
+    k = ar.kadro("ozel")
+    kar, ol, z, bit, c = ar.dovus(k["soulbinder"], k["windgiant"], 5, True)
+    assert any(o[1] == "ruh_bag" for o in ol)
