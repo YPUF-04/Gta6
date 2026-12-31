@@ -51,7 +51,7 @@ def aralikli_saatler(aralik_saat: float, gun: date, simdi: datetime | None = Non
 
 # hesap adında alt çizgi olanlar (HIKAYE_TR): klip adının sonundaki hesabı bulurken önce bunlara bakılır,
 # yoksa "..._HIKAYE_TR" yanlışlıkla Gearly "TR" hesabına ait sanılır
-ALT_CIZGILI_HESAPLAR = ("HIKAYE_TR", "HIKAYE_EN")
+ALT_CIZGILI_HESAPLAR = ("HIKAYE_TR", "HIKAYE_EN", "SATRANC_TR", "SATRANC_EN")
 
 
 def hid_hesap(hid: str) -> str:

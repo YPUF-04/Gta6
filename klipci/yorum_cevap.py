@@ -22,6 +22,8 @@ TUR_ACIKLAMA = {
     "hikaye": ("3D animasyonlu kısa hikâye bölümleri (dizi gibi, her gün yeni bölüm)",
                "short 3D animated story episodes (like a series, new episode every day)"),
     "gta": ("GTA yayınlarından komik ve heyecanlı kısa klipler", "funny and exciting short clips from GTA streams"),
+    "satranc": ("günlük satranç bulmacaları (2-3 hamlede mat, önce düşünme süresi sonra çözüm)",
+                "daily chess puzzles (mate in 2 or 3: thinking time first, then the solution)"),
 }
 
 
@@ -36,6 +38,10 @@ ISTEK_NOTU = {
               "and made into videos. So if someone suggests a matchup, you may say it's on the list (but never a date)."),
     "hikaye": "Story ideas from comments are read when writing new episodes, but never promise a specific plot.",
     "gta": "",
+    "satranc": ("Viewers try to solve the puzzle. The video info has the full correct solution: if a comment gives a "
+                "move, tell them warmly whether it is the right first move (the video shows the solution anyway). "
+                "Chess notation may be in Turkish (Ş=K king, V=Q queen, K=R rook, F=B bishop, A=N knight). "
+                "Never invent moves that are not in the video info."),
 }
 
 
@@ -68,6 +74,15 @@ ORNEK = {
                ("polis neden öyle yaptı", "Polis o an tamamen kafayı yedi 😅 GTA'da her şey mümkün!")],
         "en": [("the ending is legendary 😂", "That last second got us too 😂 Would you have run?"),
                ("why did the cop do that", "That cop completely lost it 😅 Anything can happen in GTA!")],
+    },
+    "satranc": {
+        "tr": [("ah6 şah", "Aynen, Ah6+ ile başlıyor ♟️ Gerisini de buldun mu?"),
+               ("buldum ama 10 saniyede değil 😅", "Bulmak önemli, süre sonra gelir 😅 Yarınkini daha hızlı bulursun!"),
+               ("vezir alırım", "Güzel fikir ama burada vezir almak matı kaçırıyor 🤔 İlk hamle bir şah çekiyor!"),
+               ("çok kolaydı", "Usta göz 😎 Daha zorunu görmek ister misin?")],
+        "en": [("nh6 check", "Yes, Nh6+ is the start ♟️ Did you see the rest too?"),
+               ("too easy", "Sharp eyes 😎 Want a harder one next?"),
+               ("i'd take the queen", "Tempting, but taking the queen lets the king escape 🤔 Look for a check first!")],
     },
 }
 
@@ -107,7 +122,7 @@ def kadro_notu(tur: str, dil: str) -> str:
 def _istem(yorumlar: list[dict], tur: str, dil: str, video: str, ek: str = "") -> str:
     tr = dil == "tr"
     acik = TUR_ACIKLAMA.get(tur, TUR_ACIKLAMA["gta"])[0 if tr else 1]
-    grup = "arena" if tur.startswith("arena") else ("hikaye" if tur == "hikaye" else "gta")
+    grup = _grup(tur)
     def satir(y):
         d = {"id": y["id"], "kim": y.get("kim", ""), "video": y.get("video") or video or "-", "yorum": y["metin"][:400]}
         if y.get("sohbet"):     # bizim cevabımıza gelen cevap: önceki mesajlar (SEN = bizim hesap)
@@ -261,6 +276,14 @@ ILK_YORUM = {
         "en": ["What was the funniest part? 😂 Comment below!", "What would you have done here? 😅 Tell us 👇",
                "Seen a crazier moment than this? 🔥 Comment it, we might clip it next!"],
     },
+    "satranc": {
+        "tr": ["İlk hamleyi kaç saniyede buldun? ♟️ Yoruma yaz 👇",
+               "Videoyu durdurmadan bulan var mı? 😎 İlk hamleni yaz!",
+               "Sen hangi taşla başlardın? ♟️ Tahminini yorumlara yaz 👇"],
+        "en": ["How many seconds did it take you to find the first move? ♟️",
+               "Anyone solve it without pausing? 😎 Drop your first move!",
+               "Which piece would you move first? ♟️ Comment your guess 👇"],
+    },
 }
 
 
@@ -270,7 +293,7 @@ def ilk_yorum(tur: str, dil: str, rnd=None, konu: str = "", yazici=None) -> str:
     rnd = rnd or random
     grup = ILK_YORUM[_grup(tur)]
     yedek = rnd.choice(grup["tr" if dil == "tr" else "en"])
-    if not konu:
+    if not konu or _grup(tur) == "satranc":      # satranç: hazır soru (yapay zekâ çözümü ağzından kaçırmasın)
         return yedek
     if yazici is None:
         from . import hikaye_yazar as hy
@@ -320,6 +343,7 @@ ILK_ORNEK = {
         "tr": ["O polis kovalamacasından sen kurtulabilir miydin? 🚓😂", "O rampadan sen atlar mıydın? 😅"],
         "en": ["Could you have escaped that police chase? 🚓😂", "Would you have taken that jump? 😅"],
     },
+    "satranc": {"tr": ["İlk hamleyi kaç saniyede buldun? ♟️"], "en": ["How fast did you find the first move? ♟️"]},
 }
 _ILK_GENEL_NOT = ("\nIMPORTANT: your last try was too generic. Use at least one name or moment from the video "
                   "description above.")
@@ -328,6 +352,8 @@ _BAGLAC = {"vs", "ve", "and", "the", "bir", "ile", "part", "bölüm", "bolum", "
 
 
 def _grup(tur: str) -> str:
+    if tur == "satranc":
+        return "satranc"
     return "arena" if tur.startswith("arena") else ("hikaye" if tur == "hikaye" else "gta")
 
 

@@ -128,6 +128,52 @@ TikTok'a bot otomatik yükleyemiyor (TikTok ücretsiz izin vermiyor). Videolar T
   ```
 - **Facebook sayfası (Hakkında):** `The comments write this story. A or B at the end of every episode.`
 
+## 7) Günün Bulmacası — Türkçe — bot adı: SATRANC_TR
+- **Ne paylaşır:** 2-3 hamlede mat satranç bulmacaları (düşünme süresi, sonra çözüm)
+- **İsim:** Günün Bulmacası
+- **Kullanıcı adı:** @gunun.bulmacasi (alınmışsa @gunun.bulmacasi.tv)
+- **Profil resmi:** profil_resimleri/mat_bulmacasi_profil.png · kapak: mat_bulmacasi_kapak.jpg
+- **Instagram açıklaması:**
+  ```
+  ♟️ Her gün yeni satranç bulmacası
+  ⏱️ 10 saniyede bulabilir misin?
+  👇 İlk hamleni yorumlara yaz
+  ```
+- **TikTok açıklaması (kısa):** `♟️ Her gün yeni mat bulmacası · İlk hamleni yoruma yaz 👇`
+- **YouTube kanal açıklaması:**
+  ```
+  Her gün yeni bir satranç bulmacası: 2 ya da 3 hamlede mat.
+  Önce düşünme süresi, sonra çözüm hamle hamle. Videoyu durdurup kendin de deneyebilirsin.
+  Bulduğun ilk hamleyi yorumlara yaz!
+  ```
+- **Facebook sayfası (Hakkında):** `Her gün yeni satranç bulmacası. 2-3 hamlede mat, sen bulabilir misin?`
+
+## 8) Daily Chess Puzzle — İngilizce — bot adı: SATRANC_EN
+- **Ne paylaşır:** aynı tarz bulmacalar, İngilizce
+- **İsim:** Daily Chess Puzzle
+- **Kullanıcı adı:** @dailymate.puzzle (alınmışsa @dailymate.puzzle.tv)
+- **Profil resmi:** profil_resimleri/daily_mate_profil.png · kapak: daily_mate_kapak.jpg
+- **Instagram açıklaması:**
+  ```
+  ♟️ A new chess puzzle every day
+  ⏱️ Can you find mate in 10 seconds?
+  👇 Comment your first move
+  ```
+- **TikTok açıklaması (kısa):** `♟️ Daily mate puzzles · Comment your first move 👇`
+- **YouTube kanal açıklaması:**
+  ```
+  A new chess puzzle every day: mate in 2 or mate in 3.
+  Thinking time first, then the solution move by move. Pause the video and try it yourself.
+  Comment the first move you found!
+  ```
+- **Facebook sayfası (Hakkında):** `A new chess puzzle every day. Mate in 2 or 3, can you find it?`
+
+**Satranç hesapları nasıl çalışır:** bulmacalar Lichess'in ücretsiz açık bulmaca arşivinden (1200-2000 puan) ilk
+seferde bir kez indirilir. Aynı bulmaca aynı hesapta iki kez çıkmaz. Hesabı bağlayınca (ör.
+`/bagla instagram SATRANC_TR anahtar @gunun.bulmacasi`) kendisi üretmeye başlar. Denemek için: `/arena SATRANC_TR`.
+**Açılış sesi (isteğe bağlı):** `klipci/satranc_veri/` klasörüne `acilis_tr_2.mp3`, `acilis_tr_3.mp3`,
+`acilis_en_2.mp3`, `acilis_en_3.mp3` konursa ("2 hamlede mat. Görebilir misin?" gibi) videonun başında çalar.
+
 ---
 
 ## Günlük paylaşım

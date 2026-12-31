@@ -48,7 +48,7 @@ DUSUK_KALITE = "480p,480p30,540p,360p,720p,best"   # kare kaybı en az yayında 
 # kapatılıp açılabilen otomatik video türleri (yayın klipleri hariç)
 URETIM_TURLERI = {"merge": "MERGE (birleşen toplar)", "sekme": "SEKME / BOUNCE (top)", "sarkac": "SARKAÇ",
                   "meme": "Meme videoları", "duello": "'1 mi 2 mi?' etkileşimli video",
-                  "derleme": "Haftanın en iyi 5 anı (pazar)", "arena": "Arena dövüş videoları (ARENA1-5 hesapları)",
+                  "derleme": "Haftanın en iyi 5 anı (pazar)", "arena": "Arena dövüş videoları (ARENA1-5) ve satranç bulmacaları (SATRANC_TR / SATRANC_EN)",
                   "hikaye": "Hikaye dizileri (HIKAYE_TR / HIKAYE_EN hesapları)",
                   "bilgi": "Bilgi videoları ('Neden...?' — hikaye hesaplarına, günde 1)"}
 
@@ -448,6 +448,8 @@ class Uygulama:
         seri = str(h.get("arena") or "")
         if seri == "hikaye" or h.get("ad", "").startswith("HIKAYE"):
             return "hikaye"
+        if seri == "satranc":
+            return "satranc"
         if seri:
             return f"arena_{seri}" if seri in ("top", "ozel", "gunluk") else "arena_top"
         return "gta"
@@ -991,8 +993,9 @@ class Uygulama:
 
     # ---------- hesaplar (TR / EN) ----------
     # arena serileri: ayrı hesaplar. ARENA1-3 İngilizce, ARENA4-5 Türkçe (aynı dövüşler, Türkçe yazı + Türkçe spiker)
-    ARENA_HESAP = {"ARENA1": "top", "ARENA2": "ozel", "ARENA3": "gunluk", "ARENA4": "top", "ARENA5": "ozel"}
-    ARENA_DIL = {"ARENA4": "tr", "ARENA5": "tr"}
+    ARENA_HESAP = {"ARENA1": "top", "ARENA2": "ozel", "ARENA3": "gunluk", "ARENA4": "top", "ARENA5": "ozel",
+                   "SATRANC_TR": "satranc", "SATRANC_EN": "satranc"}      # satranç bulmacası hesapları (dövüş değil)
+    ARENA_DIL = {"ARENA4": "tr", "ARENA5": "tr", "SATRANC_TR": "tr"}
     # hikaye hesapları da "özel hesap" gibi davranır (GTA klibi almaz), seri adı "hikaye"
     HIKAYE_HESAP = {"HIKAYE_TR": "tr", "HIKAYE_EN": "en"}
 
@@ -2311,7 +2314,7 @@ class Uygulama:
                    if it.get("durum") == "bekliyor" and not it.get("hid"))
 
     ARENA_ISIM = {"ARENA1": "Toplar EN", "ARENA2": "Heroes EN", "ARENA3": "Meslekler EN", "ARENA4": "Toplar TR",
-                  "ARENA5": "Kahramanlar TR"}
+                  "ARENA5": "Kahramanlar TR", "SATRANC_TR": "Satranç TR", "SATRANC_EN": "Satranç EN"}
 
     def _gunluk_kontrol(self, dun: bool = False) -> str:
         """/kontrol: bugün her hesap her platformda kaç paylaşım yaptı (hedef 6/6), eksikse neden.
@@ -4226,6 +4229,8 @@ class Uygulama:
         if komut in ("/arena",):    # /arena  ·  /arena ARENA2  ·  /arena ARENA2 goku naruto
             p2 = arg.split()
             hes = p2[0].upper() if p2 and p2[0].upper() in self.ARENA_HESAP else ""   # (hikaye hesapları hariç)
+            if hes and self.ARENA_HESAP[hes] == "satranc":
+                p2 = p2[:1]                   # satranç: karakter yok, sadece yeni bulmaca videosu
             cift = None
             if hes and len(p2) >= 4:      # /arena ARENA4 fire mirror black hole dice -> 3-4 kişi aynı anda
                 from .arena import yorum_isimleri
@@ -5654,6 +5659,79 @@ class Uygulama:
             except Exception:  # noqa: BLE001
                 log.exception("arena hatası (%s)", ad)
 
+    SATRANC_ETIKET = {"tr": "#satranç #satrançbulmacası #chess #chesspuzzle #keşfet",
+                      "en": "#chess #chesspuzzle #checkmate #chesstok #puzzle"}
+
+    async def satranc_uret(self, h: dict, adet: int = 1) -> int:
+        """Satranç bulmacası videosu (SATRANC_TR / SATRANC_EN). Bulmacalar Lichess'in ücretsiz açık arşivinden bir kez
+        indirilir (satranc_bulmaca.json); her hesapta aynı bulmaca iki kez yapılmaz."""
+        from . import satranc as sat
+        dosya = self.kok / "satranc_bulmaca.json"
+        d = self._durum_oku()
+        if not dosya.exists() and time.time() - float(d.get("satranc_indirme_t") or 0) > 6 * 3600:
+            d["satranc_indirme_t"] = time.time()
+            self._durum_yaz(d)
+            try:
+                konsol.yaz("♟️ Satranç bulmaca arşivi indiriliyor (bir kez, birkaç dakika)...")
+                n_ = await asyncio.to_thread(sat.bulmacalari_hazirla, dosya)
+                konsol.yaz(f"♟️ {n_} satranç bulmacası hazır")
+            except Exception as e:  # noqa: BLE001
+                log.warning("satranç bulmaca arşivi indirilemedi: %r", e)
+                await self.bot.mesaj(f"♟️ Satranç bulmaca arşivi indirilemedi ({type(e).__name__}). "
+                                     "6 saat sonra tekrar denenecek; o zamana kadar yedek bulmacalar kullanılır.")
+        yapilan = 0
+        for j in range(max(1, adet)):
+            d = self._durum_oku()
+            eski = set((d.get("satranc_yapilan") or {}).get(h["ad"]) or [])
+            if not dosya.exists() and all(b["id"] in eski for b in sat.YEDEK):
+                log.info("♟️ %s: arşiv yok, yedek bulmacalar bitti; video yapılmadı", h["ad"])
+                break
+            bm = sat.bulmaca_sec(dosya, eski)
+            dil = h.get("dil", "en")
+            hid = f"{zaman.now().strftime('%Y%m%d_%H%M%S')}_satranc{j}_{h['ad']}"
+            klasor = self.klasor / "bekleyen" / hid
+            klasor.mkdir(parents=True, exist_ok=True)
+            try:
+                sonuc = await asyncio.to_thread(sat.video, klasor / f"{hid}.mp4", bm, dil)
+            except Exception as e:  # noqa: BLE001
+                log.warning("satranç videosu yapılamadı (%s): %r", h["ad"], e)
+                shutil.rmtree(klasor, ignore_errors=True)
+                d = self._durum_oku()       # bozuk bulmaca tekrar seçilmesin
+                d.setdefault("satranc_yapilan", {}).setdefault(h["ad"], []).append(bm["id"])
+                self._durum_yaz(d)
+                continue
+            n = bm["n"]
+            bolum = int((d.get("arena_bolum") or {}).get(h["ad"], 0)) + 1
+            if dil == "tr":
+                ac_ = (f"{n} hamlede mat! ♟️ Görebildin mi? İlk hamleyi yoruma yaz 👇\n"
+                       f"Her gün yeni bulmaca için takip et!\n\n#{bolum} {self.SATRANC_ETIKET['tr']} #shorts")
+                yt_b = f"{n} Hamlede Mat | Görebilir misin? ♟️ #{bolum} #shorts"
+            else:
+                ac_ = (f"Mate in {n}! ♟️ Can you see it? Comment the first move 👇\n"
+                       f"Follow for a new puzzle every day!\n\n#{bolum} {self.SATRANC_ETIKET['en']} #shorts")
+                yt_b = f"Mate in {n} | Can You See It? ♟️ #{bolum} #shorts"
+            pm = {"instagram": ac_, "tiktok": ac_.replace("\n", " "), "youtube_baslik": yt_b[:100], "youtube_aciklama": ac_}
+            (klasor / "aciklama.json").write_text(json.dumps(pm, ensure_ascii=False, indent=1), encoding="utf-8")
+            (klasor / "aciklama.txt").write_text(ac_, encoding="utf-8")
+            (klasor / "bilgi.json").write_text(json.dumps({
+                "yayinci": "satranc", "platform": "arena", "hesap": h["ad"], "dil": dil, "tur": "arena",
+                "puan": float(self.cfg.get("arena_puan", 8.8)), "surum": SURUM, "sure": sonuc["sure"],
+                # yorum cevabı yazan bunu görür: doğru cevabı bilsin (video zaten çözümü gösteriyor)
+                "neden": f"satranç bulmacası #{bolum}: {n} hamlede mat ({bm.get('puan', '')} puan), tema {sonuc['tema']}, "
+                         f"çözüm {sonuc['cozum']}"}, ensure_ascii=False, indent=1), encoding="utf-8")
+            d = self._durum_oku()
+            d.setdefault("arena_bolum", {})[h["ad"]] = bolum
+            sy = d.setdefault("satranc_yapilan", {}).setdefault(h["ad"], [])
+            sy.append(bm["id"])
+            d["satranc_yapilan"][h["ad"]] = sy[-5000:]
+            d.setdefault("arena_son", {}).setdefault(h["ad"], []).append(hid)
+            d["arena_son"][h["ad"]] = d["arena_son"][h["ad"]][-20:]
+            self._durum_yaz(d)
+            yapilan += 1
+            log.info("♟️ satranç videosu hazır (%s): %d hamlede mat, %s", h["ad"], n, bm.get("id"))
+            await self._gonder(klasor)
+        return yapilan
+
     async def arena_uret(self, hesap: str = "", adet: int = 0, cift: tuple[str, str] | None = None) -> int:
         """Arena hesapları için dövüş videoları: önce yorumlarda istenen eşleşmeler ("goku vs naruto"), yoksa yeni ve
         ilginç eşleşmeler. Meslek serisinde her 3 videodan biri 3'e 3 takım maçı; diğer serilerde her 4 videodan biri
@@ -5670,6 +5748,9 @@ class Uygulama:
                 continue
             seri = h["arena"]
             if seri == "hikaye":
+                continue
+            if seri == "satranc":
+                yapilan_toplam += await self.satranc_uret(h, adet or 1)
                 continue
             d = self._durum_oku()
             son = (d.get("arena_son") or {}).get(h["ad"], [])
@@ -6328,7 +6409,8 @@ class Uygulama:
         while len(p) > 3 and p[2].strip("<>`'\"").lower() in ("anahtar", "token", "key", "anahtarı", "kod"):
             p.pop(2)
         if hesap not in {h["ad"] for h in self._hesaplar(hepsi=True)}:
-            return f"Hesap adı TR, EN, ARENA1-ARENA5, HIKAYE_TR ya da HIKAYE_EN olmalı (yazdığın: {hesap})"
+            return (f"Hesap adı TR, EN, ARENA1-ARENA5, HIKAYE_TR, HIKAYE_EN, SATRANC_TR ya da SATRANC_EN olmalı "
+                    f"(yazdığın: {hesap})")
         if plat == "instagram":
             if len(p) < 3:
                 return "Anahtarı da yaz:  /bagla instagram TR anahtar"
